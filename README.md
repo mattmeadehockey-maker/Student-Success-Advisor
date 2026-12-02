@@ -31,20 +31,47 @@ The database is created and migrated automatically the first time the app or a s
 
 ## Environment variables
 
-Put these in `.env.local` (never committed). All are optional until the feature that needs them is built.
+Put these in `.env.local` (never committed). All are optional; each turns on the feature it is used for.
 
 | Variable | Used for |
 | --- | --- |
 | `DATABASE_PATH` | SQLite file location. Default `data/app.db`. |
-| `ANTHROPIC_API_KEY` | Reading syllabus PDFs. |
-| `ANTHROPIC_MODEL` | Model for reading syllabi. Default `claude-sonnet-5-5`. |
-| `CANVAS_BASE_URL` | Your school's Canvas URL (section 5). |
-| `CANVAS_TOKEN` | Canvas API token (section 5). |
-| `CANVAS_ICS_URL` | Canvas calendar feed URL (section 5). |
+| `ANTHROPIC_API_KEY` | Reading syllabus PDFs, and suggesting study sub-tasks for big items (optional: templates are used without it). |
+| `ANTHROPIC_MODEL` | Model for reading syllabi and suggesting sub-tasks. Default `claude-sonnet-5-5`. |
+| `CANVAS_BASE_URL` | Your school's Canvas address, e.g. `https://school.instructure.com`. Needed with `CANVAS_TOKEN`. |
+| `CANVAS_TOKEN` | Canvas API token (optional): grades, points, categories and weights. |
+| `CANVAS_ICS_URL` | Canvas calendar feed URL (optional): due dates only. |
 
 Restart `npm run dev` after changing `.env.local`. Keys are read only on the server; the Settings page shows whether each one is set, never its value.
 
-How to get a Canvas token and calendar feed URL will be documented here with the Canvas integration.
+Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach.
+
+### Getting a Canvas API token
+
+1. `CANVAS_BASE_URL` is the address you see in the browser when you're signed in to Canvas, up to the first `/`, for example `https://school.instructure.com`.
+2. In Canvas, click **Account** (your profile picture) → **Settings**.
+3. Under **Approved Integrations**, click **+ New Access Token**. Enter a purpose ("student dashboard") and, if you like, an expiry date, then **Generate Token**.
+4. Copy the token right away; Canvas shows it only once.
+5. Add both to `.env.local`:
+
+   ```bash
+   CANVAS_BASE_URL=https://school.instructure.com
+   CANVAS_TOKEN=1234~abcd...
+   ```
+
+The token can do anything you can do in Canvas, so treat it like a password. This app only reads (courses, assignment groups, assignments and your submissions). Delete it from the same Settings page to revoke it. Some schools turn off student tokens; if there's no **New Access Token** button, use the calendar feed.
+
+### Getting the Canvas calendar feed URL
+
+1. In Canvas, open **Calendar** (left menu).
+2. In the right-hand sidebar, click **Calendar Feed**, then copy the link shown (it ends in `.ics`).
+3. Add it to `.env.local`:
+
+   ```bash
+   CANVAS_ICS_URL=https://school.instructure.com/feeds/calendars/user_abc123.ics
+   ```
+
+The link contains a private key that lets anyone read your calendar, so keep it secret. The app never shows or logs it. The feed only has titles and due dates: no points, scores or categories.
 
 ### Getting an Anthropic API key
 
@@ -71,6 +98,38 @@ Reading one syllabus is a single API request. Its cost depends on the PDF's leng
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
 4. Uploads that are read but not imported stay listed at the top of the Courses page. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
+## Canvas sync
+
+**Settings → Canvas** shows when each source last synced, any error, and a **Sync now** button. The app also syncs on its own when you open it and the last sync is more than 6 hours old.
+
+1. The first sync lists your Canvas courses under **Canvas courses**. Nothing is imported yet.
+2. For each one, choose a course of yours to link it to (a match by course code is preselected), **Create a new course from Canvas**, or **Ignore**. Saving a link syncs that course right away.
+3. A linked course gets Canvas's assignment groups (as categories with their weights and drop-lowest counts), assignments with due dates and points, and your scores and missing/excused status. Unpublished, ungraded and "don't count toward final grade" assignments are skipped. Assignments with no due date on Canvas stay undated here (lock or "available until" dates aren't used as due dates). Rules the grade engine can't model, like "drop highest", are listed on the course page as "Not modeled".
+4. Matching: assignments are matched by their Canvas id, then by title, so items imported from a syllabus get linked instead of duplicated. Categories match by Canvas group, then by name.
+
+How changes are merged: the app remembers what Canvas said last time.
+
+- If only Canvas changed (a new grade, a moved due date), the app takes it.
+- If only you changed it, your value stays.
+- If both changed and disagree, it goes to **Needs review** on the Today page, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
+- The first time a course links, empty fields are filled from Canvas. A due date that differs only by time takes Canvas's time; other disagreements go to review.
+- An assignment that disappears from Canvas goes to review with **Delete it** or **Keep it** (keep unlinks it).
+
+The course page compares the app's calculated grade with Canvas's own current score, so you can spot a category weight or rule that's off.
+
+With only the calendar feed, sync adds assignments and keeps due dates current. Courses seen in the feed appear under Canvas courses by their bracketed label, for example `CHEM-201-01`.
+
+## Daily plan
+
+The Today page is a plan: study tasks scheduled for today, plus anything due in the next 48 hours that has no task. It's rebuilt every time Today loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
+
+- **What gets planned:** upcoming assignments with a due date in the next 21 days. Graded, submitted, excused and undated items aren't planned.
+- **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula and its weights are documented at the top of `src/lib/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` to tune it. Each task shows the reasons behind its rank.
+- **Big items** (estimated over 3 hours, or 10% or more of the final grade) are split into steps counted back from the due date, for example an exam: review notes 5 days before, practice problems 3 days before, practice exam the day before. Items without an hour estimate get one by kind (exam 5h, final 8h, essay or project 6h). Small items get a single task the day before.
+- **Sub-task titles:** with `ANTHROPIC_API_KEY` set, Claude suggests steps specific to each big item (one request covering up to 8 items, asked once per item, then stored). Without a key, or until Claude answers, built-in templates are used. Claude only suggests titles, lead days and minutes; the dates are always worked out by the app.
+- **Daily cap** (Settings → Daily plan, default 3 hours): each day is filled by priority up to the cap and the rest rolls to the next day. Work never rolls past its deadline (the due day for small items, the day before for big ones). If it can't fit by then, it stays on its last possible day and the day is marked **over cap**. Tasks you've checked off stay put and count toward their day.
+- **Unfinished tasks** roll forward the next day. If an item is graded or submitted, its remaining tasks disappear.
+
 ## Demo data
 
 The seed is built relative to today: the term always started 14 weeks ago, so you're in week 15 with finals about two weeks out. The four courses cover weighted and points-based grading, drop-lowest rules, missing/excused/submitted items, extra credit, and one grading rule the engine can't model. They show one course at risk, one to watch, and two on track.
@@ -80,6 +139,8 @@ The seed is built relative to today: the term always started 14 weeks ago, so yo
 ```
 src/lib/grades/   Grade engine: pure TypeScript, no DB or UI imports, unit-tested
 src/lib/syllabus/ Syllabus extraction (Claude call + schema), review draft, import
+src/lib/canvas/   Canvas API client, calendar feed parser, reconciliation (pure), sync + review
+src/lib/plan/     Priority score, sub-task templates, scheduler (pure), replanning, Claude sub-tasks
 src/lib/db/       Drizzle schema, connection, seed, DB → engine mapping
 src/lib/data/     Server-only queries used by pages
 src/app/          Pages (App Router)

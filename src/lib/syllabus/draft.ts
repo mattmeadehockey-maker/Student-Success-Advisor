@@ -9,6 +9,7 @@
 
 import { DEFAULT_GRADE_SCALE } from "@/lib/grades/scale";
 import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
+import { normalizeTitle } from "@/lib/text";
 import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
 
 export type KeyDateType = "exam" | "no-class" | "other";
@@ -108,13 +109,7 @@ export interface ExistingCourse {
   rules: { description: string }[];
 }
 
-/** Lowercase, punctuation-insensitive key for matching titles. */
-export function normalizeTitle(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
+export { normalizeTitle };
 
 function draftDate(spec: ExtractedDate, termStartDate: string): DraftDate {
   const time = isValidTime(spec.time) ? spec.time : null;

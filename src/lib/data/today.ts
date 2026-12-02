@@ -1,14 +1,22 @@
 import "server-only";
-import { and, gte, lte } from "drizzle-orm";
+import { and, eq, gt, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { summarizeCourse, toGradeInput } from "@/lib/db/mappers";
 import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
 import { addDays, formatDay, formatTime, ymdInTz } from "@/lib/dates";
-import { itemShareOfFinal } from "@/lib/grades";
-import { priorityReasons, priorityScore, type PriorityInput } from "@/lib/plan/priority";
+import { courseContexts, priorityInputFor } from "@/lib/plan/context";
+import { priorityReasons, priorityScore } from "@/lib/plan/priority";
+import { replanFor } from "@/lib/plan/service";
+import { getOpenReviews, type ReviewView } from "./canvas";
 import { getCourseBundles, getCurrentStudent } from "./courses";
 
 const DUE_WINDOW_MS = 48 * 3_600_000;
+
+/** "Today", "Tomorrow", or "Fri 4". */
+function dayLabel(today: string, d: string): string {
+  if (d === today) return "Today";
+  if (d === addDays(today, 1)) return "Tomorrow";
+  return `${formatDay(d, { weekday: "short" })} ${formatDay(d, { day: "numeric" })}`;
+}
 
 export interface CourseRef {
   id: string;
@@ -23,6 +31,8 @@ export interface TodayEntry {
   title: string;
   /** For tasks: the assignment it's for. */
   forAssignment: string | null;
+  /** For deadlines: when its next open task is planned ("Tomorrow", "Fri 4"), or null if none. */
+  plannedLabel: string | null;
   course: CourseRef;
   done: boolean;
   carriedOver: boolean;
@@ -44,6 +54,9 @@ export interface StripDay {
   label: string;
   isToday: boolean;
   items: StripItem[];
+  /** Study time planned that day (tasks, done or not). */
+  plannedMinutes: number;
+  overCap: boolean;
 }
 
 export interface TodayView {
@@ -51,6 +64,10 @@ export interface TodayView {
   todayLabel: string;
   entries: TodayEntry[];
   week: StripDay[];
+  /** Canvas disagreements to settle (section 5). */
+  reviews: ReviewView[];
+  /** Daily plan cap and today's load (section 6). */
+  plan: { capMinutes: number; todayMinutes: number; overCap: boolean };
 }
 
 export async function getTodayView(): Promise<TodayView | null> {
@@ -59,35 +76,14 @@ export async function getTodayView(): Promise<TodayView | null> {
   const tz = student.timezone;
   const now = new Date();
   const today = ymdInTz(now, tz);
+  // Bring the plan up to date first: rolls unfinished work forward, picks up new or changed items.
+  replanFor(student.id, now);
   const bundles = await getCourseBundles(student.id);
 
-  // Per-course context for priority inputs.
-  const ctx = new Map(
-    bundles.map((b) => {
-      const summary = summarizeCourse(b, now);
-      return [
-        b.id,
-        {
-          ref: { id: b.id, code: b.code, color: b.color },
-          input: toGradeInput(b),
-          currentPercent: summary.current.percent,
-          targetPercent: summary.targetPercent,
-        },
-      ];
-    }),
-  );
+  const ctx = courseContexts(bundles, now);
   const assignmentById = new Map<string, Assignment>(bundles.flatMap((b) => b.assignments.map((a) => [a.id, a])));
-
-  const priorityFor = (courseId: string, a: Assignment | null, fallbackHours: number | null): PriorityInput => {
-    const c = ctx.get(courseId)!;
-    return {
-      dueAt: a?.dueAt ?? null,
-      shareOfFinal: a ? itemShareOfFinal(c.input, a.id) : 0,
-      currentPercent: c.currentPercent,
-      targetPercent: c.targetPercent,
-      estimatedHours: a?.estimatedHours ?? fallbackHours,
-    };
-  };
+  const priorityFor = (courseId: string, a: Assignment | null, fallbackHours: number | null) =>
+    priorityInputFor(ctx.get(courseId)!, a, fallbackHours);
 
   const courseIds = new Set(ctx.keys());
   const taskRows = db
@@ -109,7 +105,8 @@ export async function getTodayView(): Promise<TodayView | null> {
       kind: "task",
       taskId: t.id,
       title: t.title,
-      forAssignment: a?.title ?? null,
+      forAssignment: a && a.title !== t.title ? a.title : null,
+      plannedLabel: null,
       course: ctx.get(t.courseId)!.ref,
       done: t.done,
       carriedOver: t.scheduledFor < today,
@@ -117,6 +114,13 @@ export async function getTodayView(): Promise<TodayView | null> {
       score: priorityScore(p, now, tz).score,
       reasons: priorityReasons(p, now, tz),
     });
+  }
+
+  // Items due soon whose work is planned on a later day still show, with that day.
+  const nextPlanned = new Map<string, string>();
+  for (const t of db.select().from(tasks).where(and(gt(tasks.scheduledFor, today), eq(tasks.done, false))).all()) {
+    const prev = t.assignmentId ? nextPlanned.get(t.assignmentId) : undefined;
+    if (t.assignmentId && (!prev || t.scheduledFor < prev)) nextPlanned.set(t.assignmentId, t.scheduledFor);
   }
 
   for (const b of bundles) {
@@ -131,6 +135,7 @@ export async function getTodayView(): Promise<TodayView | null> {
         taskId: null,
         title: a.title,
         forAssignment: null,
+        plannedLabel: nextPlanned.has(a.id) ? dayLabel(today, nextPlanned.get(a.id)!) : null,
         course: ctx.get(b.id)!.ref,
         done: false,
         carriedOver: false,
@@ -159,6 +164,12 @@ export async function getTodayView(): Promise<TodayView | null> {
       });
     }
   }
+  const capMinutes = Math.round(student.dailyHoursCap * 60);
+  const plannedByDay = new Map<string, number>();
+  for (const t of db.select().from(tasks).where(and(gte(tasks.scheduledFor, days[0]), lte(tasks.scheduledFor, days[6]))).all()) {
+    if (courseIds.has(t.courseId)) plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
+  }
+
   const keyDateRows = db
     .select()
     .from(keyDates)
@@ -169,20 +180,20 @@ export async function getTodayView(): Promise<TodayView | null> {
     byDay.get(k.date)?.push({ id: k.id, title: k.title, kind: "key-date", time: null, course: ctx.get(k.courseId)!.ref });
   }
 
+  const reviews = await getOpenReviews(student.id);
   return {
     studentName: student.name,
+    reviews,
+    plan: { capMinutes, todayMinutes: plannedByDay.get(today) ?? 0, overCap: (plannedByDay.get(today) ?? 0) > capMinutes },
     todayLabel: formatDay(today, { weekday: "long", month: "long", day: "numeric" }),
     entries,
     week: days.map((d, i) => ({
       ymd: d,
-      label:
-        i === 0
-          ? "Today"
-          : i === 1
-            ? "Tomorrow"
-            : `${formatDay(d, { weekday: "short" })} ${formatDay(d, { day: "numeric" })}`,
+      label: dayLabel(today, d),
       isToday: i === 0,
       items: byDay.get(d)!,
+      plannedMinutes: plannedByDay.get(d) ?? 0,
+      overCap: (plannedByDay.get(d) ?? 0) > capMinutes,
     })),
   };
 }

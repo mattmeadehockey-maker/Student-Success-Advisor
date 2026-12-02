@@ -6,6 +6,7 @@
 
 import { openDb, type Db } from "./connection";
 import * as s from "./schema";
+import { replan } from "@/lib/plan/replan";
 import { buildSeedData, type SeedData } from "./seed-data";
 
 export function writeSeed(db: Db, data: SeedData): string {
@@ -69,18 +70,6 @@ export function writeSeed(db: Db, data: SeedData): string {
       for (const r of c.rules) {
         tx.insert(s.gradeRules).values({ courseId: course.id, ...r, source: "syllabus" }).run();
       }
-      for (const t of c.tasks) {
-        tx.insert(s.tasks)
-          .values({
-            courseId: course.id,
-            assignmentId: t.assignment ? (assignmentIds.get(t.assignment) ?? null) : null,
-            title: t.title,
-            scheduledFor: t.scheduledFor,
-            estimatedMinutes: t.estimatedMinutes,
-            done: t.done,
-          })
-          .run();
-      }
     }
     return student.id;
   });
@@ -98,10 +87,12 @@ function main() {
   if (reset) db.delete(s.students).run();
 
   const data = buildSeedData();
-  writeSeed(db, data);
+  const studentId = writeSeed(db, data);
+  // Build the daily plan (template steps; Claude refines them in the app when a key is set).
+  const plan = replan(db, studentId);
   const count = data.courses.reduce((n, c) => n + c.assignments.length, 0);
   console.log(
-    `Seeded ${data.courses.length} courses, ${count} assignments (${data.term}, term start ${data.termStartDate}, tz ${data.student.timezone}).`,
+    `Seeded ${data.courses.length} courses, ${count} assignments, ${plan.inserted} planned tasks (${data.term}, term start ${data.termStartDate}, tz ${data.student.timezone}).`,
   );
 }
 

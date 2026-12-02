@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { StripDay } from "@/lib/data/today";
+import { formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function WeekStrip({ days }: { days: StripDay[] }) {
@@ -11,6 +12,11 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
             <span className="text-xs font-semibold">{d.label}</span>
             {d.items.length > 0 && <span className="text-xs text-muted-foreground">{d.items.length}</span>}
           </div>
+          {d.plannedMinutes > 0 && (
+            <p className={cn("mb-1.5 text-xs", d.overCap ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
+              {formatMinutes(d.plannedMinutes)} planned{d.overCap ? " · over cap" : ""}
+            </p>
+          )}
           <ul className="space-y-1.5">
             {d.items.map((i) => (
               <li key={i.id}>

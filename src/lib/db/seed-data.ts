@@ -33,7 +33,6 @@ export interface SeedCourse {
   assignments: SeedAssignment[];
   keyDates: { title: string; date: string; type: (typeof KEY_DATE_TYPES)[number] }[];
   rules: { description: string; sourceQuote: string }[];
-  tasks: { title: string; assignment?: string; scheduledFor: string; estimatedMinutes: number; done: boolean }[];
 }
 
 export interface SeedData {
@@ -144,8 +143,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   const termStart = demoTermStart(now);
   const dayOf = (week: number, day: Weekday) =>
     ymd(new Date(termStart.getFullYear(), termStart.getMonth(), termStart.getDate() + (week - 1) * 7 + DAY[day]));
-  const today = ymd(now);
-  const offset = (days: number) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
   const thanksgiving = { title: "No class — Thanksgiving break", date: dayOf(14, "Thu"), type: "no-class" as const };
 
   // --- CHEM 201: weighted, drop 2 quizzes, final; behind target ---------------
@@ -198,10 +195,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         sourceQuote: "If your final exam percentage is higher than your lowest midterm, it will replace that midterm score.",
       },
     ],
-    tasks: [
-      { title: "Exam 3: re-read notes, ch. 13–15", assignment: "Exam 3", scheduledFor: offset(-1), estimatedMinutes: 60, done: true },
-      { title: "Exam 3: practice problems", assignment: "Exam 3", scheduledFor: today, estimatedMinutes: 90, done: false },
-    ],
   };
 
   // --- CS 230: points-based, drop 1 quiz, extra credit, final ----------------
@@ -250,9 +243,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     ),
     keyDates: [thanksgiving],
     rules: [],
-    tasks: [
-      { title: "PA8: design + skeleton", assignment: "PA8: Hash Maps", scheduledFor: today, estimatedMinutes: 60, done: false },
-    ],
   };
 
   // --- HIST 115: weighted, drop 1 reading response, excused item -------------
@@ -293,9 +283,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     ),
     keyDates: [thanksgiving],
     rules: [],
-    tasks: [
-      { title: "Final project: outline + sources", assignment: "Final Research Project", scheduledFor: today, estimatedMinutes: 45, done: false },
-    ],
   };
 
   // --- STAT 210: points-based, drop 2 homework, final; on track --------------
@@ -339,9 +326,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     ),
     keyDates: [thanksgiving],
     rules: [],
-    tasks: [
-      { title: "Homework 14", assignment: "Homework 14", scheduledFor: offset(1), estimatedMinutes: 60, done: false },
-    ],
   };
 
   return {

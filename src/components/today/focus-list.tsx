@@ -8,10 +8,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { setTaskDone } from "@/lib/actions";
 import type { TodayEntry } from "@/lib/data/today";
 import { cn } from "@/lib/utils";
+import { formatMinutes } from "@/lib/format";
 
 function minutes(m: number | null) {
-  if (!m) return null;
-  return m < 60 ? `${m} min` : `${(m / 60).toFixed(m % 60 ? 1 : 0)} h`;
+  return m ? formatMinutes(m) : null;
 }
 
 export function FocusList({ entries }: { entries: TodayEntry[] }) {
@@ -61,7 +61,9 @@ export function FocusList({ entries }: { entries: TodayEntry[] }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className={cn("font-medium", e.done && "text-muted-foreground line-through")}>{e.title}</span>
-                {e.kind === "deadline" && <Badge variant="outline">No task planned</Badge>}
+                {e.kind === "deadline" && (
+                  <Badge variant="outline">{e.plannedLabel ? `Planned for ${e.plannedLabel === "Tomorrow" ? "tomorrow" : e.plannedLabel}` : "No task planned"}</Badge>
+                )}
                 {e.carriedOver && !e.done && <Badge variant="secondary">Carried over</Badge>}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">

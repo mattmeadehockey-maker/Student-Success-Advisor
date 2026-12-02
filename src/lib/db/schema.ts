@@ -35,6 +35,30 @@ export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as con
 export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
 export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
 
+/**
+ * What Canvas last reported for an assignment. Sync compares Canvas's new
+ * values and the local values against this: a field changed only on Canvas
+ * is updated, changed only locally is kept, changed on both goes to review.
+ */
+export interface AssignmentCanvasSnapshot {
+  dueAt: number | null;
+  pointsPossible: number | null;
+  score: number | null;
+  status: (typeof ASSIGNMENT_STATUSES)[number] | null;
+}
+
+export interface StoredPlanStep {
+  key: string;
+  title: string;
+  daysBefore: number;
+  minutes: number;
+}
+
+export interface CategoryCanvasSnapshot {
+  weight: number;
+  dropLowest: number;
+}
+
 // ---------------------------------------------------------------------------
 
 export const students = sqliteTable("students", {
@@ -86,6 +110,7 @@ export const gradingCategories = sqliteTable(
     dropLowest: integer("drop_lowest").notNull().default(0),
     notes: text("notes"),
     canvasGroupId: text("canvas_group_id"),
+    canvasSnapshot: text("canvas_snapshot", { mode: "json" }).$type<CategoryCanvasSnapshot>(),
     position: integer("position").notNull().default(0),
   },
   (t) => [index("categories_course_idx").on(t.courseId)],
@@ -122,6 +147,7 @@ export const assignments = sqliteTable(
     neverDrop: integer("never_drop", { mode: "boolean" }).notNull().default(false),
     source: text("source", { enum: ASSIGNMENT_SOURCES }).notNull().default("manual"),
     canvasAssignmentId: text("canvas_assignment_id"),
+    canvasSnapshot: text("canvas_snapshot", { mode: "json" }).$type<AssignmentCanvasSnapshot>(),
     estimatedHours: real("estimated_hours"),
     /** When the score was posted; drives the grade-over-time chart. */
     gradedAt: integer("graded_at", { mode: "timestamp_ms" }),
@@ -179,10 +205,27 @@ export const tasks = sqliteTable(
     scheduledFor: text("scheduled_for").notNull(),
     estimatedMinutes: integer("estimated_minutes").notNull().default(30),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Which plan step this task is ("t0", "c1", "do"…) when the plan engine
+     * made it. Null for tasks it didn't make; those are never moved.
+     */
+    planStep: text("plan_step"),
     createdAt: createdAt(),
   },
-  (t) => [index("tasks_day_idx").on(t.scheduledFor)],
+  (t) => [index("tasks_day_idx").on(t.scheduledFor), index("tasks_assignment_step_idx").on(t.assignmentId, t.planStep)],
 );
+
+/** Sub-task steps Claude suggested for one assignment; kept so it's asked only once. */
+export const subtaskPlans = sqliteTable("subtask_plans", {
+  id: id(),
+  assignmentId: text("assignment_id")
+    .notNull()
+    .unique()
+    .references(() => assignments.id, { onDelete: "cascade" }),
+  steps: text("steps", { mode: "json" }).notNull().$type<StoredPlanStep[]>(),
+  model: text("model").notNull(),
+  createdAt: createdAt(),
+});
 
 export const keyDates = sqliteTable("key_dates", {
   id: id(),
@@ -207,19 +250,49 @@ export const gradeRules = sqliteTable("grade_rules", {
   createdAt: createdAt(),
 });
 
-/** "Needs review" conflicts from Canvas/ICS reconciliation (section 5). */
-export const reviewItems = sqliteTable("review_items", {
-  id: id(),
-  studentId: text("student_id")
-    .notNull()
-    .references(() => students.id, { onDelete: "cascade" }),
-  courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
-  kind: text("kind").notNull(),
-  message: text("message").notNull(),
-  payload: text("payload", { mode: "json" }),
-  createdAt: createdAt(),
-  resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
-});
+/** "Needs review" conflicts from Canvas/ICS reconciliation. */
+export const reviewItems = sqliteTable(
+  "review_items",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    message: text("message").notNull(),
+    payload: text("payload", { mode: "json" }),
+    /** What the item is about, e.g. "assignment:<id>:due"; one open item per key. */
+    targetKey: text("target_key"),
+    createdAt: createdAt(),
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("review_student_target_idx").on(t.studentId, t.targetKey)],
+);
+
+/**
+ * Canvas courses seen in the last sync (from the API or the calendar feed),
+ * so Settings can link each one to a local course, create one, or ignore it.
+ * The link itself is courses.canvasCourseId.
+ */
+export const canvasCourses = sqliteTable(
+  "canvas_courses",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    canvasCourseId: text("canvas_course_id").notNull(),
+    name: text("name").notNull(),
+    courseCode: text("course_code"),
+    termName: text("term_name"),
+    /** "YYYY-MM-DD" when Canvas gives a start date. */
+    startDate: text("start_date"),
+    ignored: integer("ignored", { mode: "boolean" }).notNull().default(false),
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [uniqueIndex("canvas_courses_student_course_idx").on(t.studentId, t.canvasCourseId)],
+);
 
 export const syncState = sqliteTable(
   "sync_state",
@@ -300,3 +373,4 @@ export type Task = typeof tasks.$inferSelect;
 export type KeyDate = typeof keyDates.$inferSelect;
 export type GradeRule = typeof gradeRules.$inferSelect;
 export type ReviewItem = typeof reviewItems.$inferSelect;
+export type CanvasCourseRow = typeof canvasCourses.$inferSelect;
