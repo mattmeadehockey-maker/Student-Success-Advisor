@@ -1,0 +1,34 @@
+import { and, eq } from "drizzle-orm";
+import { getCurrentStudent } from "@/lib/data/courses";
+import { db } from "@/lib/db/client";
+import { syllabusDocs } from "@/lib/db/schema";
+import { readUpload } from "@/lib/syllabus/service";
+
+/** Serves an uploaded syllabus PDF to its owner, for checking the review against. */
+export async function GET(_req: Request, ctx: RouteContext<"/syllabus/[id]/pdf">) {
+  const { id } = await ctx.params;
+  const student = await getCurrentStudent();
+  const doc = student
+    ? db
+        .select({ filePath: syllabusDocs.filePath, originalName: syllabusDocs.originalName })
+        .from(syllabusDocs)
+        .where(and(eq(syllabusDocs.id, id), eq(syllabusDocs.studentId, student.id)))
+        .get()
+    : undefined;
+  if (!doc) return new Response("Not found", { status: 404 });
+
+  let bytes: Uint8Array;
+  try {
+    bytes = await readUpload(doc.filePath);
+  } catch {
+    return new Response("The PDF is no longer on disk.", { status: 404 });
+  }
+  const name = doc.originalName.replace(/["\r\n]/g, "");
+  return new Response(new Blob([bytes as BlobPart], { type: "application/pdf" }), {
+    headers: {
+      "Content-Disposition": `inline; filename="${name}"`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

@@ -1,0 +1,279 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openDb, type Db } from "@/lib/db/connection";
+import * as s from "@/lib/db/schema";
+import { applySyllabusDraft, loadExistingCourse, nextCourseColor } from "./apply";
+import { buildDraft, checkDraft, dateNote, normalizeTitle, withTermStart, type SyllabusDraft } from "./draft";
+import { SyllabusDraftSchema } from "./draft-schema";
+import { extractSyllabus, SyllabusExtractionError, type MessagesClient } from "./extract";
+import type { SyllabusExtraction } from "./extraction-schema";
+
+const NY = "America/New_York";
+const PDF = new TextEncoder().encode("%PDF-1.4\n% test\n");
+
+const date = (d: string | null, extra: Partial<SyllabusExtraction["assignments"][number]["due"]> = {}) => ({
+  date: d,
+  time: null,
+  week: null,
+  weekday: null,
+  text: d,
+  ...extra,
+});
+
+const EXTRACTION: SyllabusExtraction = {
+  course: { code: "BIO 150", name: "Cell Biology", instructor: "Dr. Kim", term: "Spring 2027", termStartDate: "2027-01-20" },
+  gradingMode: "weighted",
+  categories: [
+    { name: "Exams", weightPercent: 50, dropLowest: 0, sourceQuote: "Exams 50%" },
+    { name: "Quizzes", weightPercent: 20, dropLowest: 1, sourceQuote: "lowest quiz dropped" },
+    { name: "Labs", weightPercent: 30, dropLowest: 0, sourceQuote: null },
+  ],
+  gradeScale: [
+    { letter: "B", minPercent: 80 },
+    { letter: "A", minPercent: 90 },
+    { letter: "C", minPercent: 70 },
+    { letter: "F", minPercent: 0 },
+  ],
+  assignments: [
+    { title: "Midterm", category: "exams", due: date("2027-03-04", { time: "10:00" }), pointsPossible: 100, isExtraCredit: false, sourceQuote: null },
+    { title: "Quiz 1", category: "Quizzes", due: date(null, { week: 2, weekday: "thu", text: "Week 2 Thu" }), pointsPossible: 10, isExtraCredit: false, sourceQuote: null },
+    { title: "Lab 1", category: "Labs", due: date(null, { week: 3, text: "Week 3" }), pointsPossible: null, isExtraCredit: false, sourceQuote: null },
+    { title: "Bonus essay", category: null, due: date(null), pointsPossible: 5, isExtraCredit: true, sourceQuote: null },
+  ],
+  keyDates: [
+    { title: "Spring break (Mar 15–19)", type: "no-class", date: date("2027-03-15"), sourceQuote: null },
+    { title: "Last day to drop", type: "other", date: date("2027-02-30"), sourceQuote: null }, // invalid date
+  ],
+  rules: [{ description: "The final exam score replaces the lowest midterm if higher.", sourceQuote: "final replaces" }],
+  warnings: ["Lab weights are listed twice."],
+};
+
+// ---------------------------------------------------------------------------
+
+describe("extractSyllabus", () => {
+  const ctx = { today: "2027-01-10", timezone: NY, fileName: "bio.pdf" };
+
+  function stubClient(result: unknown): { client: MessagesClient; parse: ReturnType<typeof vi.fn> } {
+    const parse = vi.fn().mockImplementation(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)));
+    return { client: { messages: { parse } } as unknown as MessagesClient, parse };
+  }
+
+  it("sends the PDF as a document block with the configured model and returns the parsed output", async () => {
+    const { client, parse } = stubClient({ stop_reason: "end_turn", parsed_output: EXTRACTION });
+    const out = await extractSyllabus(PDF, { ...ctx, course: { code: "BIO 150", name: "Cell Biology", term: "Spring 2027", termStartDate: "2027-01-20" } }, { client, model: "test-model" });
+    expect(out).toBe(EXTRACTION);
+
+    const [params] = parse.mock.calls[0];
+    expect(params.model).toBe("test-model");
+    expect(params.output_config.format.type).toBe("json_schema");
+    const [doc, text] = params.messages[0].content;
+    expect(doc).toMatchObject({ type: "document", title: "bio.pdf", source: { type: "base64", media_type: "application/pdf" } });
+    expect(Buffer.from(doc.source.data, "base64").toString()).toContain("%PDF-1.4");
+    expect(text.text).toContain("Today is 2027-01-10");
+    expect(text.text).toContain("BIO 150");
+  });
+
+  it("rejects non-PDF bytes before calling the API", async () => {
+    const { client, parse } = stubClient({});
+    await expect(extractSyllabus(new TextEncoder().encode("hello"), ctx, { client, model: "m" })).rejects.toThrow("isn't a PDF");
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it("maps truncated, refused and unparsed responses to readable errors", async () => {
+    for (const [result, msg] of [
+      [{ stop_reason: "max_tokens", parsed_output: null }, "too long"],
+      [{ stop_reason: "refusal", parsed_output: null }, "declined"],
+      [{ stop_reason: "end_turn", parsed_output: null }, "couldn't be read"],
+    ] as const) {
+      const { client } = stubClient(result);
+      await expect(extractSyllabus(PDF, ctx, { client, model: "m" })).rejects.toThrow(msg);
+    }
+  });
+
+  it("maps SDK errors without echoing their details", async () => {
+    const err = new Anthropic.AuthenticationError(401, { error: { message: "invalid x-api-key sk-ant-secret" } }, "invalid x-api-key sk-ant-secret", new Headers());
+    const { client } = stubClient(err);
+    const e = await extractSyllabus(PDF, ctx, { client, model: "m" }).catch((x) => x);
+    expect(e).toBeInstanceOf(SyllabusExtractionError);
+    expect(e.message).toContain("rejected the API key");
+    expect(e.message).not.toContain("sk-ant");
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("buildDraft", () => {
+  it("resolves categories, dates and the grade scale for a new course", () => {
+    const d = buildDraft(EXTRACTION, null);
+    expect(d.courseId).toBeNull();
+    expect(d.course).toMatchObject({ code: "BIO 150", termStartDate: "2027-01-20", targetGrade: "A" });
+    expect(d.gradeScale.map((x) => x.letter)).toEqual(["A", "B", "C", "F"]);
+    expect(d.useScale).toBe(true);
+
+    const [mid, quiz, lab, bonus] = d.assignments;
+    expect(mid.categoryKey).toBe(d.categories[0].key); // case-insensitive match
+    expect(mid.due).toMatchObject({ date: "2027-03-04", time: "10:00", relative: null });
+    // Term starts Wed Jan 20 2027 → week 1 is Jan 18–24.
+    expect(quiz.due.date).toBe("2027-01-28");
+    expect(lab.due.date).toBe("2027-02-05"); // assumed Friday
+    expect(dateNote(lab.due)).toContain("assumed Friday");
+    expect(dateNote(quiz.due)).toBe("From “Week 2 Thu”");
+    expect(bonus).toMatchObject({ categoryKey: null, isExtraCredit: true, include: true });
+
+    expect(d.keyDates[1].date.date).toBeNull(); // Feb 30 dropped
+    expect(d.rules[0].include).toBe(true);
+  });
+
+  it("follows a new term start only for dates that weren't hand-edited", () => {
+    const d = buildDraft(EXTRACTION, null);
+    d.assignments[2] = { ...d.assignments[2], due: { ...d.assignments[2].due, date: "2027-02-10", edited: true } };
+    const moved = withTermStart(d, "2027-01-27");
+    expect(moved.assignments[1].due.date).toBe("2027-02-04");
+    expect(moved.assignments[2].due.date).toBe("2027-02-10");
+    expect(moved.assignments[0].due.date).toBe("2027-03-04");
+  });
+
+  it("matches what an existing course already has", () => {
+    const d = buildDraft(EXTRACTION, {
+      id: "c1",
+      code: "BIO 150",
+      name: "Cell Bio",
+      instructor: null,
+      term: "Spring 2027",
+      termStartDate: "2027-01-18",
+      targetGrade: "B",
+      gradingMode: "weighted",
+      categories: [{ id: "cat-exams", name: "EXAMS" }],
+      assignments: [{ id: "a-mid", title: "midterm!" }],
+      keyDates: [{ title: "Spring break (Mar 15-19)", date: "2027-03-15" }],
+      rules: [],
+    });
+    expect(d.courseId).toBe("c1");
+    expect(d.course).toMatchObject({ name: "Cell Bio", instructor: "Dr. Kim", termStartDate: "2027-01-18", targetGrade: "B" });
+    expect(d.categories[0].existingId).toBe("cat-exams");
+    expect(d.assignments[0]).toMatchObject({ existingId: "a-mid", include: false });
+    expect(d.keyDates[0]).toMatchObject({ existing: true, include: false });
+    // Week dates resolve from the course's own term start.
+    expect(d.assignments[1].due.date).toBe("2027-01-28");
+  });
+
+  it("normalizes titles for matching", () => {
+    expect(normalizeTitle("  Quiz #3 — Cells ")).toBe("quiz 3 cells");
+  });
+});
+
+describe("checkDraft", () => {
+  it("passes a complete draft with warnings for gaps", () => {
+    const d = buildDraft(EXTRACTION, null);
+    d.keyDates[1].include = false;
+    const { errors, warnings } = checkDraft(d);
+    expect(errors).toEqual([]);
+    expect(warnings.join(" ")).toContain("1 assignment has no due date");
+    expect(warnings.join(" ")).toContain("1 assignment has no category");
+    expect(warnings.join(" ")).toContain("Friday was assumed");
+  });
+
+  it("blocks missing basics, bad dates and points-mode items without points", () => {
+    const d = buildDraft(EXTRACTION, null);
+    const bad: SyllabusDraft = {
+      ...d,
+      gradingMode: "points",
+      course: { ...d.course, code: "", termStartDate: "" , targetGrade: "A+" },
+    };
+    bad.assignments[0] = { ...bad.assignments[0], due: { ...bad.assignments[0].due, time: "25:00" } };
+    const { errors } = checkDraft(bad);
+    expect(errors).toContain("Enter a course code.");
+    expect(errors).toContain("Enter the term start date.");
+    expect(errors).toContain("Pick a target grade from the scale.");
+    expect(errors).toContain("Some due times aren't valid (use HH:MM).");
+    expect(errors.join(" ")).toContain("Enter points for 1 assignment");
+    expect(errors).toContain("Every included key date needs a date.");
+  });
+
+  it("flags weights that don't add to 100", () => {
+    const d = buildDraft(EXTRACTION, null);
+    d.categories[2].include = false;
+    expect(checkDraft(d).warnings.join(" ")).toContain("add up to 70%");
+  });
+
+  it("round-trips through the confirm schema", () => {
+    const d = buildDraft(EXTRACTION, null);
+    expect(SyllabusDraftSchema.parse(JSON.parse(JSON.stringify(d)))).toEqual(d);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("applySyllabusDraft", () => {
+  let db: Db;
+  let studentId: string;
+  const NOW = new Date("2027-01-10T15:00:00Z");
+
+  function addDoc(courseId: string | null) {
+    return db.insert(s.syllabusDocs).values({ studentId, courseId, filePath: "data/uploads/x.pdf", status: "ready" }).returning().get().id;
+  }
+
+  beforeEach(() => {
+    db = openDb(":memory:");
+    studentId = db.insert(s.students).values({ name: "Test", timezone: NY }).returning().get().id;
+    db.insert(s.courses).values({ studentId, name: "Other", code: "OTH 1", term: "Spring 2027", termStartDate: "2027-01-18", color: "#e11d48" }).run();
+  });
+
+  it("creates a course with everything the student kept", () => {
+    const docId = addDoc(null);
+    const draft = buildDraft(EXTRACTION, null);
+    draft.keyDates[1].include = false;
+    draft.assignments[3].include = false;
+
+    const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
+    expect(r).toMatchObject({ created: true, counts: { categories: 3, assignments: 3, keyDates: 1, rules: 1 } });
+
+    const course = db.query.courses
+      .findFirst({ where: eq(s.courses.id, r.courseId), with: { categories: true, assignments: true, scale: true, keyDates: true, gradeRules: true } })
+      .sync()!;
+    expect(course).toMatchObject({ code: "BIO 150", instructor: "Dr. Kim", gradingMode: "weighted", color: "#2563eb" });
+    expect(course.scale).toHaveLength(4);
+    expect(course.categories.find((c) => c.name === "Quizzes")).toMatchObject({ weight: 20, dropLowest: 1 });
+
+    const mid = course.assignments.find((a) => a.title === "Midterm")!;
+    expect(mid.dueAt?.toISOString()).toBe("2027-03-04T15:00:00.000Z"); // 10:00 EST
+    expect(mid).toMatchObject({ source: "syllabus", status: "upcoming", pointsPossible: 100 });
+    const lab = course.assignments.find((a) => a.title === "Lab 1")!;
+    expect(lab.dueAt?.toISOString()).toBe("2027-02-06T04:59:00.000Z"); // Fri 23:59 EST
+    expect(lab.pointsPossible).toBe(100); // weighted default
+    expect(lab.categoryId).toBe(course.categories.find((c) => c.name === "Labs")!.id);
+
+    expect(course.gradeRules[0]).toMatchObject({ source: "syllabus", sourceQuote: "final replaces" });
+    const doc = db.select().from(s.syllabusDocs).where(eq(s.syllabusDocs.id, docId)).get()!;
+    expect(doc).toMatchObject({ courseId: r.courseId, status: "confirmed" });
+    expect(doc.confirmedAt?.getTime()).toBe(NOW.getTime());
+  });
+
+  it("updates an existing course without deleting or duplicating", () => {
+    const course = db.insert(s.courses).values({ studentId, name: "Cell Bio", code: "BIO 150", term: "Spring 2027", termStartDate: "2027-01-18" }).returning().get();
+    const exams = db.insert(s.gradingCategories).values({ courseId: course.id, name: "Exams", weight: 40 }).returning().get();
+    const keep = db.insert(s.gradingCategories).values({ courseId: course.id, name: "Participation", weight: 10, position: 1 }).returning().get();
+    db.insert(s.assignments).values({ courseId: course.id, categoryId: exams.id, title: "Midterm", pointsPossible: 50, score: 45, status: "graded" }).run();
+
+    const docId = addDoc(course.id);
+    const draft = buildDraft(EXTRACTION, loadExistingCourse(db, studentId, course.id));
+    draft.keyDates[1].include = false;
+    const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
+    expect(r).toMatchObject({ courseId: course.id, created: false, counts: { assignments: 3 } });
+
+    const cats = db.select().from(s.gradingCategories).where(eq(s.gradingCategories.courseId, course.id)).all();
+    expect(cats.map((c) => c.name).sort()).toEqual(["Exams", "Labs", "Participation", "Quizzes"]);
+    expect(cats.find((c) => c.id === exams.id)!.weight).toBe(50);
+    expect(cats.find((c) => c.id === keep.id)!.weight).toBe(10);
+    expect(Math.max(...cats.map((c) => c.position))).toBe(3);
+
+    const mids = db.select().from(s.assignments).where(eq(s.assignments.title, "Midterm")).all();
+    expect(mids).toHaveLength(1);
+    expect(mids[0]).toMatchObject({ score: 45, pointsPossible: 50 });
+  });
+
+  it("picks the next unused course color", () => {
+    expect(nextCourseColor(["#E11D48", "#2563eb"])).toBe("#d97706");
+  });
+});

@@ -1,0 +1,317 @@
+/**
+ * The review-screen model: Claude's extraction turned into editable rows,
+ * matched against what the course already has, with dates resolved.
+ *
+ * Pure and dependency-light so the client review screen can re-run it as the
+ * student edits (for example, changing the term start date moves every
+ * "Week N" date that hasn't been hand-edited).
+ */
+
+import { DEFAULT_GRADE_SCALE } from "@/lib/grades/scale";
+import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
+import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
+
+export type KeyDateType = "exam" | "no-class" | "other";
+export type GradingMode = "weighted" | "points";
+
+export interface DraftDate {
+  /** "YYYY-MM-DD" or null when unknown. */
+  date: string | null;
+  /** "HH:MM" or null (assignments default to 23:59). */
+  time: string | null;
+  /** Set when the syllabus gave "Week N"; the date follows the term start. */
+  relative: { week: number; weekday: Weekday | null } | null;
+  /** As written in the syllabus. */
+  text: string | null;
+  /** The student changed the date by hand; stop following the term start. */
+  edited: boolean;
+}
+
+export interface DraftCategory {
+  key: string;
+  name: string;
+  weight: number | null;
+  dropLowest: number;
+  quote: string | null;
+  /** Category already in the course with the same name; it will be updated. */
+  existingId: string | null;
+  include: boolean;
+}
+
+export interface DraftAssignment {
+  key: string;
+  title: string;
+  categoryKey: string | null;
+  due: DraftDate;
+  points: number | null;
+  isExtraCredit: boolean;
+  quote: string | null;
+  /** Assignment already in the course with the same title; not re-imported. */
+  existingId: string | null;
+  include: boolean;
+}
+
+export interface DraftKeyDate {
+  key: string;
+  title: string;
+  type: KeyDateType;
+  date: DraftDate;
+  quote: string | null;
+  existing: boolean;
+  include: boolean;
+}
+
+export interface DraftRule {
+  key: string;
+  description: string;
+  quote: string | null;
+  existing: boolean;
+  include: boolean;
+}
+
+export interface DraftCourse {
+  code: string;
+  name: string;
+  instructor: string;
+  term: string;
+  termStartDate: string;
+  targetGrade: string;
+}
+
+export interface SyllabusDraft {
+  /** Existing course this syllabus updates, or null to create a course. */
+  courseId: string | null;
+  course: DraftCourse;
+  gradingMode: GradingMode;
+  categories: DraftCategory[];
+  useScale: boolean;
+  gradeScale: { letter: string; minPercent: number }[];
+  assignments: DraftAssignment[];
+  keyDates: DraftKeyDate[];
+  rules: DraftRule[];
+  warnings: string[];
+}
+
+/** What the review needs to know about an existing course. */
+export interface ExistingCourse {
+  id: string;
+  code: string;
+  name: string;
+  instructor: string | null;
+  term: string;
+  termStartDate: string;
+  targetGrade: string;
+  gradingMode: GradingMode;
+  categories: { id: string; name: string }[];
+  assignments: { id: string; title: string }[];
+  keyDates: { title: string; date: string }[];
+  rules: { description: string }[];
+}
+
+/** Lowercase, punctuation-insensitive key for matching titles. */
+export function normalizeTitle(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function draftDate(spec: ExtractedDate, termStartDate: string): DraftDate {
+  const time = isValidTime(spec.time) ? spec.time : null;
+  if (isValidYmd(spec.date)) return { date: spec.date, time, relative: null, text: spec.text, edited: false };
+  if (spec.week != null && spec.week >= 1 && spec.week <= 30) {
+    const weekday = spec.weekday && WEEKDAYS.includes(spec.weekday) ? spec.weekday : null;
+    const relative = { week: spec.week, weekday };
+    const date = isValidYmd(termStartDate) ? resolveTermWeek(termStartDate, spec.week, weekday) : null;
+    return { date, time, relative, text: spec.text, edited: false };
+  }
+  return { date: null, time, relative: null, text: spec.text, edited: false };
+}
+
+export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCourse | null): SyllabusDraft {
+  const x = extraction;
+  const termStartDate =
+    existing?.termStartDate ?? (isValidYmd(x.course.termStartDate) ? x.course.termStartDate : "");
+
+  const existingCategory = new Map(existing?.categories.map((c) => [normalizeTitle(c.name), c.id]));
+  const categories: DraftCategory[] = x.categories.map((c, i) => ({
+    key: `cat-${i}`,
+    name: c.name.trim(),
+    weight: c.weightPercent,
+    dropLowest: Math.max(0, Math.round(c.dropLowest)),
+    quote: c.sourceQuote,
+    existingId: existingCategory.get(normalizeTitle(c.name)) ?? null,
+    include: true,
+  }));
+  const categoryKeyByName = new Map(categories.map((c) => [normalizeTitle(c.name), c.key]));
+
+  const existingAssignment = new Map(existing?.assignments.map((a) => [normalizeTitle(a.title), a.id]));
+  const assignments: DraftAssignment[] = x.assignments.map((a, i) => {
+    const existingId = existingAssignment.get(normalizeTitle(a.title)) ?? null;
+    return {
+      key: `asg-${i}`,
+      title: a.title.trim(),
+      categoryKey: a.category ? (categoryKeyByName.get(normalizeTitle(a.category)) ?? null) : null,
+      due: draftDate(a.due, termStartDate),
+      points: a.pointsPossible != null && a.pointsPossible >= 0 ? a.pointsPossible : null,
+      isExtraCredit: a.isExtraCredit,
+      quote: a.sourceQuote,
+      existingId,
+      include: !existingId,
+    };
+  });
+
+  const existingKeyDates = new Set(existing?.keyDates.map((k) => `${normalizeTitle(k.title)}|${k.date}`));
+  const keyDates: DraftKeyDate[] = x.keyDates.map((k, i) => {
+    const date = draftDate(k.date, termStartDate);
+    const isExisting = existingKeyDates.has(`${normalizeTitle(k.title)}|${date.date}`);
+    return {
+      key: `kd-${i}`,
+      title: k.title.trim(),
+      type: k.type,
+      date,
+      quote: k.sourceQuote,
+      existing: isExisting,
+      include: !isExisting,
+    };
+  });
+
+  const existingRules = new Set(existing?.rules.map((r) => normalizeTitle(r.description)));
+  const rules: DraftRule[] = x.rules.map((r, i) => {
+    const isExisting = existingRules.has(normalizeTitle(r.description));
+    return { key: `rule-${i}`, description: r.description.trim(), quote: r.sourceQuote, existing: isExisting, include: !isExisting };
+  });
+
+  const gradeScale = x.gradeScale
+    .filter((s) => s.letter.trim() && s.minPercent >= 0 && s.minPercent <= 100)
+    .map((s) => ({ letter: s.letter.trim(), minPercent: s.minPercent }))
+    .sort((a, b) => b.minPercent - a.minPercent);
+
+  return {
+    courseId: existing?.id ?? null,
+    course: existing
+      ? {
+          code: existing.code,
+          name: existing.name,
+          instructor: existing.instructor ?? x.course.instructor ?? "",
+          term: existing.term,
+          termStartDate,
+          targetGrade: existing.targetGrade,
+        }
+      : {
+          code: x.course.code?.trim() ?? "",
+          name: x.course.name?.trim() ?? "",
+          instructor: x.course.instructor?.trim() ?? "",
+          term: x.course.term?.trim() ?? "",
+          termStartDate,
+          targetGrade: "A",
+        },
+    gradingMode: x.gradingMode,
+    categories,
+    useScale: gradeScale.length > 0,
+    gradeScale,
+    assignments,
+    keyDates,
+    rules,
+    warnings: x.warnings,
+  };
+}
+
+/** Moves every term-relative date that hasn't been hand-edited to follow a new term start. */
+export function withTermStart(draft: SyllabusDraft, termStartDate: string): SyllabusDraft {
+  const move = (d: DraftDate): DraftDate =>
+    d.relative && !d.edited
+      ? { ...d, date: isValidYmd(termStartDate) ? resolveTermWeek(termStartDate, d.relative.week, d.relative.weekday) : null }
+      : d;
+  return {
+    ...draft,
+    course: { ...draft.course, termStartDate },
+    assignments: draft.assignments.map((a) => ({ ...a, due: move(a.due) })),
+    keyDates: draft.keyDates.map((k) => ({ ...k, date: move(k.date) })),
+  };
+}
+
+/** The letters the target grade can be chosen from. */
+export function draftLetters(draft: SyllabusDraft): readonly { letter: string; minPercent: number }[] {
+  return draft.useScale && draft.gradeScale.length > 0 ? draft.gradeScale : DEFAULT_GRADE_SCALE;
+}
+
+/** A short note on where a date came from, or null when it was stated outright. */
+export function dateNote(d: DraftDate): string | null {
+  if (!d.relative || d.edited) return null;
+  const from = d.text ? `“${d.text}”` : `Week ${d.relative.week}`;
+  return d.relative.weekday ? `From ${from}` : `From ${from}; day not given, assumed Friday`;
+}
+
+export interface DraftIssues {
+  /** Must be fixed before importing. */
+  errors: string[];
+  /** Worth a look, but importing is allowed. */
+  warnings: string[];
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+export function checkDraft(draft: SyllabusDraft): DraftIssues {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const c = draft.course;
+
+  if (!draft.courseId) {
+    if (!c.code.trim()) errors.push("Enter a course code.");
+    if (!c.name.trim()) errors.push("Enter a course name.");
+  }
+  if (!isValidYmd(c.termStartDate)) errors.push("Enter the term start date.");
+  if (!draftLetters(draft).some((l) => l.letter === c.targetGrade)) errors.push("Pick a target grade from the scale.");
+
+  if (draft.useScale) {
+    const letters = draft.gradeScale.map((s) => s.letter.trim());
+    if (letters.some((l) => !l)) errors.push("Every grade-scale row needs a letter.");
+    if (new Set(letters).size !== letters.length) errors.push("Grade-scale letters must be unique.");
+    if (draft.gradeScale.some((s) => !(s.minPercent >= 0 && s.minPercent <= 100)))
+      errors.push("Grade-scale cutoffs must be between 0 and 100.");
+  }
+
+  const cats = draft.categories.filter((x) => x.include);
+  const names = cats.map((x) => normalizeTitle(x.name));
+  if (names.some((n) => !n)) errors.push("Every category needs a name.");
+  if (new Set(names).size !== names.length) errors.push("Category names must be unique.");
+  if (cats.some((x) => !Number.isInteger(x.dropLowest) || x.dropLowest < 0)) errors.push("“Drop lowest” must be a whole number, 0 or more.");
+
+  if (draft.gradingMode === "weighted") {
+    if (cats.some((x) => x.weight != null && !(x.weight >= 0 && x.weight <= 100))) errors.push("Category weights must be between 0 and 100.");
+    const unweighted = cats.filter((x) => x.weight == null).length;
+    if (unweighted) warnings.push(`${plural(unweighted, "category has", "categories have")} no weight and won't count until you add one.`);
+    const total = cats.reduce((s, x) => s + (x.weight ?? 0), 0);
+    if (cats.length && Math.abs(total - 100) > 0.01) warnings.push(`Category weights add up to ${Math.round(total * 100) / 100}%, not 100%.`);
+  }
+
+  const asg = draft.assignments.filter((a) => a.include);
+  if (asg.some((a) => !a.title.trim())) errors.push("Every assignment needs a title.");
+  if (asg.some((a) => a.due.date != null && !isValidYmd(a.due.date))) errors.push("Some assignment due dates aren't valid dates.");
+  if (asg.some((a) => a.due.time != null && !isValidTime(a.due.time))) errors.push("Some due times aren't valid (use HH:MM).");
+  if (asg.some((a) => a.points != null && !(a.points >= 0))) errors.push("Points can't be negative.");
+  if (draft.gradingMode === "points") {
+    const missing = asg.filter((a) => a.points == null && !a.isExtraCredit).length;
+    if (missing) errors.push(`Enter points for ${plural(missing, "assignment")} (needed for a points-based course), or uncheck them.`);
+  }
+
+  const includedKeys = new Set(cats.map((x) => x.key));
+  const noDate = asg.filter((a) => !a.due.date).length;
+  if (noDate) warnings.push(`${plural(noDate, "assignment has", "assignments have")} no due date; they won't appear on Today or the timeline.`);
+  if (draft.gradingMode === "weighted") {
+    const uncategorized = asg.filter((a) => !a.categoryKey || !includedKeys.has(a.categoryKey)).length;
+    if (uncategorized) warnings.push(`${plural(uncategorized, "assignment has", "assignments have")} no category and won't count toward the grade.`);
+  }
+  const assumed = [...asg.map((a) => a.due), ...draft.keyDates.filter((k) => k.include).map((k) => k.date)].filter(
+    (d) => d.relative && !d.edited && !d.relative.weekday,
+  ).length;
+  if (assumed) warnings.push(`${plural(assumed, "date was", "dates were")} given only as a week number; Friday was assumed.`);
+
+  const kds = draft.keyDates.filter((k) => k.include);
+  if (kds.some((k) => !k.title.trim())) errors.push("Every key date needs a title.");
+  if (kds.some((k) => !isValidYmd(k.date.date))) errors.push("Every included key date needs a date.");
+  if (draft.rules.some((r) => r.include && !r.description.trim())) errors.push("Every rule needs a description.");
+
+  return { errors, warnings };
+}

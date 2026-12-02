@@ -73,6 +73,20 @@ async function SettingsContent() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Syllabus reading</CardTitle>
+          <CardDescription>Uploaded syllabi are read by Claude through Anthropic&apos;s API. The key stays on the server.</CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y">
+          <StatusRow label="API key (ANTHROPIC_API_KEY)" state={status.anthropicKey} />
+          <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+            <span>Model (ANTHROPIC_MODEL)</span>
+            <code className="text-muted-foreground">{status.anthropicModel}</code>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Courses</CardTitle>
           <CardDescription>
             Your target drives the on-track badge, the target calculator and Today&apos;s ranking. The term start date is

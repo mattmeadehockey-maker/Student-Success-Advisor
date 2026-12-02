@@ -16,6 +16,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@base-ui/react": "^1.9.0",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",

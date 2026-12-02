@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  instantInTz,
+  isValidTime,
+  isValidYmd,
+  resolveTermWeek,
+  timeInTz,
   addMonths,
   daysBetween,
   dueLabel,
@@ -74,5 +79,46 @@ describe("months", () => {
     expect(grid.at(-1)!.at(-1)).toBe("2027-01-03");
     expect(grid).toHaveLength(5);
     expect(grid.every((w) => w.length === 7)).toBe(true);
+  });
+});
+
+describe("wall-clock to instant", () => {
+  it("converts a New York local time across DST", () => {
+    // EDT (UTC−4) in September, EST (UTC−5) in December.
+    expect(instantInTz("2026-09-15", "23:59", "America/New_York").toISOString()).toBe("2026-09-16T03:59:00.000Z");
+    expect(instantInTz("2026-12-03", "10:00", "America/New_York").toISOString()).toBe("2026-12-03T15:00:00.000Z");
+    // The day clocks fall back (Nov 1 2026): 23:59 is EST.
+    expect(instantInTz("2026-11-01", "23:59", "America/New_York").toISOString()).toBe("2026-11-02T04:59:00.000Z");
+  });
+
+  it("round-trips through ymdInTz and timeInTz", () => {
+    for (const tz of ["America/Los_Angeles", "Europe/London", "Asia/Kolkata", "UTC"]) {
+      const t = instantInTz("2026-03-29", "09:30", tz);
+      expect(ymdInTz(t, tz)).toBe("2026-03-29");
+      expect(timeInTz(t, tz)).toBe("09:30");
+    }
+  });
+
+  it("validates days and times", () => {
+    expect(isValidYmd("2026-02-28")).toBe(true);
+    expect(isValidYmd("2026-02-30")).toBe(false);
+    expect(isValidYmd("2026-2-3")).toBe(false);
+    expect(isValidYmd(null)).toBe(false);
+    expect(isValidTime("23:59")).toBe(true);
+    expect(isValidTime("24:00")).toBe(false);
+    expect(isValidTime("9:00")).toBe(false);
+  });
+});
+
+describe("resolveTermWeek", () => {
+  it("counts weeks from the Monday of the term-start week", () => {
+    // Term starts Wed Aug 26 2026; week 1 is Aug 24–30.
+    expect(resolveTermWeek("2026-08-26", 1, "fri")).toBe("2026-08-28");
+    expect(resolveTermWeek("2026-08-26", 1, "mon")).toBe("2026-08-24");
+    expect(resolveTermWeek("2026-08-26", 7, "thu")).toBe("2026-10-08");
+  });
+
+  it("assumes Friday when no weekday is given", () => {
+    expect(resolveTermWeek("2026-08-24", 2, null)).toBe("2026-09-04");
   });
 });

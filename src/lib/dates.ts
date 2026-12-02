@@ -94,3 +94,72 @@ export function monthGrid(month: string): string[][] {
   }
   return weeks;
 }
+
+// ---------------------------------------------------------------------------
+// Validation and wall-clock → instant
+// ---------------------------------------------------------------------------
+
+/** A real calendar day in YYYY-MM-DD form (rejects 2026-02-30). */
+export function isValidYmd(s: string | null | undefined): s is string {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  return new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+}
+
+/** "HH:MM", 24-hour. */
+export function isValidTime(s: string | null | undefined): s is string {
+  return !!s && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+}
+
+/** Milliseconds `timeZone` is ahead of UTC at `instant`. */
+function zoneOffsetMs(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(instant);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * The instant when the clock in `timeZone` reads `ymd` `time` ("HH:MM").
+ * Times that don't exist (DST spring-forward gap) land just after the gap.
+ */
+export function instantInTz(ymd: string, time: string, timeZone: string): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  const wall = Date.UTC(y, m - 1, d, hh, mm);
+  // Two passes settle the offset on either side of a DST change.
+  let guess = wall - zoneOffsetMs(new Date(wall), timeZone);
+  guess = wall - zoneOffsetMs(new Date(guess), timeZone);
+  return new Date(guess);
+}
+
+/** "HH:MM" of an instant in `timeZone`. */
+export function timeInTz(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
+}
+
+// ---------------------------------------------------------------------------
+// Term-relative dates ("Week 7, Thursday")
+// ---------------------------------------------------------------------------
+
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+/** Used when a syllabus gives only a week number. */
+export const DEFAULT_RELATIVE_WEEKDAY: Weekday = "fri";
+
+/**
+ * Week 1 is the Monday–Sunday week containing the term start date, so "Week 1
+ * Friday" is the first Friday of term even when classes start on a Wednesday.
+ */
+export function resolveTermWeek(termStartDate: string, week: number, weekday: Weekday | null): string {
+  const day = WEEKDAYS.indexOf(weekday ?? DEFAULT_RELATIVE_WEEKDAY);
+  return addDays(startOfWeek(termStartDate), (week - 1) * 7 + day);
+}

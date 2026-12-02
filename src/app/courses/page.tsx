@@ -1,3 +1,4 @@
+import { FileText, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,8 +7,10 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { CourseDot } from "@/components/course-chip";
 import { GradeChart } from "@/components/courses/grade-chart";
 import { StandingBadge } from "@/components/grades/standing-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourseCards } from "@/lib/data/courses";
+import { getPendingSyllabi } from "@/lib/data/syllabus";
 import { dueLabel } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 
@@ -16,11 +19,44 @@ export const metadata: Metadata = { title: "Courses" };
 export default function CoursesPage() {
   return (
     <>
-      <PageHeader title="Courses" description="Where each grade stands against your target." />
+      <PageHeader
+        title="Courses"
+        description="Where each grade stands against your target."
+        actions={
+          <Link href="/syllabus/new" className={buttonVariants({ variant: "outline" })}>
+            <Upload aria-hidden /> Upload syllabus
+          </Link>
+        }
+      />
       <Suspense fallback={<Loading label="courses" />}>
+        <PendingSyllabi />
         <CourseGrid />
       </Suspense>
     </>
+  );
+}
+
+const PENDING_LABEL = { ready: "Ready to review", failed: "Couldn't be read", extracting: "Being read", confirmed: "Imported" } as const;
+
+async function PendingSyllabi() {
+  const pending = await getPendingSyllabi();
+  if (pending.length === 0) return null;
+  return (
+    <section aria-label="Syllabi waiting for review" className="mb-4 rounded-xl border border-dashed p-3">
+      <ul className="space-y-1">
+        {pending.map((p) => (
+          <li key={p.id}>
+            <Link href={`/syllabus/${p.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+              <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="truncate font-medium">{p.originalName}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {p.courseCode ?? "New course"} · {PENDING_LABEL[p.status]}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

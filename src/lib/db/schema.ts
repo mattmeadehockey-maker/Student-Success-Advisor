@@ -134,21 +134,37 @@ export const assignments = sqliteTable(
   ],
 );
 
+export const SYLLABUS_STATUSES = ["extracting", "ready", "failed", "confirmed"] as const;
+
 /**
  * One uploaded syllabus. Extraction output stays here, unconfirmed, until the
  * student confirms it on the review screen; only then is it copied into the
- * course/category/scale/assignment tables (section 4).
+ * course/category/scale/assignment tables.
+ *
+ * courseId is null for a syllabus that will create a new course; it is set
+ * when the student confirms.
  */
-export const syllabusDocs = sqliteTable("syllabus_docs", {
-  id: id(),
-  courseId: text("course_id")
-    .notNull()
-    .references(() => courses.id, { onDelete: "cascade" }),
-  filePath: text("file_path").notNull(),
-  rawExtractionJson: text("raw_extraction_json", { mode: "json" }),
-  uploadedAt: createdAt(),
-  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
-});
+export const syllabusDocs = sqliteTable(
+  "syllabus_docs",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    /** Path relative to the project root, e.g. data/uploads/<id>.pdf. */
+    filePath: text("file_path").notNull(),
+    originalName: text("original_name").notNull().default("syllabus.pdf"),
+    status: text("status", { enum: SYLLABUS_STATUSES }).notNull().default("extracting"),
+    /** User-facing failure reason (never contains secrets). */
+    error: text("error"),
+    model: text("model"),
+    rawExtractionJson: text("raw_extraction_json", { mode: "json" }),
+    uploadedAt: createdAt(),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("syllabus_student_idx").on(t.studentId)],
+);
 
 export const tasks = sqliteTable(
   "tasks",
@@ -254,6 +270,7 @@ export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
 }));
 
 export const syllabusDocsRelations = relations(syllabusDocs, ({ one }) => ({
+  student: one(students, { fields: [syllabusDocs.studentId], references: [students.id] }),
   course: one(courses, { fields: [syllabusDocs.courseId], references: [courses.id] }),
 }));
 

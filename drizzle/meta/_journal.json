@@ -8,6 +8,13 @@
       "when": 1796238513131,
       "tag": "0000_steady_gideon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796240473103,
+      "tag": "0001_syllabus_status",
+      "breakpoints": true
     }
   ]
 }

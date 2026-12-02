@@ -35,11 +35,11 @@ import {
   type ScoreOverrides,
 } from "@/lib/grades";
 import { cn } from "@/lib/utils";
+import { nativeSelectClass } from "@/components/ui/native-select";
 
 const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missing", "excused"];
 
-const selectClass =
-  "h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+const selectClass = nativeSelectClass;
 
 interface Props {
   input: CourseGradeInput;

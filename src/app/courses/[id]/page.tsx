@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +6,7 @@ import { Loading } from "@/components/app-shell/no-data";
 import { CourseDot } from "@/components/course-chip";
 import { CourseWorkbench } from "@/components/courses/course-workbench";
 import { GradeChart } from "@/components/courses/grade-chart";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourseDetail } from "@/lib/data/courses";
 
@@ -30,16 +31,21 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-          <CourseDot color={s.color} className="size-3" />
-          {s.code} <span className="font-normal text-muted-foreground">{s.name}</span>
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+            <CourseDot color={s.color} className="size-3" />
+            {s.code} <span className="font-normal text-muted-foreground">{s.name}</span>
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <Link href={`/syllabus/new?course=${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Upload aria-hidden /> Upload syllabus
+        </Link>
       </header>
 
       {d.rules.length > 0 && (

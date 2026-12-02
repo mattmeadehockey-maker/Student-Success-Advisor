@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateCourseSettings, updatePlanSettings, type ActionResult } from "@/lib/actions";
 import { cn } from "@/lib/utils";
+import { nativeSelectClass } from "@/components/ui/native-select";
 
-const selectClass =
-  "h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+const selectClass = cn(nativeSelectClass, "w-full");
 
 function Result({ state }: { state: ActionResult | null }) {
   if (!state) return null;
