@@ -12,12 +12,13 @@ const LINKS = [
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
-function isActive(pathname: string, href: string) {
+function isActive(pathname: string | null, href: string) {
+  if (pathname === null) return false;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Nav() {
-  const pathname = usePathname();
+/** Pure render; `pathname` null = no active link (used as the static fallback). */
+export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav className="flex gap-1 md:flex-col" aria-label="Main">
       {LINKS.map(({ href, label, icon: Icon }) => {
@@ -39,4 +40,9 @@ export function Nav() {
       })}
     </nav>
   );
+}
+
+/** Reads the URL, so render it inside <Suspense> (dynamic routes can't prerender it). */
+export function Nav() {
+  return <NavLinks pathname={usePathname()} />;
 }

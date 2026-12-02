@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
-import { Nav } from "@/components/app-shell/nav";
+import { Suspense } from "react";
+import { Nav, NavLinks } from "@/components/app-shell/nav";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <GraduationCap className="size-5" aria-hidden />
             <span>Student Success</span>
           </Link>
-          <Nav />
+          <Suspense fallback={<NavLinks pathname={null} />}>
+            <Nav />
+          </Suspense>
         </aside>
         <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">
           <div className="mx-auto max-w-6xl">{children}</div>

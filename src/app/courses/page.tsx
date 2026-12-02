@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { ComingSoon, PageHeader } from "@/components/app-shell/page-header";
+import { Loading, NoData } from "@/components/app-shell/no-data";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { CourseDot } from "@/components/course-chip";
+import { GradeChart } from "@/components/courses/grade-chart";
 import { StandingBadge } from "@/components/grades/standing-badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getCourseSummaries } from "@/lib/data/courses";
-import { formatDue, formatPercent } from "@/lib/format";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getCourseCards } from "@/lib/data/courses";
+import { dueLabel } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Courses" };
 
@@ -12,88 +17,73 @@ export default function CoursesPage() {
   return (
     <>
       <PageHeader title="Courses" description="Where each grade stands against your target." />
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading courses…</p>}>
-        <CourseTable />
+      <Suspense fallback={<Loading label="courses" />}>
+        <CourseGrid />
       </Suspense>
-      <div className="mt-8">
-        <ComingSoon section="section 3">
-          Course cards with a grade-over-time chart, and a detail page with category breakdown, editable scores,
-          target calculator and what-if sliders. The table above is a seed-data check.
-        </ComingSoon>
-      </div>
     </>
   );
 }
 
-async function CourseTable() {
-  const { student, summaries } = await getCourseSummaries();
-
-  if (!student) {
-    return (
-      <div className="rounded-lg border p-6 text-sm">
-        No data yet. Run <code className="rounded bg-muted px-1.5 py-0.5">npm run db:seed</code> to load the demo
-        student, then reload.
-      </div>
-    );
-  }
+async function CourseGrid() {
+  const { student, cards } = await getCourseCards();
+  if (!student) return <NoData />;
+  const now = new Date();
 
   return (
-    <div className="rounded-lg border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Course</TableHead>
-            <TableHead>Mode</TableHead>
-            <TableHead className="text-right">Current</TableHead>
-            <TableHead className="text-right">Projected final</TableHead>
-            <TableHead className="text-right">Target</TableHead>
-            <TableHead className="text-right">Needed on rest</TableHead>
-            <TableHead>Standing</TableHead>
-            <TableHead>Next deadline</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {summaries.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
-                  <div>
-                    <div className="font-medium">{s.code}</div>
-                    <div className="text-xs text-muted-foreground">{s.name}</div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {cards.map((c) => (
+        <Link key={c.id} href={`/courses/${c.id}`} className="group rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
+          <Card className="h-full transition-colors group-hover:bg-muted/30">
+            <CardHeader>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <CardTitle className="flex items-center gap-2">
+                    <CourseDot color={c.color} className="size-2.5" />
+                    {c.code}
+                  </CardTitle>
+                  <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.name}</p>
+                </div>
+                <StandingBadge standing={c.standing} />
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <div className="text-3xl font-semibold tabular-nums">
+                    {formatPercent(c.current.percent)}
+                    <span className="ml-2 text-lg font-medium text-muted-foreground">{c.current.letter ?? ""}</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Target {c.targetGrade} ({c.targetPercent}%) ·{" "}
+                    {c.required.status === "locked"
+                      ? "locked in"
+                      : c.required.status === "impossible"
+                        ? "out of reach"
+                        : `need ${formatPercent(c.required.requiredPercent)} on the rest`}
                   </div>
                 </div>
-              </TableCell>
-              <TableCell className="capitalize text-muted-foreground">{s.gradingMode}</TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatPercent(s.current.percent)} <span className="text-muted-foreground">{s.current.letter}</span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">
-                {formatPercent(s.projected.percent)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {s.targetGrade} <span className="text-muted-foreground">({s.targetPercent}%)</span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {s.required.status === "locked" ? "Locked in" : formatPercent(s.required.requiredPercent)}
-              </TableCell>
-              <TableCell>
-                <StandingBadge standing={s.standing} />
-              </TableCell>
-              <TableCell className="text-sm">
-                {s.nextDeadline ? (
+                {c.unmodeledRuleCount > 0 && (
+                  <span className="text-xs text-amber-700 dark:text-amber-400">
+                    {c.unmodeledRuleCount} rule{c.unmodeledRuleCount > 1 ? "s" : ""} not modeled
+                  </span>
+                )}
+              </div>
+              <GradeChart points={c.history} color={c.color} targetPercent={c.targetPercent} timeZone={student.timezone} />
+              <div className="border-t pt-3 text-sm">
+                <span className="text-muted-foreground">Next: </span>
+                {c.nextDeadline ? (
                   <>
-                    <div>{s.nextDeadline.title}</div>
-                    <div className="text-xs text-muted-foreground">{formatDue(s.nextDeadline.dueAt, student.timezone)}</div>
+                    <span className="font-medium">{c.nextDeadline.title}</span>
+                    <span className="text-muted-foreground"> · {dueLabel(c.nextDeadline.dueAt, now, student.timezone)}</span>
                   </>
                 ) : (
-                  "—"
+                  <span className="text-muted-foreground">nothing scheduled</span>
                 )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      ))}
     </div>
   );
 }
