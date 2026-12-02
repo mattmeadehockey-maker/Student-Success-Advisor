@@ -1,0 +1,30 @@
+/**
+ * Opens the SQLite database and applies pending migrations.
+ *
+ * No `server-only` import here so CLI scripts (seed) and tests can use it.
+ * App code should import from ./client instead.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import * as schema from "./schema";
+
+export type Db = ReturnType<typeof openDb>;
+
+export function defaultDbPath(): string {
+  // Runtime-only path: keep the bundler from tracing the whole project.
+  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.DATABASE_PATH ?? "data/app.db");
+}
+
+export function openDb(file: string = defaultDbPath()) {
+  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
+  const sqlite = new Database(file);
+  sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("foreign_keys = ON");
+  const db = drizzle(sqlite, { schema });
+  migrate(db, { migrationsFolder: path.resolve(/*turbopackIgnore: true*/ process.cwd(), "drizzle") });
+  return db;
+}

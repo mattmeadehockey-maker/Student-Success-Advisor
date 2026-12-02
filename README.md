@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Student Success Dashboard
 
-## Getting Started
+A local web app that pulls your classes into one dashboard: what to work on today, what's due soon, and where each grade stands against your target.
 
-First, run the development server:
+Single user, runs on your machine. Data lives in a local SQLite file (`data/app.db`).
+
+## Setup
+
+Requires Node.js 22 or later (developed on Node 24).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:seed     # loads a demo student with 4 courses
+npm run dev         # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database is created and migrated automatically the first time the app or a script opens it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check |
+| `npm run db:seed` | Seed the demo student (only into an empty database) |
+| `npm run db:reset` | Delete all data and reseed the demo |
+| `npm run db:generate` | Generate a migration after editing `src/lib/db/schema.ts` |
+| `npm run db:studio` | Browse the database in Drizzle Studio |
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Put these in `.env.local` (never committed). All are optional until the feature that needs them is built.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Used for |
+| --- | --- |
+| `DATABASE_PATH` | SQLite file location. Default `data/app.db`. |
+| `ANTHROPIC_API_KEY` | Syllabus extraction (section 4). |
+| `ANTHROPIC_MODEL` | Model for extraction. Default `claude-sonnet-5-5`. |
+| `CANVAS_BASE_URL` | Your school's Canvas URL (section 5). |
+| `CANVAS_TOKEN` | Canvas API token (section 5). |
+| `CANVAS_ICS_URL` | Canvas calendar feed URL (section 5). |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+How to get a Canvas token and calendar feed URL will be documented here with the Canvas integration.
 
-## Deploy on Vercel
+## Demo data
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The seed is built relative to today: the term always started 14 weeks ago, so you're in week 15 with finals about two weeks out. The four courses cover weighted and points-based grading, drop-lowest rules, missing/excused/submitted items, extra credit, and one grading rule the engine can't model. They show one course at risk, one to watch, and two on track.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```
+src/lib/grades/   Grade engine: pure TypeScript, no DB or UI imports, unit-tested
+src/lib/db/       Drizzle schema, connection, seed, DB → engine mapping
+src/lib/data/     Server-only queries used by pages
+src/app/          Pages (App Router)
+src/components/   UI (shadcn/ui in components/ui)
+drizzle/          SQL migrations
+```

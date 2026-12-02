@@ -1,0 +1,285 @@
+/**
+ * Database schema (SQLite via Drizzle).
+ *
+ * Conventions:
+ * - ids are text UUIDs, so rows can later move between databases or users.
+ * - Instants (due dates, sync times) are integer ms timestamps → Date.
+ * - Calendar days (term start, task days, key dates) are "YYYY-MM-DD" text,
+ *   read in the student's time zone.
+ * - Every course hangs off a student. V1 has exactly one student and no auth;
+ *   the studentId column is the seam for multi-user later.
+ */
+
+import { relations, sql } from "drizzle-orm";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`)
+    .$onUpdateFn(() => new Date());
+
+export const GRADING_MODES = ["weighted", "points"] as const;
+export const ASSIGNMENT_STATUSES = ["upcoming", "submitted", "graded", "missing", "excused"] as const;
+export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as const;
+export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
+export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
+
+// ---------------------------------------------------------------------------
+
+export const students = sqliteTable("students", {
+  id: id(),
+  name: text("name").notNull(),
+  /** IANA zone used for "today", task days and display. */
+  timezone: text("timezone").notNull().default("America/New_York"),
+  /** Daily plan cap (section 6). */
+  dailyHoursCap: real("daily_hours_cap").notNull().default(3),
+  createdAt: createdAt(),
+});
+
+export const courses = sqliteTable(
+  "courses",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    term: text("term").notNull(),
+    termStartDate: text("term_start_date").notNull(),
+    instructor: text("instructor"),
+    canvasCourseId: text("canvas_course_id"),
+    targetGrade: text("target_grade").notNull().default("A"),
+    gradingMode: text("grading_mode", { enum: GRADING_MODES }).notNull().default("weighted"),
+    /** Hex color for course-coded UI (timeline, chips). */
+    color: text("color").notNull().default("#6366f1"),
+    /** Canvas's own current score, kept to sanity-check ours (section 5). */
+    canvasCurrentScore: real("canvas_current_score"),
+    canvasScoreSyncedAt: integer("canvas_score_synced_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("courses_student_idx").on(t.studentId)],
+);
+
+export const gradingCategories = sqliteTable(
+  "grading_categories",
+  {
+    id: id(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Percent of the final grade (0–100). Ignored for points-mode courses. */
+    weight: real("weight").notNull().default(0),
+    dropLowest: integer("drop_lowest").notNull().default(0),
+    notes: text("notes"),
+    canvasGroupId: text("canvas_group_id"),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [index("categories_course_idx").on(t.courseId)],
+);
+
+/** Empty for a course means "use the default 93/90/87… scale". */
+export const gradeScaleEntries = sqliteTable(
+  "grade_scale_entries",
+  {
+    id: id(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    letter: text("letter").notNull(),
+    minPercent: real("min_percent").notNull(),
+  },
+  (t) => [uniqueIndex("scale_course_letter_idx").on(t.courseId, t.letter)],
+);
+
+export const assignments = sqliteTable(
+  "assignments",
+  {
+    id: id(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").references(() => gradingCategories.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    dueAt: integer("due_at", { mode: "timestamp_ms" }),
+    pointsPossible: real("points_possible").notNull().default(0),
+    score: real("score"),
+    status: text("status", { enum: ASSIGNMENT_STATUSES }).notNull().default("upcoming"),
+    isExtraCredit: integer("is_extra_credit", { mode: "boolean" }).notNull().default(false),
+    neverDrop: integer("never_drop", { mode: "boolean" }).notNull().default(false),
+    source: text("source", { enum: ASSIGNMENT_SOURCES }).notNull().default("manual"),
+    canvasAssignmentId: text("canvas_assignment_id"),
+    estimatedHours: real("estimated_hours"),
+    /** When the score was posted; drives the grade-over-time chart. */
+    gradedAt: integer("graded_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("assignments_course_idx").on(t.courseId),
+    index("assignments_due_idx").on(t.dueAt),
+  ],
+);
+
+/**
+ * One uploaded syllabus. Extraction output stays here, unconfirmed, until the
+ * student confirms it on the review screen; only then is it copied into the
+ * course/category/scale/assignment tables (section 4).
+ */
+export const syllabusDocs = sqliteTable("syllabus_docs", {
+  id: id(),
+  courseId: text("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  filePath: text("file_path").notNull(),
+  rawExtractionJson: text("raw_extraction_json", { mode: "json" }),
+  uploadedAt: createdAt(),
+  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+});
+
+export const tasks = sqliteTable(
+  "tasks",
+  {
+    id: id(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    assignmentId: text("assignment_id").references(() => assignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** "YYYY-MM-DD" in the student's time zone. */
+    scheduledFor: text("scheduled_for").notNull(),
+    estimatedMinutes: integer("estimated_minutes").notNull().default(30),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tasks_day_idx").on(t.scheduledFor)],
+);
+
+export const keyDates = sqliteTable("key_dates", {
+  id: id(),
+  courseId: text("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  /** "YYYY-MM-DD". */
+  date: text("date").notNull(),
+  type: text("type", { enum: KEY_DATE_TYPES }).notNull().default("other"),
+});
+
+/** Grading rules the engine can't model, shown as "Not modeled — check manually". */
+export const gradeRules = sqliteTable("grade_rules", {
+  id: id(),
+  courseId: text("course_id")
+    .notNull()
+    .references(() => courses.id, { onDelete: "cascade" }),
+  description: text("description").notNull(),
+  sourceQuote: text("source_quote"),
+  source: text("source", { enum: RULE_SOURCES }).notNull().default("syllabus"),
+  createdAt: createdAt(),
+});
+
+/** "Needs review" conflicts from Canvas/ICS reconciliation (section 5). */
+export const reviewItems = sqliteTable("review_items", {
+  id: id(),
+  studentId: text("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  message: text("message").notNull(),
+  payload: text("payload", { mode: "json" }),
+  createdAt: createdAt(),
+  resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+});
+
+export const syncState = sqliteTable(
+  "sync_state",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["canvas", "ics"] }).notNull(),
+    lastSyncedAt: integer("last_synced_at", { mode: "timestamp_ms" }),
+    lastError: text("last_error"),
+  },
+  (t) => [uniqueIndex("sync_student_source_idx").on(t.studentId, t.source)],
+);
+
+// ---------------------------------------------------------------------------
+// Relations (for db.query.* with `with`)
+// ---------------------------------------------------------------------------
+
+export const studentsRelations = relations(students, ({ many }) => ({
+  courses: many(courses),
+}));
+
+export const coursesRelations = relations(courses, ({ one, many }) => ({
+  student: one(students, { fields: [courses.studentId], references: [students.id] }),
+  categories: many(gradingCategories),
+  scale: many(gradeScaleEntries),
+  assignments: many(assignments),
+  syllabusDocs: many(syllabusDocs),
+  tasks: many(tasks),
+  keyDates: many(keyDates),
+  gradeRules: many(gradeRules),
+}));
+
+export const gradingCategoriesRelations = relations(gradingCategories, ({ one, many }) => ({
+  course: one(courses, { fields: [gradingCategories.courseId], references: [courses.id] }),
+  assignments: many(assignments),
+}));
+
+export const gradeScaleEntriesRelations = relations(gradeScaleEntries, ({ one }) => ({
+  course: one(courses, { fields: [gradeScaleEntries.courseId], references: [courses.id] }),
+}));
+
+export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
+  course: one(courses, { fields: [assignments.courseId], references: [courses.id] }),
+  category: one(gradingCategories, { fields: [assignments.categoryId], references: [gradingCategories.id] }),
+  tasks: many(tasks),
+}));
+
+export const syllabusDocsRelations = relations(syllabusDocs, ({ one }) => ({
+  course: one(courses, { fields: [syllabusDocs.courseId], references: [courses.id] }),
+}));
+
+export const tasksRelations = relations(tasks, ({ one }) => ({
+  course: one(courses, { fields: [tasks.courseId], references: [courses.id] }),
+  assignment: one(assignments, { fields: [tasks.assignmentId], references: [assignments.id] }),
+}));
+
+export const keyDatesRelations = relations(keyDates, ({ one }) => ({
+  course: one(courses, { fields: [keyDates.courseId], references: [courses.id] }),
+}));
+
+export const gradeRulesRelations = relations(gradeRules, ({ one }) => ({
+  course: one(courses, { fields: [gradeRules.courseId], references: [courses.id] }),
+}));
+
+// ---------------------------------------------------------------------------
+
+export type Student = typeof students.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type GradingCategory = typeof gradingCategories.$inferSelect;
+export type GradeScaleEntryRow = typeof gradeScaleEntries.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type NewAssignment = typeof assignments.$inferInsert;
+export type SyllabusDoc = typeof syllabusDocs.$inferSelect;
+export type Task = typeof tasks.$inferSelect;
+export type KeyDate = typeof keyDates.$inferSelect;
+export type GradeRule = typeof gradeRules.$inferSelect;
+export type ReviewItem = typeof reviewItems.$inferSelect;
