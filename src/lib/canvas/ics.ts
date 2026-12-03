@@ -12,6 +12,7 @@
 
 import { instantInTz, isValidYmd } from "@/lib/dates";
 import { CanvasError } from "./client";
+import { allowLocalHttp, assertPublicHost, isLocalDevHost } from "./outbound";
 
 export type IcsStart = { kind: "date"; ymd: string } | { kind: "instant"; at: Date };
 
@@ -131,21 +132,22 @@ function toEvent(props: Map<string, Prop>, defaultTz: string): IcsEvent | null {
 const MAX_FEED_BYTES = 5 * 1024 * 1024;
 
 /** Fetches the feed. Errors never include the URL (it contains a private token). */
-export async function fetchIcsFeed(feedUrl: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function fetchIcsFeed(feedUrl: string, fetchImpl?: typeof fetch): Promise<string> {
   let url: URL;
   try {
     url = new URL(feedUrl.replace(/^webcal:/i, "https:"));
   } catch {
     throw new CanvasError("The calendar feed link isn't a valid link.");
   }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  const local = allowLocalHttp() && isLocalDevHost(url.hostname);
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
     throw new CanvasError("The calendar feed link must start with https://.");
   }
+  if (!fetchImpl) await assertPublicHost(url.hostname); // tests pass their own fetch and skip the lookup
   let res: Response;
   try {
     // A redirect could point the server at another address; Canvas feeds don't redirect.
-    res = await fetchImpl(url, {
+    res = await (fetchImpl ?? fetch)(url, {
       headers: { Accept: "text/calendar" },
       redirect: "error",
       signal: AbortSignal.timeout(30_000),

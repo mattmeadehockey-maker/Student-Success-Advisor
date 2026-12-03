@@ -28,6 +28,10 @@ export async function GET(_req: Request, ctx: RouteContext<"/syllabus/[id]/pdf">
     headers: {
       "Content-Disposition": `inline; filename="${name}"`,
       "X-Content-Type-Options": "nosniff",
+      // next.config.ts leaves this route out of the site-wide headers (see there), so the ones that matter are here.
+      "X-Frame-Options": "DENY",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Referrer-Policy": "no-referrer",
       "Cache-Control": "private, no-store",
     },
   });

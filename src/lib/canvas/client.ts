@@ -16,6 +16,7 @@ import {
   type CanvasCourse,
   type CanvasCourseData,
 } from "./types";
+import { allowLocalHttp, assertPublicHost, isLocalDevHost } from "./outbound";
 
 export class CanvasError extends Error {
   constructor(
@@ -37,7 +38,7 @@ export interface CanvasClientOptions {
 
 const PER_PAGE = 100;
 
-/** Plain http is allowed only for a local test server. */
+/** Plain http is allowed only for a local test server, and never in a production build. */
 export function canvasOrigin(baseUrl: string): string {
   let url: URL;
   try {
@@ -45,7 +46,7 @@ export function canvasOrigin(baseUrl: string): string {
   } catch {
     throw new CanvasError("The Canvas address isn't a valid link.");
   }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  const local = allowLocalHttp() && isLocalDevHost(url.hostname);
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
     throw new CanvasError("The Canvas address must start with https://.");
   }
@@ -77,9 +78,13 @@ export function createCanvasClient(opts: CanvasClientOptions) {
   const origin = canvasOrigin(opts.baseUrl);
   const doFetch = opts.fetch ?? fetch;
   const maxPages = opts.maxPages ?? 50;
+  // A test passes its own fetch and never touches DNS; the real one checks where the name leads, once.
+  const hostChecked = opts.fetch ? Promise.resolve() : assertPublicHost(new URL(origin).hostname);
+  hostChecked.catch(() => {}); // reported by the first request below, not as an unhandled rejection
 
   async function getPage(url: string): Promise<{ data: unknown; next: string | null }> {
     if (new URL(url).origin !== origin) throw new CanvasError("Canvas returned a link to another site; stopped.");
+    await hostChecked;
     let res: Response;
     try {
       res = await doFetch(url, {

@@ -19,7 +19,7 @@
     "invite": "tsx src/lib/auth/invites-cli.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",

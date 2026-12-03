@@ -18,6 +18,7 @@ import { applySyllabusDraft } from "./apply";
 import { checkDraft } from "./draft";
 import { SyllabusDraftSchema } from "./draft-schema";
 import { isPdf, MAX_PDF_BYTES, SyllabusExtractionError } from "./extract";
+import { uploadAllowance } from "./limits";
 import { anthropicConfigured, deleteUpload, readUpload, runExtraction, saveUpload } from "./service";
 
 async function requireStudent(): Promise<Student> {
@@ -78,6 +79,9 @@ export async function uploadSyllabus(_prev: ActionResult | null, formData: FormD
   if (!anthropicConfigured(student.id)) {
     return { ok: false, message: "Add your Claude API key in Settings → Syllabi first." };
   }
+
+  const allowance = uploadAllowance(db, student.id);
+  if (!allowance.ok) return { ok: false, message: allowance.message };
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a PDF to upload." };

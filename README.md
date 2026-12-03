@@ -96,6 +96,7 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 - **Change password / sign out everywhere / delete account.** All in **Settings → Account**. Changing the password needs the current one and signs out every other browser. **Sign out everywhere** ends all of the account's sessions. **Delete my account and data** needs the password and a tick-box, then removes the account, its courses, grades, syllabi (including the PDFs) and saved keys. It cannot be undone.
 - **Forgot password.** The person running the app runs `npm run account:reset -- <username>` on the server. It prints a one-time password (give it to them privately), signs the account out everywhere, and sends them to Settings → Account to choose a new one when they sign in.
 - **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
+- **Security headers:** production builds send a Content-Security-Policy, HSTS and the usual frame, referrer and content-type headers. Run the app behind https; configure your host or proxy not to log request bodies.
 - **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
 
 ## Getting started (a new account)

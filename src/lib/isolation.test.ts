@@ -107,6 +107,7 @@ import { saveClaudeKey } from "@/lib/integrations/claude-store";
 import { replan } from "@/lib/plan/replan";
 import { refinePlan } from "@/lib/plan/actions";
 import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
+import { MAX_UPLOADS_PER_DAY } from "@/lib/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/lib/syllabus/actions";
 import { deleteStudentUploads, readUpload, resolveUpload, saveUpload } from "@/lib/syllabus/uploads";
 import { getSecretKey } from "@/lib/secrets/key";
@@ -610,6 +611,15 @@ describe("src/lib/syllabus/actions.ts", () => {
       ok: false,
     });
     expect(fs.existsSync(path.join(h.uploadRoot, "data", "uploads", B.studentId))).toBe(false);
+  });
+  it("uploadSyllabus: A at the daily limit is refused and nothing is saved", async () => {
+    for (let i = 0; i < MAX_UPLOADS_PER_DAY; i++)
+      h.db
+        .insert(syllabusDocs)
+        .values({ studentId: A.studentId, filePath: `x/${i}.pdf` })
+        .run();
+    expect(await expectNoChange(() => uploadSyllabus(null, upload({})))).toMatchObject({ ok: false });
+    expect(fs.existsSync(path.join(h.uploadRoot, "data", "uploads", A.studentId))).toBe(false);
   });
   it("retryExtraction / discardSyllabus / confirmSyllabus: B's upload is not found", async () => {
     expect(await expectNoChange(() => retryExtraction(B.docId))).toMatchObject({ ok: false });
