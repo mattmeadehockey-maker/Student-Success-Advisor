@@ -9,6 +9,7 @@
 
 import { DEFAULT_GRADE_SCALE } from "@/lib/grades/scale";
 import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
+import { suggestCategory } from "@/lib/filing";
 import { normalizeTitle } from "@/lib/text";
 import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
 
@@ -52,6 +53,23 @@ export interface DraftAssignment {
   include: boolean;
 }
 
+/**
+ * Work the course already has (usually from Canvas), and which of the
+ * syllabus's categories it should count in. The syllabus decides how grades
+ * are calculated; this only files existing work there. Scores, points and
+ * dates are never touched.
+ */
+export interface DraftRefile {
+  assignmentId: string;
+  title: string;
+  points: number;
+  score: number | null;
+  /** The category it is in now, if any. */
+  fromCategory: string | null;
+  /** The draft category to move it to, or null to leave it where it is. */
+  categoryKey: string | null;
+}
+
 export interface DraftKeyDate {
   key: string;
   title: string;
@@ -88,6 +106,8 @@ export interface SyllabusDraft {
   useScale: boolean;
   gradeScale: { letter: string; minPercent: number }[];
   assignments: DraftAssignment[];
+  /** Existing work to file into the categories above. Empty for a new course. */
+  refile: DraftRefile[];
   keyDates: DraftKeyDate[];
   rules: DraftRule[];
   warnings: string[];
@@ -104,7 +124,15 @@ export interface ExistingCourse {
   targetGrade: string;
   gradingMode: GradingMode;
   categories: { id: string; name: string }[];
-  assignments: { id: string; title: string }[];
+  assignments: {
+    id: string;
+    title: string;
+    categoryId: string | null;
+    pointsPossible: number;
+    score: number | null;
+    /** Listed by Canvas (as opposed to typed in or imported from an earlier syllabus). */
+    fromCanvas: boolean;
+  }[];
   keyDates: { title: string; date: string }[];
   rules: { description: string }[];
 }
@@ -125,8 +153,7 @@ function draftDate(spec: ExtractedDate, termStartDate: string): DraftDate {
 
 export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCourse | null): SyllabusDraft {
   const x = extraction;
-  const termStartDate =
-    existing?.termStartDate ?? (isValidYmd(x.course.termStartDate) ? x.course.termStartDate : "");
+  const termStartDate = existing?.termStartDate ?? (isValidYmd(x.course.termStartDate) ? x.course.termStartDate : "");
 
   const existingCategory = new Map(existing?.categories.map((c) => [normalizeTitle(c.name), c.id]));
   const categories: DraftCategory[] = x.categories.map((c, i) => ({
@@ -140,6 +167,10 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
   }));
   const categoryKeyByName = new Map(categories.map((c) => [normalizeTitle(c.name), c.key]));
 
+  // Canvas already lists this course's work, so syllabus placeholders ("Homework 1")
+  // would only duplicate it. They start unchecked; the student can still add any.
+  const canvasHasWork = !!existing?.assignments.some((a) => a.fromCanvas);
+
   const existingAssignment = new Map(existing?.assignments.map((a) => [normalizeTitle(a.title), a.id]));
   const assignments: DraftAssignment[] = x.assignments.map((a, i) => {
     const existingId = existingAssignment.get(normalizeTitle(a.title)) ?? null;
@@ -152,7 +183,24 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
       isExtraCredit: a.isExtraCredit,
       quote: a.sourceQuote,
       existingId,
-      include: !existingId,
+      include: !existingId && !canvasHasWork,
+    };
+  });
+
+  // File what the course already has into the syllabus's categories. Work already in a
+  // category of the same name stays; otherwise the best match by title or Canvas group.
+  const categoryNameById = new Map(existing?.categories.map((c) => [c.id, c.name]));
+  const draftCategories = categories.map((c) => ({ id: c.key, name: c.name }));
+  const refile: DraftRefile[] = (existing?.assignments ?? []).map((a) => {
+    const fromCategory = a.categoryId ? (categoryNameById.get(a.categoryId) ?? null) : null;
+    const sameName = fromCategory ? categoryKeyByName.get(normalizeTitle(fromCategory)) : undefined;
+    return {
+      assignmentId: a.id,
+      title: a.title.trim(),
+      points: a.pointsPossible,
+      score: a.score,
+      fromCategory,
+      categoryKey: sameName ?? suggestCategory(a.title, fromCategory, draftCategories),
     };
   });
 
@@ -174,7 +222,13 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
   const existingRules = new Set(existing?.rules.map((r) => normalizeTitle(r.description)));
   const rules: DraftRule[] = x.rules.map((r, i) => {
     const isExisting = existingRules.has(normalizeTitle(r.description));
-    return { key: `rule-${i}`, description: r.description.trim(), quote: r.sourceQuote, existing: isExisting, include: !isExisting };
+    return {
+      key: `rule-${i}`,
+      description: r.description.trim(),
+      quote: r.sourceQuote,
+      existing: isExisting,
+      include: !isExisting,
+    };
   });
 
   const gradeScale = x.gradeScale
@@ -206,9 +260,16 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
     useScale: gradeScale.length > 0,
     gradeScale,
     assignments,
+    refile,
     keyDates,
     rules,
-    warnings: x.warnings,
+    warnings:
+      canvasHasWork && x.assignments.length > 0
+        ? [
+            "Canvas already lists this course's work, so the syllabus's assignments start unchecked to avoid duplicates. Tick any you want to add.",
+            ...x.warnings,
+          ]
+        : x.warnings,
   };
 }
 
@@ -216,7 +277,10 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
 export function withTermStart(draft: SyllabusDraft, termStartDate: string): SyllabusDraft {
   const move = (d: DraftDate): DraftDate =>
     d.relative && !d.edited
-      ? { ...d, date: isValidYmd(termStartDate) ? resolveTermWeek(termStartDate, d.relative.week, d.relative.weekday) : null }
+      ? {
+          ...d,
+          date: isValidYmd(termStartDate) ? resolveTermWeek(termStartDate, d.relative.week, d.relative.weekday) : null,
+        }
       : d;
   return {
     ...draft,
@@ -271,37 +335,64 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
   const names = cats.map((x) => normalizeTitle(x.name));
   if (names.some((n) => !n)) errors.push("Every category needs a name.");
   if (new Set(names).size !== names.length) errors.push("Category names must be unique.");
-  if (cats.some((x) => !Number.isInteger(x.dropLowest) || x.dropLowest < 0)) errors.push("“Drop lowest” must be a whole number, 0 or more.");
+  if (cats.some((x) => !Number.isInteger(x.dropLowest) || x.dropLowest < 0))
+    errors.push("“Drop lowest” must be a whole number, 0 or more.");
 
   if (draft.gradingMode === "weighted") {
-    if (cats.some((x) => x.weight != null && !(x.weight >= 0 && x.weight <= 100))) errors.push("Category weights must be between 0 and 100.");
+    if (cats.some((x) => x.weight != null && !(x.weight >= 0 && x.weight <= 100)))
+      errors.push("Category weights must be between 0 and 100.");
     const unweighted = cats.filter((x) => x.weight == null).length;
-    if (unweighted) warnings.push(`${plural(unweighted, "category has", "categories have")} no weight and won't count until you add one.`);
+    if (unweighted)
+      warnings.push(
+        `${plural(unweighted, "category has", "categories have")} no weight and won't count until you add one.`,
+      );
     const total = cats.reduce((s, x) => s + (x.weight ?? 0), 0);
-    if (cats.length && Math.abs(total - 100) > 0.01) warnings.push(`Category weights add up to ${Math.round(total * 100) / 100}%, not 100%.`);
+    if (cats.length && Math.abs(total - 100) > 0.01)
+      warnings.push(`Category weights add up to ${Math.round(total * 100) / 100}%, not 100%.`);
   }
 
   const asg = draft.assignments.filter((a) => a.include);
   if (asg.some((a) => !a.title.trim())) errors.push("Every assignment needs a title.");
-  if (asg.some((a) => a.due.date != null && !isValidYmd(a.due.date))) errors.push("Some assignment due dates aren't valid dates.");
-  if (asg.some((a) => a.due.time != null && !isValidTime(a.due.time))) errors.push("Some due times aren't valid (use HH:MM).");
+  if (asg.some((a) => a.due.date != null && !isValidYmd(a.due.date)))
+    errors.push("Some assignment due dates aren't valid dates.");
+  if (asg.some((a) => a.due.time != null && !isValidTime(a.due.time)))
+    errors.push("Some due times aren't valid (use HH:MM).");
   if (asg.some((a) => a.points != null && !(a.points >= 0))) errors.push("Points can't be negative.");
   if (draft.gradingMode === "points") {
     const missing = asg.filter((a) => a.points == null && !a.isExtraCredit).length;
-    if (missing) errors.push(`Enter points for ${plural(missing, "assignment")} (needed for a points-based course), or uncheck them.`);
+    if (missing)
+      errors.push(
+        `Enter points for ${plural(missing, "assignment")} (needed for a points-based course), or uncheck them.`,
+      );
   }
 
   const includedKeys = new Set(cats.map((x) => x.key));
   const noDate = asg.filter((a) => !a.due.date).length;
-  if (noDate) warnings.push(`${plural(noDate, "assignment has", "assignments have")} no due date; they won't appear on Today or the timeline.`);
+  if (noDate)
+    warnings.push(
+      `${plural(noDate, "assignment has", "assignments have")} no due date; they won't appear on Today or the timeline.`,
+    );
   if (draft.gradingMode === "weighted") {
     const uncategorized = asg.filter((a) => !a.categoryKey || !includedKeys.has(a.categoryKey)).length;
-    if (uncategorized) warnings.push(`${plural(uncategorized, "assignment has", "assignments have")} no category and won't count toward the grade.`);
+    if (uncategorized)
+      warnings.push(
+        `${plural(uncategorized, "assignment has", "assignments have")} no category and won't count toward the grade.`,
+      );
+  }
+  if (draft.gradingMode === "weighted") {
+    const stay = draft.refile.filter(
+      (r) => r.points > 0 && (!r.categoryKey || !includedKeys.has(r.categoryKey)),
+    ).length;
+    if (stay)
+      warnings.push(
+        `${plural(stay, "existing item")} with points ${stay === 1 ? "isn't" : "aren't"} filed into a syllabus category and keep${stay === 1 ? "s" : ""} the category ${stay === 1 ? "it has" : "they have"} now. Check the Existing work tab.`,
+      );
   }
   const assumed = [...asg.map((a) => a.due), ...draft.keyDates.filter((k) => k.include).map((k) => k.date)].filter(
     (d) => d.relative && !d.edited && !d.relative.weekday,
   ).length;
-  if (assumed) warnings.push(`${plural(assumed, "date was", "dates were")} given only as a week number; Friday was assumed.`);
+  if (assumed)
+    warnings.push(`${plural(assumed, "date was", "dates were")} given only as a week number; Friday was assumed.`);
 
   const kds = draft.keyDates.filter((k) => k.include);
   if (kds.some((k) => !k.title.trim())) errors.push("Every key date needs a title.");

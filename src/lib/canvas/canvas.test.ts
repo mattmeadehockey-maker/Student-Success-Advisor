@@ -18,7 +18,10 @@ const NOW = new Date("2026-12-02T17:00:00Z");
 const BASE = "https://school.instructure.com";
 
 function jsonResponse(data: unknown, link?: string, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...(link ? { link } : {}) } });
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", ...(link ? { link } : {}) },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -33,7 +36,15 @@ describe("Canvas client", () => {
       calls.push({ url: u, auth: new Headers(init?.headers).get("authorization") });
       if (u.includes("page=2")) return jsonResponse([{ id: 2, name: "Bio", course_code: "BIO 1" }]);
       return jsonResponse(
-        [{ id: 1, name: "Chem", course_code: "CHEM-201-01", enrollments: [{ type: "student", computed_current_score: 81.5 }] }, { id: 3, access_restricted_by_date: true }],
+        [
+          {
+            id: 1,
+            name: "Chem",
+            course_code: "CHEM-201-01",
+            enrollments: [{ type: "student", computed_current_score: 81.5 }],
+          },
+          { id: 3, access_restricted_by_date: true },
+        ],
         `<${BASE}/api/v1/courses?page=2&per_page=100>; rel="next", <${BASE}/api/v1/courses?page=1>; rel="first"`,
       );
     });
@@ -62,7 +73,11 @@ describe("Canvas client", () => {
       [403, "403 Forbidden (Rate Limit Exceeded)", "rate limit"],
       [500, "", "temporary problem"],
     ] as const) {
-      const client = createCanvasClient({ baseUrl: BASE, token: "secret-token", fetch: (async () => new Response(body, { status })) as typeof fetch });
+      const client = createCanvasClient({
+        baseUrl: BASE,
+        token: "secret-token",
+        fetch: (async () => new Response(body, { status })) as typeof fetch,
+      });
       const e = await client.listCourses().catch((x) => x);
       expect(e).toBeInstanceOf(CanvasError);
       expect(e.message).toContain(msg);
@@ -121,9 +136,19 @@ describe("calendar feed", () => {
     const events = parseIcs(ICS, NY);
     expect(events).toHaveLength(3);
     const [paper, quiz, review] = events;
-    expect(paper).toMatchObject({ kind: "assignment", title: "Research paper", contextLabel: "PSYC-101-01 Fall 2026", canvasCourseId: "555", canvasAssignmentId: "9001" });
+    expect(paper).toMatchObject({
+      kind: "assignment",
+      title: "Research paper",
+      contextLabel: "PSYC-101-01 Fall 2026",
+      canvasCourseId: "555",
+      canvasAssignmentId: "9001",
+    });
     expect(paper.start).toEqual({ kind: "instant", at: new Date("2026-12-10T04:59:00Z") });
-    expect(quiz).toMatchObject({ title: "Quiz 10 , short", canvasAssignmentId: "9002", start: { kind: "date", ymd: "2026-12-03" } });
+    expect(quiz).toMatchObject({
+      title: "Quiz 10 , short",
+      canvasAssignmentId: "9002",
+      start: { kind: "date", ymd: "2026-12-03" },
+    });
     expect(review).toMatchObject({ kind: "event", canvasAssignmentId: null });
     expect(review.start).toEqual({ kind: "instant", at: new Date("2026-12-11T19:00:00Z") });
   });
@@ -139,12 +164,16 @@ describe("calendar feed", () => {
 
   it("fetches without leaking the URL in errors", async () => {
     const secretUrl = "https://school.instructure.com/feeds/calendars/user_SECRET.ics";
-    await expect(fetchIcsFeed(secretUrl, (async () => new Response("", { status: 404 })) as typeof fetch)).rejects.toThrow(/wasn't accepted/);
+    await expect(
+      fetchIcsFeed(secretUrl, (async () => new Response("", { status: 404 })) as typeof fetch),
+    ).rejects.toThrow(/wasn't accepted/);
     const e = await fetchIcsFeed(secretUrl, (async () => {
       throw new Error(`fetch failed ${secretUrl}`);
     }) as typeof fetch).catch((x) => x);
     expect(e.message).not.toContain("SECRET");
-    expect(await fetchIcsFeed(secretUrl.replace("https:", "webcal:"), (async () => new Response(ICS)) as typeof fetch)).toContain("VEVENT");
+    expect(
+      await fetchIcsFeed(secretUrl.replace("https:", "webcal:"), (async () => new Response(ICS)) as typeof fetch),
+    ).toContain("VEVENT");
   });
 });
 
@@ -167,9 +196,30 @@ const groups = [
     group_weight: 20,
     rules: { drop_lowest: 2, never_drop: [9003] },
     assignments: [
-      { id: 9002, name: "Quiz 10", due_at: "2026-12-04T04:59:00Z", points_possible: 10, assignment_group_id: 10, submission: { score: null, workflow_state: "unsubmitted" } },
-      { id: 9003, name: "Quiz 1", due_at: "2026-09-04T03:59:00Z", points_possible: 10, assignment_group_id: 10, submission: { score: 9, workflow_state: "graded", graded_at: "2026-09-06T12:00:00Z" } },
-      { id: 9004, name: "Survey", due_at: null, points_possible: 0, grading_type: "not_graded", assignment_group_id: 10 },
+      {
+        id: 9002,
+        name: "Quiz 10",
+        due_at: "2026-12-04T04:59:00Z",
+        points_possible: 10,
+        assignment_group_id: 10,
+        submission: { score: null, workflow_state: "unsubmitted" },
+      },
+      {
+        id: 9003,
+        name: "Quiz 1",
+        due_at: "2026-09-04T03:59:00Z",
+        points_possible: 10,
+        assignment_group_id: 10,
+        submission: { score: 9, workflow_state: "graded", graded_at: "2026-09-06T12:00:00Z" },
+      },
+      {
+        id: 9004,
+        name: "Survey",
+        due_at: null,
+        points_possible: 0,
+        grading_type: "not_graded",
+        assignment_group_id: 10,
+      },
     ],
   },
   {
@@ -179,8 +229,22 @@ const groups = [
     group_weight: 45,
     rules: { drop_highest: 1 },
     assignments: [
-      { id: 9010, name: "Midterm Exam", due_at: "2026-10-15T13:00:00Z", points_possible: 100, assignment_group_id: 11, submission: { score: 84, workflow_state: "graded", graded_at: "2026-10-20T12:00:00Z" } },
-      { id: 9011, name: "Make-up", due_at: null, points_possible: 50, assignment_group_id: 11, submission: { excused: true, workflow_state: "graded" } },
+      {
+        id: 9010,
+        name: "Midterm Exam",
+        due_at: "2026-10-15T13:00:00Z",
+        points_possible: 100,
+        assignment_group_id: 11,
+        submission: { score: 84, workflow_state: "graded", graded_at: "2026-10-20T12:00:00Z" },
+      },
+      {
+        id: 9011,
+        name: "Make-up",
+        due_at: null,
+        points_possible: 50,
+        assignment_group_id: 11,
+        submission: { excused: true, workflow_state: "graded" },
+      },
     ],
   },
 ].map((g) => CanvasAssignmentGroupSchema.parse(g));
@@ -221,7 +285,13 @@ describe("reconcileCourse", () => {
   const opts = { timezone: NY, now: NOW };
 
   it("creates categories and assignments for a course made from Canvas", () => {
-    const local: LocalCourse = { id: "c1", gradingMode: "points", categories: [], assignments: [], ruleDescriptions: [] };
+    const local: LocalCourse = {
+      id: "c1",
+      gradingMode: "points",
+      categories: [],
+      assignments: [],
+      ruleDescriptions: [],
+    };
     const plan = reconcileCourse(local, apiRemote(), opts);
     expect(plan.course).toEqual({ canvasCurrentScore: 88.2, gradingMode: "weighted" });
     expect(plan.categoryInserts.map((c) => [c.name, c.weight, c.position])).toEqual([
@@ -230,7 +300,13 @@ describe("reconcileCourse", () => {
     ]);
     expect(plan.assignmentInserts).toHaveLength(4);
     const mid = plan.assignmentInserts.find((a) => a.title === "Midterm Exam")!;
-    expect(mid).toMatchObject({ categoryCanvasGroupId: "11", score: 84, status: "graded", source: "canvas", pointsPossible: 100 });
+    expect(mid).toMatchObject({
+      categoryCanvasGroupId: "11",
+      score: 84,
+      status: "graded",
+      source: "canvas",
+      pointsPossible: 100,
+    });
     expect(mid.gradedAt?.toISOString()).toBe("2026-10-20T12:00:00.000Z");
     expect(plan.rulesToAdd).toEqual(["Canvas drops the highest score in “Exams”. The grades here don't."]);
     expect(plan.reviews).toEqual([]);
@@ -247,11 +323,28 @@ describe("reconcileCourse", () => {
       ],
       assignments: [
         // Same day, different time: take Canvas's time.
-        localAssignment({ id: "a-q10", title: "Quiz 10", categoryId: "cat-q", dueAt: new Date("2026-12-04T03:00:00Z") }),
+        localAssignment({
+          id: "a-q10",
+          title: "Quiz 10",
+          categoryId: "cat-q",
+          dueAt: new Date("2026-12-04T03:00:00Z"),
+        }),
         // Different day: review.
-        localAssignment({ id: "a-mid", title: "Midterm exam!", categoryId: "cat-ex", dueAt: new Date("2026-10-14T13:00:00Z") }),
+        localAssignment({
+          id: "a-mid",
+          title: "Midterm exam!",
+          categoryId: "cat-ex",
+          dueAt: new Date("2026-10-14T13:00:00Z"),
+        }),
         // Local score differs from Canvas: review.
-        localAssignment({ id: "a-q1", title: "Quiz 1", categoryId: "cat-q", pointsPossible: 10, score: 10, status: "graded" }),
+        localAssignment({
+          id: "a-q1",
+          title: "Quiz 1",
+          categoryId: "cat-q",
+          pointsPossible: 10,
+          score: 10,
+          status: "graded",
+        }),
         // Not on Canvas at all: left alone.
         localAssignment({ id: "a-part", title: "Participation" }),
       ],
@@ -261,14 +354,23 @@ describe("reconcileCourse", () => {
 
     expect(plan.categoryInserts).toEqual([]);
     expect(plan.rulesToAdd).toEqual([]);
-    expect(plan.categoryUpdates.find((u) => u.id === "cat-ex")!.set).toMatchObject({ canvasGroupId: "11", canvasSnapshot: { weight: 45, dropLowest: 0 } });
+    expect(plan.categoryUpdates.find((u) => u.id === "cat-ex")!.set).toMatchObject({
+      canvasGroupId: "11",
+      canvasSnapshot: { weight: 45, dropLowest: 0 },
+    });
     const reviewKinds = plan.reviews.map((r) => r.targetKey).sort();
     expect(reviewKinds).toEqual(["assignment:a-mid:due", "assignment:a-q1:score", "category:cat-q"]);
-    expect(plan.reviews.find((r) => r.kind === "due")!.message).toBe("“Midterm exam!”: Canvas says due Thu, Oct 15, you have Wed, Oct 14.");
+    expect(plan.reviews.find((r) => r.kind === "due")!.message).toBe(
+      "“Midterm exam!”: Canvas says due Thu, Oct 15, you have Wed, Oct 14.",
+    );
     expect(plan.reviews.find((r) => r.kind === "category")!.message).toContain("weight 20% on Canvas, 25% here");
 
     const q10 = plan.assignmentUpdates.find((u) => u.id === "a-q10")!.set;
-    expect(q10).toMatchObject({ canvasAssignmentId: "9002", dueAt: new Date("2026-12-04T04:59:00Z"), pointsPossible: 10 });
+    expect(q10).toMatchObject({
+      canvasAssignmentId: "9002",
+      dueAt: new Date("2026-12-04T04:59:00Z"),
+      pointsPossible: 10,
+    });
     const mid = plan.assignmentUpdates.find((u) => u.id === "a-mid")!.set;
     expect(mid).toMatchObject({ canvasAssignmentId: "9010", score: 84, status: "graded" });
     expect(mid.dueAt).toBeUndefined();
@@ -278,37 +380,74 @@ describe("reconcileCourse", () => {
   });
 
   it("merges later syncs three ways against the snapshot", () => {
-    const snap = { dueAt: Date.parse("2026-12-04T04:59:00Z"), pointsPossible: 10, score: null, status: "upcoming" as const };
-    const base = localAssignment({ id: "a", title: "Quiz 10", canvasAssignmentId: "9002", pointsPossible: 10, dueAt: new Date(snap.dueAt), canvasSnapshot: snap });
+    const snap = {
+      dueAt: Date.parse("2026-12-04T04:59:00Z"),
+      pointsPossible: 10,
+      score: null,
+      status: "upcoming" as const,
+    };
+    const base = localAssignment({
+      id: "a",
+      title: "Quiz 10",
+      canvasAssignmentId: "9002",
+      pointsPossible: 10,
+      dueAt: new Date(snap.dueAt),
+      canvasSnapshot: snap,
+    });
     const remote = (p: Partial<RemoteAssignment>): RemoteCourse => ({
       source: "api",
       weighted: null,
       groups: [],
       currentScore: null,
       skipped: 0,
-      assignments: [{ canvasId: "9002", title: "Quiz 10", groupCanvasId: null, dueAt: new Date(snap.dueAt), pointsPossible: 10, grade: { score: null, status: "upcoming", gradedAt: null }, neverDrop: false, ...p }],
+      assignments: [
+        {
+          canvasId: "9002",
+          title: "Quiz 10",
+          groupCanvasId: null,
+          dueAt: new Date(snap.dueAt),
+          pointsPossible: 10,
+          grade: { score: null, status: "upcoming", gradedAt: null },
+          neverDrop: false,
+          ...p,
+        },
+      ],
     });
     const run = (a: LocalAssignment, r: RemoteCourse) =>
-      reconcileCourse({ id: "c", gradingMode: "weighted", categories: [], assignments: [a], ruleDescriptions: [] }, r, opts);
+      reconcileCourse(
+        { id: "c", gradingMode: "weighted", categories: [], assignments: [a], ruleDescriptions: [] },
+        r,
+        opts,
+      );
 
     // Canvas moved the date; local untouched → take it.
     const moved = new Date("2026-12-05T04:59:00Z");
-    expect(run(base, remote({ dueAt: moved })).assignmentUpdates[0].set).toMatchObject({ dueAt: moved, canvasSnapshot: { dueAt: moved.getTime() } });
+    expect(run(base, remote({ dueAt: moved })).assignmentUpdates[0].set).toMatchObject({
+      dueAt: moved,
+      canvasSnapshot: { dueAt: moved.getTime() },
+    });
     // Student moved it; Canvas unchanged → keep, no review.
     const mine = run({ ...base, dueAt: new Date("2026-12-03T15:00:00Z") }, remote({}));
     expect(mine.reviews).toEqual([]);
     expect(mine.assignmentUpdates).toEqual([]);
     // Both moved → review.
-    expect(run({ ...base, dueAt: new Date("2026-12-03T15:00:00Z") }, remote({ dueAt: moved })).reviews[0].kind).toBe("due");
+    expect(run({ ...base, dueAt: new Date("2026-12-03T15:00:00Z") }, remote({ dueAt: moved })).reviews[0].kind).toBe(
+      "due",
+    );
     // Canvas posts a grade → take it, with gradedAt.
-    const graded = run(base, remote({ grade: { score: 8, status: "graded", gradedAt: null } })).assignmentUpdates[0].set;
+    const graded = run(base, remote({ grade: { score: 8, status: "graded", gradedAt: null } })).assignmentUpdates[0]
+      .set;
     expect(graded).toMatchObject({ score: 8, status: "graded", gradedAt: NOW });
     expect(run(base, remote({})).clearedTargets).toContain("assignment:a:due");
   });
 
   it("flags linked assignments Canvas no longer lists", () => {
     const a = localAssignment({ id: "gone", title: "Old quiz", canvasAssignmentId: "1234" });
-    const plan = reconcileCourse({ id: "c", gradingMode: "weighted", categories: [], assignments: [a], ruleDescriptions: [] }, apiRemote(), opts);
+    const plan = reconcileCourse(
+      { id: "c", gradingMode: "weighted", categories: [], assignments: [a], ruleDescriptions: [] },
+      apiRemote(),
+      opts,
+    );
     expect(plan.reviews.find((r) => r.kind === "removed")!.message).toContain("no longer on Canvas");
   });
 
@@ -318,7 +457,9 @@ describe("reconcileCourse", () => {
       id: "c",
       gradingMode: "weighted",
       categories: [],
-      assignments: [localAssignment({ id: "p", title: "Research Paper", dueAt: new Date("2026-12-10T04:59:00Z"), score: null })],
+      assignments: [
+        localAssignment({ id: "p", title: "Research Paper", dueAt: new Date("2026-12-10T04:59:00Z"), score: null }),
+      ],
       ruleDescriptions: [],
     };
     const plan = reconcileCourse(local, ics, opts);
@@ -326,7 +467,13 @@ describe("reconcileCourse", () => {
     expect(plan.assignmentUpdates[0].set).toMatchObject({ canvasAssignmentId: "9001" });
     expect(plan.assignmentUpdates[0].set.pointsPossible).toBeUndefined();
     expect(plan.assignmentInserts).toEqual([
-      expect.objectContaining({ title: "Quiz 10 , short", source: "ics", pointsPossible: 0, categoryId: null, status: "upcoming" }),
+      expect.objectContaining({
+        title: "Quiz 10 , short",
+        source: "ics",
+        pointsPossible: 0,
+        categoryId: null,
+        status: "upcoming",
+      }),
     ]);
   });
 });

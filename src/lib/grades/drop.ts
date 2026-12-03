@@ -37,13 +37,15 @@ function ratio(selected: DropCandidate[], fixed: Totals): number {
 }
 
 function topK(cands: DropCandidate[], k: number, q: number): DropCandidate[] {
-  return cands
-    .map((c, idx) => ({ c, idx, v: c.score - q * c.possible }))
-    // Ties keep the earlier item, so results are deterministic.
-    .sort((a, b) => b.v - a.v || a.idx - b.idx)
-    .slice(0, k)
-    .sort((a, b) => a.idx - b.idx)
-    .map((r) => r.c);
+  return (
+    cands
+      .map((c, idx) => ({ c, idx, v: c.score - q * c.possible }))
+      // Ties keep the earlier item, so results are deterministic.
+      .sort((a, b) => b.v - a.v || a.idx - b.idx)
+      .slice(0, k)
+      .sort((a, b) => a.idx - b.idx)
+      .map((r) => r.c)
+  );
 }
 
 /**

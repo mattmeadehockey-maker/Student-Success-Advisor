@@ -5,21 +5,14 @@ import { Suspense } from "react";
 import { Loading } from "@/components/app-shell/no-data";
 import { CourseDot } from "@/components/course-chip";
 import { CourseWorkbench } from "@/components/courses/course-workbench";
-import { GradeChart } from "@/components/courses/grade-chart";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourseDetail } from "@/lib/data/courses";
 
 export default function CoursePage({ params }: PageProps<"/courses/[id]">) {
   return (
-    <>
-      <Link href="/courses" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> Courses
-      </Link>
-      <Suspense fallback={<Loading label="course" />}>
-        <CourseDetailContent params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<Loading label="course" />}>
+      <CourseDetailContent params={params} />
+    </Suspense>
   );
 }
 
@@ -30,14 +23,20 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
   const s = d.summary;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-            <CourseDot color={s.color} className="size-3" />
-            {s.code} <span className="font-normal text-muted-foreground">{s.name}</span>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            href="/courses"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden /> Courses
+          </Link>
+          <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
+            <CourseDot color={s.color} className="size-3 self-center" />
+            {s.code} <span className="truncate font-normal text-muted-foreground">{s.name}</span>
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground short:hidden">
             {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]
               .filter(Boolean)
               .join(" · ")}
@@ -49,42 +48,37 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
       </header>
 
       {d.rules.length > 0 && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4" role="note">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="size-4" aria-hidden />
-            Not modeled — check manually
-          </div>
-          <ul className="space-y-2 text-sm">
+        // One line until opened, so it never pushes the rest off screen.
+        <details
+          className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-1.5 text-sm"
+          role="note"
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden />
+            <span className="shrink-0 font-semibold">
+              {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled — check manually
+            </span>
+            <span className="truncate text-muted-foreground group-open:hidden">{d.rules[0].description}</span>
+            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </span>
+          </summary>
+          <ul className="mt-1.5 max-h-32 space-y-1.5 overflow-y-auto">
             {d.rules.map((r) => (
               <li key={r.id}>
                 {r.description}
                 {r.sourceQuote && (
-                  <blockquote className="mt-1 border-l-2 pl-3 text-xs text-muted-foreground italic">
+                  <blockquote className="mt-0.5 border-l-2 pl-3 text-xs text-muted-foreground italic">
                     &ldquo;{r.sourceQuote}&rdquo;
                   </blockquote>
                 )}
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">The grades below ignore these rules.</p>
-        </div>
+          <p className="mt-1 text-xs text-muted-foreground">The grades here ignore these rules.</p>
+        </details>
       )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Current grade over time</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <GradeChart
-            points={d.history}
-            color={s.color}
-            targetPercent={s.targetPercent}
-            timeZone={d.student.timezone}
-            height={200}
-            showAxes
-          />
-        </CardContent>
-      </Card>
 
       <CourseWorkbench
         input={d.input}
@@ -93,6 +87,8 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
         targetGrade={s.targetGrade}
         timeZone={d.student.timezone}
         canvasCurrentScore={d.canvasCurrentScore}
+        history={d.history}
+        color={s.color}
       />
     </div>
   );

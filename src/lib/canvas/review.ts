@@ -17,12 +17,21 @@ export function choicesFor(kind: string): ReviewChoice[] {
   return kind === "removed" ? ["delete", "keep"] : ["canvas", "mine"];
 }
 
-export function resolveReviewItem(db: Db, input: { studentId: string; reviewId: string; choice: ReviewChoice; now?: Date }): boolean {
+export function resolveReviewItem(
+  db: Db,
+  input: { studentId: string; reviewId: string; choice: ReviewChoice; now?: Date },
+): boolean {
   const now = input.now ?? new Date();
   const item = db
     .select()
     .from(reviewItems)
-    .where(and(eq(reviewItems.id, input.reviewId), eq(reviewItems.studentId, input.studentId), isNull(reviewItems.resolvedAt)))
+    .where(
+      and(
+        eq(reviewItems.id, input.reviewId),
+        eq(reviewItems.studentId, input.studentId),
+        isNull(reviewItems.resolvedAt),
+      ),
+    )
     .get();
   if (!item || !item.courseId || !choicesFor(item.kind).includes(input.choice)) return false;
   const p = item.payload as ReviewPayload;
@@ -46,7 +55,11 @@ export function resolveReviewItem(db: Db, input: { studentId: string; reviewId: 
       case "due": {
         const snap = withSnap(p.assignmentId, { dueAt: p.canvas });
         tx.update(assignments)
-          .set(useCanvas ? { dueAt: p.canvas == null ? null : new Date(p.canvas), canvasSnapshot: snap } : { canvasSnapshot: snap })
+          .set(
+            useCanvas
+              ? { dueAt: p.canvas == null ? null : new Date(p.canvas), canvasSnapshot: snap }
+              : { canvasSnapshot: snap },
+          )
           .where(assignmentWhere(p.assignmentId))
           .run();
         break;
@@ -63,21 +76,33 @@ export function resolveReviewItem(db: Db, input: { studentId: string; reviewId: 
         const snap = withSnap(p.assignmentId, { score: p.canvas.score, status: p.canvas.status });
         const gradedAt = p.canvas.score != null ? new Date(p.canvas.gradedAt ?? now.getTime()) : null;
         tx.update(assignments)
-          .set(useCanvas ? { score: p.canvas.score, status: p.canvas.status, gradedAt, canvasSnapshot: snap } : { canvasSnapshot: snap })
+          .set(
+            useCanvas
+              ? { score: p.canvas.score, status: p.canvas.status, gradedAt, canvasSnapshot: snap }
+              : { canvasSnapshot: snap },
+          )
           .where(assignmentWhere(p.assignmentId))
           .run();
         break;
       }
       case "category": {
         tx.update(gradingCategories)
-          .set(useCanvas ? { weight: p.canvas.weight, dropLowest: p.canvas.dropLowest, canvasSnapshot: p.canvas } : { canvasSnapshot: p.canvas })
+          .set(
+            useCanvas
+              ? { weight: p.canvas.weight, dropLowest: p.canvas.dropLowest, canvasSnapshot: p.canvas }
+              : { canvasSnapshot: p.canvas },
+          )
           .where(and(eq(gradingCategories.id, p.categoryId), eq(gradingCategories.courseId, courseId)))
           .run();
         break;
       }
       case "removed": {
         if (input.choice === "delete") tx.delete(assignments).where(assignmentWhere(p.assignmentId)).run();
-        else tx.update(assignments).set({ canvasAssignmentId: null, canvasSnapshot: null }).where(assignmentWhere(p.assignmentId)).run();
+        else
+          tx.update(assignments)
+            .set({ canvasAssignmentId: null, canvasSnapshot: null })
+            .where(assignmentWhere(p.assignmentId))
+            .run();
         break;
       }
     }

@@ -60,6 +60,18 @@ export const SyllabusDraftSchema = z.object({
       }),
     )
     .max(500),
+  refile: z
+    .array(
+      z.object({
+        assignmentId: z.string().max(64),
+        title: text(200),
+        points: z.number().finite(),
+        score: z.number().finite().nullable(),
+        fromCategory: text(120).nullable(),
+        categoryKey: key.nullable(),
+      }),
+    )
+    .max(500),
   keyDates: z
     .array(
       z.object({

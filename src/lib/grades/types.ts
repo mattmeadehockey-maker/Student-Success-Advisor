@@ -9,12 +9,7 @@
 
 export type GradingMode = "weighted" | "points";
 
-export type AssignmentStatus =
-  | "upcoming"
-  | "submitted"
-  | "graded"
-  | "missing"
-  | "excused";
+export type AssignmentStatus = "upcoming" | "submitted" | "graded" | "missing" | "excused";
 
 export interface GradeCategory {
   id: string;

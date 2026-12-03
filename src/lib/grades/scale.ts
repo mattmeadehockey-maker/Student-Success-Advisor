@@ -38,10 +38,7 @@ export function letterFor(
 }
 
 /** Minimum percent for a letter, or null if the scale has no such letter. */
-export function minPercentFor(
-  letter: string,
-  scale: readonly GradeScaleEntry[] = DEFAULT_GRADE_SCALE,
-): number | null {
+export function minPercentFor(letter: string, scale: readonly GradeScaleEntry[] = DEFAULT_GRADE_SCALE): number | null {
   const entry = scale.find((e) => e.letter === letter);
   return entry ? entry.minPercent : null;
 }

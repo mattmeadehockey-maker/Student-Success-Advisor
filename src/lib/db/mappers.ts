@@ -7,13 +7,19 @@ import {
   courseStanding,
   currentGrade,
   DEFAULT_GRADE_SCALE,
+  highestReachable,
   minPercentFor,
+  paceProjection,
+  pathSummary,
   projectedFinal,
+  realisticPlan,
   requiredAverage,
   type CourseGradeInput,
   type CourseStanding,
   type GradeResult,
   type GradeScaleEntry,
+  type PaceResult,
+  type PathSummary,
   type RequiredAverageResult,
 } from "@/lib/grades";
 import type { Assignment, Course, GradeRule, GradeScaleEntryRow, GradingCategory } from "./schema";
@@ -27,9 +33,7 @@ export interface CourseBundle extends Course {
 
 export function scaleFor(rows: GradeScaleEntryRow[]): GradeScaleEntry[] {
   if (rows.length === 0) return [...DEFAULT_GRADE_SCALE];
-  return rows
-    .map((r) => ({ letter: r.letter, minPercent: r.minPercent }))
-    .sort((a, b) => b.minPercent - a.minPercent);
+  return rows.map((r) => ({ letter: r.letter, minPercent: r.minPercent })).sort((a, b) => b.minPercent - a.minPercent);
 }
 
 export function toGradeInput(course: CourseBundle): CourseGradeInput {
@@ -62,6 +66,10 @@ export interface CourseSummary {
   current: GradeResult;
   projected: GradeResult;
   required: RequiredAverageResult;
+  /** Final grade if remaining work goes at the student's usual averages. */
+  pace: PaceResult;
+  /** The plain-language "where you stand and what it takes" for this course. */
+  path: PathSummary;
   standing: CourseStanding;
   nextDeadline: { id: string; title: string; dueAt: Date } | null;
   unmodeledRuleCount: number;
@@ -73,6 +81,16 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
   const targetPercent = minPercentFor(course.targetGrade, scale) ?? 93;
   const current = currentGrade(input);
   const required = requiredAverage(input, targetPercent);
+  const pace = paceProjection(input);
+  const path = pathSummary({
+    currentPercent: current.percent,
+    currentLetter: current.letter,
+    targetLetter: course.targetGrade,
+    required,
+    pace,
+    plan: realisticPlan(input, targetPercent),
+    reachable: highestReachable(input),
+  });
 
   const next = course.assignments
     .filter((a) => a.dueAt && a.dueAt.getTime() >= now.getTime() && a.status !== "excused")
@@ -89,6 +107,8 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
     current,
     projected: projectedFinal(input),
     required,
+    pace,
+    path,
     standing: courseStanding(current.percent, required),
     nextDeadline: next ? { id: next.id, title: next.title, dueAt: next.dueAt! } : null,
     unmodeledRuleCount: course.gradeRules.length,

@@ -16,7 +16,13 @@ function cat(id: string, weight: number, dropLowest = 0): GradeCategory {
   return { id, name: id, weight, dropLowest };
 }
 
-function graded(id: string, categoryId: string | null, score: number, possible: number, extra: Partial<GradeItem> = {}): GradeItem {
+function graded(
+  id: string,
+  categoryId: string | null,
+  score: number,
+  possible: number,
+  extra: Partial<GradeItem> = {},
+): GradeItem {
   return { id, categoryId, score, pointsPossible: possible, status: "graded", isExtraCredit: false, ...extra };
 }
 
@@ -144,11 +150,7 @@ describe("status handling", () => {
     const course: CourseGradeInput = {
       mode: "points",
       categories: [],
-      items: [
-        graded("a", null, 8, 10),
-        { ...upcoming("b", null, 10), status: "excused" },
-        graded("c", null, 9, 10),
-      ],
+      items: [graded("a", null, 8, 10), { ...upcoming("b", null, 10), status: "excused" }, graded("c", null, 9, 10)],
     };
     expect(pct(currentGrade(course))).toBeCloseTo(85, 9);
     expect(pct(projectedFinal(course))).toBeCloseTo(85, 9);
@@ -315,7 +317,12 @@ describe("drop lowest", () => {
     const course: CourseGradeInput = {
       mode: "weighted",
       categories: [cat("hw", 40, 1), cat("exam", 60)],
-      items: [graded("h1", "hw", 5, 10), graded("h2", "hw", 9, 10), graded("h3", "hw", 10, 10), graded("e", "exam", 75, 100)],
+      items: [
+        graded("h1", "hw", 5, 10),
+        graded("h2", "hw", 9, 10),
+        graded("h3", "hw", 10, 10),
+        graded("e", "exam", 75, 100),
+      ],
     };
     expect(pct(currentGrade(course))).toBeCloseTo(83, 9);
   });

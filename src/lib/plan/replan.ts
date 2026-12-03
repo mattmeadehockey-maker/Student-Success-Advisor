@@ -47,7 +47,10 @@ export function loadPlanContext(db: Db, studentId: string, now: Date): PlanConte
   const today = ymdInTz(now, tz);
   const horizon = addDays(today, PLAN_HORIZON_DAYS);
   const bundles = db.query.courses
-    .findMany({ where: eq(courses.studentId, studentId), with: { categories: true, scale: true, assignments: true, gradeRules: true } })
+    .findMany({
+      where: eq(courses.studentId, studentId),
+      with: { categories: true, scale: true, assignments: true, gradeRules: true },
+    })
     .sync();
   const ctx = courseContexts(bundles, now);
 
@@ -87,13 +90,21 @@ export function replan(db: Db, studentId: string, now: Date = new Date()): Repla
   if (!pc) return { inserted: 0, updated: 0, deleted: 0, days: [] };
   const { today, capMinutes, items } = pc;
 
-  const courseIds = db.select({ id: courses.id }).from(courses).where(eq(courses.studentId, studentId)).all().map((c) => c.id);
+  const courseIds = db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.studentId, studentId))
+    .all()
+    .map((c) => c.id);
   const existing = courseIds.length ? db.select().from(tasks).where(inArray(tasks.courseId, courseIds)).all() : [];
 
   const doneByItem = new Map<string, { step: string; minutes: number }[]>();
   for (const t of existing) {
     if (!t.done || !t.planStep || !t.assignmentId) continue;
-    doneByItem.set(t.assignmentId, [...(doneByItem.get(t.assignmentId) ?? []), { step: t.planStep, minutes: t.estimatedMinutes }]);
+    doneByItem.set(t.assignmentId, [
+      ...(doneByItem.get(t.assignmentId) ?? []),
+      { step: t.planStep, minutes: t.estimatedMinutes },
+    ]);
   }
   /** What's left of each step: done steps drop out; a split step keeps only its undone minutes. */
   const remaining = (assignmentId: string, steps: PlanStep[]): PlanStep[] => {
@@ -117,14 +128,17 @@ export function replan(db: Db, studentId: string, now: Date = new Date()): Repla
 
   const itemIds = items.map((i) => i.assignment.id);
   const stored = new Map(
-    (itemIds.length ? db.select().from(subtaskPlans).where(inArray(subtaskPlans.assignmentId, itemIds)).all() : []).map((p) => [
-      p.assignmentId,
-      p.steps,
-    ]),
+    (itemIds.length ? db.select().from(subtaskPlans).where(inArray(subtaskPlans.assignmentId, itemIds)).all() : []).map(
+      (p) => [p.assignmentId, p.steps],
+    ),
   );
 
   const scheduleItems: ScheduleItem[] = items.map((i) => {
-    const sized = { title: i.assignment.title, estimatedHours: i.assignment.estimatedHours, shareOfFinal: i.shareOfFinal };
+    const sized = {
+      title: i.assignment.title,
+      estimatedHours: i.assignment.estimatedHours,
+      shareOfFinal: i.shareOfFinal,
+    };
     const steps: PlanStep[] = (i.big && stored.get(i.assignment.id)) || templateSteps(sized);
     return {
       assignmentId: i.assignment.id,
@@ -166,7 +180,11 @@ export function replan(db: Db, studentId: string, now: Date = new Date()): Repla
           })
           .run();
         inserted++;
-      } else if (have.scheduledFor !== want.day || have.estimatedMinutes !== want.minutes || have.title !== want.title) {
+      } else if (
+        have.scheduledFor !== want.day ||
+        have.estimatedMinutes !== want.minutes ||
+        have.title !== want.title
+      ) {
         tx.update(tasks)
           .set({ scheduledFor: want.day, estimatedMinutes: want.minutes, title: want.title })
           .where(eq(tasks.id, have.id))
@@ -182,13 +200,25 @@ export function replan(db: Db, studentId: string, now: Date = new Date()): Repla
 }
 
 /** Open big items that would benefit from Claude's sub-tasks: no stored steps, none started. */
-export function itemsNeedingSuggestions(db: Db, studentId: string, now: Date, limit: number): { today: string; items: OpenItem[] } {
+export function itemsNeedingSuggestions(
+  db: Db,
+  studentId: string,
+  now: Date,
+  limit: number,
+): { today: string; items: OpenItem[] } {
   const pc = loadPlanContext(db, studentId, now);
   if (!pc) return { today: "", items: [] };
   const big = pc.items.filter((i) => i.big);
   if (big.length === 0) return { today: pc.today, items: [] };
   const ids = big.map((i) => i.assignment.id);
-  const haveSteps = new Set(db.select({ id: subtaskPlans.assignmentId }).from(subtaskPlans).where(inArray(subtaskPlans.assignmentId, ids)).all().map((r) => r.id));
+  const haveSteps = new Set(
+    db
+      .select({ id: subtaskPlans.assignmentId })
+      .from(subtaskPlans)
+      .where(inArray(subtaskPlans.assignmentId, ids))
+      .all()
+      .map((r) => r.id),
+  );
   const started = new Set(
     db
       .select({ id: tasks.assignmentId })

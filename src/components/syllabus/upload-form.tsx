@@ -31,7 +31,13 @@ export function UploadForm({
     <form action={action} onSubmit={onSubmit} className="space-y-5" aria-busy={pending}>
       <div className="space-y-1.5">
         <Label htmlFor="courseId">Course</Label>
-        <select id="courseId" name="courseId" defaultValue={defaultCourseId} disabled={pending || disabled} className={cn(nativeSelectClass, "w-full max-w-sm")}>
+        <select
+          id="courseId"
+          name="courseId"
+          defaultValue={defaultCourseId}
+          disabled={pending || disabled}
+          className={cn(nativeSelectClass, "w-full max-w-sm")}
+        >
           <option value="">New course (from this syllabus)</option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
@@ -51,7 +57,9 @@ export function UploadForm({
           )}
         >
           <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className={cn("truncate", !fileName && "text-muted-foreground")}>{fileName ?? "Choose a PDF (up to 10 MB)"}</span>
+          <span className={cn("truncate", !fileName && "text-muted-foreground")}>
+            {fileName ?? "Choose a PDF (up to 10 MB)"}
+          </span>
         </label>
         <input
           id="file"

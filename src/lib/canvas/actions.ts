@@ -27,7 +27,7 @@ const g = globalThis as unknown as { __canvasSync?: Promise<SyncResult> | null; 
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:seed`.");
+  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
   return student;
 }
 
@@ -40,7 +40,12 @@ function canvasConfig() {
 function runSync(student: Student, onlyCourseId?: string): Promise<SyncResult> {
   if (g.__canvasSync) return g.__canvasSync;
   g.__canvasLastAttempt = Date.now();
-  g.__canvasSync = syncCanvas(db, { studentId: student.id, timezone: student.timezone, config: canvasConfig(), onlyCourseId }).finally(() => {
+  g.__canvasSync = syncCanvas(db, {
+    studentId: student.id,
+    timezone: student.timezone,
+    config: canvasConfig(),
+    onlyCourseId,
+  }).finally(() => {
     g.__canvasSync = null;
   });
   return g.__canvasSync;
@@ -92,11 +97,16 @@ export async function linkCanvasCourse(canvasCourseId: string, target: string): 
   const parsed = linkSchema.safeParse({ canvasCourseId, target });
   if (!parsed.success) return { ok: false, message: "Invalid choice." };
   const t = parsed.data.target;
-  const linkTarget: LinkTarget = t === "new" || t === "ignore" || t === "none" ? { kind: t } : { kind: "course", courseId: t };
+  const linkTarget: LinkTarget =
+    t === "new" || t === "ignore" || t === "none" ? { kind: t } : { kind: "course", courseId: t };
 
   let courseId: string | null;
   try {
-    courseId = setCanvasLink(db, { studentId: student.id, canvasCourseId: parsed.data.canvasCourseId, target: linkTarget });
+    courseId = setCanvasLink(db, {
+      studentId: student.id,
+      canvasCourseId: parsed.data.canvasCourseId,
+      target: linkTarget,
+    });
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Couldn't link that course." };
   }
@@ -120,4 +130,3 @@ export async function resolveReview(reviewId: string, choice: string): Promise<A
   refresh();
   return ok ? { ok: true, message: "Resolved." } : { ok: false, message: "That item was already resolved." };
 }
-

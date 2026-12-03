@@ -86,11 +86,18 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
 }
 
 /** Uploads read but not yet imported, newest first (shown on Courses). */
-export async function getPendingSyllabi(): Promise<{ id: string; originalName: string; status: SyllabusDoc["status"]; courseCode: string | null }[]> {
+export async function getPendingSyllabi(): Promise<
+  { id: string; originalName: string; status: SyllabusDoc["status"]; courseCode: string | null }[]
+> {
   const student = await getCurrentStudent();
   if (!student) return [];
   return db
-    .select({ id: syllabusDocs.id, originalName: syllabusDocs.originalName, status: syllabusDocs.status, courseCode: courses.code })
+    .select({
+      id: syllabusDocs.id,
+      originalName: syllabusDocs.originalName,
+      status: syllabusDocs.status,
+      courseCode: courses.code,
+    })
     .from(syllabusDocs)
     .leftJoin(courses, eq(courses.id, syllabusDocs.courseId))
     .where(and(eq(syllabusDocs.studentId, student.id), ne(syllabusDocs.status, "confirmed")))

@@ -15,3 +15,20 @@ export {
   requiredAverage,
   whatIf,
 } from "./engine";
+export {
+  dropNotes,
+  highestReachable,
+  lastChange,
+  levers,
+  paceProjection,
+  realisticPlan,
+  scoreGoal,
+  type DropNote,
+  type Lever,
+  type PaceResult,
+  type RealisticPlan,
+  type RealisticStatus,
+  type ReachableResult,
+  type ScoreGoal,
+} from "./insights";
+export { pathSummary, type PathSummary, type PathSummaryInput, type PathTone } from "./narrative";

@@ -14,6 +14,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { nativeSelectClass } from "@/components/ui/native-select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { confirmSyllabus, discardSyllabus } from "@/lib/syllabus/actions";
 import {
   checkDraft,
@@ -87,11 +89,33 @@ function Quote({ text }: { text: string | null }) {
   );
 }
 
-function IncludeBox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return <Checkbox checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} aria-label={label} />;
+function IncludeBox({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Checkbox checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} aria-label={label} />
+  );
 }
 
-function DateFields({ value, onChange, label, withTime }: { value: DraftDate; onChange: (d: DraftDate) => void; label: string; withTime?: boolean }) {
+function DateFields({
+  value,
+  onChange,
+  label,
+  withTime,
+}: {
+  value: DraftDate;
+  onChange: (d: DraftDate) => void;
+  label: string;
+  withTime?: boolean;
+}) {
   const note = dateNote(value);
   return (
     <div className="space-y-1">
@@ -119,12 +143,22 @@ function DateFields({ value, onChange, label, withTime }: { value: DraftDate; on
   );
 }
 
-function SectionHeader({ title, description, onAdd, addLabel }: { title: string; description?: React.ReactNode; onAdd?: () => void; addLabel?: string }) {
+function SectionHeader({
+  title,
+  description,
+  onAdd,
+  addLabel,
+}: {
+  title: string;
+  description?: React.ReactNode;
+  onAdd?: () => void;
+  addLabel?: string;
+}) {
   return (
     <CardHeader className="flex flex-row items-start justify-between gap-4">
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
+        {description && <CardDescription className="text-xs">{description}</CardDescription>}
       </div>
       {onAdd && (
         <Button variant="outline" size="sm" onClick={onAdd}>
@@ -160,10 +194,14 @@ export function ReviewWorkbench({
   const weighted = draft.gradingMode === "weighted";
 
   const set = (patch: Partial<SyllabusDraft>) => setDraft((d) => ({ ...d, ...patch }));
-  const setCourse = (patch: Partial<SyllabusDraft["course"]>) => setDraft((d) => ({ ...d, course: { ...d.course, ...patch } }));
+  const setCourse = (patch: Partial<SyllabusDraft["course"]>) =>
+    setDraft((d) => ({ ...d, course: { ...d.course, ...patch } }));
   function updater<T extends { key: string }>(field: "categories" | "assignments" | "keyDates" | "rules") {
     return (key: string, patch: Partial<T>) =>
-      setDraft((d) => ({ ...d, [field]: (d[field] as unknown as T[]).map((x) => (x.key === key ? { ...x, ...patch } : x)) }));
+      setDraft((d) => ({
+        ...d,
+        [field]: (d[field] as unknown as T[]).map((x) => (x.key === key ? { ...x, ...patch } : x)),
+      }));
   }
   const updateCategory = updater<DraftCategory>("categories");
   const updateAssignment = updater<DraftAssignment>("assignments");
@@ -195,389 +233,657 @@ export function ReviewWorkbench({
   };
 
   return (
-    <div className="space-y-6 pb-28">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       {draft.warnings.length > 0 && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-          <p className="flex items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
-            <Sparkles className="size-4" aria-hidden /> Claude flagged these while reading
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-6 text-amber-900/90 dark:text-amber-200/90">
-            {draft.warnings.map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
-        </div>
+        <details className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
+            <Sparkles className="size-4 shrink-0" aria-hidden />
+            <span className="shrink-0">
+              Claude flagged {draft.warnings.length} thing{draft.warnings.length === 1 ? "" : "s"} while reading
+            </span>
+            <span className="truncate font-normal group-open:hidden">{draft.warnings[0]}</span>
+            <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
+              <span className="group-open:hidden">Show</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </span>
+          </summary>
+          <ScrollArea label="Warnings from reading" rows="li" className="mt-1.5 max-h-28 min-h-0 flex-none">
+            <ul className="list-disc space-y-1 pl-6 text-amber-900/90 dark:text-amber-200/90">
+              {draft.warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </ScrollArea>
+        </details>
       )}
 
-      {/* Course ------------------------------------------------------------ */}
-      <Card>
-        <SectionHeader
-          title={isNew ? "New course" : `Updating ${courseLabel ?? "course"}`}
-          description={
-            isNew
-              ? "Check the details Claude found. Week-numbered dates below follow the term start date."
-              : "Existing categories with the same name are updated. Nothing already in the course is deleted, and items it already has aren't imported again."
-          }
-        />
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {isNew && (
-            <>
-              <div className="space-y-1">
-                <Label htmlFor="code">Course code</Label>
-                <Input id="code" value={draft.course.code} onChange={(e) => setCourse({ code: e.target.value })} placeholder="CHEM 201" />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="name">Course name</Label>
-                <Input id="name" value={draft.course.name} onChange={(e) => setCourse({ name: e.target.value })} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="term">Term</Label>
-                <Input id="term" value={draft.course.term} onChange={(e) => setCourse({ term: e.target.value })} placeholder="Fall 2026" />
-              </div>
-            </>
-          )}
-          <div className="space-y-1">
-            <Label htmlFor="instructor">Instructor</Label>
-            <Input id="instructor" value={draft.course.instructor} onChange={(e) => setCourse({ instructor: e.target.value })} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="termStart">Term start date</Label>
-            <Input id="termStart" type="date" value={draft.course.termStartDate} onChange={(e) => setDraft((d) => withTermStart(d, e.target.value))} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="mode">Grading</Label>
-            <select
-              id="mode"
-              className={cn(nativeSelectClass, "w-full")}
-              value={draft.gradingMode}
-              onChange={(e) => set({ gradingMode: e.target.value as SyllabusDraft["gradingMode"] })}
-            >
-              <option value="weighted">Weighted categories (% of final)</option>
-              <option value="points">Total points</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="target">Target grade</Label>
-            <select id="target" className={cn(nativeSelectClass, "w-full")} value={draft.course.targetGrade} onChange={(e) => setCourse({ targetGrade: e.target.value })}>
-              {!letters.some((l) => l.letter === draft.course.targetGrade) && <option value={draft.course.targetGrade}>{draft.course.targetGrade || "—"}</option>}
-              {letters.map((l) => (
-                <option key={l.letter} value={l.letter}>
-                  {l.letter} ({l.minPercent}%+)
-                </option>
-              ))}
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Categories -------------------------------------------------------- */}
-      <Card>
-        <SectionHeader
-          title="Grading categories"
-          description={weighted ? "Weights are percent of the final grade." : "In a points course, categories only group assignments."}
-          onAdd={() =>
-            set({ categories: [...draft.categories, { key: newKey("cat"), name: "", weight: null, dropLowest: 0, quote: null, existingId: null, include: true }] })
-          }
-          addLabel="Add category"
-        />
-        <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b">
-              <tr>
-                <th className={cn(th, "w-8")}><span className="sr-only">Import</span></th>
-                <th className={th}>Category</th>
-                {weighted && <th className={cn(th, "w-28")}>Weight %</th>}
-                <th className={cn(th, "w-28")}>Drop lowest</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {draft.categories.map((c) => (
-                <tr key={c.key} className={cn(!c.include && "opacity-50")}>
-                  <td className={td}>
-                    <IncludeBox checked={c.include} onChange={(v) => updateCategory(c.key, { include: v })} label={`Import category ${c.name}`} />
-                  </td>
-                  <td className={td}>
-                    <div className="flex items-center gap-2">
-                      <Input aria-label="Category name" value={c.name} onChange={(e) => updateCategory(c.key, { name: e.target.value })} className="h-7" />
-                      {c.existingId && <Badge variant="secondary">Updates existing</Badge>}
+      <Tabs defaultValue="course" className="min-h-0 flex-1">
+        <TabsList>
+          <TabsTrigger value="course">Course &amp; scale</TabsTrigger>
+          <TabsTrigger value="categories">Categories ({draft.categories.length})</TabsTrigger>
+          {draft.refile.length > 0 && <TabsTrigger value="existing">Existing work ({draft.refile.length})</TabsTrigger>}
+          <TabsTrigger value="assignments">Assignments ({draft.assignments.length})</TabsTrigger>
+          <TabsTrigger value="dates">Key dates ({draft.keyDates.length})</TabsTrigger>
+          <TabsTrigger value="rules">Rules ({draft.rules.length})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="course" className="flex min-h-0 flex-col">
+          <ScrollArea label="Course details" innerClassName="grid grid-cols-2 items-start gap-3">
+            {/* Course ------------------------------------------------------------ */}
+            <Card size="sm" className="min-h-0">
+              <SectionHeader
+                title={isNew ? "New course" : `Updating ${courseLabel ?? "course"}`}
+                description={
+                  isNew
+                    ? "Check the details Claude found. Week-numbered dates below follow the term start date."
+                    : "Existing categories with the same name are updated. Nothing already in the course is deleted, and items it already has aren't imported again."
+                }
+              />
+              <CardContent className="grid min-h-0 grid-cols-3 gap-x-2 gap-y-2.5">
+                {isNew && (
+                  <>
+                    <div className="space-y-1">
+                      <Label htmlFor="code">Course code</Label>
+                      <Input
+                        id="code"
+                        value={draft.course.code}
+                        onChange={(e) => setCourse({ code: e.target.value })}
+                        placeholder="CHEM 201"
+                      />
                     </div>
-                    <Quote text={c.quote} />
-                  </td>
-                  {weighted && (
-                    <td className={td}>
-                      <NumberField label={`Weight for ${c.name}`} value={c.weight} onCommit={(v) => updateCategory(c.key, { weight: v })} />
-                    </td>
-                  )}
-                  <td className={td}>
-                    <NumberField
-                      label={`Drop lowest for ${c.name}`}
-                      value={c.dropLowest}
-                      onCommit={(v) => updateCategory(c.key, { dropLowest: v ?? 0 })}
-                    />
-                  </td>
-                </tr>
-              ))}
-              {draft.categories.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-4 text-muted-foreground">No categories found.</td>
-                </tr>
-              )}
-            </tbody>
-            {weighted && includedCats.length > 0 && (
-              <tfoot className="border-t">
-                <tr>
-                  <td />
-                  <td className="px-2 py-2 text-right text-xs font-medium text-muted-foreground">Total</td>
-                  <td className={cn("px-2 py-2 font-medium tabular-nums", Math.abs(weightTotal - 100) > 0.01 && "text-amber-700 dark:text-amber-400")}>
-                    {Math.round(weightTotal * 100) / 100}%
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </CardContent>
-      </Card>
-
-      {/* Grade scale ------------------------------------------------------- */}
-      <Card>
-        <SectionHeader
-          title="Letter-grade scale"
-          description={
-            draft.gradeScale.length === 0
-              ? "The syllabus doesn't list cutoffs, so the default scale is used (A 93, A- 90, B+ 87 … D- 60)."
-              : "Minimum percent for each letter."
-          }
-        />
-        {draft.gradeScale.length > 0 && (
-          <CardContent className="space-y-3">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={draft.useScale} onCheckedChange={(v) => set({ useScale: v === true })} />
-              Use this syllabus&apos;s scale instead of the default
-            </label>
-            {draft.useScale && (
-              <div className="flex flex-wrap gap-2">
-                {draft.gradeScale.map((s, i) => (
-                  <div key={i} className="flex items-center gap-1 rounded-lg border p-1.5">
-                    <Input
-                      aria-label="Letter"
-                      value={s.letter}
-                      onChange={(e) => set({ gradeScale: draft.gradeScale.map((x, j) => (j === i ? { ...x, letter: e.target.value } : x)) })}
-                      className="h-7 w-12 text-center"
-                    />
-                    <NumberField
-                      label={`Minimum percent for ${s.letter}`}
-                      value={s.minPercent}
-                      onCommit={(v) => set({ gradeScale: draft.gradeScale.map((x, j) => (j === i ? { ...x, minPercent: v ?? 0 } : x)) })}
-                      className="w-16"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Remove ${s.letter}`}
-                      onClick={() => set({ gradeScale: draft.gradeScale.filter((_, j) => j !== i) })}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </div>
-                ))}
-                <Button variant="outline" size="sm" onClick={() => set({ gradeScale: [...draft.gradeScale, { letter: "", minPercent: 0 }] })}>
-                  <Plus aria-hidden /> Add letter
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Assignments ------------------------------------------------------- */}
-      <Card>
-        <SectionHeader
-          title="Assignments and exams"
-          description="Due times default to 11:59 PM when none is given. Uncheck anything you don't want imported."
-          onAdd={() =>
-            set({
-              assignments: [
-                ...draft.assignments,
-                { key: newKey("asg"), title: "", categoryKey: null, due: emptyDate(), points: null, isExtraCredit: false, quote: null, existingId: null, include: true },
-              ],
-            })
-          }
-          addLabel="Add assignment"
-        />
-        <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
-            <thead className="border-b">
-              <tr>
-                <th className={cn(th, "w-8")}><span className="sr-only">Import</span></th>
-                <th className={th}>Title</th>
-                <th className={cn(th, "w-40")}>Category</th>
-                <th className={cn(th, "w-[17rem]")}>Due</th>
-                <th className={cn(th, "w-24")}>{weighted ? "Points" : "Points*"}</th>
-                <th className={cn(th, "w-16")}>Extra credit</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {draft.assignments.map((a) => (
-                <tr key={a.key} className={cn(!a.include && "opacity-50")}>
-                  <td className={td}>
-                    <IncludeBox
-                      checked={a.include}
-                      disabled={!!a.existingId}
-                      onChange={(v) => updateAssignment(a.key, { include: v })}
-                      label={`Import ${a.title}`}
-                    />
-                  </td>
-                  <td className={td}>
-                    <Input aria-label="Assignment title" value={a.title} onChange={(e) => updateAssignment(a.key, { title: e.target.value })} className="h-7" />
-                    {a.existingId && <Badge variant="secondary" className="mt-1">Already in course</Badge>}
-                    <Quote text={a.quote} />
-                  </td>
-                  <td className={td}>
-                    <select
-                      aria-label={`Category for ${a.title}`}
-                      className={cn(nativeSelectClass, "h-7 w-full")}
-                      value={a.categoryKey ?? ""}
-                      onChange={(e) => updateAssignment(a.key, { categoryKey: e.target.value || null })}
-                    >
-                      <option value="">None</option>
-                      {draft.categories
-                        .filter((c) => c.include || c.key === a.categoryKey)
-                        .map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.name || "(unnamed)"}
-                          </option>
-                        ))}
-                    </select>
-                  </td>
-                  <td className={td}>
-                    <DateFields label={a.title} withTime value={a.due} onChange={(due) => updateAssignment(a.key, { due })} />
-                  </td>
-                  <td className={td}>
-                    <NumberField
-                      label={`Points for ${a.title}`}
-                      value={a.points}
-                      onCommit={(v) => updateAssignment(a.key, { points: v })}
-                      className={cn(!weighted && a.include && a.points == null && !a.isExtraCredit && "border-destructive")}
-                    />
-                  </td>
-                  <td className={cn(td, "text-center")}>
-                    <IncludeBox checked={a.isExtraCredit} onChange={(v) => updateAssignment(a.key, { isExtraCredit: v })} label={`${a.title} is extra credit`} />
-                  </td>
-                </tr>
-              ))}
-              {draft.assignments.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-2 py-4 text-muted-foreground">No assignments found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          {weighted ? (
-            <p className="mt-2 text-xs text-muted-foreground">Leave points blank to score an item out of 100.</p>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">* Required for a points-based course.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Key dates --------------------------------------------------------- */}
-      <Card>
-        <SectionHeader
-          title="Key dates"
-          description="Breaks, no-class days and deadlines. They show on the timeline."
-          onAdd={() =>
-            set({ keyDates: [...draft.keyDates, { key: newKey("kd"), title: "", type: "other", date: emptyDate(), quote: null, existing: false, include: true }] })
-          }
-          addLabel="Add date"
-        />
-        <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b">
-              <tr>
-                <th className={cn(th, "w-8")}><span className="sr-only">Import</span></th>
-                <th className={th}>Title</th>
-                <th className={cn(th, "w-32")}>Type</th>
-                <th className={cn(th, "w-44")}>Date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {draft.keyDates.map((k) => (
-                <tr key={k.key} className={cn(!k.include && "opacity-50")}>
-                  <td className={td}>
-                    <IncludeBox checked={k.include} disabled={k.existing} onChange={(v) => updateKeyDate(k.key, { include: v })} label={`Import ${k.title}`} />
-                  </td>
-                  <td className={td}>
-                    <Input aria-label="Key date title" value={k.title} onChange={(e) => updateKeyDate(k.key, { title: e.target.value })} className="h-7" />
-                    {k.existing && <Badge variant="secondary" className="mt-1">Already in course</Badge>}
-                    <Quote text={k.quote} />
-                  </td>
-                  <td className={td}>
-                    <select
-                      aria-label={`Type of ${k.title}`}
-                      className={cn(nativeSelectClass, "h-7 w-full")}
-                      value={k.type}
-                      onChange={(e) => updateKeyDate(k.key, { type: e.target.value as KeyDateType })}
-                    >
-                      {(Object.keys(KEY_DATE_LABELS) as KeyDateType[]).map((t) => (
-                        <option key={t} value={t}>
-                          {KEY_DATE_LABELS[t]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className={td}>
-                    <DateFields label={k.title} value={k.date} onChange={(date) => updateKeyDate(k.key, { date })} />
-                  </td>
-                </tr>
-              ))}
-              {draft.keyDates.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-4 text-muted-foreground">No key dates found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-
-      {/* Rules ------------------------------------------------------------- */}
-      <Card>
-        <SectionHeader
-          title="Grading rules the calculator can't model"
-          description="These show on the course page as “Not modeled — check manually”. Drop-lowest rules are handled in the categories above."
-          onAdd={() => set({ rules: [...draft.rules, { key: newKey("rule"), description: "", quote: null, existing: false, include: true }] })}
-          addLabel="Add rule"
-        />
-        <CardContent>
-          <ul className="divide-y">
-            {draft.rules.map((r) => (
-              <li key={r.key} className={cn("flex gap-3 py-2", !r.include && "opacity-50")}>
-                <div className="pt-2">
-                  <IncludeBox checked={r.include} disabled={r.existing} onChange={(v) => updateRule(r.key, { include: v })} label="Import rule" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <textarea
-                    aria-label="Rule"
-                    value={r.description}
-                    onChange={(e) => updateRule(r.key, { description: e.target.value })}
-                    rows={2}
-                    className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                    <div className="space-y-1">
+                      <Label htmlFor="name">Course name</Label>
+                      <Input
+                        id="name"
+                        value={draft.course.name}
+                        onChange={(e) => setCourse({ name: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="term">Term</Label>
+                      <Input
+                        id="term"
+                        value={draft.course.term}
+                        onChange={(e) => setCourse({ term: e.target.value })}
+                        placeholder="Fall 2026"
+                      />
+                    </div>
+                  </>
+                )}
+                <div className="space-y-1">
+                  <Label htmlFor="instructor">Instructor</Label>
+                  <Input
+                    id="instructor"
+                    value={draft.course.instructor}
+                    onChange={(e) => setCourse({ instructor: e.target.value })}
                   />
-                  {r.existing && <Badge variant="secondary">Already in course</Badge>}
-                  <Quote text={r.quote} />
                 </div>
-              </li>
-            ))}
-            {draft.rules.length === 0 && <li className="py-2 text-sm text-muted-foreground">None found.</li>}
-          </ul>
-        </CardContent>
-      </Card>
+                <div className="space-y-1">
+                  <Label htmlFor="termStart">Term start date</Label>
+                  <Input
+                    id="termStart"
+                    type="date"
+                    value={draft.course.termStartDate}
+                    onChange={(e) => setDraft((d) => withTermStart(d, e.target.value))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="mode">Grading</Label>
+                  <select
+                    id="mode"
+                    className={cn(nativeSelectClass, "w-full")}
+                    value={draft.gradingMode}
+                    onChange={(e) => set({ gradingMode: e.target.value as SyllabusDraft["gradingMode"] })}
+                  >
+                    <option value="weighted">Weighted categories (% of final)</option>
+                    <option value="points">Total points</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="target">Target grade</Label>
+                  <select
+                    id="target"
+                    className={cn(nativeSelectClass, "w-full")}
+                    value={draft.course.targetGrade}
+                    onChange={(e) => setCourse({ targetGrade: e.target.value })}
+                  >
+                    {!letters.some((l) => l.letter === draft.course.targetGrade) && (
+                      <option value={draft.course.targetGrade}>{draft.course.targetGrade || "—"}</option>
+                    )}
+                    {letters.map((l) => (
+                      <option key={l.letter} value={l.letter}>
+                        {l.letter} ({l.minPercent}%+)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Grade scale ------------------------------------------------------- */}
+            <Card size="sm" className="min-h-0">
+              <SectionHeader
+                title="Letter-grade scale"
+                description={
+                  draft.gradeScale.length === 0
+                    ? "The syllabus doesn't list cutoffs, so the default scale is used (A 93, A- 90, B+ 87 … D- 60)."
+                    : "Minimum percent for each letter."
+                }
+              />
+              {draft.gradeScale.length > 0 && (
+                <CardContent className="space-y-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={draft.useScale} onCheckedChange={(v) => set({ useScale: v === true })} />
+                    Use this syllabus&apos;s scale instead of the default
+                  </label>
+                  {draft.useScale && (
+                    <div className="flex flex-wrap gap-2">
+                      {draft.gradeScale.map((s, i) => (
+                        <div key={i} className="flex items-center gap-1 rounded-lg border p-1.5">
+                          <Input
+                            aria-label="Letter"
+                            value={s.letter}
+                            onChange={(e) =>
+                              set({
+                                gradeScale: draft.gradeScale.map((x, j) =>
+                                  j === i ? { ...x, letter: e.target.value } : x,
+                                ),
+                              })
+                            }
+                            className="h-7 w-12 text-center"
+                          />
+                          <NumberField
+                            label={`Minimum percent for ${s.letter}`}
+                            value={s.minPercent}
+                            onCommit={(v) =>
+                              set({
+                                gradeScale: draft.gradeScale.map((x, j) =>
+                                  j === i ? { ...x, minPercent: v ?? 0 } : x,
+                                ),
+                              })
+                            }
+                            className="w-16"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`Remove ${s.letter}`}
+                            onClick={() => set({ gradeScale: draft.gradeScale.filter((_, j) => j !== i) })}
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => set({ gradeScale: [...draft.gradeScale, { letter: "", minPercent: 0 }] })}
+                      >
+                        <Plus aria-hidden /> Add letter
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              )}
+            </Card>
+          </ScrollArea>
+        </TabsContent>
+        <TabsContent value="categories" className="flex min-h-0 flex-col">
+          {/* Categories -------------------------------------------------------- */}
+          <Card size="sm" className="min-h-0">
+            <SectionHeader
+              title="Grading categories"
+              description={
+                weighted
+                  ? "Weights are percent of the final grade."
+                  : "In a points course, categories only group assignments."
+              }
+              onAdd={() =>
+                set({
+                  categories: [
+                    ...draft.categories,
+                    {
+                      key: newKey("cat"),
+                      name: "",
+                      weight: null,
+                      dropLowest: 0,
+                      quote: null,
+                      existingId: null,
+                      include: true,
+                    },
+                  ],
+                })
+              }
+              addLabel="Add category"
+            />
+            <CardContent className="flex min-h-0 flex-col">
+              <ScrollArea label="Categories" rows="tbody tr">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead className="sticky top-0 z-10 border-b bg-card">
+                    <tr>
+                      <th className={cn(th, "w-8")}>
+                        <span className="sr-only">Import</span>
+                      </th>
+                      <th className={th}>Category</th>
+                      {weighted && <th className={cn(th, "w-28")}>Weight %</th>}
+                      <th className={cn(th, "w-28")}>Drop lowest</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {draft.categories.map((c) => (
+                      <tr key={c.key} className={cn(!c.include && "opacity-50")}>
+                        <td className={td}>
+                          <IncludeBox
+                            checked={c.include}
+                            onChange={(v) => updateCategory(c.key, { include: v })}
+                            label={`Import category ${c.name}`}
+                          />
+                        </td>
+                        <td className={td}>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              aria-label="Category name"
+                              value={c.name}
+                              onChange={(e) => updateCategory(c.key, { name: e.target.value })}
+                              className="h-7"
+                            />
+                            {c.existingId && <Badge variant="secondary">Updates existing</Badge>}
+                          </div>
+                          <Quote text={c.quote} />
+                        </td>
+                        {weighted && (
+                          <td className={td}>
+                            <NumberField
+                              label={`Weight for ${c.name}`}
+                              value={c.weight}
+                              onCommit={(v) => updateCategory(c.key, { weight: v })}
+                            />
+                          </td>
+                        )}
+                        <td className={td}>
+                          <NumberField
+                            label={`Drop lowest for ${c.name}`}
+                            value={c.dropLowest}
+                            onCommit={(v) => updateCategory(c.key, { dropLowest: v ?? 0 })}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                    {draft.categories.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-2 py-4 text-muted-foreground">
+                          No categories found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  {weighted && includedCats.length > 0 && (
+                    <tfoot className="border-t">
+                      <tr>
+                        <td />
+                        <td className="px-2 py-2 text-right text-xs font-medium text-muted-foreground">Total</td>
+                        <td
+                          className={cn(
+                            "px-2 py-2 font-medium tabular-nums",
+                            Math.abs(weightTotal - 100) > 0.01 && "text-amber-700 dark:text-amber-400",
+                          )}
+                        >
+                          {Math.round(weightTotal * 100) / 100}%
+                        </td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        {draft.refile.length > 0 && (
+          <TabsContent value="existing" className="flex min-h-0 flex-col">
+            {/* Existing work, filed into the syllabus's categories ----------------- */}
+            <Card size="sm" className="min-h-0">
+              <SectionHeader
+                title="Work already in this course"
+                description="The syllabus decides the categories and weights. Choose where each item you already have counts. Scores, points and dates are not changed."
+              />
+              <CardContent className="flex min-h-0 flex-col">
+                <ScrollArea label="Existing work" rows="tbody tr">
+                  <table className="w-full min-w-[680px] text-sm">
+                    <thead className="sticky top-0 z-10 border-b bg-card">
+                      <tr>
+                        <th className={th}>Item</th>
+                        <th className={cn(th, "w-28")}>Your score</th>
+                        <th className={cn(th, "w-40")}>Counts in now</th>
+                        <th className={cn(th, "w-52")}>Move to</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {draft.refile.map((r) => (
+                        <tr key={r.assignmentId}>
+                          <td className={td}>{r.title}</td>
+                          <td className={cn(td, "tabular-nums")}>
+                            {r.score != null ? `${Math.round(r.score * 100) / 100} / ${r.points}` : `— / ${r.points}`}
+                          </td>
+                          <td className={cn(td, "text-muted-foreground")}>{r.fromCategory ?? "None"}</td>
+                          <td className={td}>
+                            <select
+                              aria-label={`Category for ${r.title}`}
+                              className={cn(nativeSelectClass, "h-7 w-full")}
+                              value={r.categoryKey ?? ""}
+                              onChange={(e) =>
+                                setDraft((d) => ({
+                                  ...d,
+                                  refile: d.refile.map((x) =>
+                                    x.assignmentId === r.assignmentId
+                                      ? { ...x, categoryKey: e.target.value || null }
+                                      : x,
+                                  ),
+                                }))
+                              }
+                            >
+                              <option value="">Leave where it is</option>
+                              {draft.categories
+                                .filter((c) => c.include || c.key === r.categoryKey)
+                                .map((c) => (
+                                  <option key={c.key} value={c.key}>
+                                    {c.name || "(unnamed)"}
+                                  </option>
+                                ))}
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+        <TabsContent value="assignments" className="flex min-h-0 flex-col">
+          {/* Assignments ------------------------------------------------------- */}
+          <Card size="sm" className="min-h-0">
+            <SectionHeader
+              title="Assignments and exams"
+              description="Due times default to 11:59 PM when none is given. Uncheck anything you don't want imported."
+              onAdd={() =>
+                set({
+                  assignments: [
+                    ...draft.assignments,
+                    {
+                      key: newKey("asg"),
+                      title: "",
+                      categoryKey: null,
+                      due: emptyDate(),
+                      points: null,
+                      isExtraCredit: false,
+                      quote: null,
+                      existingId: null,
+                      include: true,
+                    },
+                  ],
+                })
+              }
+              addLabel="Add assignment"
+            />
+            <CardContent className="flex min-h-0 flex-col">
+              <ScrollArea label="Assignments" rows="tbody tr">
+                <table className="w-full min-w-[860px] text-sm">
+                  <thead className="sticky top-0 z-10 border-b bg-card">
+                    <tr>
+                      <th className={cn(th, "w-8")}>
+                        <span className="sr-only">Import</span>
+                      </th>
+                      <th className={th}>Title</th>
+                      <th className={cn(th, "w-40")}>Category</th>
+                      <th className={cn(th, "w-[17rem]")}>Due</th>
+                      <th className={cn(th, "w-24")}>{weighted ? "Points" : "Points*"}</th>
+                      <th className={cn(th, "w-16")}>Extra credit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {draft.assignments.map((a) => (
+                      <tr key={a.key} className={cn(!a.include && "opacity-50")}>
+                        <td className={td}>
+                          <IncludeBox
+                            checked={a.include}
+                            disabled={!!a.existingId}
+                            onChange={(v) => updateAssignment(a.key, { include: v })}
+                            label={`Import ${a.title}`}
+                          />
+                        </td>
+                        <td className={td}>
+                          <Input
+                            aria-label="Assignment title"
+                            value={a.title}
+                            onChange={(e) => updateAssignment(a.key, { title: e.target.value })}
+                            className="h-7"
+                          />
+                          {a.existingId && (
+                            <Badge variant="secondary" className="mt-1">
+                              Already in course
+                            </Badge>
+                          )}
+                          <Quote text={a.quote} />
+                        </td>
+                        <td className={td}>
+                          <select
+                            aria-label={`Category for ${a.title}`}
+                            className={cn(nativeSelectClass, "h-7 w-full")}
+                            value={a.categoryKey ?? ""}
+                            onChange={(e) => updateAssignment(a.key, { categoryKey: e.target.value || null })}
+                          >
+                            <option value="">None</option>
+                            {draft.categories
+                              .filter((c) => c.include || c.key === a.categoryKey)
+                              .map((c) => (
+                                <option key={c.key} value={c.key}>
+                                  {c.name || "(unnamed)"}
+                                </option>
+                              ))}
+                          </select>
+                        </td>
+                        <td className={td}>
+                          <DateFields
+                            label={a.title}
+                            withTime
+                            value={a.due}
+                            onChange={(due) => updateAssignment(a.key, { due })}
+                          />
+                        </td>
+                        <td className={td}>
+                          <NumberField
+                            label={`Points for ${a.title}`}
+                            value={a.points}
+                            onCommit={(v) => updateAssignment(a.key, { points: v })}
+                            className={cn(
+                              !weighted && a.include && a.points == null && !a.isExtraCredit && "border-destructive",
+                            )}
+                          />
+                        </td>
+                        <td className={cn(td, "text-center")}>
+                          <IncludeBox
+                            checked={a.isExtraCredit}
+                            onChange={(v) => updateAssignment(a.key, { isExtraCredit: v })}
+                            label={`${a.title} is extra credit`}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                    {draft.assignments.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-2 py-4 text-muted-foreground">
+                          No assignments found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </ScrollArea>
+              {weighted ? (
+                <p className="mt-2 text-xs text-muted-foreground">Leave points blank to score an item out of 100.</p>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">* Required for a points-based course.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="dates" className="flex min-h-0 flex-col">
+          {/* Key dates --------------------------------------------------------- */}
+          <Card size="sm" className="min-h-0">
+            <SectionHeader
+              title="Key dates"
+              description="Breaks, no-class days and deadlines. They show on the timeline."
+              onAdd={() =>
+                set({
+                  keyDates: [
+                    ...draft.keyDates,
+                    {
+                      key: newKey("kd"),
+                      title: "",
+                      type: "other",
+                      date: emptyDate(),
+                      quote: null,
+                      existing: false,
+                      include: true,
+                    },
+                  ],
+                })
+              }
+              addLabel="Add date"
+            />
+            <CardContent className="flex min-h-0 flex-col">
+              <ScrollArea label="Key dates" rows="tbody tr">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="sticky top-0 z-10 border-b bg-card">
+                    <tr>
+                      <th className={cn(th, "w-8")}>
+                        <span className="sr-only">Import</span>
+                      </th>
+                      <th className={th}>Title</th>
+                      <th className={cn(th, "w-32")}>Type</th>
+                      <th className={cn(th, "w-44")}>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {draft.keyDates.map((k) => (
+                      <tr key={k.key} className={cn(!k.include && "opacity-50")}>
+                        <td className={td}>
+                          <IncludeBox
+                            checked={k.include}
+                            disabled={k.existing}
+                            onChange={(v) => updateKeyDate(k.key, { include: v })}
+                            label={`Import ${k.title}`}
+                          />
+                        </td>
+                        <td className={td}>
+                          <Input
+                            aria-label="Key date title"
+                            value={k.title}
+                            onChange={(e) => updateKeyDate(k.key, { title: e.target.value })}
+                            className="h-7"
+                          />
+                          {k.existing && (
+                            <Badge variant="secondary" className="mt-1">
+                              Already in course
+                            </Badge>
+                          )}
+                          <Quote text={k.quote} />
+                        </td>
+                        <td className={td}>
+                          <select
+                            aria-label={`Type of ${k.title}`}
+                            className={cn(nativeSelectClass, "h-7 w-full")}
+                            value={k.type}
+                            onChange={(e) => updateKeyDate(k.key, { type: e.target.value as KeyDateType })}
+                          >
+                            {(Object.keys(KEY_DATE_LABELS) as KeyDateType[]).map((t) => (
+                              <option key={t} value={t}>
+                                {KEY_DATE_LABELS[t]}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className={td}>
+                          <DateFields
+                            label={k.title}
+                            value={k.date}
+                            onChange={(date) => updateKeyDate(k.key, { date })}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                    {draft.keyDates.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-2 py-4 text-muted-foreground">
+                          No key dates found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="rules" className="flex min-h-0 flex-col">
+          {/* Rules ------------------------------------------------------------- */}
+          <Card size="sm" className="min-h-0">
+            <SectionHeader
+              title="Grading rules the calculator can't model"
+              description="These show on the course page as “Not modeled — check manually”. Drop-lowest rules are handled in the categories above."
+              onAdd={() =>
+                set({
+                  rules: [
+                    ...draft.rules,
+                    { key: newKey("rule"), description: "", quote: null, existing: false, include: true },
+                  ],
+                })
+              }
+              addLabel="Add rule"
+            />
+            <CardContent className="flex min-h-0 flex-col">
+              <ScrollArea label="Rules" rows="li">
+                <ul className="divide-y">
+                  {draft.rules.map((r) => (
+                    <li key={r.key} className={cn("flex gap-3 py-2", !r.include && "opacity-50")}>
+                      <div className="pt-2">
+                        <IncludeBox
+                          checked={r.include}
+                          disabled={r.existing}
+                          onChange={(v) => updateRule(r.key, { include: v })}
+                          label="Import rule"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <textarea
+                          aria-label="Rule"
+                          value={r.description}
+                          onChange={(e) => updateRule(r.key, { description: e.target.value })}
+                          rows={2}
+                          className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        />
+                        {r.existing && <Badge variant="secondary">Already in course</Badge>}
+                        <Quote text={r.quote} />
+                      </div>
+                    </li>
+                  ))}
+                  {draft.rules.length === 0 && <li className="py-2 text-sm text-muted-foreground">None found.</li>}
+                </ul>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Footer ------------------------------------------------------------ */}
-      <div className="sticky bottom-0 z-10 -mx-1 rounded-t-xl border bg-background/95 p-4 shadow-[0_-4px_12px_-6px_rgb(0_0_0/0.15)] backdrop-blur">
+      <div className="shrink-0 rounded-xl border bg-background p-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-1 text-sm">
+          <ScrollArea
+            label="Import checks"
+            className="max-h-20 min-h-0 min-w-0 flex-none basis-0 grow"
+            innerClassName="space-y-1 text-sm"
+          >
             {[...issues.errors, ...(serverError?.errors ?? [])].map((e, i) => (
               <p key={`e${i}`} className="flex items-start gap-1.5 text-destructive">
                 <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden /> {e}
@@ -588,11 +894,17 @@ export function ReviewWorkbench({
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {w}
               </p>
             ))}
-            {serverError && !serverError.errors && <p role="alert" className="text-destructive">{serverError.message}</p>}
-            {issues.errors.length === 0 && issues.warnings.length === 0 && !serverError && (
-              <p className="text-muted-foreground">Everything looks consistent. Give it a final read against the PDF.</p>
+            {serverError && !serverError.errors && (
+              <p role="alert" className="text-destructive">
+                {serverError.message}
+              </p>
             )}
-          </div>
+            {issues.errors.length === 0 && issues.warnings.length === 0 && !serverError && (
+              <p className="text-muted-foreground">
+                Everything looks consistent. Give it a final read against the PDF.
+              </p>
+            )}
+          </ScrollArea>
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" onClick={doDiscard} disabled={pending}>
               Discard

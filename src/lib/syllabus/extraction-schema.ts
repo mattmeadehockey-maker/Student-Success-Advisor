@@ -20,7 +20,9 @@ export const ExtractedDateSchema = z.object({
   date: z
     .string()
     .nullable()
-    .describe("YYYY-MM-DD when the syllabus gives a calendar date. Infer a missing year from the term. Null otherwise."),
+    .describe(
+      "YYYY-MM-DD when the syllabus gives a calendar date. Infer a missing year from the term. Null otherwise.",
+    ),
   time: z.string().nullable().describe("24-hour HH:MM when a time is stated, else null."),
   week: z
     .number()
@@ -37,15 +39,23 @@ export const SyllabusExtractionSchema = z.object({
     name: z.string().nullable().describe("Course title, e.g. 'Organic Chemistry I'."),
     instructor: z.string().nullable(),
     term: z.string().nullable().describe("e.g. 'Fall 2026'."),
-    termStartDate: z.string().nullable().describe("First day of classes as YYYY-MM-DD, if stated or clear from the schedule."),
+    termStartDate: z
+      .string()
+      .nullable()
+      .describe("First day of classes as YYYY-MM-DD, if stated or clear from the schedule."),
   }),
   gradingMode: z
     .enum(["weighted", "points"])
-    .describe("'weighted' when categories are percentages of the final grade; 'points' when the grade is total points earned."),
+    .describe(
+      "'weighted' when categories are percentages of the final grade; 'points' when the grade is total points earned.",
+    ),
   categories: z.array(
     z.object({
       name: z.string(),
-      weightPercent: z.number().nullable().describe("Percent of the final grade (0–100). Null in points mode or if not stated."),
+      weightPercent: z
+        .number()
+        .nullable()
+        .describe("Percent of the final grade (0–100). Null in points mode or if not stated."),
       dropLowest: z.number().int().describe("How many of the lowest scores in this category are dropped; 0 if none."),
       sourceQuote: quote,
     }),

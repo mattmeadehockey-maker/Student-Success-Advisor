@@ -3,13 +3,18 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Short windows (small laptops, zoomed browsers): pages use a tighter layout. */
+@custom-variant short (@media (max-height: 600px));
+/* Narrow windows: the menu shrinks to an icon rail so wide tables keep their room. */
+@custom-variant narrow (@media (max-width: 1100px));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-plex);
+  --font-serif: var(--font-source-serif);
+  --font-mono: var(--font-plex-mono);
+  --font-heading: var(--font-source-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -26,6 +31,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-rule-strong: var(--rule-strong);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -48,73 +54,112 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * "The gradebook": paper, ink, hairline rules and one oxford-blue accent.
+ * Status colours are a muted ochre (warning) and brick (at risk); the amber
+ * and emerald ramps below are re-tuned so existing status classes follow.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f8f6f1;
+  --foreground: #1e1c19;
+  --card: #f8f6f1;
+  --card-foreground: #1e1c19;
+  --popover: #fdfcf9;
+  --popover-foreground: #1e1c19;
+  --primary: #1f3a5f;
+  --primary-foreground: #f8f6f1;
+  --secondary: #eeebe3;
+  --secondary-foreground: #1e1c19;
+  --muted: #eeebe3;
+  --muted-foreground: #5e5a53;
+  --accent: #e8e4da;
+  --accent-foreground: #1e1c19;
+  --destructive: #9b2c22;
+  --border: #dcd6ca;
+  --rule-strong: #b9b2a3;
+  --input: #cbc4b5;
+  --ring: #1f3a5f;
+  --chart-1: #1f3a5f;
+  --chart-2: #5e5a53;
+  --chart-3: #8a8478;
+  --chart-4: #b9b2a3;
+  --chart-5: #dcd6ca;
+  --radius: 0.25rem;
+  --sidebar: #f3f0e9;
+  --sidebar-foreground: #1e1c19;
+  --sidebar-primary: #1f3a5f;
+  --sidebar-primary-foreground: #f8f6f1;
+  --sidebar-accent: #e8e4da;
+  --sidebar-accent-foreground: #1e1c19;
+  --sidebar-border: #dcd6ca;
+  --sidebar-ring: #1f3a5f;
 }
 
+/* Ink on slate: chosen for dark, not an inversion of the paper theme. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #1a1c1f;
+  --foreground: #ece8df;
+  --card: #1a1c1f;
+  --card-foreground: #ece8df;
+  --popover: #22252a;
+  --popover-foreground: #ece8df;
+  --primary: #a9bedb;
+  --primary-foreground: #14171b;
+  --secondary: #26292e;
+  --secondary-foreground: #ece8df;
+  --muted: #26292e;
+  --muted-foreground: #a8a399;
+  --accent: #2c3036;
+  --accent-foreground: #ece8df;
+  --destructive: #e07a6e;
+  --border: #33373d;
+  --rule-strong: #4a4f57;
+  --input: #3d4148;
+  --ring: #a9bedb;
+  --chart-1: #a9bedb;
+  --chart-2: #a8a399;
+  --chart-3: #7d796f;
+  --chart-4: #4a4f57;
+  --chart-5: #33373d;
+  --sidebar: #1e2024;
+  --sidebar-foreground: #ece8df;
+  --sidebar-primary: #a9bedb;
+  --sidebar-primary-foreground: #14171b;
+  --sidebar-accent: #2c3036;
+  --sidebar-accent-foreground: #ece8df;
+  --sidebar-border: #33373d;
+  --sidebar-ring: #a9bedb;
+}
+
+/* Muted status ramps: ochre for warnings, a quiet green for on-track. */
+@theme {
+  --color-amber-50: #faf4e6;
+  --color-amber-100: #f3e6c6;
+  --color-amber-200: #e8d29e;
+  --color-amber-300: #d9b872;
+  --color-amber-400: #c99c4d;
+  --color-amber-500: #b07f2e;
+  --color-amber-600: #946626;
+  --color-amber-700: #7a5220;
+  --color-amber-800: #62411c;
+  --color-amber-900: #4f3518;
+  --color-amber-950: #2c1d0c;
+  --color-emerald-50: #eef5f0;
+  --color-emerald-100: #d6e8dc;
+  --color-emerald-200: #b0d3bc;
+  --color-emerald-300: #85b99a;
+  --color-emerald-400: #6aa784;
+  --color-emerald-500: #43805e;
+  --color-emerald-600: #35694c;
+  --color-emerald-700: #2b573f;
+  --color-emerald-800: #234633;
+  --color-emerald-900: #1c3829;
+  --color-emerald-950: #0f1f17;
+}
+
+/* Menu hidden with the hamburger button (see NavToggle). */
+html[data-nav="closed"] [data-slot="app-nav"] {
+  display: none;
 }
 
 @layer base {
@@ -123,8 +168,48 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-variant-numeric: lining-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
   }
   html {
     @apply font-sans;
   }
+}
+/* Small labels: column headers, section captions, stat names. */
+@utility label-caps {
+  font-family: var(--font-plex);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Margin notes: secondary explanations set as small italic serif. */
+@utility marginalia {
+  font-family: var(--font-source-serif);
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+
+/* Grade figures: serif, lining, tabular. */
+@utility figure {
+  font-family: var(--font-source-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Dotted leader between a label and its number, as in a printed ledger. */
+@utility leader {
+  flex: 1 1 0%;
+  min-width: 1rem;
+  align-self: baseline;
+  border-bottom: 1px dotted var(--rule-strong);
+  transform: translateY(-0.25em);
 }

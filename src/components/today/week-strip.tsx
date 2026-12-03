@@ -3,26 +3,41 @@ import type { StripDay } from "@/lib/data/today";
 import { formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+/** Items shown per day before "+N more", so the strip keeps a fixed height. */
+const MAX_ITEMS = 2;
+
 export function WeekStrip({ days }: { days: StripDay[] }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <div className="grid grid-cols-4 gap-2 lg:grid-cols-7">
       {days.map((d) => (
-        <div key={d.ymd} className={cn("min-h-28 rounded-lg border p-2.5", d.isToday && "border-primary/40 bg-primary/5")}>
-          <div className="mb-2 flex items-baseline justify-between">
-            <span className="text-xs font-semibold">{d.label}</span>
+        <div
+          key={d.ymd}
+          className={cn(
+            "h-32 short:h-24 overflow-hidden rounded-sm border p-2",
+            d.isToday && "border-primary/50 bg-primary/[0.04]",
+          )}
+        >
+          <div className="mb-1 flex items-baseline justify-between">
+            <span className="font-serif text-[13px] font-semibold">{d.label}</span>
             {d.items.length > 0 && <span className="text-xs text-muted-foreground">{d.items.length}</span>}
           </div>
           {d.plannedMinutes > 0 && (
-            <p className={cn("mb-1.5 text-xs", d.overCap ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
-              {formatMinutes(d.plannedMinutes)} planned{d.overCap ? " · over cap" : ""}
+            <p
+              className={cn(
+                "mb-1 truncate text-xs",
+                d.overCap ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+              )}
+            >
+              {formatMinutes(d.plannedMinutes)}
+              {d.overCap ? " · over cap" : " planned"}
             </p>
           )}
-          <ul className="space-y-1.5">
-            {d.items.map((i) => (
+          <ul className="space-y-1">
+            {d.items.slice(0, MAX_ITEMS).map((i) => (
               <li key={i.id}>
                 <Link
                   href={`/courses/${i.course.id}`}
-                  className="block rounded-md border-l-[3px] bg-muted/40 px-2 py-1 text-xs hover:bg-muted"
+                  className="block rounded-sm border-l-[3px] bg-muted/50 px-1.5 py-0.5 text-xs hover:bg-muted"
                   style={{ borderLeftColor: i.course.color }}
                   title={`${i.course.code}: ${i.title}${i.time ? ` · ${i.time}` : ""}`}
                 >
@@ -34,6 +49,17 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
                 </Link>
               </li>
             ))}
+            {d.items.length > MAX_ITEMS && (
+              <li
+                className="px-1 text-xs text-muted-foreground"
+                title={d.items
+                  .slice(MAX_ITEMS)
+                  .map((i) => `${i.course.code}: ${i.title}`)
+                  .join(", ")}
+              >
+                +{d.items.length - MAX_ITEMS} more
+              </li>
+            )}
           </ul>
         </div>
       ))}

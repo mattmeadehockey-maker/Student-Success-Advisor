@@ -17,11 +17,27 @@ const course = CanvasCourseSchema.parse({
   term: { id: 9, name: "2026Fall", start_at: "2026-08-11T05:00:00Z", end_at: "2027-01-09T03:59:59Z" },
   apply_assignment_group_weights: true,
   calendar: { ics: "https://example.instructure.com/feeds/calendars/course_x.ics" },
-  enrollments: [{ type: "student", role: "StudentEnrollment", enrollment_state: "active", computed_current_grade: null, computed_current_score: 87.31, computed_final_score: 56.75 }],
+  enrollments: [
+    {
+      type: "student",
+      role: "StudentEnrollment",
+      enrollment_state: "active",
+      computed_current_grade: null,
+      computed_current_score: 87.31,
+      computed_final_score: 56.75,
+    },
+  ],
   hide_final_grades: false,
 });
 
-const lti = { submission_types: ["external_tool"], external_tool_tag_attributes: { url: "https://lti.example" }, settings: { lockdown_browser: {} }, muted: true, post_manually: true, workflow_state: "published" };
+const lti = {
+  submission_types: ["external_tool"],
+  external_tool_tag_attributes: { url: "https://lti.example" },
+  settings: { lockdown_browser: {} },
+  muted: true,
+  post_manually: true,
+  workflow_state: "published",
+};
 
 const groups = [
   {
@@ -45,7 +61,17 @@ const groups = [
         assignment_group_id: 70001,
         omit_from_final_grade: false,
         published: true,
-        submission: { score: 79.0, grade: "79%", excused: null, workflow_state: "graded", submitted_at: "2026-10-05T13:38:04Z", graded_at: "2026-10-09T22:36:46Z", late: false, missing: false, posted_at: "2026-10-12T17:17:38Z" },
+        submission: {
+          score: 79.0,
+          grade: "79%",
+          excused: null,
+          workflow_state: "graded",
+          submitted_at: "2026-10-05T13:38:04Z",
+          graded_at: "2026-10-09T22:36:46Z",
+          late: false,
+          missing: false,
+          posted_at: "2026-10-12T17:17:38Z",
+        },
       },
     ],
   },
@@ -66,7 +92,14 @@ const groups = [
         assignment_group_id: 70002,
         published: true,
         // Unposted: Canvas omits `score` entirely.
-        submission: { excused: null, workflow_state: "pending_review", submitted_at: "2026-12-02T20:32:08Z", graded_at: "2026-12-02T20:32:09Z", missing: false, posted_at: null },
+        submission: {
+          excused: null,
+          workflow_state: "pending_review",
+          submitted_at: "2026-12-02T20:32:08Z",
+          graded_at: "2026-12-02T20:32:09Z",
+          missing: false,
+          posted_at: null,
+        },
       },
     ],
   },
@@ -87,7 +120,14 @@ describe("real Canvas shapes", () => {
   });
 
   it("handles a course whose grades are hidden", () => {
-    const hidden = CanvasCourseSchema.parse({ id: 4000002, name: "Bystander Intervention", course_code: "Fall2026BystanderIntervention", term: { name: "Default Term", start_at: null }, enrollments: [{ type: "student", enrollment_state: "active" }], hide_final_grades: true });
+    const hidden = CanvasCourseSchema.parse({
+      id: 4000002,
+      name: "Bystander Intervention",
+      course_code: "Fall2026BystanderIntervention",
+      term: { name: "Default Term", start_at: null },
+      enrollments: [{ type: "student", enrollment_state: "active" }],
+      hide_final_grades: true,
+    });
     expect(remoteFromApi({ course: hidden, groups: [] }).currentScore).toBeNull();
   });
 
@@ -95,12 +135,24 @@ describe("real Canvas shapes", () => {
     expect(courseCodeKey("2026Fall-MKT2000-01")).toBe("mkt2000");
     expect(courseCodeKey("MKT 2000")).toBe("mkt2000");
     expect(courseCodeKey("CHEM-201-01")).toBe("chem201");
-    expect(suggestLink({ courseCode: "2026Fall-FIN3520-01", name: "x" }, [{ id: "f", code: "FIN 3520", canvasCourseId: null }])).toBe("f");
+    expect(
+      suggestLink({ courseCode: "2026Fall-FIN3520-01", name: "x" }, [
+        { id: "f", code: "FIN 3520", canvasCourseId: null },
+      ]),
+    ).toBe("f");
 
-    expect(displayCourse("2026Fall-MKT2000-01", "2026F-01:PRINCIPLES OF MARKETING")).toEqual({ code: "MKT 2000", name: "PRINCIPLES OF MARKETING" });
+    expect(displayCourse("2026Fall-MKT2000-01", "2026F-01:PRINCIPLES OF MARKETING")).toEqual({
+      code: "MKT 2000",
+      name: "PRINCIPLES OF MARKETING",
+    });
     expect(displayCourse("BIO 110", "Intro Biology")).toEqual({ code: "BIO 110", name: "Intro Biology" });
     // No subject + number: keep Canvas's text.
-    expect(displayCourse("Fall2026BystanderIntervention", "Fall2026 Bystander Intervention")).toEqual({ code: "Fall2026BystanderIntervention", name: "Fall2026 Bystander Intervention" });
-    expect(displayCourse("GRP-EduAbroad-2026-Sp", "Group: Education Abroad - Spring 2026").name).toBe("Group: Education Abroad - Spring 2026");
+    expect(displayCourse("Fall2026BystanderIntervention", "Fall2026 Bystander Intervention")).toEqual({
+      code: "Fall2026BystanderIntervention",
+      name: "Fall2026 Bystander Intervention",
+    });
+    expect(displayCourse("GRP-EduAbroad-2026-Sp", "Group: Education Abroad - Spring 2026").name).toBe(
+      "Group: Education Abroad - Spring 2026",
+    );
   });
 });

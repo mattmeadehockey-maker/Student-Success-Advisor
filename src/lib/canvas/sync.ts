@@ -19,11 +19,19 @@ import {
   gradeRules,
   gradingCategories,
   reviewItems,
+  syllabusDocs,
   syncState,
 } from "@/lib/db/schema";
 import { CanvasError, createCanvasClient } from "./client";
 import { fetchIcsFeed, parseIcs, type IcsEvent } from "./ics";
-import { reconcileCourse, remoteFromApi, remoteFromIcs, type LocalCourse, type RemoteCourse, type SyncPlan } from "./reconcile";
+import {
+  reconcileCourse,
+  remoteFromApi,
+  remoteFromIcs,
+  type LocalCourse,
+  type RemoteCourse,
+  type SyncPlan,
+} from "./reconcile";
 import type { CanvasCourse } from "./types";
 
 export interface CanvasConfig {
@@ -82,6 +90,11 @@ function loadLocalCourse(db: Db, courseId: string): LocalCourse | null {
       canvasSnapshot: a.canvasSnapshot,
     })),
     ruleDescriptions: c.gradeRules.map((r) => r.description),
+    syllabusGoverned: !!db
+      .select({ id: syllabusDocs.id })
+      .from(syllabusDocs)
+      .where(and(eq(syllabusDocs.courseId, courseId), eq(syllabusDocs.status, "confirmed")))
+      .get(),
   };
 }
 
@@ -92,7 +105,15 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
     for (const c of plan.categoryInserts) {
       const id = tx
         .insert(gradingCategories)
-        .values({ courseId, name: c.name, weight: c.weight, dropLowest: c.dropLowest, position: c.position, canvasGroupId: c.canvasGroupId, canvasSnapshot: c.canvasSnapshot })
+        .values({
+          courseId,
+          name: c.name,
+          weight: c.weight,
+          dropLowest: c.dropLowest,
+          position: c.position,
+          canvasGroupId: c.canvasGroupId,
+          canvasSnapshot: c.canvasSnapshot,
+        })
         .returning({ id: gradingCategories.id })
         .get().id;
       newCategoryId.set(c.canvasGroupId, id);
@@ -109,7 +130,8 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
         .values(
           plan.assignmentInserts.map((a) => ({
             courseId,
-            categoryId: a.categoryId ?? (a.categoryCanvasGroupId ? (newCategoryId.get(a.categoryCanvasGroupId) ?? null) : null),
+            categoryId:
+              a.categoryId ?? (a.categoryCanvasGroupId ? (newCategoryId.get(a.categoryCanvasGroupId) ?? null) : null),
             title: a.title,
             dueAt: a.dueAt,
             pointsPossible: a.pointsPossible,
@@ -126,7 +148,9 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
     }
     for (const u of plan.assignmentUpdates) {
       const { categoryCanvasGroupId, ...set } = u.set;
-      const values = categoryCanvasGroupId ? { ...set, categoryId: newCategoryId.get(categoryCanvasGroupId) ?? null } : set;
+      const values = categoryCanvasGroupId
+        ? { ...set, categoryId: newCategoryId.get(categoryCanvasGroupId) ?? null }
+        : set;
       tx.update(assignments)
         .set(values)
         .where(and(eq(assignments.id, u.id), eq(assignments.courseId, courseId)))
@@ -144,19 +168,36 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
       const open = tx
         .select({ id: reviewItems.id })
         .from(reviewItems)
-        .where(and(eq(reviewItems.studentId, studentId), eq(reviewItems.targetKey, r.targetKey), isNull(reviewItems.resolvedAt)))
+        .where(
+          and(
+            eq(reviewItems.studentId, studentId),
+            eq(reviewItems.targetKey, r.targetKey),
+            isNull(reviewItems.resolvedAt),
+          ),
+        )
         .get();
       if (open) {
-        tx.update(reviewItems).set({ message: r.message, payload: r.payload, kind: r.kind }).where(eq(reviewItems.id, open.id)).run();
+        tx.update(reviewItems)
+          .set({ message: r.message, payload: r.payload, kind: r.kind })
+          .where(eq(reviewItems.id, open.id))
+          .run();
       } else {
-        tx.insert(reviewItems).values({ studentId, courseId, kind: r.kind, message: r.message, payload: r.payload, targetKey: r.targetKey }).run();
+        tx.insert(reviewItems)
+          .values({ studentId, courseId, kind: r.kind, message: r.message, payload: r.payload, targetKey: r.targetKey })
+          .run();
       }
     }
     // Targets now in agreement close their open items.
     if (plan.clearedTargets.length) {
       tx.update(reviewItems)
         .set({ resolvedAt: now })
-        .where(and(eq(reviewItems.studentId, studentId), inArray(reviewItems.targetKey, plan.clearedTargets), isNull(reviewItems.resolvedAt)))
+        .where(
+          and(
+            eq(reviewItems.studentId, studentId),
+            inArray(reviewItems.targetKey, plan.clearedTargets),
+            isNull(reviewItems.resolvedAt),
+          ),
+        )
         .run();
     }
 
@@ -170,7 +211,18 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
   });
 }
 
-function recordSeen(db: Db, studentId: string, seen: { canvasCourseId: string; name: string; courseCode: string | null; termName: string | null; startDate: string | null }[], now: Date) {
+function recordSeen(
+  db: Db,
+  studentId: string,
+  seen: {
+    canvasCourseId: string;
+    name: string;
+    courseCode: string | null;
+    termName: string | null;
+    startDate: string | null;
+  }[],
+  now: Date,
+) {
   for (const s of seen) {
     db.insert(canvasCourses)
       .values({ studentId, ...s, lastSeenAt: now })
@@ -185,7 +237,9 @@ function recordSeen(db: Db, studentId: string, seen: { canvasCourseId: string; n
 /** Calendar-feed courses only know their id and the bracket label; don't overwrite richer API names. */
 function recordSeenFromIcs(db: Db, studentId: string, events: IcsEvent[], now: Date) {
   const labels = new Map<string, string>();
-  for (const e of events) if (e.canvasCourseId && e.contextLabel && !labels.has(e.canvasCourseId)) labels.set(e.canvasCourseId, e.contextLabel);
+  for (const e of events)
+    if (e.canvasCourseId && e.contextLabel && !labels.has(e.canvasCourseId))
+      labels.set(e.canvasCourseId, e.contextLabel);
   for (const [canvasCourseId, label] of labels) {
     db.insert(canvasCourses)
       .values({ studentId, canvasCourseId, name: label, courseCode: label, lastSeenAt: now })
@@ -215,14 +269,34 @@ function startDateOf(c: CanvasCourse, tz: string): string | null {
 
 export async function syncCanvas(
   db: Db,
-  input: { studentId: string; timezone: string; config: CanvasConfig; fetch?: typeof fetch; now?: Date; onlyCourseId?: string },
+  input: {
+    studentId: string;
+    timezone: string;
+    config: CanvasConfig;
+    fetch?: typeof fetch;
+    now?: Date;
+    onlyCourseId?: string;
+  },
 ): Promise<SyncResult> {
   const { studentId, timezone: tz, config } = input;
   const now = input.now ?? new Date();
-  const result: SyncResult = { ok: true, coursesSynced: 0, added: 0, updated: 0, conflicts: 0, skipped: 0, unlinked: 0, errors: [] };
+  const result: SyncResult = {
+    ok: true,
+    coursesSynced: 0,
+    added: 0,
+    updated: 0,
+    conflicts: 0,
+    skipped: 0,
+    unlinked: 0,
+    errors: [],
+  };
   const configured = canvasConfigured(config);
   if (!configured.api && !configured.ics) {
-    return { ...result, ok: false, errors: ["Canvas isn't set up. Add CANVAS_BASE_URL + CANVAS_TOKEN or CANVAS_ICS_URL to .env.local."] };
+    return {
+      ...result,
+      ok: false,
+      errors: ["Canvas isn't set up. Add CANVAS_BASE_URL + CANVAS_TOKEN or CANVAS_ICS_URL to .env.local."],
+    };
   }
 
   const linked = db
@@ -254,7 +328,13 @@ export async function syncCanvas(
       recordSeen(
         db,
         studentId,
-        remoteCourses.map((c) => ({ canvasCourseId: c.id, name: c.name!, courseCode: c.course_code, termName: c.term?.name ?? null, startDate: startDateOf(c, tz) })),
+        remoteCourses.map((c) => ({
+          canvasCourseId: c.id,
+          name: c.name!,
+          courseCode: c.course_code,
+          termName: c.term?.name ?? null,
+          startDate: startDateOf(c, tz),
+        })),
         now,
       );
       const byId = new Map(remoteCourses.map((c) => [c.id, c]));
@@ -289,7 +369,12 @@ export async function syncCanvas(
   }
 
   const linkedIds = new Set(
-    db.select({ c: courses.canvasCourseId }).from(courses).where(eq(courses.studentId, studentId)).all().map((r) => r.c),
+    db
+      .select({ c: courses.canvasCourseId })
+      .from(courses)
+      .where(eq(courses.studentId, studentId))
+      .all()
+      .map((r) => r.c),
   );
   result.unlinked = db
     .select({ id: canvasCourses.canvasCourseId, ignored: canvasCourses.ignored })

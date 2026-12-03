@@ -30,7 +30,10 @@ export interface CanvasSettingsView {
 export async function getCanvasSettings(studentId: string): Promise<CanvasSettingsView> {
   await connection();
   const status = integrationStatus();
-  const configured = { api: status.canvasBaseUrl === "ok" && status.canvasToken === "ok", ics: status.icsFeed === "ok" };
+  const configured = {
+    api: status.canvasBaseUrl === "ok" && status.canvasToken === "ok",
+    ics: status.icsFeed === "ok",
+  };
   const states = db.select().from(syncState).where(eq(syncState.studentId, studentId)).all();
   const sources = (
     [
@@ -50,7 +53,12 @@ export async function getCanvasSettings(studentId: string): Promise<CanvasSettin
     .where(eq(courses.studentId, studentId))
     .orderBy(asc(courses.code))
     .all();
-  const remote = db.select().from(canvasCourses).where(eq(canvasCourses.studentId, studentId)).orderBy(asc(canvasCourses.name)).all();
+  const remote = db
+    .select()
+    .from(canvasCourses)
+    .where(eq(canvasCourses.studentId, studentId))
+    .orderBy(asc(canvasCourses.name))
+    .all();
   const options = remote.map((c) => {
     const linkedTo = localCourses.find((l) => l.canvasCourseId === c.canvasCourseId)?.id ?? null;
     return {
@@ -86,7 +94,14 @@ export interface ReviewView {
 export async function getOpenReviews(studentId: string): Promise<ReviewView[]> {
   await connection();
   const rows = db
-    .select({ id: reviewItems.id, kind: reviewItems.kind, message: reviewItems.message, courseId: courses.id, code: courses.code, color: courses.color })
+    .select({
+      id: reviewItems.id,
+      kind: reviewItems.kind,
+      message: reviewItems.message,
+      courseId: courses.id,
+      code: courses.code,
+      color: courses.color,
+    })
     .from(reviewItems)
     .leftJoin(courses, eq(reviewItems.courseId, courses.id))
     .where(and(eq(reviewItems.studentId, studentId), isNull(reviewItems.resolvedAt)))

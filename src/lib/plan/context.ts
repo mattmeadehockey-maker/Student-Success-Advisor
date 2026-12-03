@@ -13,6 +13,7 @@ export interface CourseContext {
   name: string;
   input: CourseGradeInput;
   currentPercent: number | null;
+  targetGrade: string;
   targetPercent: number;
   categoryName: Map<string, string>;
 }
@@ -28,6 +29,7 @@ export function courseContexts(bundles: CourseBundle[], now: Date): Map<string, 
           name: b.name,
           input: toGradeInput(b),
           currentPercent: summary.current.percent,
+          targetGrade: summary.targetGrade,
           targetPercent: summary.targetPercent,
           categoryName: new Map(b.categories.map((c) => [c.id, c.name])),
         },
@@ -36,7 +38,11 @@ export function courseContexts(bundles: CourseBundle[], now: Date): Map<string, 
   );
 }
 
-export function priorityInputFor(ctx: CourseContext, a: Assignment | null, fallbackHours: number | null): PriorityInput {
+export function priorityInputFor(
+  ctx: CourseContext,
+  a: Assignment | null,
+  fallbackHours: number | null,
+): PriorityInput {
   return {
     dueAt: a?.dueAt ?? null,
     shareOfFinal: a ? itemShareOfFinal(ctx.input, a.id) : 0,

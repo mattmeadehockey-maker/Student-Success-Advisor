@@ -58,7 +58,10 @@ export type LinkTarget = { kind: "course"; courseId: string } | { kind: "new" } 
  * Applies a link choice. Returns the local course id now linked (so the caller
  * can sync it), or null. Unlinking clears the course's open Canvas review items.
  */
-export function setCanvasLink(db: Db, input: { studentId: string; canvasCourseId: string; target: LinkTarget; now?: Date }): string | null {
+export function setCanvasLink(
+  db: Db,
+  input: { studentId: string; canvasCourseId: string; target: LinkTarget; now?: Date },
+): string | null {
   const { studentId, canvasCourseId, target } = input;
   const cc = db
     .select()
@@ -76,10 +79,18 @@ export function setCanvasLink(db: Db, input: { studentId: string; canvasCourseId
       .all();
     for (const p of previous) {
       if (target.kind === "course" && p.id === target.courseId) continue;
-      tx.update(courses).set({ canvasCourseId: null, canvasCurrentScore: null, canvasScoreSyncedAt: null }).where(eq(courses.id, p.id)).run();
-      tx.delete(reviewItems).where(and(eq(reviewItems.courseId, p.id), eq(reviewItems.studentId, studentId))).run();
+      tx.update(courses)
+        .set({ canvasCourseId: null, canvasCurrentScore: null, canvasScoreSyncedAt: null })
+        .where(eq(courses.id, p.id))
+        .run();
+      tx.delete(reviewItems)
+        .where(and(eq(reviewItems.courseId, p.id), eq(reviewItems.studentId, studentId)))
+        .run();
     }
-    tx.update(canvasCourses).set({ ignored: target.kind === "ignore" }).where(eq(canvasCourses.id, cc.id)).run();
+    tx.update(canvasCourses)
+      .set({ ignored: target.kind === "ignore" })
+      .where(eq(canvasCourses.id, cc.id))
+      .run();
 
     if (target.kind === "course") {
       const local = tx

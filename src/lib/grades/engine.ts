@@ -51,18 +51,10 @@ export function isRegular(item: GradeItem): boolean {
 
 /** Not excused, not missing, and no score yet. */
 export function isUngraded(item: GradeItem): boolean {
-  return (
-    item.status !== "excused" &&
-    item.status !== "missing" &&
-    (item.score === null || item.score === undefined)
-  );
+  return item.status !== "excused" && item.status !== "missing" && (item.score === null || item.score === undefined);
 }
 
-function effectiveScore(
-  item: GradeItem,
-  policy: UngradedPolicy,
-  overrides: ScoreOverrides | undefined,
-): number | null {
+function effectiveScore(item: GradeItem, policy: UngradedPolicy, overrides: ScoreOverrides | undefined): number | null {
   if (item.status === "excused") return null;
   const override = overrides?.[item.id];
   if (override !== undefined) return override;
@@ -140,10 +132,7 @@ function computeCategory(
   );
   const keptIds = new Set(kept.map((k) => k.id));
 
-  const earned =
-    fixedTotals.score +
-    kept.reduce((s, k) => s + k.score, 0) +
-    bonus.reduce((s, c) => s + c.score, 0);
+  const earned = fixedTotals.score + kept.reduce((s, k) => s + k.score, 0) + bonus.reduce((s, c) => s + c.score, 0);
   const possible = fixedTotals.possible + kept.reduce((s, k) => s + k.possible, 0);
 
   return {
@@ -163,11 +152,7 @@ function computeCategory(
 }
 
 /** Low-level entry point; most callers want currentGrade / projectedFinal / whatIf. */
-export function computeGrade(
-  input: CourseGradeInput,
-  policy: UngradedPolicy,
-  overrides?: ScoreOverrides,
-): GradeResult {
+export function computeGrade(input: CourseGradeInput, policy: UngradedPolicy, overrides?: ScoreOverrides): GradeResult {
   const scale = input.scale ?? DEFAULT_GRADE_SCALE;
   const partial = bucketize(input).map((b) => computeCategory(b, policy, overrides));
 
@@ -180,8 +165,7 @@ export function computeGrade(
     const denom = totalWeight < 100 ? totalWeight : 100;
     categories = partial.map((c) => ({
       ...c,
-      contribution:
-        c.percent !== null && c.weight > 0 && denom > 0 ? (c.percent * c.weight) / denom : null,
+      contribution: c.percent !== null && c.weight > 0 && denom > 0 ? (c.percent * c.weight) / denom : null,
     }));
     if (denom > 0) {
       percent = categories.reduce((s, c) => s + (c.contribution ?? 0), 0);
@@ -190,8 +174,7 @@ export function computeGrade(
     const possible = partial.reduce((s, c) => s + c.possible, 0);
     categories = partial.map((c) => ({
       ...c,
-      contribution:
-        possible > 0 && (c.possible > 0 || c.earned > 0) ? (c.earned / possible) * 100 : null,
+      contribution: possible > 0 && (c.possible > 0 || c.earned > 0) ? (c.earned / possible) * 100 : null,
     }));
     if (possible > 0) {
       percent = (partial.reduce((s, c) => s + c.earned, 0) / possible) * 100;
@@ -236,10 +219,7 @@ export function remainingItems(input: CourseGradeInput): GradeItem[] {
  * `targetPercent`. Solved by bisection, which is exact here because the final
  * grade never goes down as the uniform score goes up (drops included).
  */
-export function requiredAverage(
-  input: CourseGradeInput,
-  targetPercent: number,
-): RequiredAverageResult {
+export function requiredAverage(input: CourseGradeInput, targetPercent: number): RequiredAverageResult {
   const remaining = remainingItems(input);
   const remainingItemIds = remaining.map((i) => i.id);
 
@@ -308,8 +288,7 @@ export function itemShareOfFinal(input: CourseGradeInput, itemId: string): numbe
     return total > 0 ? (item.pointsPossible / total) * 100 : 0;
   }
 
-  const possibleIn = (b: Bucket) =>
-    b.items.filter(live).reduce((s, i) => s + i.pointsPossible, 0);
+  const possibleIn = (b: Bucket) => b.items.filter(live).reduce((s, i) => s + i.pointsPossible, 0);
   const totalWeight = buckets
     .filter((b) => b.category.weight > 0 && possibleIn(b) > 0)
     .reduce((s, b) => s + b.category.weight, 0);
@@ -324,10 +303,7 @@ export function itemShareOfFinal(input: CourseGradeInput, itemId: string): numbe
  * Watch: required average up to WATCH_MARGIN points above current.
  * At risk: more than that, or impossible.
  */
-export function courseStanding(
-  current: number | null,
-  required: RequiredAverageResult,
-): CourseStanding {
+export function courseStanding(current: number | null, required: RequiredAverageResult): CourseStanding {
   if (required.status === "locked") return "on-track";
   if (required.status === "impossible") return "at-risk";
   if (current === null || required.requiredPercent === null) return "no-data";

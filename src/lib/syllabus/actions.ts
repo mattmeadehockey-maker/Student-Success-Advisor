@@ -22,13 +22,19 @@ import { anthropicConfigured, deleteUpload, readUpload, runExtraction, saveUploa
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:seed`.");
+  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
   return student;
 }
 
 function ownedCourse(studentId: string, courseId: string) {
   return db
-    .select({ id: courses.id, code: courses.code, name: courses.name, term: courses.term, termStartDate: courses.termStartDate })
+    .select({
+      id: courses.id,
+      code: courses.code,
+      name: courses.name,
+      term: courses.term,
+      termStartDate: courses.termStartDate,
+    })
     .from(courses)
     .where(and(eq(courses.id, courseId), eq(courses.studentId, studentId)))
     .get();
@@ -61,7 +67,8 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
       .run();
   } catch (error) {
     // Only our own user-facing messages are stored; anything else is generic.
-    const message = error instanceof SyllabusExtractionError ? error.message : "Reading the syllabus failed unexpectedly. Try again.";
+    const message =
+      error instanceof SyllabusExtractionError ? error.message : "Reading the syllabus failed unexpectedly. Try again.";
     db.update(syllabusDocs).set({ status: "failed", error: message }).where(eq(syllabusDocs.id, doc.id)).run();
   }
 }

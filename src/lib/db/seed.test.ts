@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "./connection";
 import { summarizeCourse } from "./mappers";
 import { buildSeedData, demoTermStart, ymd } from "./seed-data";
-import { writeSeed } from "./seed";
+import { courses, students } from "./schema";
+import { ownCourseCount, writeFresh, writeSeed } from "./seed";
 
 // Fixed "now": Wednesday 2 Dec 2026, 12:00 local.
 const NOW = new Date(2026, 11, 2, 12, 0);
@@ -56,9 +57,11 @@ describe("seed → database → engine", () => {
     const db = openDb(":memory:");
     writeSeed(db, buildSeedData(NOW));
 
-    const bundles = db.query.courses.findMany({
-      with: { categories: true, scale: true, assignments: true, gradeRules: true },
-    }).sync();
+    const bundles = db.query.courses
+      .findMany({
+        with: { categories: true, scale: true, assignments: true, gradeRules: true },
+      })
+      .sync();
     expect(bundles).toHaveLength(4);
 
     const summaries = Object.fromEntries(bundles.map((b) => [b.code, summarizeCourse(b, NOW)]));
@@ -84,5 +87,38 @@ describe("seed → database → engine", () => {
     writeSeed(db, buildSeedData(NOW));
     db.$client.exec("DELETE FROM students");
     expect(db.$client.prepare("SELECT COUNT(*) AS n FROM assignments").get()).toEqual({ n: 0 });
+  });
+});
+
+describe("starting fresh", () => {
+  it("replaces the demo with an empty student, keeping the daily cap", () => {
+    const db = openDb(":memory:");
+    writeSeed(db, buildSeedData(NOW));
+    db.update(students).set({ dailyHoursCap: 4.5 }).run();
+    expect(ownCourseCount(db)).toBe(0); // demo courses don't count as the student's own
+
+    writeFresh(db, "America/Chicago");
+    expect(db.select().from(students).all()).toMatchObject([
+      { name: "Student", timezone: "America/Chicago", dailyHoursCap: 4.5 },
+    ]);
+    for (const table of ["courses", "assignments", "tasks", "syllabus_docs", "canvas_courses"]) {
+      expect(db.$client.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).toEqual({ n: 0 });
+    }
+  });
+
+  it("counts classes the student added, so they aren't wiped by accident", () => {
+    const db = openDb(":memory:");
+    const { studentId } = writeFresh(db, "America/New_York");
+    expect(db.select().from(students).get()?.dailyHoursCap).toBe(3); // default when there was no student
+    db.insert(courses)
+      .values({
+        studentId,
+        name: "Principles of Marketing",
+        code: "MKT 2000",
+        term: "Fall 2026",
+        termStartDate: "2026-08-24",
+      })
+      .run();
+    expect(ownCourseCount(db)).toBe(1);
   });
 });

@@ -13,7 +13,10 @@ export const metadata: Metadata = { title: "Upload syllabus" };
 export default function UploadSyllabusPage({ searchParams }: PageProps<"/syllabus/new">) {
   return (
     <>
-      <Link href="/courses" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        href="/courses"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft className="size-4" aria-hidden /> Courses
       </Link>
       <PageHeader
@@ -27,7 +30,11 @@ export default function UploadSyllabusPage({ searchParams }: PageProps<"/syllabu
   );
 }
 
-async function UploadContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function UploadContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const sp = await searchParams;
   const data = await getUploadFormData();
   if (!data) return <NoData />;
@@ -43,7 +50,8 @@ async function UploadContent({ searchParams }: { searchParams: Promise<Record<st
             <p className="font-medium">Reading syllabi needs an Anthropic API key.</p>
             <p className="mt-1 text-muted-foreground">
               Add <code className="rounded bg-muted px-1 py-0.5">ANTHROPIC_API_KEY</code> to{" "}
-              <code className="rounded bg-muted px-1 py-0.5">.env.local</code> and restart the dev server. The README explains how.
+              <code className="rounded bg-muted px-1 py-0.5">.env.local</code> and restart the dev server. The README
+              explains how.
             </p>
           </div>
         </div>
@@ -54,7 +62,8 @@ async function UploadContent({ searchParams }: { searchParams: Promise<Record<st
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        The PDF is sent to Anthropic&apos;s API to be read, and stored only on this computer (in <code>data/uploads</code>).
+        The PDF is sent to Anthropic&apos;s API to be read, and stored only on this computer (in{" "}
+        <code>data/uploads</code>).
       </p>
     </div>
   );

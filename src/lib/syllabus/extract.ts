@@ -105,7 +105,9 @@ export async function extractSyllabus(
     throw new SyllabusExtractionError("Claude declined to read this document.");
   }
   if (response.stop_reason === "max_tokens") {
-    throw new SyllabusExtractionError("The syllabus was too long to read in one pass. Try a PDF with just the grading and schedule pages.");
+    throw new SyllabusExtractionError(
+      "The syllabus was too long to read in one pass. Try a PDF with just the grading and schedule pages.",
+    );
   }
   if (!response.parsed_output) {
     throw new SyllabusExtractionError("Claude's answer couldn't be read. Try again.");
@@ -115,11 +117,13 @@ export async function extractSyllabus(
 
 /** Map SDK errors to messages safe to show and store. */
 export function describeApiError(error: unknown): string {
-  if (error instanceof Anthropic.AuthenticationError) return "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env.local.";
+  if (error instanceof Anthropic.AuthenticationError)
+    return "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env.local.";
   if (error instanceof Anthropic.PermissionDeniedError) return "This API key can't use the configured model.";
   if (error instanceof Anthropic.NotFoundError) return "The model in ANTHROPIC_MODEL wasn't found.";
   if (error instanceof Anthropic.RateLimitError) return "Anthropic's rate limit was hit. Wait a minute and try again.";
-  if (error instanceof Anthropic.BadRequestError) return "Anthropic couldn't process this PDF (it may be encrypted, corrupted or too many pages).";
+  if (error instanceof Anthropic.BadRequestError)
+    return "Anthropic couldn't process this PDF (it may be encrypted, corrupted or too many pages).";
   if (error instanceof Anthropic.APIConnectionTimeoutError) return "Reading the syllabus timed out. Try again.";
   if (error instanceof Anthropic.APIConnectionError) return "Couldn't reach Anthropic. Check your internet connection.";
   if (error instanceof Anthropic.InternalServerError) return "Anthropic had a temporary problem. Try again.";

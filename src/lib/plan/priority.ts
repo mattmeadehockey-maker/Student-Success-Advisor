@@ -98,9 +98,7 @@ export function priorityReasons(input: PriorityInput, now: Date, timeZone: strin
   if (input.dueAt) reasons.push(dueLabel(input.dueAt, now, timeZone));
 
   if (input.shareOfFinal > 0) {
-    reasons.push(
-      input.shareOfFinal < 1 ? "<1% of final grade" : `${Math.round(input.shareOfFinal)}% of final grade`,
-    );
+    reasons.push(input.shareOfFinal < 1 ? "<1% of final grade" : `${Math.round(input.shareOfFinal)}% of final grade`);
   }
 
   if (input.currentPercent === null) {
@@ -113,7 +111,9 @@ export function priorityReasons(input: PriorityInput, now: Date, timeZone: strin
   }
 
   if (input.estimatedHours && input.estimatedHours >= 1) {
-    reasons.push(`~${Number.isInteger(input.estimatedHours) ? input.estimatedHours : input.estimatedHours.toFixed(1)}h of work`);
+    reasons.push(
+      `~${Number.isInteger(input.estimatedHours) ? input.estimatedHours : input.estimatedHours.toFixed(1)}h of work`,
+    );
   }
   return reasons;
 }

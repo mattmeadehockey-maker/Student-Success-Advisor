@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils";
 function Result({ result }: { result: ActionResult | null }) {
   if (!result) return null;
   return (
-    <span role="status" className={cn("text-xs", result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>
+    <span
+      role="status"
+      className={cn("text-xs", result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}
+    >
       {result.message}
     </span>
   );

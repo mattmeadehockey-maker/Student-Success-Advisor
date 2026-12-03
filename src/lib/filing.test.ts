@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { suggestCategory } from "./filing";
+
+// The syllabus categories from a real course (AQM 2000).
+const syllabus = [
+  { id: "att", name: "Attendance & Participation" },
+  { id: "hw", name: "Homework Assignments" },
+  { id: "e1", name: "Exam 1" },
+  { id: "e2", name: "Exam 2" },
+  { id: "brief", name: "Stakeholder Briefing" },
+  { id: "final", name: "Final Exam" },
+];
+
+describe("suggestCategory", () => {
+  it("matches a title that is the category name", () => {
+    expect(suggestCategory("Exam 1", "Exams", syllabus)).toBe("e1");
+    expect(suggestCategory("Exam 2", "Exams", syllabus)).toBe("e2");
+    expect(suggestCategory("Final Exam", "Exams", syllabus)).toBe("final");
+    expect(suggestCategory("Stakeholder Briefing ", "Other", syllabus)).toBe("brief");
+    expect(suggestCategory("Attendance & Participation", "Other", syllabus)).toBe("att");
+  });
+
+  it("matches a title that contains the category's key word", () => {
+    expect(suggestCategory("Homework: Trees ", "Homework", syllabus)).toBe("hw");
+    expect(suggestCategory("Homework: Naive Bayes' ", "Homework", syllabus)).toBe("hw");
+  });
+
+  it("treats plurals as the same word", () => {
+    const cats = [
+      { id: "q", name: "Quizzes" },
+      { id: "l", name: "Labs" },
+      { id: "c", name: "Case Studies" },
+    ];
+    expect(suggestCategory("Quiz 4", "Quiz Group", cats)).toBe("q");
+    expect(suggestCategory("Lab report 2", "Lab Work", cats)).toBe("l");
+    expect(suggestCategory("Case: Netflix", "Case Study", cats)).toBe("c");
+  });
+
+  it("falls back to the Canvas group name", () => {
+    expect(suggestCategory("Prework: Introduce Yourself (Video)", "Homework", syllabus)).toBe("hw");
+  });
+
+  it("leaves things alone when nothing fits", () => {
+    expect(suggestCategory("Quiz 1", "Quizzes", syllabus)).toBeNull();
+    expect(suggestCategory("Practice Questions (not graded)", "Other", syllabus)).toBeNull();
+    expect(suggestCategory("Sample Exam 2 Questions", "Other", syllabus)).toBeNull();
+  });
+
+  it("does not guess between equally good categories", () => {
+    const two = [
+      { id: "a", name: "Project Part A" },
+      { id: "b", name: "Project Part B" },
+    ];
+    expect(suggestCategory("Final project", "Projects", two)).toBeNull();
+  });
+
+  it("prefers the more specific category", () => {
+    const cats = [
+      { id: "exam", name: "Exam" },
+      { id: "final", name: "Final Exam" },
+    ];
+    expect(suggestCategory("Final Exam", "Exams", cats)).toBe("final");
+    expect(suggestCategory("Exam: Respondus Lockdown Required", "Exam", cats)).toBe("exam");
+  });
+});

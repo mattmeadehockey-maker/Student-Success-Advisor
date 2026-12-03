@@ -155,7 +155,9 @@ function fill(input: ScheduleInput, earlier: Map<string, number>): { result: Sch
   for (const item of input.items) {
     const latest = item.big && item.dueDay > today ? addDays(item.dueDay, -1) : maxDay(item.dueDay, today);
     let prev: Pending | null = null;
-    const ordered = [...item.steps].sort((a, b) => b.daysBefore - a.daysBefore).flatMap((st) => splitStep(st, capMinutes));
+    const ordered = [...item.steps]
+      .sort((a, b) => b.daysBefore - a.daysBefore)
+      .flatMap((st) => splitStep(st, capMinutes));
     for (const step of ordered) {
       const lead = step.daysBefore + (earlier.get(item.assignmentId) ?? 0);
       const wanted = minDay(latest, maxDay(today, addDays(item.dueDay, -lead)));

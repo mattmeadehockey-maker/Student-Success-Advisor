@@ -10,6 +10,9 @@ import type { ASSIGNMENT_STATUSES, GRADING_MODES, KEY_DATE_TYPES } from "./schem
 
 type Status = (typeof ASSIGNMENT_STATUSES)[number];
 
+/** The demo student's name; db:fresh uses it to tell demo courses from the student's own. */
+export const DEMO_STUDENT_NAME = "Demo Student";
+
 export interface SeedAssignment {
   title: string;
   category: string;
@@ -93,12 +96,7 @@ interface ItemSpec {
   pct?: number;
 }
 
-function buildAssignments(
-  specs: ItemSpec[],
-  termStart: Date,
-  now: Date,
-  basePct: number,
-): SeedAssignment[] {
+function buildAssignments(specs: ItemSpec[], termStart: Date, now: Date, basePct: number): SeedAssignment[] {
   return specs.map((s) => {
     const [h, min] = s.at ?? [23, 59];
     const dueAt = new Date(
@@ -152,7 +150,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     instructor: "Dr. Priya Patel",
     gradingMode: "weighted",
     targetGrade: "B+",
-    color: "#e11d48",
+    color: "#a7463c",
     categories: [
       { name: "Exams", weight: 40, dropLowest: 0 },
       { name: "Final Exam", weight: 25, dropLowest: 0, notes: "Cumulative" },
@@ -192,7 +190,8 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     rules: [
       {
         description: "Final exam score replaces your lowest midterm exam if it is higher.",
-        sourceQuote: "If your final exam percentage is higher than your lowest midterm, it will replace that midterm score.",
+        sourceQuote:
+          "If your final exam percentage is higher than your lowest midterm, it will replace that midterm score.",
       },
     ],
   };
@@ -204,7 +203,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     instructor: "Prof. Linh Nguyen",
     gradingMode: "points",
     targetGrade: "A",
-    color: "#2563eb",
+    color: "#3c5aa1",
     categories: [
       { name: "Programming Assignments", weight: 0, dropLowest: 0 },
       { name: "Quizzes", weight: 0, dropLowest: 1, notes: "Lowest quiz dropped" },
@@ -252,7 +251,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     instructor: "Dr. Ada Okafor",
     gradingMode: "weighted",
     targetGrade: "B+",
-    color: "#d97706",
+    color: "#b48226",
     categories: [
       { name: "Participation", weight: 10, dropLowest: 0 },
       { name: "Reading Responses", weight: 20, dropLowest: 1, notes: "Lowest response dropped" },
@@ -292,7 +291,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
     instructor: "Dr. Mateo Alvarez",
     gradingMode: "points",
     targetGrade: "A-",
-    color: "#059669",
+    color: "#00856e",
     categories: [
       { name: "Homework", weight: 0, dropLowest: 2, notes: "Two lowest dropped" },
       { name: "Labs", weight: 0, dropLowest: 0 },
@@ -330,7 +329,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
 
   return {
     student: {
-      name: "Demo Student",
+      name: DEMO_STUDENT_NAME,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
     },
     term: termLabel(termStart),

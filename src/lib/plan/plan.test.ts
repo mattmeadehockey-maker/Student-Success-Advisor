@@ -84,14 +84,29 @@ describe("weekLoad", () => {
     expect(isExamTitle("Midterm 2")).toBe(true);
     expect(isExamTitle("Finalize outline")).toBe(false);
 
-    expect(weekLoad([{ title: "PA8", estimatedHours: 10 }, { title: "HW", estimatedHours: 7.5 }])).toEqual({
+    expect(
+      weekLoad([
+        { title: "PA8", estimatedHours: 10 },
+        { title: "HW", estimatedHours: 7.5 },
+      ]),
+    ).toEqual({
       hours: 17.5,
       exams: 0,
       heavy: false,
     });
-    expect(weekLoad([{ title: "PA8", estimatedHours: 10 }, { title: "Essay", estimatedHours: 8 }]).heavy).toBe(true);
+    expect(
+      weekLoad([
+        { title: "PA8", estimatedHours: 10 },
+        { title: "Essay", estimatedHours: 8 },
+      ]).heavy,
+    ).toBe(true);
     expect(weekLoad([{ title: "Exam 3", estimatedHours: 6 }]).heavy).toBe(false); // one exam isn't enough
-    expect(weekLoad([{ title: "Exam 3", estimatedHours: null }, { title: "Final Exam", estimatedHours: null }])).toEqual({
+    expect(
+      weekLoad([
+        { title: "Exam 3", estimatedHours: null },
+        { title: "Final Exam", estimatedHours: null },
+      ]),
+    ).toEqual({
       hours: 2,
       exams: 2,
       heavy: true,

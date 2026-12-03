@@ -154,10 +154,7 @@ export const assignments = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    index("assignments_course_idx").on(t.courseId),
-    index("assignments_due_idx").on(t.dueAt),
-  ],
+  (t) => [index("assignments_course_idx").on(t.courseId), index("assignments_due_idx").on(t.dueAt)],
 );
 
 export const SYLLABUS_STATUSES = ["extracting", "ready", "failed", "confirmed"] as const;

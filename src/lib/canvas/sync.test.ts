@@ -1,7 +1,16 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/lib/db/connection";
-import { assignments, canvasCourses, courses, gradeRules, gradingCategories, reviewItems, students, syncState } from "@/lib/db/schema";
+import {
+  assignments,
+  canvasCourses,
+  courses,
+  gradeRules,
+  gradingCategories,
+  reviewItems,
+  students,
+  syncState,
+} from "@/lib/db/schema";
 import { courseCodeKey, setCanvasLink, suggestLink } from "./links";
 import { resolveReviewItem } from "./review";
 import { syncCanvas } from "./sync";
@@ -17,7 +26,8 @@ function fakeCanvas() {
     labScore: 18 as number | null,
     status: 200,
   };
-  const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
   const fetchImpl = async (url: string | URL | Request) => {
     const u = new URL(String(url));
     if (state.status !== 200) return json({ errors: [] }, state.status);
@@ -43,7 +53,19 @@ function fakeCanvas() {
           group_weight: 40,
           rules: { drop_lowest: 1 },
           assignments: [
-            { id: 9001, name: "Lab 1", due_at: "2026-09-04T03:59:00Z", points_possible: 20, assignment_group_id: 11, published: true, submission: { score: state.labScore, workflow_state: state.labScore == null ? "unsubmitted" : "graded", graded_at: "2026-09-06T12:00:00Z" } },
+            {
+              id: 9001,
+              name: "Lab 1",
+              due_at: "2026-09-04T03:59:00Z",
+              points_possible: 20,
+              assignment_group_id: 11,
+              published: true,
+              submission: {
+                score: state.labScore,
+                workflow_state: state.labScore == null ? "unsubmitted" : "graded",
+                graded_at: "2026-09-06T12:00:00Z",
+              },
+            },
           ],
         },
         {
@@ -53,7 +75,15 @@ function fakeCanvas() {
           group_weight: 60,
           rules: {},
           assignments: [
-            { id: 9002, name: "Final Exam", due_at: state.dueAt, points_possible: 100, assignment_group_id: 12, published: true, submission: { workflow_state: "unsubmitted" } },
+            {
+              id: 9002,
+              name: "Final Exam",
+              due_at: state.dueAt,
+              points_possible: 100,
+              assignment_group_id: 12,
+              published: true,
+              submission: { workflow_state: "unsubmitted" },
+            },
           ],
         },
       ]);
@@ -72,7 +102,8 @@ beforeEach(() => {
   studentId = db.insert(students).values({ name: "Test", timezone: NY }).returning({ id: students.id }).get().id;
 });
 
-const sync = (canvas: ReturnType<typeof fakeCanvas>, now = NOW) => syncCanvas(db, { studentId, timezone: NY, config, fetch: canvas.fetch, now });
+const sync = (canvas: ReturnType<typeof fakeCanvas>, now = NOW) =>
+  syncCanvas(db, { studentId, timezone: NY, config, fetch: canvas.fetch, now });
 
 describe("course links", () => {
   it("matches course codes loosely", () => {
@@ -106,7 +137,13 @@ describe("syncCanvas", () => {
     expect(first).toMatchObject({ ok: true, coursesSynced: 1, added: 4, conflicts: 0, unlinked: 1 }); // 2 categories + 2 assignments
 
     const course = db.select().from(courses).where(eq(courses.id, courseId)).get()!;
-    expect(course).toMatchObject({ code: "CHEM 201", name: "General Chemistry", term: "Fall 2026", termStartDate: "2026-08-24", canvasCurrentScore: 88.4 });
+    expect(course).toMatchObject({
+      code: "CHEM 201",
+      name: "General Chemistry",
+      term: "Fall 2026",
+      termStartDate: "2026-08-24",
+      canvasCurrentScore: 88.4,
+    });
     const cats = db.select().from(gradingCategories).where(eq(gradingCategories.courseId, courseId)).all();
     expect(cats.map((c) => [c.name, c.weight, c.dropLowest])).toEqual([
       ["Labs", 40, 1],
@@ -117,7 +154,10 @@ describe("syncCanvas", () => {
 
     // Student edits the final's date locally; teacher moves it on Canvas too → review.
     const final = db.select().from(assignments).where(eq(assignments.canvasAssignmentId, "9002")).get()!;
-    db.update(assignments).set({ dueAt: new Date("2026-12-09T04:59:00Z") }).where(eq(assignments.id, final.id)).run();
+    db.update(assignments)
+      .set({ dueAt: new Date("2026-12-09T04:59:00Z") })
+      .where(eq(assignments.id, final.id))
+      .run();
     canvas.state.dueAt = "2026-12-12T04:59:00Z";
     const second = await sync(canvas);
     expect(second.conflicts).toBe(1);
@@ -131,7 +171,9 @@ describe("syncCanvas", () => {
 
     // Take Canvas's date: applied, resolved, and not raised again.
     expect(resolveReviewItem(db, { studentId, reviewId: open[0].id, choice: "canvas", now: NOW })).toBe(true);
-    expect(db.select().from(assignments).where(eq(assignments.id, final.id)).get()!.dueAt?.toISOString()).toBe("2026-12-12T04:59:00.000Z");
+    expect(db.select().from(assignments).where(eq(assignments.id, final.id)).get()!.dueAt?.toISOString()).toBe(
+      "2026-12-12T04:59:00.000Z",
+    );
     const third = await sync(canvas);
     expect(third.conflicts).toBe(0);
     expect(db.select().from(reviewItems).where(isNull(reviewItems.resolvedAt)).all()).toHaveLength(0);
@@ -151,7 +193,11 @@ describe("syncCanvas", () => {
     db.update(assignments).set({ score: 20 }).where(eq(assignments.id, lab.id)).run();
     canvas.state.labScore = 17;
     await sync(canvas);
-    const item = db.select().from(reviewItems).where(and(eq(reviewItems.kind, "score"), isNull(reviewItems.resolvedAt))).get()!;
+    const item = db
+      .select()
+      .from(reviewItems)
+      .where(and(eq(reviewItems.kind, "score"), isNull(reviewItems.resolvedAt)))
+      .get()!;
     expect(resolveReviewItem(db, { studentId, reviewId: item.id, choice: "mine", now: NOW })).toBe(true);
     expect(db.select().from(assignments).where(eq(assignments.id, lab.id)).get()!.score).toBe(20);
     expect((await sync(canvas)).conflicts).toBe(0);
@@ -167,8 +213,12 @@ describe("syncCanvas", () => {
       .values({ studentId, name: "Chem", code: "CHEM 201", term: "Fall 2026", termStartDate: "2026-08-24" })
       .returning({ id: courses.id })
       .get().id;
-    db.insert(assignments).values({ courseId: localId, title: "Final exam", pointsPossible: 100, source: "syllabus" }).run();
-    expect(setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "course", courseId: localId } })).toBe(localId);
+    db.insert(assignments)
+      .values({ courseId: localId, title: "Final exam", pointsPossible: 100, source: "syllabus" })
+      .run();
+    expect(setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "course", courseId: localId } })).toBe(
+      localId,
+    );
     const r = await sync(canvas);
     expect(r.added).toBe(3); // 2 categories + Lab 1; the final was matched by title
     expect(db.select().from(assignments).where(eq(assignments.courseId, localId)).all()).toHaveLength(2);
@@ -185,7 +235,7 @@ describe("syncCanvas", () => {
     const r = await sync(canvas);
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toMatch(/token/i);
-    expect(r.errors[0]).not.toContain("tok\"");
+    expect(r.errors[0]).not.toContain('tok"');
     expect(db.select().from(syncState).get()).toMatchObject({ lastSyncedAt: null, lastError: r.errors[0] });
   });
 });

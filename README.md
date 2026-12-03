@@ -1,4 +1,4 @@
-# Student Success Dashboard
+# Student Success Advisor
 
 A local web app that pulls your classes into one dashboard: what to work on today, what's due soon, and where each grade stands against your target.
 
@@ -9,12 +9,21 @@ Single user, runs on your machine. Data lives in a local SQLite file (`data/app.
 Requires Node.js 22 or later (developed on Node 24).
 
 ```bash
-npm install
-npm run db:seed     # loads a demo student with 4 courses
+npm install --ignore-scripts             # see note below
+node node_modules/esbuild/install.js
+npm run db:seed     # loads a demo student with 4 made-up courses, to look around
 npm run dev         # http://localhost:3000
 ```
 
+When you're ready for your own classes, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then add classes by uploading a syllabus (Courses → Upload syllabus) or linking Canvas courses in Settings. You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
+
 The database is created and migrated automatically the first time the app or a script opens it.
+
+Why `--ignore-scripts`: the SQLite driver (`better-sqlite3`) ships ready-made builds for Windows, macOS and Linux, but a plain `npm install` still tries to compile it, which fails on Windows without Visual Studio's C++ tools. Skipping install scripts avoids that; esbuild's setup step is then run by hand. On a machine with build tools, plain `npm install` works too.
+
+### Launching on Windows
+
+Double-click **Launch Dashboard.cmd** in the project folder. It installs packages on the first run, creates an empty dashboard if there's no database yet, starts the app and opens http://localhost:3000 in your browser once it's ready. Keep its window open while you use the app; closing it stops the app. If the app is already running, double-clicking it again just opens the browser.
 
 ## Scripts
 
@@ -26,6 +35,7 @@ The database is created and migrated automatically the first time the app or a s
 | `npm run typecheck` | TypeScript check |
 | `npm run db:seed` | Seed the demo student (only into an empty database) |
 | `npm run db:reset` | Delete all data and reseed the demo |
+| `npm run db:fresh` | Delete the demo and start an empty dashboard for your own classes. Refuses if you've added classes; `npm run db:fresh -- --yes` deletes those too |
 | `npm run db:generate` | Generate a migration after editing `src/lib/db/schema.ts` |
 | `npm run db:studio` | Browse the database in Drizzle Studio |
 

@@ -16,10 +16,21 @@ let ids: { exam: string; hw: string; quiz: string };
 
 beforeEach(() => {
   db = openDb(":memory:");
-  studentId = db.insert(students).values({ name: "T", timezone: "America/New_York", dailyHoursCap: 3 }).returning().get().id;
+  studentId = db
+    .insert(students)
+    .values({ name: "T", timezone: "America/New_York", dailyHoursCap: 3 })
+    .returning()
+    .get().id;
   const courseId = db
     .insert(courses)
-    .values({ studentId, name: "Chemistry", code: "CHEM 201", term: "Fall 2026", termStartDate: "2026-08-24", targetGrade: "B+" })
+    .values({
+      studentId,
+      name: "Chemistry",
+      code: "CHEM 201",
+      term: "Fall 2026",
+      termStartDate: "2026-08-24",
+      targetGrade: "B+",
+    })
     .returning()
     .get().id;
   const [exams, hw] = db
@@ -31,12 +42,29 @@ beforeEach(() => {
     .returning()
     .all();
   const add = (v: Partial<typeof assignments.$inferInsert> & { title: string }) =>
-    db.insert(assignments).values({ courseId, pointsPossible: 100, ...v }).returning().get().id;
+    db
+      .insert(assignments)
+      .values({ courseId, pointsPossible: 100, ...v })
+      .returning()
+      .get().id;
   add({ title: "Exam 1", categoryId: exams.id, dueAt: at("2026-10-01T14:00:00Z"), score: 80, status: "graded" });
-  add({ title: "HW 1", categoryId: hw.id, dueAt: at("2026-10-01T04:59:00Z"), score: 90, status: "graded", pointsPossible: 10 });
+  add({
+    title: "HW 1",
+    categoryId: hw.id,
+    dueAt: at("2026-10-01T04:59:00Z"),
+    score: 90,
+    status: "graded",
+    pointsPossible: 10,
+  });
   ids = {
     exam: add({ title: "Exam 2", categoryId: exams.id, dueAt: at("2026-12-09T15:00:00Z"), estimatedHours: 5 }), // next Wed
-    hw: add({ title: "HW 9", categoryId: hw.id, dueAt: at("2026-12-04T04:59:00Z"), pointsPossible: 10, estimatedHours: 1.5 }), // Thu night
+    hw: add({
+      title: "HW 9",
+      categoryId: hw.id,
+      dueAt: at("2026-12-04T04:59:00Z"),
+      pointsPossible: 10,
+      estimatedHours: 1.5,
+    }), // Thu night
     quiz: add({ title: "Quiz 4", categoryId: hw.id, dueAt: at("2027-01-20T15:00:00Z"), pointsPossible: 100 }), // beyond horizon; keeps HW 9 small (~3% of grade)
   };
 });
@@ -69,7 +97,10 @@ describe("replan", () => {
 
     db.update(tasks).set({ done: true }).where(eq(tasks.id, hwTask.id)).run();
     replan(db, studentId, thursday);
-    expect(db.select().from(tasks).where(eq(tasks.id, hwTask.id)).get()).toMatchObject({ done: true, scheduledFor: "2026-12-03" });
+    expect(db.select().from(tasks).where(eq(tasks.id, hwTask.id)).get()).toMatchObject({
+      done: true,
+      scheduledFor: "2026-12-03",
+    });
   });
 
   it("removes open tasks once the item is graded", () => {
@@ -102,9 +133,11 @@ describe("replan", () => {
     db.update(tasks).set({ done: true }).where(eq(tasks.id, hw[0].id)).run();
     db.update(students).set({ dailyHoursCap: 3 }).where(eq(students.id, studentId)).run();
     replan(db, studentId, NOW);
-    expect(taskRows().filter((t) => t.assignmentId === ids.hw && !t.done).map((t) => [t.planStep, t.title, t.estimatedMinutes])).toEqual([
-      ["do.2", "HW 9 (2 of 2)", 45],
-    ]);
+    expect(
+      taskRows()
+        .filter((t) => t.assignmentId === ids.hw && !t.done)
+        .map((t) => [t.planStep, t.title, t.estimatedMinutes]),
+    ).toEqual([["do.2", "HW 9 (2 of 2)", 45]]);
   });
 });
 
@@ -143,7 +176,10 @@ describe("refineWithClaude", () => {
     ]);
 
     // Nothing left to ask.
-    expect(await refineWithClaude(db, studentId, { client, model: "test-model" }, NOW)).toEqual({ asked: 0, stored: 0 });
+    expect(await refineWithClaude(db, studentId, { client, model: "test-model" }, NOW)).toEqual({
+      asked: 0,
+      stored: 0,
+    });
     expect(parse).toHaveBeenCalledTimes(1);
   });
 
@@ -159,7 +195,13 @@ describe("refineWithClaude", () => {
     replan(db, studentId, NOW);
     const parse = vi.fn().mockRejectedValue(new Error("boom"));
     const client = { messages: { parse } } as unknown as MessagesClient;
-    await expect(refineWithClaude(db, studentId, { client, model: "m" }, NOW)).rejects.toBeInstanceOf(SubtaskSuggestionError);
-    expect(taskRows().filter((t) => t.assignmentId === ids.exam).map((t) => t.planStep)).toEqual(["t0", "t1", "t2"]);
+    await expect(refineWithClaude(db, studentId, { client, model: "m" }, NOW)).rejects.toBeInstanceOf(
+      SubtaskSuggestionError,
+    );
+    expect(
+      taskRows()
+        .filter((t) => t.assignmentId === ids.exam)
+        .map((t) => t.planStep),
+    ).toEqual(["t0", "t1", "t2"]);
   });
 });

@@ -13,7 +13,8 @@ const item = (over: Partial<ScheduleItem> & Pick<ScheduleItem, "assignmentId">):
   ...over,
 });
 
-const byKey = (r: ReturnType<typeof schedule>) => Object.fromEntries(r.tasks.map((t) => [`${t.assignmentId}:${t.planStep}`, t.day]));
+const byKey = (r: ReturnType<typeof schedule>) =>
+  Object.fromEntries(r.tasks.map((t) => [`${t.assignmentId}:${t.planStep}`, t.day]));
 
 describe("sizing and templates", () => {
   it("calls items big by hours or grade share", () => {
@@ -32,14 +33,25 @@ describe("sizing and templates", () => {
       { key: "t1", title: "Practice problems", daysBefore: 3, minutes: 145 },
       { key: "t2", title: "Practice exam", daysBefore: 1, minutes: 110 },
     ]);
-    expect(templateSteps({ title: "Essay 2: Decolonization", estimatedHours: null, shareOfFinal: 12 }).map((s) => [s.title, s.daysBefore, s.minutes])).toEqual([
+    expect(
+      templateSteps({ title: "Essay 2: Decolonization", estimatedHours: null, shareOfFinal: 12 }).map((s) => [
+        s.title,
+        s.daysBefore,
+        s.minutes,
+      ]),
+    ).toEqual([
       ["Outline and gather sources", 7, 70],
       ["Write a draft", 4, 180],
       ["Revise and finish", 1, 110],
     ]);
-    expect(templateSteps({ title: "Lab 9", estimatedHours: null, shareOfFinal: 15 }).map((s) => s.title)).toEqual(["Get started", "Finish"]);
+    expect(templateSteps({ title: "Lab 9", estimatedHours: null, shareOfFinal: 15 }).map((s) => s.title)).toEqual([
+      "Get started",
+      "Finish",
+    ]);
     // "Final" in a project's name doesn't make it an exam.
-    expect(templateSteps({ title: "Final Research Project", estimatedHours: 12, shareOfFinal: 20 })[0].title).toBe("Outline and gather sources");
+    expect(templateSteps({ title: "Final Research Project", estimatedHours: 12, shareOfFinal: 20 })[0].title).toBe(
+      "Outline and gather sources",
+    );
     expect(templateSteps({ title: "Homework 14", estimatedHours: 0.5, shareOfFinal: 1 })).toEqual([
       { key: "do", title: "Homework 14", daysBefore: 1, minutes: 30 },
     ]);
@@ -69,22 +81,42 @@ describe("sizing and templates", () => {
 
 describe("schedule", () => {
   it("places steps backward from the due date", () => {
-    const exam = item({ assignmentId: "x", big: true, dueDay: "2026-12-10", steps: templateSteps({ title: "Exam", estimatedHours: 3, shareOfFinal: 20 }) });
+    const exam = item({
+      assignmentId: "x",
+      big: true,
+      dueDay: "2026-12-10",
+      steps: templateSteps({ title: "Exam", estimatedHours: 3, shareOfFinal: 20 }),
+    });
     const r = schedule({ today: TODAY, capMinutes: 180, items: [exam] });
     expect(byKey(r)).toEqual({ "x:t0": "2026-12-05", "x:t1": "2026-12-07", "x:t2": "2026-12-09" });
     expect(r.days.every((d) => !d.overCap)).toBe(true);
   });
 
   it("compresses steps toward today when the item is close, keeping their order", () => {
-    const exam = item({ assignmentId: "x", big: true, dueDay: "2026-12-04", steps: templateSteps({ title: "Exam", estimatedHours: 3, shareOfFinal: 20 }) });
+    const exam = item({
+      assignmentId: "x",
+      big: true,
+      dueDay: "2026-12-04",
+      steps: templateSteps({ title: "Exam", estimatedHours: 3, shareOfFinal: 20 }),
+    });
     const r = schedule({ today: TODAY, capMinutes: 600, items: [exam] });
     // D-5 and D-3 clamp to today; D-1 is Thursday.
     expect(byKey(r)).toEqual({ "x:t0": TODAY, "x:t1": TODAY, "x:t2": "2026-12-03" });
   });
 
   it("rolls lower-priority work forward when a day is full", () => {
-    const a = item({ assignmentId: "a", priority: 0.9, dueDay: "2026-12-04", steps: [{ key: "do", title: "A", daysBefore: 2, minutes: 120 }] });
-    const b = item({ assignmentId: "b", priority: 0.5, dueDay: "2026-12-08", steps: [{ key: "do", title: "B", daysBefore: 6, minutes: 90 }] });
+    const a = item({
+      assignmentId: "a",
+      priority: 0.9,
+      dueDay: "2026-12-04",
+      steps: [{ key: "do", title: "A", daysBefore: 2, minutes: 120 }],
+    });
+    const b = item({
+      assignmentId: "b",
+      priority: 0.5,
+      dueDay: "2026-12-08",
+      steps: [{ key: "do", title: "B", daysBefore: 6, minutes: 90 }],
+    });
     const r = schedule({ today: TODAY, capMinutes: 180, items: [a, b] });
     expect(byKey(r)).toEqual({ "a:do": TODAY, "b:do": "2026-12-03" });
     expect(r.days).toEqual([
@@ -94,21 +126,52 @@ describe("schedule", () => {
   });
 
   it("fills leftover room with smaller work instead of leaving it empty", () => {
-    const big = item({ assignmentId: "big", priority: 0.9, dueDay: "2026-12-12", steps: [{ key: "do", title: "Big", daysBefore: 10, minutes: 150 }] });
-    const huge = item({ assignmentId: "huge", priority: 0.8, dueDay: "2026-12-12", steps: [{ key: "do", title: "Huge", daysBefore: 10, minutes: 120 }] });
-    const small = item({ assignmentId: "small", priority: 0.1, dueDay: "2026-12-12", steps: [{ key: "do", title: "Small", daysBefore: 10, minutes: 30 }] });
+    const big = item({
+      assignmentId: "big",
+      priority: 0.9,
+      dueDay: "2026-12-12",
+      steps: [{ key: "do", title: "Big", daysBefore: 10, minutes: 150 }],
+    });
+    const huge = item({
+      assignmentId: "huge",
+      priority: 0.8,
+      dueDay: "2026-12-12",
+      steps: [{ key: "do", title: "Huge", daysBefore: 10, minutes: 120 }],
+    });
+    const small = item({
+      assignmentId: "small",
+      priority: 0.1,
+      dueDay: "2026-12-12",
+      steps: [{ key: "do", title: "Small", daysBefore: 10, minutes: 30 }],
+    });
     const r = schedule({ today: TODAY, capMinutes: 180, items: [big, huge, small] });
     expect(byKey(r)).toEqual({ "big:do": TODAY, "small:do": TODAY, "huge:do": "2026-12-03" });
   });
 
   it("never rolls past the deadline: places it anyway and flags the day", () => {
-    const a = item({ assignmentId: "a", priority: 0.9, dueDay: "2026-12-03", steps: [{ key: "do", title: "A", daysBefore: 1, minutes: 150 }] });
-    const b = item({ assignmentId: "b", priority: 0.2, dueDay: "2026-12-03", steps: [{ key: "do", title: "B", daysBefore: 1, minutes: 60 }] });
+    const a = item({
+      assignmentId: "a",
+      priority: 0.9,
+      dueDay: "2026-12-03",
+      steps: [{ key: "do", title: "A", daysBefore: 1, minutes: 150 }],
+    });
+    const b = item({
+      assignmentId: "b",
+      priority: 0.2,
+      dueDay: "2026-12-03",
+      steps: [{ key: "do", title: "B", daysBefore: 1, minutes: 60 }],
+    });
     // Small items may also use the due day itself, so B rolls to Thursday…
-    expect(byKey(schedule({ today: TODAY, capMinutes: 180, items: [a, b] }))).toEqual({ "a:do": TODAY, "b:do": "2026-12-03" });
+    expect(byKey(schedule({ today: TODAY, capMinutes: 180, items: [a, b] }))).toEqual({
+      "a:do": TODAY,
+      "b:do": "2026-12-03",
+    });
     // …but a big item's steps must finish the day before, so B takes today and A moves instead.
     const bigB = { ...b, big: true };
-    expect(byKey(schedule({ today: TODAY, capMinutes: 180, items: [a, bigB] }))).toEqual({ "a:do": "2026-12-03", "b:do": TODAY });
+    expect(byKey(schedule({ today: TODAY, capMinutes: 180, items: [a, bigB] }))).toEqual({
+      "a:do": "2026-12-03",
+      "b:do": TODAY,
+    });
     // When both must be today, both go there and the day is over cap.
     const r = schedule({ today: TODAY, capMinutes: 180, items: [{ ...a, big: true }, bigB] });
     expect(byKey(r)).toEqual({ "a:do": TODAY, "b:do": TODAY });
@@ -116,8 +179,17 @@ describe("schedule", () => {
   });
 
   it("counts minutes already on a day and splits a step longer than the cap", () => {
-    const a = item({ assignmentId: "a", dueDay: "2026-12-09", steps: [{ key: "do", title: "A", daysBefore: 7, minutes: 60 }] });
-    const huge = item({ assignmentId: "h", priority: 0.1, dueDay: "2026-12-09", steps: [{ key: "do", title: "H", daysBefore: 7, minutes: 240 }] });
+    const a = item({
+      assignmentId: "a",
+      dueDay: "2026-12-09",
+      steps: [{ key: "do", title: "A", daysBefore: 7, minutes: 60 }],
+    });
+    const huge = item({
+      assignmentId: "h",
+      priority: 0.1,
+      dueDay: "2026-12-09",
+      steps: [{ key: "do", title: "H", daysBefore: 7, minutes: 240 }],
+    });
     const r = schedule({ today: TODAY, capMinutes: 180, items: [a, huge], fixedMinutes: new Map([[TODAY, 150]]) });
     // Today has 30 min left: nothing fits. Thursday: A, then part 1 of H; part 2 rolls to Friday.
     expect(byKey(r)).toEqual({ "a:do": "2026-12-03", "h:do.1": "2026-12-03", "h:do.2": "2026-12-04" });
@@ -144,11 +216,18 @@ describe("schedule", () => {
     expect(splitStep({ key: "t1", title: "Draft", daysBefore: 4, minutes: 90, partsDone: 2 }, 120)).toEqual([
       { key: "t1.3", title: "Draft (3 of 3)", daysBefore: 4, minutes: 90 },
     ]);
-    expect(splitStep({ key: "do", title: "HW", daysBefore: 1, minutes: 60 }, 180)).toEqual([{ key: "do", title: "HW", daysBefore: 1, minutes: 60 }]);
+    expect(splitStep({ key: "do", title: "HW", daysBefore: 1, minutes: 60 }, 180)).toEqual([
+      { key: "do", title: "HW", daysBefore: 1, minutes: 60 },
+    ]);
   });
 
   it("keeps a later step after an earlier one that rolled forward", () => {
-    const busy = item({ assignmentId: "busy", priority: 0.99, dueDay: "2026-12-04", steps: [{ key: "do", title: "Busy", daysBefore: 2, minutes: 180 }] });
+    const busy = item({
+      assignmentId: "busy",
+      priority: 0.99,
+      dueDay: "2026-12-04",
+      steps: [{ key: "do", title: "Busy", daysBefore: 2, minutes: 180 }],
+    });
     const exam = item({
       assignmentId: "x",
       big: true,

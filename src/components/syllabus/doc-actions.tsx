@@ -13,7 +13,11 @@ export function DocActions({ docId, canRetry }: { docId: string; canRetry: boole
   const [result, setResult] = useState<ActionResult | null>(null);
 
   const run = (kind: "retry" | "discard") => {
-    if (kind === "discard" && !window.confirm("Discard this upload? The PDF and what was read from it will be deleted.")) return;
+    if (
+      kind === "discard" &&
+      !window.confirm("Discard this upload? The PDF and what was read from it will be deleted.")
+    )
+      return;
     setBusy(kind);
     startTransition(async () => {
       const r = kind === "retry" ? await retryExtraction(docId) : await discardSyllabus(docId);

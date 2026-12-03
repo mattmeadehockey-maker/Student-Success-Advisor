@@ -17,7 +17,9 @@ export function anthropicConfigured(): boolean {
 export async function runExtraction(pdf: Uint8Array, ctx: ExtractionContext) {
   const env = serverEnv();
   if (!env.anthropicApiKey) {
-    throw new SyllabusExtractionError("Add ANTHROPIC_API_KEY to .env.local and restart the dev server to read syllabi.");
+    throw new SyllabusExtractionError(
+      "Add ANTHROPIC_API_KEY to .env.local and restart the dev server to read syllabi.",
+    );
   }
   const client = new Anthropic({ apiKey: env.anthropicApiKey, maxRetries: 2 });
   const extraction = await extractSyllabus(pdf, ctx, { client, model: env.anthropicModel });

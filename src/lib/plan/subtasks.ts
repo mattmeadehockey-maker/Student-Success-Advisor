@@ -106,7 +106,10 @@ export function normalizeSteps(raw: { title: string; daysBeforeDue: number; minu
   const steps = raw
     .map((s) => ({
       title: s.title.replace(/\s+/g, " ").trim().slice(0, STEP_LIMITS.titleLength),
-      daysBefore: Math.min(STEP_LIMITS.maxDaysBefore, Math.max(0, Math.round(Number.isFinite(s.daysBeforeDue) ? s.daysBeforeDue : 1))),
+      daysBefore: Math.min(
+        STEP_LIMITS.maxDaysBefore,
+        Math.max(0, Math.round(Number.isFinite(s.daysBeforeDue) ? s.daysBeforeDue : 1)),
+      ),
       minutes: roundMinutes(Number.isFinite(s.minutes) ? s.minutes : 60),
     }))
     .filter((s) => s.title.length > 0)

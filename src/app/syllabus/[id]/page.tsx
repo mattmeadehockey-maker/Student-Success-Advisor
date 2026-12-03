@@ -14,8 +14,11 @@ export const metadata: Metadata = { title: "Review syllabus" };
 export default function ReviewSyllabusPage({ params }: PageProps<"/syllabus/[id]">) {
   return (
     <>
-      <Link href="/courses" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> Courses
+      <Link
+        href="/courses"
+        className="inline-flex w-fit shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden /> Courses
       </Link>
       <Suspense fallback={<Loading label="syllabus" />}>
         <ReviewContent params={params} />
@@ -31,10 +34,10 @@ async function ReviewContent({ params }: { params: Promise<{ id: string }> }) {
   const { doc, course } = r;
 
   const header = (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <header className="mb-3 flex shrink-0 flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Review syllabus</h1>
-        <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+        <h1 className="text-xl font-semibold tracking-tight">Review syllabus</h1>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
           {course && <CourseDot color={course.color} />}
           {course ? `${course.code} · ` : "New course · "}
           {doc.originalName}

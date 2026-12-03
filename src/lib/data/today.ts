@@ -3,11 +3,12 @@ import { and, eq, gt, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
 import { addDays, formatDay, formatTime, ymdInTz } from "@/lib/dates";
+import { lastChange, scoreGoal } from "@/lib/grades";
 import { courseContexts, priorityInputFor } from "@/lib/plan/context";
 import { priorityReasons, priorityScore } from "@/lib/plan/priority";
 import { replanFor } from "@/lib/plan/service";
 import { getOpenReviews, type ReviewView } from "./canvas";
-import { getCourseBundles, getCurrentStudent } from "./courses";
+import { courseHistory, getCourseBundles, getCurrentStudent } from "./courses";
 
 const DUE_WINDOW_MS = 48 * 3_600_000;
 
@@ -41,6 +42,15 @@ export interface TodayEntry {
   reasons: string[];
 }
 
+/** How a course's current grade moved with its most recent grade. */
+export interface GradeChange {
+  course: CourseRef;
+  /** Percentage points. */
+  delta: number;
+  /** The most recently graded item, when known. */
+  latest: string | null;
+}
+
 export interface StripItem {
   id: string;
   title: string;
@@ -61,9 +71,13 @@ export interface StripDay {
 
 export interface TodayView {
   studentName: string;
+  /** No classes added yet (fresh start). */
+  noCourses: boolean;
   todayLabel: string;
   entries: TodayEntry[];
   week: StripDay[];
+  /** Change in each course's grade since the last grade came in. */
+  changes: GradeChange[];
   /** Canvas disagreements to settle (section 5). */
   reviews: ReviewView[];
   /** Daily plan cap and today's load (section 6). */
@@ -84,6 +98,15 @@ export async function getTodayView(): Promise<TodayView | null> {
   const assignmentById = new Map<string, Assignment>(bundles.flatMap((b) => b.assignments.map((a) => [a.id, a])));
   const priorityFor = (courseId: string, a: Assignment | null, fallbackHours: number | null) =>
     priorityInputFor(ctx.get(courseId)!, a, fallbackHours);
+
+  // "Aim for 88%+ ..." for an assignment: what to score to stay on the realistic path to the target.
+  const aimReason = (courseId: string, a: Assignment | null): string[] => {
+    if (!a) return [];
+    const c = ctx.get(courseId)!;
+    const goal = scoreGoal(c.input, c.targetPercent, a.id);
+    if (!goal || goal.aimPercent === null || goal.aimPercent <= 0) return [];
+    return [`Aim for ${goal.aimPercent}%+ to keep ${c.targetGrade} in reach`];
+  };
 
   const courseIds = new Set(ctx.keys());
   const taskRows = db
@@ -112,13 +135,17 @@ export async function getTodayView(): Promise<TodayView | null> {
       carriedOver: t.scheduledFor < today,
       estimatedMinutes: t.estimatedMinutes,
       score: priorityScore(p, now, tz).score,
-      reasons: priorityReasons(p, now, tz),
+      reasons: [...aimReason(t.courseId, a), ...priorityReasons(p, now, tz)],
     });
   }
 
   // Items due soon whose work is planned on a later day still show, with that day.
   const nextPlanned = new Map<string, string>();
-  for (const t of db.select().from(tasks).where(and(gt(tasks.scheduledFor, today), eq(tasks.done, false))).all()) {
+  for (const t of db
+    .select()
+    .from(tasks)
+    .where(and(gt(tasks.scheduledFor, today), eq(tasks.done, false)))
+    .all()) {
     const prev = t.assignmentId ? nextPlanned.get(t.assignmentId) : undefined;
     if (t.assignmentId && (!prev || t.scheduledFor < prev)) nextPlanned.set(t.assignmentId, t.scheduledFor);
   }
@@ -141,7 +168,7 @@ export async function getTodayView(): Promise<TodayView | null> {
         carriedOver: false,
         estimatedMinutes: a.estimatedHours ? Math.round(a.estimatedHours * 60) : null,
         score: priorityScore(p, now, tz).score,
-        reasons: priorityReasons(p, now, tz),
+        reasons: [...aimReason(b.id, a), ...priorityReasons(p, now, tz)],
       });
     }
   }
@@ -166,8 +193,13 @@ export async function getTodayView(): Promise<TodayView | null> {
   }
   const capMinutes = Math.round(student.dailyHoursCap * 60);
   const plannedByDay = new Map<string, number>();
-  for (const t of db.select().from(tasks).where(and(gte(tasks.scheduledFor, days[0]), lte(tasks.scheduledFor, days[6]))).all()) {
-    if (courseIds.has(t.courseId)) plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
+  for (const t of db
+    .select()
+    .from(tasks)
+    .where(and(gte(tasks.scheduledFor, days[0]), lte(tasks.scheduledFor, days[6])))
+    .all()) {
+    if (courseIds.has(t.courseId))
+      plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
   }
 
   const keyDateRows = db
@@ -177,14 +209,31 @@ export async function getTodayView(): Promise<TodayView | null> {
     .all()
     .filter((k) => courseIds.has(k.courseId));
   for (const k of keyDateRows) {
-    byDay.get(k.date)?.push({ id: k.id, title: k.title, kind: "key-date", time: null, course: ctx.get(k.courseId)!.ref });
+    byDay
+      .get(k.date)
+      ?.push({ id: k.id, title: k.title, kind: "key-date", time: null, course: ctx.get(k.courseId)!.ref });
   }
+
+  const changes: GradeChange[] = bundles.flatMap((b) => {
+    const delta = lastChange(courseHistory(b, now));
+    if (delta === null) return [];
+    const latest = b.assignments
+      .filter((a) => a.gradedAt && a.gradedAt.getTime() <= now.getTime())
+      .sort((x, y) => y.gradedAt!.getTime() - x.gradedAt!.getTime())[0];
+    return [{ course: ctx.get(b.id)!.ref, delta, latest: latest?.title ?? null }];
+  });
 
   const reviews = await getOpenReviews(student.id);
   return {
     studentName: student.name,
+    changes,
+    noCourses: bundles.length === 0,
     reviews,
-    plan: { capMinutes, todayMinutes: plannedByDay.get(today) ?? 0, overCap: (plannedByDay.get(today) ?? 0) > capMinutes },
+    plan: {
+      capMinutes,
+      todayMinutes: plannedByDay.get(today) ?? 0,
+      overCap: (plannedByDay.get(today) ?? 0) > capMinutes,
+    },
     todayLabel: formatDay(today, { weekday: "long", month: "long", day: "numeric" }),
     entries,
     week: days.map((d, i) => ({

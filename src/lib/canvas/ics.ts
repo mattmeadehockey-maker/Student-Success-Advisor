@@ -29,7 +29,10 @@ export interface IcsEvent {
 
 /** RFC 5545 unfolding: a line starting with space/tab continues the previous one. */
 function unfold(text: string): string[] {
-  return text.replace(/\r\n/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  return text
+    .replace(/\r\n/g, "\n")
+    .replace(/\n[ \t]/g, "")
+    .split("\n");
 }
 
 function unescapeText(v: string): string {

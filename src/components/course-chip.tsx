@@ -2,10 +2,22 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export function CourseDot({ color, className }: { color: string; className?: string }) {
-  return <span className={cn("inline-block size-2 shrink-0 rounded-full", className)} style={{ backgroundColor: color }} aria-hidden />;
+  return (
+    <span
+      className={cn("inline-block size-2 shrink-0 rounded-full", className)}
+      style={{ backgroundColor: color }}
+      aria-hidden
+    />
+  );
 }
 
-export function CourseChip({ course, link = true }: { course: { id: string; code: string; color: string }; link?: boolean }) {
+export function CourseChip({
+  course,
+  link = true,
+}: {
+  course: { id: string; code: string; color: string };
+  link?: boolean;
+}) {
   const inner = (
     <>
       <CourseDot color={course.color} />

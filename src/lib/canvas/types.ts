@@ -9,8 +9,16 @@
 import { z } from "zod";
 
 const canvasId = z.union([z.number(), z.string()]).transform(String);
-const nullableNumber = z.number().nullable().optional().transform((v) => v ?? null);
-const nullableString = z.string().nullable().optional().transform((v) => v ?? null);
+const nullableNumber = z
+  .number()
+  .nullable()
+  .optional()
+  .transform((v) => v ?? null);
+const nullableString = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((v) => v ?? null);
 
 export const CanvasEnrollmentSchema = z.object({
   type: z.string(),
@@ -24,7 +32,10 @@ export const CanvasCourseSchema = z.object({
   name: z.string().optional(),
   course_code: nullableString,
   start_at: nullableString,
-  apply_assignment_group_weights: z.boolean().optional().transform((v) => v ?? false),
+  apply_assignment_group_weights: z
+    .boolean()
+    .optional()
+    .transform((v) => v ?? false),
   /** Courses the student can no longer open come back with only id + this flag. */
   access_restricted_by_date: z.boolean().optional(),
   term: z
@@ -43,8 +54,16 @@ export const CanvasSubmissionSchema = z.object({
   submitted_at: nullableString,
   graded_at: nullableString,
   workflow_state: nullableString,
-  excused: z.boolean().nullable().optional().transform((v) => v ?? false),
-  missing: z.boolean().nullable().optional().transform((v) => v ?? false),
+  excused: z
+    .boolean()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? false),
+  missing: z
+    .boolean()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? false),
 });
 
 export const CanvasAssignmentSchema = z.object({
@@ -52,11 +71,22 @@ export const CanvasAssignmentSchema = z.object({
   name: z.string(),
   due_at: nullableString,
   points_possible: nullableNumber,
-  assignment_group_id: canvasId.nullable().optional().transform((v) => v ?? null),
-  omit_from_final_grade: z.boolean().optional().transform((v) => v ?? false),
+  assignment_group_id: canvasId
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  omit_from_final_grade: z
+    .boolean()
+    .optional()
+    .transform((v) => v ?? false),
   grading_type: nullableString,
-  published: z.boolean().optional().transform((v) => v ?? true),
-  submission: CanvasSubmissionSchema.nullable().optional().transform((v) => v ?? null),
+  published: z
+    .boolean()
+    .optional()
+    .transform((v) => v ?? true),
+  submission: CanvasSubmissionSchema.nullable()
+    .optional()
+    .transform((v) => v ?? null),
 });
 
 export const CanvasAssignmentGroupSchema = z.object({
@@ -76,7 +106,11 @@ export const CanvasAssignmentGroupSchema = z.object({
     })
     .nullable()
     .optional()
-    .transform((v) => ({ drop_lowest: v?.drop_lowest ?? 0, drop_highest: v?.drop_highest ?? 0, never_drop: v?.never_drop ?? [] })),
+    .transform((v) => ({
+      drop_lowest: v?.drop_lowest ?? 0,
+      drop_highest: v?.drop_highest ?? 0,
+      never_drop: v?.never_drop ?? [],
+    })),
   assignments: z
     .array(CanvasAssignmentSchema)
     .optional()

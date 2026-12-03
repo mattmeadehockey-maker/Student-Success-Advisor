@@ -18,6 +18,7 @@
 
 import { formatDay, ymdInTz } from "@/lib/dates";
 import type { AssignmentCanvasSnapshot, CategoryCanvasSnapshot } from "@/lib/db/schema";
+import { suggestCategory } from "@/lib/filing";
 import { normalizeTitle } from "@/lib/text";
 import type { CanvasAssignment, CanvasCourseData } from "./types";
 import { studentCurrentScore } from "./types";
@@ -58,6 +59,13 @@ export interface LocalCourse {
   categories: LocalCategory[];
   assignments: LocalAssignment[];
   ruleDescriptions: string[];
+  /**
+   * A confirmed syllabus decides this course's categories, weights and drop
+   * rules. Canvas then supplies scores, dates and points only: its groups
+   * don't create or change categories, and new Canvas work is filed into the
+   * syllabus's categories by name.
+   */
+  syllabusGoverned?: boolean;
 }
 
 /** Canvas's side, normalized from the API or the calendar feed. */
@@ -235,7 +243,10 @@ export interface CategoryInsert {
 
 export interface SyncPlan {
   categoryInserts: CategoryInsert[];
-  categoryUpdates: { id: string; set: Partial<Pick<LocalCategory, "weight" | "dropLowest" | "canvasGroupId" | "canvasSnapshot">> }[];
+  categoryUpdates: {
+    id: string;
+    set: Partial<Pick<LocalCategory, "weight" | "dropLowest" | "canvasGroupId" | "canvasSnapshot">>;
+  }[];
   assignmentInserts: AssignmentInsert[];
   assignmentUpdates: { id: string; set: AssignmentPatch }[];
   rulesToAdd: string[];
@@ -284,7 +295,8 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
     stats: { added: 0, updated: 0, conflicts: 0, skipped: remote.skipped },
   };
   const tz = opts.timezone;
-  const day = (d: Date | null) => (d ? formatDay(ymdInTz(d, tz), { weekday: "short", month: "short", day: "numeric" }) : "no due date");
+  const day = (d: Date | null) =>
+    d ? formatDay(ymdInTz(d, tz), { weekday: "short", month: "short", day: "numeric" }) : "no due date";
 
   // --- Categories (API only) ----------------------------------------------
   const categoryForGroup = new Map<string, { id: string } | { newGroup: string }>();
@@ -299,7 +311,9 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
     const byName = new Map(local.categories.filter((c) => !c.canvasGroupId).map((c) => [normalizeTitle(c.name), c]));
     let position = local.categories.length;
 
-    for (const g of [...remote.groups].sort((a, b) => a.position - b.position)) {
+    // A syllabus decides the structure; Canvas's groups don't create or change categories.
+    const groupsToSync = local.syllabusGoverned ? [] : [...remote.groups].sort((a, b) => a.position - b.position);
+    for (const g of groupsToSync) {
       const c = byGroupId.get(g.canvasId) ?? byName.get(normalizeTitle(g.name));
       const remoteSnap: CategoryCanvasSnapshot = { weight: g.weight, dropLowest: g.dropLowest };
 
@@ -309,7 +323,14 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
       }
 
       if (!c) {
-        plan.categoryInserts.push({ canvasGroupId: g.canvasId, name: g.name, weight: g.weight, dropLowest: g.dropLowest, position: position++, canvasSnapshot: remoteSnap });
+        plan.categoryInserts.push({
+          canvasGroupId: g.canvasId,
+          name: g.name,
+          weight: g.weight,
+          dropLowest: g.dropLowest,
+          position: position++,
+          canvasSnapshot: remoteSnap,
+        });
         categoryForGroup.set(g.canvasId, { newGroup: g.canvasId });
         plan.stats.added++;
         continue;
@@ -330,7 +351,8 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
       }
       if (m === "conflict") {
         const parts: string[] = [];
-        if (weightsMatter && !sameNumber(c.weight, g.weight, 0.01)) parts.push(`weight ${pts(g.weight)}% on Canvas, ${pts(c.weight)}% here`);
+        if (weightsMatter && !sameNumber(c.weight, g.weight, 0.01))
+          parts.push(`weight ${pts(g.weight)}% on Canvas, ${pts(c.weight)}% here`);
         if (c.dropLowest !== g.dropLowest) parts.push(`drops lowest ${g.dropLowest} on Canvas, ${c.dropLowest} here`);
         plan.reviews.push({
           targetKey,
@@ -341,7 +363,8 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
       } else {
         plan.clearedTargets.push(targetKey);
         const prev = c.canvasSnapshot;
-        if (!prev || prev.weight !== remoteSnap.weight || prev.dropLowest !== remoteSnap.dropLowest) set.canvasSnapshot = remoteSnap;
+        if (!prev || prev.weight !== remoteSnap.weight || prev.dropLowest !== remoteSnap.dropLowest)
+          set.canvasSnapshot = remoteSnap;
       }
       if (Object.keys(set).length) plan.categoryUpdates.push({ id: c.id, set });
       if (m === "take") plan.stats.updated++;
@@ -349,18 +372,36 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
   }
 
   // --- Assignments -----------------------------------------------------------
-  const byCanvasId = new Map(local.assignments.filter((a) => a.canvasAssignmentId).map((a) => [a.canvasAssignmentId!, a]));
+  const byCanvasId = new Map(
+    local.assignments.filter((a) => a.canvasAssignmentId).map((a) => [a.canvasAssignmentId!, a]),
+  );
   const unlinkedByTitle = new Map<string, LocalAssignment>();
   for (const a of local.assignments) {
-    if (!a.canvasAssignmentId && !unlinkedByTitle.has(normalizeTitle(a.title))) unlinkedByTitle.set(normalizeTitle(a.title), a);
+    if (!a.canvasAssignmentId && !unlinkedByTitle.has(normalizeTitle(a.title)))
+      unlinkedByTitle.set(normalizeTitle(a.title), a);
   }
   const remoteIds = new Set(remote.assignments.map((r) => r.canvasId));
 
   const categoryRef = (groupId: string | null): { categoryId: string | null; categoryCanvasGroupId: string | null } => {
     const ref = groupId ? categoryForGroup.get(groupId) : undefined;
     if (!ref) return { categoryId: null, categoryCanvasGroupId: null };
-    return "id" in ref ? { categoryId: ref.id, categoryCanvasGroupId: null } : { categoryId: null, categoryCanvasGroupId: ref.newGroup };
+    return "id" in ref
+      ? { categoryId: ref.id, categoryCanvasGroupId: null }
+      : { categoryId: null, categoryCanvasGroupId: ref.newGroup };
   };
+
+  // Where work from Canvas goes. Usually the category for its Canvas group; when a syllabus
+  // governs the course, the syllabus category that fits by name (weighted courses: only
+  // categories that carry weight, since work in a 0% one would count for nothing).
+  const groupName = new Map((remote.groups ?? []).map((g) => [g.canvasId, g.name]));
+  const fileTargets = local.categories.filter((c) => local.gradingMode !== "weighted" || c.weight > 0);
+  const refFor = (title: string, groupId: string | null) =>
+    local.syllabusGoverned
+      ? {
+          categoryId: suggestCategory(title, groupId ? (groupName.get(groupId) ?? null) : null, fileTargets),
+          categoryCanvasGroupId: null,
+        }
+      : categoryRef(groupId);
 
   for (const r of remote.assignments) {
     const snapOf = (): AssignmentCanvasSnapshot => ({
@@ -372,7 +413,7 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
     const a = byCanvasId.get(r.canvasId) ?? unlinkedByTitle.get(normalizeTitle(r.title));
 
     if (!a) {
-      const ref = categoryRef(r.groupCanvasId);
+      const ref = refFor(r.title, r.groupCanvasId);
       plan.assignmentInserts.push({
         canvasAssignmentId: r.canvasId,
         title: r.title,
@@ -406,7 +447,13 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
     {
       const key = `assignment:${a.id}:due`;
       const sameDay = !!a.dueAt && !!r.dueAt && ymdInTz(a.dueAt, tz) === ymdInTz(r.dueAt, tz);
-      const m = merge(ms(a.dueAt), ms(r.dueAt), base ? base.dueAt : undefined, (x, y) => x === y, a.dueAt == null || sameDay);
+      const m = merge(
+        ms(a.dueAt),
+        ms(r.dueAt),
+        base ? base.dueAt : undefined,
+        (x, y) => x === y,
+        a.dueAt == null || sameDay,
+      );
       if (m === "conflict") {
         plan.reviews.push({
           targetKey: key,
@@ -462,7 +509,8 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
       );
       if (m === "conflict") {
         const outOf = r.pointsPossible ?? a.pointsPossible;
-        const show = (x: Grade) => (x.score != null ? `a score of ${pts(x.score)}/${pts(outOf)}` : `it as ${x.status ?? "ungraded"}`);
+        const show = (x: Grade) =>
+          x.score != null ? `a score of ${pts(x.score)}/${pts(outOf)}` : `it as ${x.status ?? "ungraded"}`;
         plan.reviews.push({
           targetKey: key,
           kind: "score",
@@ -489,7 +537,7 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
 
     // Category: fill in when missing locally; never move an assigned one.
     if (a.categoryId == null && r.groupCanvasId) {
-      const ref = categoryRef(r.groupCanvasId);
+      const ref = refFor(a.title, r.groupCanvasId);
       if (ref.categoryId) set.categoryId = ref.categoryId;
       else if (ref.categoryCanvasGroupId) set.categoryCanvasGroupId = ref.categoryCanvasGroupId;
       if (ref.categoryId || ref.categoryCanvasGroupId) changed = true;

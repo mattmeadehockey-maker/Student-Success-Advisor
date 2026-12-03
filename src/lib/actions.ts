@@ -21,7 +21,7 @@ export interface ActionResult {
 
 async function requireStudent() {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:seed`.");
+  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
   return student;
 }
 
@@ -88,7 +88,8 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
   if (!ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
 
   const scale = scaleFor(db.select().from(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, courseId)).all());
-  if (!scale.some((s) => s.letter === targetGrade)) return { ok: false, message: "That letter isn't on this course's scale." };
+  if (!scale.some((s) => s.letter === targetGrade))
+    return { ok: false, message: "That letter isn't on this course's scale." };
 
   db.update(courses).set({ targetGrade, termStartDate }).where(eq(courses.id, courseId)).run();
   refresh();

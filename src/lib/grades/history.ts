@@ -26,9 +26,7 @@ export function gradeHistory(input: CourseGradeInput, events: GradeEvent[]): His
   const points: HistoryPoint[] = [];
 
   const asOfNow = (item: GradeItem): GradeItem =>
-    known.has(item.id) || item.status === "excused"
-      ? item
-      : { ...item, score: null, status: "upcoming" };
+    known.has(item.id) || item.status === "excused" ? item : { ...item, score: null, status: "upcoming" };
 
   for (let i = 0; i < sorted.length; i++) {
     known.add(sorted[i].itemId);

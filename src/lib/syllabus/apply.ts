@@ -14,7 +14,15 @@
 import { and, eq } from "drizzle-orm";
 import { instantInTz } from "@/lib/dates";
 import type { Db } from "@/lib/db/connection";
-import { assignments, courses, gradeRules, gradeScaleEntries, gradingCategories, keyDates, syllabusDocs } from "@/lib/db/schema";
+import {
+  assignments,
+  courses,
+  gradeRules,
+  gradeScaleEntries,
+  gradingCategories,
+  keyDates,
+  syllabusDocs,
+} from "@/lib/db/schema";
 import type { SyllabusDraft } from "./draft";
 
 /** Default due time when a syllabus gives only a day. */
@@ -23,16 +31,16 @@ export const DEFAULT_DUE_TIME = "23:59";
 export const DEFAULT_WEIGHTED_POINTS = 100;
 
 export const COURSE_COLORS = [
-  "#e11d48",
-  "#2563eb",
-  "#d97706",
-  "#059669",
-  "#7c3aed",
-  "#0891b2",
-  "#db2777",
-  "#65a30d",
-  "#ea580c",
-  "#4f46e5",
+  "#a7463c",
+  "#3c5aa1",
+  "#b48226",
+  "#00856e",
+  "#7f447b",
+  "#7d9849",
+  "#2c7da7",
+  "#b26232",
+  "#68559b",
+  "#bb6883",
 ] as const;
 
 export function nextCourseColor(used: string[]): string {
@@ -115,6 +123,17 @@ export function applySyllabusDraft(
       categoryCount++;
     }
 
+    // File existing work (Canvas's, usually) into the syllabus's categories. Only the
+    // category changes; scores, points and dates stay as they are.
+    for (const r of draft.refile) {
+      const categoryId = r.categoryKey ? categoryIdByKey.get(r.categoryKey) : undefined;
+      if (!categoryId) continue;
+      tx.update(assignments)
+        .set({ categoryId })
+        .where(and(eq(assignments.id, r.assignmentId), eq(assignments.courseId, cid)))
+        .run();
+    }
+
     if (draft.useScale && draft.gradeScale.length > 0) {
       tx.delete(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, cid)).run();
       tx.insert(gradeScaleEntries)
@@ -143,7 +162,12 @@ export function applySyllabusDraft(
 
     const newRules = draft.rules
       .filter((r) => r.include && !r.existing)
-      .map((r) => ({ courseId: cid, description: r.description.trim(), sourceQuote: r.quote, source: "syllabus" as const }));
+      .map((r) => ({
+        courseId: cid,
+        description: r.description.trim(),
+        sourceQuote: r.quote,
+        source: "syllabus" as const,
+      }));
     if (newRules.length) tx.insert(gradeRules).values(newRules).run();
 
     tx.update(syllabusDocs)
@@ -171,7 +195,16 @@ export function loadExistingCourse(db: Db, studentId: string, courseId: string) 
       where: and(eq(courses.id, courseId), eq(courses.studentId, studentId)),
       with: {
         categories: { columns: { id: true, name: true } },
-        assignments: { columns: { id: true, title: true } },
+        assignments: {
+          columns: {
+            id: true,
+            title: true,
+            categoryId: true,
+            pointsPossible: true,
+            score: true,
+            canvasAssignmentId: true,
+          },
+        },
         keyDates: { columns: { title: true, date: true } },
         gradeRules: { columns: { description: true } },
       },
@@ -188,7 +221,7 @@ export function loadExistingCourse(db: Db, studentId: string, courseId: string) 
     targetGrade: course.targetGrade,
     gradingMode: course.gradingMode,
     categories: course.categories,
-    assignments: course.assignments,
+    assignments: course.assignments.map(({ canvasAssignmentId, ...a }) => ({ ...a, fromCanvas: !!canvasAssignmentId })),
     keyDates: course.keyDates,
     rules: course.gradeRules,
   };
