@@ -19,6 +19,11 @@ export async function currentSession() {
   return findSession(db, token, new Date());
 }
 
+/** The cookie's raw token, for keeping the current browser signed in while others are signed out. */
+export async function currentSessionToken(): Promise<string | null> {
+  return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
+}
+
 export async function endSession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;

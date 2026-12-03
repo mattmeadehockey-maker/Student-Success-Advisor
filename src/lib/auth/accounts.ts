@@ -4,8 +4,9 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/connection";
+import type { Conn } from "@/lib/semesters/semesters";
 import { accounts, sessions, students } from "@/lib/db/schema";
 
 export type CreateAccountResult =
@@ -139,4 +140,51 @@ export function deleteSession(db: Db, token: string): void {
   db.delete(sessions)
     .where(eq(sessions.id, hashToken(token)))
     .run();
+}
+
+// ---------------------------------------------------------------------------
+// Recovery and deletion.
+
+export function findAccountById(db: Db, accountId: string) {
+  return db.select().from(accounts).where(eq(accounts.id, accountId)).get() ?? null;
+}
+
+/** Signs an account out of every browser, or every one except the one whose cookie token is given. */
+export function deleteSessionsFor(db: Conn, accountId: string, exceptToken?: string | null): void {
+  const keep = exceptToken ? hashToken(exceptToken) : null;
+  db.delete(sessions)
+    .where(keep ? and(eq(sessions.accountId, accountId), ne(sessions.id, keep)) : eq(sessions.accountId, accountId))
+    .run();
+}
+
+/**
+ * Stores a new password hash. Every other browser is signed out (a changed or reset password should end
+ * sessions someone else may be holding); `exceptToken` keeps the current one.
+ */
+export function setPassword(
+  db: Db,
+  accountId: string,
+  passwordHash: string,
+  opts: { mustChange?: boolean; exceptToken?: string | null } = {},
+): void {
+  db.transaction((tx) => {
+    tx.update(accounts)
+      .set({ passwordHash, mustChangePassword: opts.mustChange ?? false })
+      .where(eq(accounts.id, accountId))
+      .run();
+    deleteSessionsFor(tx, accountId, opts.exceptToken);
+  });
+}
+
+/**
+ * Deletes the account and everything under its student (courses, grades, syllabi, Canvas data, saved
+ * keys, sessions). Returns the student id so the caller can remove the uploaded PDFs, which are on disk.
+ */
+export function deleteAccountAndData(db: Db, accountId: string): string | null {
+  return db.transaction((tx) => {
+    const account = tx.select({ studentId: accounts.studentId }).from(accounts).where(eq(accounts.id, accountId)).get();
+    if (!account) return null;
+    tx.delete(students).where(eq(students.id, account.studentId)).run(); // everything else cascades
+    return account.studentId;
+  });
 }

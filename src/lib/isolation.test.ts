@@ -35,10 +35,19 @@ vi.mock("@/lib/db/client", () => ({
     return h.db;
   },
 }));
-vi.mock("@/lib/auth/session", () => ({
-  currentSession: async () =>
-    h.current ? { accountId: `acct-${h.current}`, studentId: h.current, username: "x" } : null,
-}));
+vi.mock("@/lib/auth/session", async () => {
+  const { accounts: accountsTable } = await import("@/lib/db/schema");
+  const { eq: equals } = await import("drizzle-orm");
+  return {
+    currentSession: async () => {
+      if (!h.current) return null;
+      const a = h.db.select().from(accountsTable).where(equals(accountsTable.studentId, h.current)).get();
+      return a ? { accountId: a.id, studentId: h.current, username: a.username } : null;
+    },
+    currentSessionToken: async () => null,
+    endSession: async () => {},
+  };
+});
 // Never hit Anthropic: a key that looks right "works".
 vi.mock("@/lib/claude/verify", () => ({ verifyClaudeKey: async () => ({ ok: true }) }));
 // Keep uploads in a temp folder instead of the project's data/.
@@ -49,6 +58,7 @@ vi.mock("@/lib/syllabus/uploads", async (orig) => {
     saveUpload: (s: string, d: string, b: Uint8Array) => m.saveUpload(s, d, b, h.uploadRoot),
     readUpload: (s: string, p: string) => m.readUpload(s, p, h.uploadRoot),
     deleteUpload: (s: string, p: string) => m.deleteUpload(s, p, h.uploadRoot),
+    deleteStudentUploads: (s: string) => m.deleteStudentUploads(s, h.uploadRoot),
   };
 });
 
@@ -101,6 +111,10 @@ import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } fro
 import { deleteStudentUploads, readUpload, resolveUpload, saveUpload } from "@/lib/syllabus/uploads";
 import { getSecretKey } from "@/lib/secrets/key";
 import { accounts } from "@/lib/db/schema";
+import { changePassword, deleteMyAccount, signOutEverywhere } from "@/lib/auth/account-actions";
+import { createSession } from "@/lib/auth/accounts";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { sessions } from "@/lib/db/schema";
 
 const NOW = new Date();
 const dayPlus = (n: number) => new Date(Date.now() + n * 86_400_000);
@@ -345,6 +359,83 @@ describe("src/lib/actions.ts", () => {
     const before = snapshotOf(B);
     await updatePlanSettings(null, fd({ dailyHoursCap: "9" }));
     expect(snapshotOf(B)).toBe(before);
+  });
+});
+
+describe("account recovery and deletion", () => {
+  const accountOf = (who: Who) => h.db.select().from(accounts).where(eq(accounts.studentId, who.studentId)).get()!;
+  const bobsRow = () => JSON.stringify(accountOf(B));
+  beforeEach(async () => {
+    h.db
+      .update(accounts)
+      .set({ passwordHash: await hashPassword("a-password") })
+      .where(eq(accounts.studentId, A.studentId))
+      .run();
+    h.db
+      .update(accounts)
+      .set({ passwordHash: await hashPassword("b-password") })
+      .where(eq(accounts.studentId, B.studentId))
+      .run();
+  });
+
+  it("changePassword needs the current password, and only ever changes the signed-in account", async () => {
+    const before = bobsRow();
+    expect(
+      await expectNoChange(() =>
+        changePassword(null, fd({ currentPassword: "nope", newPassword: "new-password-1", confirm: "new-password-1" })),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await changePassword(
+        null,
+        fd({ currentPassword: "a-password", newPassword: "new-password-1", confirm: "new-password-1" }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await verifyPassword("new-password-1", accountOf(A).passwordHash)).toBe(true);
+    expect(bobsRow()).toBe(before);
+  });
+
+  it("signOutEverywhere ends only the signed-in account's sessions", async () => {
+    createSession(h.db, accountOf(A).id);
+    createSession(h.db, accountOf(B).id);
+    await expect(signOutEverywhere()).rejects.toThrow("NEXT_REDIRECT /login");
+    expect(
+      h.db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.accountId, accountOf(A).id))
+        .all(),
+    ).toHaveLength(0);
+    expect(
+      h.db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.accountId, accountOf(B).id))
+        .all(),
+    ).toHaveLength(1);
+  });
+
+  it("deleteMyAccount: refuses without the password or the tick, then removes only A's account, data and PDFs", async () => {
+    const rel = await saveUpload(A.studentId, "doc-A", PDF);
+    await saveUpload(B.studentId, "doc-B", PDF);
+    const everything = snapshot(h.db);
+    expect(await deleteMyAccount(null, fd({ currentPassword: "a-password" }))).toMatchObject({ ok: false });
+    expect(await deleteMyAccount(null, fd({ currentPassword: "wrong", understood: "yes" }))).toMatchObject({
+      ok: false,
+    });
+    expect(snapshot(h.db)).toBe(everything);
+
+    const before = snapshotOf(B);
+    const bob = bobsRow();
+    await expect(deleteMyAccount(null, fd({ currentPassword: "a-password", understood: "yes" }))).rejects.toThrow(
+      "NEXT_REDIRECT /login",
+    );
+    expect(h.db.select().from(students).where(eq(students.id, A.studentId)).get()).toBeUndefined();
+    expect(h.db.select().from(courses).where(eq(courses.studentId, A.studentId)).all()).toHaveLength(0);
+    expect(fs.existsSync(path.join(h.uploadRoot, rel))).toBe(false);
+    expect(snapshotOf(B)).toBe(before);
+    expect(bobsRow()).toBe(bob);
+    expect(fs.existsSync(path.join(h.uploadRoot, "data/uploads", B.studentId, "doc-B.pdf"))).toBe(true);
   });
 });
 

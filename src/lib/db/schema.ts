@@ -97,6 +97,8 @@ export const accounts = sqliteTable(
     email: text("email").notNull(),
     /** scrypt hash with its salt and cost; see src/lib/auth/password.ts. */
     passwordHash: text("password_hash").notNull(),
+    /** Set by the admin reset command: the next sign-in is sent to change the password. */
+    mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [

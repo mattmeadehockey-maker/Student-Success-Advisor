@@ -78,7 +78,9 @@ Open sign-up on a public address means strangers can create accounts and upload 
 - `ALLOW_SIGNUPS=false` switch to close the door after your friends are in.
 - Keep the rule "first account claims existing data" only when the deployment has data and zero accounts; on a fresh deployment it is irrelevant.
 
-### 2.4 Account recovery and deletion (M)
+### 2.4 Account recovery and deletion (M) - DONE
+
+Shipped: `npm run account:reset`, change password, sign out everywhere, delete account and data (PDFs included), and the privacy note on Settings → Account. The forced change after a reset is a redirect plus a banner, not hard-enforced: the person can still browse until they change it. Tests: `src/lib/auth/recovery.test.ts` and the "account recovery and deletion" cases in the isolation suite.
 
 - **Recovery:** there is no email sending, so start with an admin command: `npm run account:reset -- <username>` prints a one-time password you pass to the friend (and forces a change). Add real email reset (Resend/SMTP + verification) only if friends actually need it.
 - **Change password** in Settings → Account (needs current password); **sign out everywhere** (delete all of an account's sessions).

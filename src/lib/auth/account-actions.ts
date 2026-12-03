@@ -1,0 +1,78 @@
+"use server";
+
+/**
+ * Settings → Account: change the password, sign out of every browser, delete the account and its data.
+ * Each acts only on the signed-in account, and the two that matter re-ask for the current password.
+ */
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ActionResult } from "@/lib/actions";
+import { getCurrentStudent } from "@/lib/data/courses";
+import { db } from "@/lib/db/client";
+import { deleteStudentUploads } from "@/lib/syllabus/uploads";
+import { deleteAccountAndData, deleteSessionsFor, findAccountById, setPassword } from "./accounts";
+import { hashPassword, verifyPassword } from "./password";
+import { currentSession, currentSessionToken, endSession } from "./session";
+import { lockedFor, recordFailure, recordSuccess } from "./throttle";
+import { checkNewPassword } from "./validate";
+
+const text = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+};
+
+/** The signed-in account, after checking the password they typed. Wrong guesses count toward the sign-in lock. */
+async function accountWithPassword(
+  password: string,
+): Promise<{ ok: true; id: string; username: string } | { ok: false; message: string }> {
+  await getCurrentStudent(); // sends a signed-out browser to the sign-in page
+  const session = await currentSession();
+  const account = session ? findAccountById(db, session.accountId) : null;
+  if (!account) return { ok: false, message: "You're not signed in." };
+
+  const wait = lockedFor(account.username);
+  if (wait > 0)
+    return { ok: false, message: `Too many tries. Wait ${Math.ceil(wait / 60_000)} minutes and try again.` };
+  if (!password || !(await verifyPassword(password, account.passwordHash))) {
+    recordFailure(account.username);
+    return { ok: false, message: "That isn't your current password." };
+  }
+  recordSuccess(account.username);
+  return { ok: true, id: account.id, username: account.username };
+}
+
+export async function changePassword(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const next = text(formData, "newPassword");
+  const who = await accountWithPassword(text(formData, "currentPassword"));
+  if (!who.ok) return { ok: false, message: who.message };
+
+  const problem = checkNewPassword(next, text(formData, "confirm"), who.username);
+  if (problem) return { ok: false, message: problem };
+
+  // Every other browser is signed out; this one stays signed in.
+  setPassword(db, who.id, await hashPassword(next), { exceptToken: await currentSessionToken() });
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Password changed. Other browsers were signed out." };
+}
+
+export async function signOutEverywhere(): Promise<void> {
+  await getCurrentStudent();
+  const session = await currentSession();
+  if (session) deleteSessionsFor(db, session.accountId);
+  await endSession();
+  revalidatePath("/", "layout");
+  redirect("/login");
+}
+
+export async function deleteMyAccount(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  if (text(formData, "understood") !== "yes") return { ok: false, message: "Tick the box to confirm." };
+  const who = await accountWithPassword(text(formData, "currentPassword"));
+  if (!who.ok) return { ok: false, message: who.message };
+
+  const studentId = deleteAccountAndData(db, who.id);
+  if (studentId) await deleteStudentUploads(studentId);
+  await endSession();
+  revalidatePath("/", "layout");
+  redirect("/login");
+}

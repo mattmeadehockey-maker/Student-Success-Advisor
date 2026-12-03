@@ -76,7 +76,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   recordSuccess(username);
   await startSession(account.id);
   forgetCachedPages();
-  redirect("/courses");
+  // After an admin reset the person is taken straight to the change-password form.
+  redirect(account.mustChangePassword ? "/settings/account" : "/courses");
 }
 
 export async function signOut(): Promise<void> {

@@ -21,6 +21,15 @@ export type SignUpCheck =
   | { ok: true; value: { username: string; email: string; password: string } }
   | { ok: false; errors: Partial<Record<SignUpField, string>> };
 
+/** A new password for an existing account: same rules as sign-up. Returns a message, or null when fine. */
+export function checkNewPassword(password: string, confirm: string, username: string): string | null {
+  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`;
+  if (password.toLowerCase() === username.toLowerCase()) return "Your password can't be your username.";
+  if (confirm !== password) return "The passwords don't match.";
+  return null;
+}
+
 export function validateSignUp(input: SignUpInput): SignUpCheck {
   const errors: Partial<Record<SignUpField, string>> = {};
   const username = input.username.trim();

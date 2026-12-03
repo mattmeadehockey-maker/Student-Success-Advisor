@@ -33,6 +33,7 @@ Double-click **Launch Dashboard.cmd** in the project folder. It installs package
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
+| `npm run account:reset -- <username>` | Print a one-time password for an account that forgot theirs |
 | `npm run db:seed` | Seed the demo student (only into an empty database) |
 | `npm run db:reset` | Delete all data and reseed the demo |
 | `npm run db:fresh` | Delete the demo and start an empty dashboard for your own classes. Refuses if you've added classes; `npm run db:fresh -- --yes` deletes those too |
@@ -83,10 +84,12 @@ Reading one syllabus is a single API request. Its cost depends on the PDF's leng
 
 ## Accounts
 
-Sign up at `/signup` with a username, an email address and a password (8 characters or more). Signing in needs the username and password. The email is stored with the account but nothing is ever sent to it, so there is **no password reset or email verification**; if you forget the password, delete the row from the `accounts` table or start from `npm run db:fresh`.
+Sign up at `/signup` with a username, an email address and a password (8 characters or more). Signing in needs the username and password. The email is stored with the account but nothing is ever sent to it, so there is **no email verification or emailed reset link**. If someone forgets their password, the person running the app resets it (see below).
 
 - **First account keeps your data.** When no account exists yet, the first sign-up takes over the existing student (courses, grades, settings). Every later account starts empty.
 - **Stays signed in.** After signing in, a cookie (`ssa_session`, httpOnly) keeps you signed in. Its lifetime is renewed on every visit, up to the 400-day maximum browsers allow, and the session itself never expires on the server. **Settings → Account → Sign out** ends it.
+- **Change password / sign out everywhere / delete account.** All in **Settings → Account**. Changing the password needs the current one and signs out every other browser. **Sign out everywhere** ends all of the account's sessions. **Delete my account and data** needs the password and a tick-box, then removes the account, its courses, grades, syllabi (including the PDFs) and saved keys. It cannot be undone.
+- **Forgot password.** The person running the app runs `npm run account:reset -- <username>` on the server. It prints a one-time password (give it to them privately), signs the account out everywhere, and sends them to Settings → Account to choose a new one when they sign in.
 - **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
 - **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
 
