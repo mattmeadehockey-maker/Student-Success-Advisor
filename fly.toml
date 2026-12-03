@@ -1,6 +1,6 @@
 # Fly.io settings. `app` must be unique across Fly: change it (see docs/deploy.md).
-app = "student-success-advisor"
-primary_region = "bos"
+app = "ssadvisor"
+primary_region = "ewr"
 
 [build]
 

@@ -16,11 +16,11 @@ The rules the setup follows, so you don't undo them by accident:
    fly auth signup
    ```
    (Already have an account? `fly auth login`.)
-2. **Pick a name.** Fly app names are global, so edit the first line of `fly.toml` to something unique, like `app = "ssa-yourname"`. Change `primary_region` if you want a different place (`fly platform regions` lists them; `bos` is Boston).
+2. **Pick a name.** Fly app names are global, so edit the first line of `fly.toml` to something unique, like `app = "ssadvisor"`. Change `primary_region` if you want a different place (`fly platform regions` lists them; `ewr` is Secaucus, New Jersey, the closest to Boston; Fly has no Boston region now).
 3. **Create the app and its disk.** Snapshots (Fly's own daily copies of the disk) are kept 5 days by default; 30 is better, so set it with the disk's id from `fly volumes list`:
    ```powershell
-   fly apps create ssa-yourname
-   fly volumes create data --region bos --size 1
+   fly apps create ssadvisor
+   fly volumes create data --region ewr --size 1
    fly volumes list
    fly volumes update VOLUME_ID --snapshot-retention 30
    ```
@@ -37,7 +37,7 @@ The rules the setup follows, so you don't undo them by accident:
    ```powershell
    fly deploy --ha=false
    ```
-   The first build takes a few minutes. Then open `https://ssa-yourname.fly.dev/healthz`; it should say `ok`.
+   The first build takes a few minutes. Then open `https://ssadvisor.fly.dev/healthz`; it should say `ok`.
 
 ## 2. First sign-in
 
@@ -54,7 +54,7 @@ fly ssh sftp shell
   exit
 # tell the server to start from it
 fly ssh console -u node -C "sh -c 'echo app-YYYY-MM-DD.db > /app/data/RESTORE_FROM'"
-fly apps restart ssa-yourname
+fly apps restart ssadvisor
 ```
 (Use today's date for `YYYY-MM-DD`.) The PDFs you uploaded are separate files. Bundle and unpack them:
 ```powershell
@@ -109,7 +109,7 @@ Keep these somewhere private: they contain everyone's data (saved keys inside ar
 **Restore a database copy** (from the server's folder, or one you uploaded with `sftp put` into `/app/data/backups/` under its `app-YYYY-MM-DD.db` name):
 ```powershell
 fly ssh console -u node -C "sh -c 'echo app-YYYY-MM-DD.db > /app/data/RESTORE_FROM'"
-fly apps restart ssa-yourname
+fly apps restart ssadvisor
 fly logs
 ```
 The log says `Restored app-YYYY-MM-DD.db`. The database it replaced is kept in `/app/data/replaced/`, never deleted. Everyone's sessions inside that copy come back too.
@@ -120,7 +120,7 @@ Restoring a whole volume snapshot is `fly volumes snapshots list <volume-id>` th
 
 ## 6. Know when it's down
 
-Fly restarts the app if `/healthz` stops answering. To be told, add a free monitor (for example UptimeRobot) that checks `https://ssa-yourname.fly.dev/healthz` every 5 minutes and emails you.
+Fly restarts the app if `/healthz` stops answering. To be told, add a free monitor (for example UptimeRobot) that checks `https://ssadvisor.fly.dev/healthz` every 5 minutes and emails you.
 
 ## 7. If something goes wrong
 
