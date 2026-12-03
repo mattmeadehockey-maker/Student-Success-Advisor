@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignUpForm } from "@/components/auth/auth-forms";
+import { countAccounts } from "@/lib/auth/accounts";
+import { signupMode, signupPolicy } from "@/lib/auth/signup-policy";
+import { db } from "@/lib/db/client";
 import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -12,7 +17,28 @@ export default function SignUpPage() {
         <RedirectIfSignedIn />
       </Suspense>
       <h1 className="mb-4 font-heading text-xl font-semibold">Create an account</h1>
-      <SignUpForm />
+      <Suspense>
+        <SignUpGate />
+      </Suspense>
     </>
   );
+}
+
+/** Shows the form, with an invite-code field when one is needed, or says sign-ups are closed. */
+async function SignUpGate() {
+  await connection(); // the answer depends on the database and the environment, not on the build
+  const mode = signupMode(signupPolicy(process.env.ALLOW_SIGNUPS), countAccounts(db));
+  if (mode === "closed")
+    return (
+      <div className="space-y-4 text-sm">
+        <p>Sign-ups are closed. Ask whoever runs this app to add you.</p>
+        <p className="text-center text-muted-foreground">
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    );
+  return <SignUpForm needsInvite={mode === "invite"} />;
 }

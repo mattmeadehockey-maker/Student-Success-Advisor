@@ -8,24 +8,47 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/connection";
 import type { Conn } from "@/lib/semesters/semesters";
 import { accounts, sessions, students } from "@/lib/db/schema";
+import { consumeInvite, inviteIsValid, markInviteUsedBy } from "./invites";
+import type { SignupPolicy } from "./signup-policy";
 
 export type CreateAccountResult =
   | { ok: true; accountId: string; studentId: string; claimedExisting: boolean }
-  | { ok: false; field: "username" | "email"; message: string };
+  | { ok: false; field: "username" | "email" | "invite" | "form"; message: string };
+
+/** Who may sign up, checked inside the same transaction that creates the account. Left out, anyone may (tests, scripts). */
+export interface SignupAccess {
+  policy: SignupPolicy;
+  inviteCode?: string;
+  now?: Date;
+}
 
 /**
  * Makes an account with its student. The very first account takes over the student that was already
  * in the database (the data imported before accounts existed), so nothing is lost; later accounts
- * start with an empty student of their own.
+ * start with an empty student of their own. With `access`, a later account also needs the policy to allow it:
+ * "closed" refuses, "invite" spends a valid one-time code (only if everything else checks out).
  */
 export function createAccount(
   db: Db,
   input: { username: string; email: string; passwordHash: string },
+  access?: SignupAccess,
 ): CreateAccountResult {
   const username = input.username.trim();
   const email = input.email.trim();
   try {
     return db.transaction((tx) => {
+      // The gate comes first, so someone without an invite learns nothing about which names are taken.
+      const anyAccount = tx.select({ id: accounts.id }).from(accounts).limit(1).get();
+      const now = access?.now ?? new Date();
+      if (anyAccount && access?.policy === "closed")
+        return { ok: false, field: "form", message: "Sign-ups are closed." } as const;
+      if (anyAccount && access?.policy === "invite" && !inviteIsValid(tx, access.inviteCode ?? "", now))
+        return {
+          ok: false,
+          field: "invite",
+          message: "That invite code isn't valid. It may be mistyped, already used or expired.",
+        } as const;
+
       const nameTaken = tx
         .select({ id: accounts.id })
         .from(accounts)
@@ -49,7 +72,9 @@ export function createAccount(
           message: "An account with that email already exists.",
         } as const;
 
-      const anyAccount = tx.select({ id: accounts.id }).from(accounts).limit(1).get();
+      // Spend the code only now that nothing else can fail; if the insert below throws, this rolls back too.
+      const inviteId =
+        anyAccount && access?.policy === "invite" ? consumeInvite(tx, access.inviteCode ?? "", now) : null;
       const existing = anyAccount
         ? undefined
         : tx.select().from(students).orderBy(asc(students.createdAt)).limit(1).get();
@@ -66,6 +91,7 @@ export function createAccount(
         })
         .returning({ id: accounts.id })
         .get().id;
+      if (inviteId) markInviteUsedBy(tx, inviteId, accountId);
       return {
         ok: true,
         accountId,
@@ -81,6 +107,15 @@ export function createAccount(
       message: "That username or email is already in use.",
     };
   }
+}
+
+export function countAccounts(db: Db): number {
+  return (
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(accounts)
+      .get()?.n ?? 0
+  );
 }
 
 export function findAccountByUsername(db: Db, username: string) {

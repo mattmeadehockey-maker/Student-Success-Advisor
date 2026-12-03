@@ -69,7 +69,9 @@ Every read and write must be scoped to the signed-in student. The pattern is alr
 
 **Result:** `src/lib/isolation.test.ts` (two students, same course code and same Canvas course id) calls every server action, the PDF route and every id-based reader as A with B's ids, and checks a whole-database snapshot is unchanged. Controls prove the owner can do the same things, and breaking an ownership check on purpose makes the suite fail. No cross-account read or write was found. Hardening done anyway: the Today and Timeline queries for tasks and key dates are now scoped in SQL (they were filtered after reading every student's rows), uploads moved to `data/uploads/<studentId>/` with reads and deletes refused outside the caller's folder (older flat files still open), and a test fails if anything under `src/` imports the seed/reset script or deletes the students table. The `db:*` scripts are local command-line tools for one machine; do not run them on a hosted copy.
 
-### 2.3 Sign-up control (S-M) *(B only)*
+### 2.3 Sign-up control (S-M) *(B only)* - DONE
+
+Shipped: invite-only by default once an account exists. `ALLOW_SIGNUPS` (`true` open, `false` closed, unset invite). Single-use hashed codes in an `invites` table (7-day default expiry) from `npm run invite -- create|list|revoke`. Per-address limits (20 wrong sign-ins / 15 min, 10 sign-ups / hour) with `TRUST_PROXY=true` to read the proxy's X-Forwarded-For. I skipped the shared `SIGNUP_CODE` env var: one mechanism is easier to reason about, and a shared code can't be revoked per person. The policy is enforced inside the account-creation transaction (`createAccount(..., access)`), and the code is spent only when nothing else can fail. Tests: `src/lib/auth/signup.test.ts`. Limits are in memory, so a restart clears them; move them into the database if that matters.
 
 Open sign-up on a public address means strangers can create accounts and upload PDFs to your disk.
 

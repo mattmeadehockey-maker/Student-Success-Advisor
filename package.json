@@ -15,7 +15,8 @@
     "db:reset": "tsx src/lib/db/seed.ts --reset",
     "db:fresh": "tsx src/lib/db/seed.ts --fresh",
     "db:studio": "drizzle-kit studio",
-    "account:reset": "tsx src/lib/auth/reset-cli.ts"
+    "account:reset": "tsx src/lib/auth/reset-cli.ts",
+    "invite": "tsx src/lib/auth/invites-cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

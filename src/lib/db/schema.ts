@@ -517,3 +517,18 @@ export type KeyDate = typeof keyDates.$inferSelect;
 export type GradeRule = typeof gradeRules.$inferSelect;
 export type ReviewItem = typeof reviewItems.$inferSelect;
 export type CanvasCourseRow = typeof canvasCourses.$inferSelect;
+
+/**
+ * One-time sign-up codes the person running the app hands out. Only the SHA-256 of the code is stored
+ * (the code itself is shown once, when it is made), so a copy of the database can't be used to sign up.
+ */
+export const invites = sqliteTable("invites", {
+  id: id(),
+  codeHash: text("code_hash").notNull().unique(),
+  /** Who it's for, so the list makes sense ("Sam"). */
+  label: text("label").notNull(),
+  createdAt: createdAt(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  usedByAccountId: text("used_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
+});

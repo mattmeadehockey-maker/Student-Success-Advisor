@@ -84,18 +84,30 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, null);
   const f = state?.fields ?? {};
   return (
     <form onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
+      {needsInvite && (
+        <Field
+          id="invite"
+          label="Invite code"
+          error={f.invite}
+          hint="Whoever runs this app gives you one. It works once."
+          autoComplete="off"
+          autoFocus
+          autoCapitalize="characters"
+          spellCheck={false}
+        />
+      )}
       <Field
         id="username"
         label="Username"
         error={f.username}
         hint="3 to 32 letters, numbers, dots, dashes or underscores. You sign in with this."
         autoComplete="username"
-        autoFocus
+        autoFocus={!needsInvite}
         autoCapitalize="none"
         spellCheck={false}
       />

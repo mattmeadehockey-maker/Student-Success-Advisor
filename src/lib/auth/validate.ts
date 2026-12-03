@@ -8,7 +8,7 @@ export const PASSWORD_MAX = 128;
 const USERNAME = /^[A-Za-z0-9_.-]+$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type SignUpField = "username" | "email" | "password" | "confirm";
+export type SignUpField = "username" | "email" | "password" | "confirm" | "invite";
 
 export interface SignUpInput {
   username: string;
