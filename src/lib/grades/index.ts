@@ -1,5 +1,15 @@
 export * from "./types";
-export { DEFAULT_GRADE_SCALE, letterFor, minPercentFor } from "./scale";
+export {
+  DEFAULT_GRADE_SCALE,
+  FALLBACK_PASSING_PERCENT,
+  PASS_TARGET,
+  isPassTarget,
+  isValidTarget,
+  letterFor,
+  minPercentFor,
+  passingPercentFor,
+  targetPercentFor,
+} from "./scale";
 export { gradeHistory, type GradeEvent, type HistoryPoint } from "./history";
 export {
   UNCATEGORIZED_ID,

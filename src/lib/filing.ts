@@ -23,12 +23,13 @@ function singular(w: string): string {
   return w.endsWith("s") ? w.slice(0, -1) : w;
 }
 
+/** Every word, filler included: all a bare "Assignments" category has to go on. */
+function rawWords(s: string): string[] {
+  return normalizeTitle(s).split(" ").filter(Boolean).map(singular);
+}
+
 function words(s: string): string[] {
-  return normalizeTitle(s)
-    .split(" ")
-    .filter(Boolean)
-    .map(singular)
-    .filter((w) => !FILLER.has(w));
+  return rawWords(s).filter((w) => !FILLER.has(w));
 }
 
 /** Practice material mentions the real thing without being part of it. */
@@ -38,8 +39,18 @@ const sameSet = (a: string[], b: string[]) => a.length > 0 && a.length === b.len
 const within = (small: string[], big: string[]) => small.length > 0 && small.every((w) => big.includes(w));
 
 /** How well one category fits; 0 means it doesn't. More specific names score higher. */
-function fit(title: string[], group: string[], category: string[]): number {
-  if (category.length === 0) return 0;
+function fit(
+  title: string[],
+  group: string[],
+  category: string[],
+  raw: { title: string[]; group: string[]; category: string[] },
+): number {
+  if (category.length === 0) {
+    // A bare "Assignments" category: the same-named Canvas group, or a numbered "Assignment #4".
+    if (sameSet(raw.group, raw.category)) return 50;
+    if (within(raw.category, raw.title) && raw.title.some((w) => /^\d+$/.test(w))) return 40;
+    return 0;
+  }
   if (sameSet(title, category)) return 100 + category.length;
   if (within(category, title) && !title.some((w) => PRACTICE.has(w))) return 60 + category.length;
   if (sameSet(group, category)) return 50;
@@ -58,10 +69,12 @@ export function suggestCategory(
 ): string | null {
   const t = words(title);
   const g = canvasGroupName ? words(canvasGroupName) : [];
+  const rawT = rawWords(title);
+  const rawG = canvasGroupName ? rawWords(canvasGroupName) : [];
   let best: { id: string; score: number } | null = null;
   let tied = false;
   for (const c of categories) {
-    const score = fit(t, g, words(c.name));
+    const score = fit(t, g, words(c.name), { title: rawT, group: rawG, category: rawWords(c.name) });
     if (score === 0) continue;
     if (!best || score > best.score) {
       best = { id: c.id, score };
@@ -69,4 +82,25 @@ export function suggestCategory(
     } else if (score === best.score) tied = true;
   }
   return best && !tied ? best.id : null;
+}
+
+/** "Assignment #8", "Exam 2", "Quiz 3": a kind of work plus its number. */
+const NUMBERED =
+  /\b(assignment|exam|midterm|quiz|project|lab|homework|hw|case|problem set|pset|test)s?\s*#?\s*(\d+)\b/i;
+
+function numbered(title: string): string | null {
+  const m = NUMBERED.exec(title);
+  return m ? `${m[1].toLowerCase()}#${Number(m[2])}` : null;
+}
+
+/**
+ * Whether a syllabus line and a Canvas assignment are the same piece of work, so the syllabus
+ * doesn't add it twice: the same kind and number ("Assignment 8" and "Assignment #8 - Teachable
+ * Machine Reflection"), or every word of the syllabus title appears in the other.
+ */
+export function sameWork(syllabusTitle: string, otherTitle: string): boolean {
+  const a = numbered(syllabusTitle);
+  const b = numbered(otherTitle);
+  if (a && b) return a === b;
+  return within(words(syllabusTitle), words(otherTitle));
 }

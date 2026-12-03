@@ -98,15 +98,10 @@ async function SettingsContent() {
           <CardHeader>
             <CardTitle>Courses</CardTitle>
             <CardDescription className="text-xs short:hidden">
-              Your target drives the on-track badge, the target calculator and Today&apos;s ranking. The term start
-              turns syllabus dates like &ldquo;Week 7&rdquo; into real dates.
+              Pick a letter target, or Pass / Fail and the lowest percent that passes. Open Grade scale to enter the
+              cutoffs your syllabus uses. The term start turns dates like &ldquo;Week 7&rdquo; into real dates.
             </CardDescription>
           </CardHeader>
-          <div className="grid shrink-0 grid-cols-[1fr_8.5rem_9.5rem_4.5rem] gap-2 px-(--card-spacing) text-xs font-medium text-muted-foreground">
-            <span>Course</span>
-            <span>Target grade</span>
-            <span>Term start</span>
-          </div>
           <CardContent className="flex min-h-0 flex-col">
             <ScrollArea label="Course targets" rows="form" innerClassName="divide-y">
               {bundles.map((b) => (
@@ -118,8 +113,13 @@ async function SettingsContent() {
                     name: b.name,
                     color: b.color,
                     targetGrade: b.targetGrade,
+                    passingPercent: b.passingPercent,
                     termStartDate: b.termStartDate,
                     letters: scaleFor(b.scale),
+                    gradingMode: b.gradingMode,
+                    categories: [...b.categories]
+                      .sort((x, y) => x.position - y.position)
+                      .map((c) => ({ id: c.id, name: c.name, weight: c.weight, dropLowest: c.dropLowest })),
                   }}
                 />
               ))}

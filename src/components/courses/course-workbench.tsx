@@ -8,7 +8,9 @@
  * recomputes instantly. Score/status edits are also saved via server action.
  */
 
+import { ChevronRight } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
+import { GapBar } from "@/components/courses/gap-bar";
 import { GradeChart } from "@/components/courses/grade-chart";
 import { StandingBadge } from "@/components/grades/standing-badge";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +35,9 @@ import {
   dropNotes,
   highestReachable,
   levers,
-  minPercentFor,
+  PASS_TARGET,
+  isPassTarget,
+  targetPercentFor,
   paceProjection,
   pathSummary,
   realisticPlan,
@@ -56,6 +60,8 @@ interface Props {
   assignments: AssignmentRow[];
   categories: { id: string; name: string; weight: number; dropLowest: number; notes: string | null }[];
   targetGrade: string;
+  /** The student's own passing line for a Pass / Fail target, or null for the scale's lowest passing letter. */
+  passingPercent: number | null;
   timeZone: string;
   canvasCurrentScore: number | null;
   /** Grade over time and the course color, for the path chart. */
@@ -85,6 +91,7 @@ export function CourseWorkbench({
   assignments,
   categories,
   targetGrade,
+  passingPercent,
   timeZone,
   canvasCurrentScore,
   history,
@@ -105,7 +112,9 @@ export function CourseWorkbench({
     [input, rows],
   );
   const current = useMemo(() => currentGrade(live), [live]);
-  const targetPercent = minPercentFor(target, scale) ?? 93;
+  const targetPercent = targetPercentFor(target, scale, passingPercent);
+  // "Path to A" / "Path to passing".
+  const goal = isPassTarget(target) ? "passing" : target;
   const required = useMemo(() => requiredAverage(live, targetPercent), [live, targetPercent]);
   const standing = courseStanding(current.percent, required);
   const remaining = useMemo(() => remainingItems(live), [live]);
@@ -125,6 +134,13 @@ export function CourseWorkbench({
   });
 
   const byId = new Map(assignments.map((a) => [a.id, a]));
+  // A weighted category with nothing entered yet stands in as one item; it has no assignment to name it.
+  const itemTitle = (itemId: string) => {
+    const assignment = byId.get(itemId);
+    if (assignment) return assignment.title;
+    const categoryId = input.items.find((i) => i.id === itemId)?.categoryId;
+    return `${categories.find((c) => c.id === categoryId)?.name ?? "Category"} (nothing entered yet)`;
+  };
   const dropped = new Set(current.categories.flatMap((c) => c.droppedItemIds));
   // Weighted courses: a group with no weight and nothing counted (an emptied Canvas group) is just noise.
   const shownCategories =
@@ -180,67 +196,165 @@ export function CourseWorkbench({
 
   const itemsLeft = required.remainingItemIds.length;
 
+  const [tab, setTab] = useState("summary");
+  // The summary shows only the few things worth doing now; everything else is a click away.
+  // Submitted work is only waiting on a grade; there's nothing to do about it.
+  const isSubmitted = (itemId: string) => byId.get(itemId)?.status === "submitted";
+  const waitingOnGrades = remaining.filter((i) => isSubmitted(i.id)).length;
+  const topLevers = leverList.filter((l) => !isSubmitted(l.itemId)).slice(0, 3);
+  const comingUp = remaining
+    .map((i) => byId.get(i.id))
+    .filter((a): a is AssignmentRow => !!a?.dueAt && a.status !== "submitted")
+    .sort((x, y) => x.dueAt!.getTime() - y.dueAt!.getTime())
+    .slice(0, 3);
+  const DETAIL_TABS = [
+    { value: "path", label: "Path & levers", hint: "Grade chart and every item left, ranked" },
+    { value: "plan", label: "Plan my grade", hint: "Try scores and other targets" },
+    { value: "categories", label: "Categories", hint: "Weights, drops and where you stand in each" },
+    { value: "assignments", label: "Assignments", hint: `All ${assignments.length}, with scores you can edit` },
+  ];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {/* Where you stand, in a sentence ------------------------------------ */}
-      <div className={cn("shrink-0 border-l-2 pl-3", TONE_BORDER[summary.tone])}>
-        <p className="font-heading text-[17px] leading-snug font-semibold" title={summary.detail ?? undefined}>
-          {summary.headline}
-        </p>
-        {summary.detail && (
-          <p className="text-[13px] leading-snug text-muted-foreground short:hidden">{summary.detail}</p>
-        )}
-      </div>
-
-      <div className="grid shrink-0 grid-cols-4 divide-x border-y border-rule-strong">
-        <Stat label="Current grade" value={formatPercent(current.percent)} sub={current.letter ?? "—"}>
-          {canvasCurrentScore !== null && <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />}
-        </Stat>
-        <Stat
-          label={
-            <Hint note="Your final grade if every remaining item scores what you've averaged in its category so far.">
-              If you keep your pace
-            </Hint>
-          }
-          value={formatPercent(pace.percent)}
-          sub={`${pace.letter ?? "—"} · range ${formatPercent(required.floorPercent, 0)}–${formatPercent(required.ceilingPercent, 0)}`}
-        />
-        <Stat label="Target" value={`${target} (${targetPercent}%)`}>
-          <StandingBadge standing={standing} className="mt-0.5" />
-        </Stat>
-        <Stat
-          label={
-            <Hint note="The same score on every remaining item that lands exactly on your target. Plan my grade shows a version that uses your own strengths.">
-              Needed on remaining work
-            </Hint>
-          }
-          value={
-            required.status === "locked"
-              ? "Locked in"
-              : required.requiredPercent === null
-                ? "Out of reach"
-                : formatPercent(required.requiredPercent)
-          }
-          sub={`${itemsLeft} item${itemsLeft === 1 ? "" : "s"} left`}
-        />
-      </div>
-
-      <Tabs defaultValue="overview" className="min-h-0 flex-1">
+      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="min-h-0 flex-1">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="summary">Summary</TabsTrigger>
+          <TabsTrigger value="path">Path &amp; levers</TabsTrigger>
           <TabsTrigger value="plan">Plan my grade</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
           <TabsTrigger value="assignments">Assignments ({assignments.length})</TabsTrigger>
         </TabsList>
 
-        {/* Overview: the path, and what moves it ----------------------------- */}
-        <TabsContent value="overview" className="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+        {/* Summary: where you stand and what to do, nothing more ------------- */}
+        <TabsContent value="summary" className="flex min-h-0 flex-col gap-3">
+          {/* Where you stand, in a sentence ------------------------------------ */}
+          <div className={cn("shrink-0 border-l-2 pl-3", TONE_BORDER[summary.tone])}>
+            <p className="font-heading text-[17px] leading-snug font-semibold" title={summary.detail ?? undefined}>
+              {summary.headline}
+            </p>
+            {summary.detail && (
+              <p className="text-[13px] leading-snug text-muted-foreground short:hidden">{summary.detail}</p>
+            )}
+          </div>
+
+          <div className="grid shrink-0 grid-cols-4 divide-x border-y border-rule-strong">
+            <Stat label="Current grade" value={formatPercent(current.percent)} sub={current.letter ?? "—"}>
+              {canvasCurrentScore !== null && <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />}
+            </Stat>
+            <Stat
+              label={
+                <Hint note="Your final grade if every remaining item scores what you've averaged in its category so far.">
+                  If you keep your pace
+                </Hint>
+              }
+              value={formatPercent(pace.percent)}
+              sub={`${pace.letter ?? "—"} · range ${formatPercent(required.floorPercent, 0)}–${formatPercent(required.ceilingPercent, 0)}`}
+            />
+            <Stat label="Target" value={target} sub={`${targetPercent}%+ needed`}>
+              <StandingBadge standing={standing} className="mt-0.5" />
+            </Stat>
+            <Stat
+              label={
+                <Hint note="The same score on every remaining item that lands exactly on your target. Plan my grade shows a version that uses your own strengths.">
+                  Needed on remaining work
+                </Hint>
+              }
+              value={
+                required.status === "locked"
+                  ? "Locked in"
+                  : required.requiredPercent === null
+                    ? "Out of reach"
+                    : formatPercent(required.requiredPercent)
+              }
+              sub={`${itemsLeft} item${itemsLeft === 1 ? "" : "s"} left`}
+            />
+          </div>
+          <GapBar
+            current={current.percent}
+            needed={required.status === "achievable" ? required.requiredPercent : null}
+            target={targetPercent}
+            targetLabel={target}
+          />
+
+          <div className="grid min-h-0 flex-1 grid-cols-2 gap-x-6 gap-y-2 short:gap-y-1">
+            <section className="flex min-h-0 flex-col" aria-labelledby="do-next">
+              <h3 id="do-next" className="label-caps mb-1">
+                Do next
+              </h3>
+              {topLevers.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing left to earn in this course.</p>
+              ) : (
+                <ol className="space-y-1.5 text-sm">
+                  {topLevers.map((l) => {
+                    const aim = aimFor(l.itemId);
+                    return (
+                      <li key={l.itemId} className="flex items-baseline gap-2">
+                        <span className="truncate font-medium">{itemTitle(l.itemId)}</span>
+                        <span className="leader" aria-hidden />
+                        <span className="shrink-0 text-muted-foreground tabular-nums">
+                          {l.shareOfFinal.toFixed(1)}% of grade
+                          {aim !== null && <> · aim {aim}%+</>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+            <section className="flex min-h-0 flex-col" aria-labelledby="coming-up">
+              <h3 id="coming-up" className="label-caps mb-1">
+                Coming up
+              </h3>
+              {comingUp.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing scheduled.</p>
+              ) : (
+                <ol className="space-y-1.5 text-sm">
+                  {comingUp.map((a) => (
+                    <li key={a.id} className="flex items-baseline gap-2">
+                      <span className="truncate font-medium">{a.title}</span>
+                      <span className="leader" aria-hidden />
+                      <span className="shrink-0 text-muted-foreground tabular-nums">
+                        {formatDay(ymdInTz(a.dueAt!, timeZone))}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {waitingOnGrades > 0 && (
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {waitingOnGrades} submitted, waiting on {waitingOnGrades === 1 ? "a grade" : "grades"}.
+                </p>
+              )}
+            </section>
+          </div>
+
+          {/* The detail lives a click away, so this screen stays readable. */}
+          <nav aria-label="Course details" className="grid shrink-0 grid-cols-4 gap-2 short:gap-1.5">
+            {DETAIL_TABS.map((d) => (
+              <button
+                key={d.value}
+                type="button"
+                onClick={() => setTab(d.value)}
+                className="group rounded-md border border-rule-strong px-3 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="flex items-center justify-between text-sm font-medium">
+                  {d.label}
+                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="block truncate text-xs text-muted-foreground short:hidden">{d.hint}</span>
+              </button>
+            ))}
+          </nav>
+        </TabsContent>
+
+        {/* Path & levers: the chart, and everything left ranked */}
+        <TabsContent value="path" className="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
           <Card size="sm" className="min-h-0">
             <CardHeader>
-              <CardTitle>Path to {target}</CardTitle>
+              <CardTitle>Path to {goal}</CardTitle>
               <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
                 <Key line="solid" color={color} label="Your grade" />
-                {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${target}`} />}
+                {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
                 <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
               </CardDescription>
             </CardHeader>
@@ -249,6 +363,7 @@ export function CourseWorkbench({
                 points={history}
                 color={color}
                 targetPercent={targetPercent}
+                targetLabel={target}
                 timeZone={timeZone}
                 height="100%"
                 showAxes
@@ -271,12 +386,11 @@ export function CourseWorkbench({
                 <ScrollArea label="Remaining work by effect on your grade" rows="li" innerClassName="-mx-1 px-1">
                   <ul className="divide-y">
                     {leverList.map((l) => {
-                      const a = byId.get(l.itemId);
                       const aim = aimFor(l.itemId);
                       return (
                         <li key={l.itemId} className="py-1.5">
                           <div className="flex items-baseline gap-2 text-sm">
-                            <span className="truncate font-medium">{a?.title}</span>
+                            <span className="truncate font-medium">{itemTitle(l.itemId)}</span>
                             <span className="leader" aria-hidden />
                             <span className="figure shrink-0 text-[15px]">{l.shareOfFinal.toFixed(1)}%</span>
                           </div>
@@ -305,13 +419,14 @@ export function CourseWorkbench({
             </CardHeader>
             <CardContent className="min-h-0 flex-1 space-y-3">
               <label className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Target letter</span>
+                <span className="text-muted-foreground">Target</span>
                 <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
                   {scale.map((s) => (
                     <option key={s.letter} value={s.letter}>
-                      {s.letter} ({s.minPercent}%+)
+                      {s.letter}
                     </option>
                   ))}
+                  <option value={PASS_TARGET}>Pass / Fail</option>
                 </select>
               </label>
               <p className="text-xs text-muted-foreground">
@@ -360,7 +475,7 @@ export function CourseWorkbench({
                 {remaining.length === 0
                   ? "Nothing left to score."
                   : plan.status === "needs-focus" && plan.focusCategoryName
-                    ? `Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${target}.`
+                    ? `Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${goal}.`
                     : "Starts at the plan for your target, or your pace when it's already on track."}
               </CardDescription>
             </CardHeader>
@@ -369,15 +484,15 @@ export function CourseWorkbench({
                 <ScrollArea label="Scores on remaining work" rows="li" innerClassName="overflow-x-hidden">
                   <ul className="space-y-1 px-2 py-1">
                     {remaining.map((item) => {
-                      const a = byId.get(item.id)!;
+                      const title = itemTitle(item.id);
                       const pct = pctFor(item.id);
                       return (
                         <li
                           key={item.id}
                           className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7.5rem] items-center gap-3"
                         >
-                          <span className="truncate text-sm" title={a.title}>
-                            {a.title}{" "}
+                          <span className="truncate text-sm" title={title}>
+                            {title}{" "}
                             <span className="text-xs text-muted-foreground">
                               {leverList.find((l) => l.itemId === item.id)?.shareOfFinal.toFixed(1)}%
                             </span>
@@ -387,7 +502,7 @@ export function CourseWorkbench({
                             min={0}
                             max={100}
                             step={1}
-                            aria-label={`What-if score for ${a.title}`}
+                            aria-label={`What-if score for ${title}`}
                             onValueChange={(v) =>
                               setWhatIfPct((s) => ({ ...s, [item.id]: Array.isArray(v) ? v[0] : (v as number) }))
                             }

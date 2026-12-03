@@ -12,11 +12,14 @@ export function GapBar({
   current,
   needed,
   target,
+  targetLabel,
 }: {
   current: number | null;
   /** Uniform percent needed on the remaining work; null when locked in or out of reach. */
   needed: number | null;
   target: number;
+  /** What to call the target ('A', 'Pass'); defaults to its percent. */
+  targetLabel?: string;
 }) {
   if (current === null) return null;
 
@@ -30,7 +33,7 @@ export function GapBar({
       <div
         className="relative h-2 rounded-sm bg-muted"
         role="img"
-        aria-label={`You are at ${formatPercent(current)}; target ${target}%${
+        aria-label={`You are at ${formatPercent(current)}; target ${targetLabel ?? `${target}%`}${
           needed !== null ? `; you need ${formatPercent(needed)} on what's left` : ""
         }`}
       >
@@ -52,7 +55,7 @@ export function GapBar({
             Need <span className="text-foreground">{beyond ? ">100%" : formatPercent(needed)}</span>
           </span>
         )}
-        <span>Target {target}%</span>
+        <span>Target {targetLabel ?? `${target}%`}</span>
       </div>
     </div>
   );

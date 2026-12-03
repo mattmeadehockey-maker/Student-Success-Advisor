@@ -90,11 +90,13 @@ function loadLocalCourse(db: Db, courseId: string): LocalCourse | null {
       canvasSnapshot: a.canvasSnapshot,
     })),
     ruleDescriptions: c.gradeRules.map((r) => r.description),
-    syllabusGoverned: !!db
-      .select({ id: syllabusDocs.id })
-      .from(syllabusDocs)
-      .where(and(eq(syllabusDocs.courseId, courseId), eq(syllabusDocs.status, "confirmed")))
-      .get(),
+    // A confirmed syllabus, or categories the student made by hand, decide the breakdown; Canvas only supplies scores.
+    syllabusGoverned:
+      !!db
+        .select({ id: syllabusDocs.id })
+        .from(syllabusDocs)
+        .where(and(eq(syllabusDocs.courseId, courseId), eq(syllabusDocs.status, "confirmed")))
+        .get() || c.categories.some((cat) => !cat.canvasGroupId),
   };
 }
 

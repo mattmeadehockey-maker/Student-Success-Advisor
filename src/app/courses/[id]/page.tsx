@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, FileText, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,12 +7,35 @@ import { CourseDot } from "@/components/course-chip";
 import { CourseWorkbench } from "@/components/courses/course-workbench";
 import { buttonVariants } from "@/components/ui/button";
 import { getCourseDetail } from "@/lib/data/courses";
+import { getCourseSyllabi } from "@/lib/data/syllabus";
 
 export default function CoursePage({ params }: PageProps<"/courses/[id]">) {
   return (
     <Suspense fallback={<Loading label="course" />}>
       <CourseDetailContent params={params} />
     </Suspense>
+  );
+}
+
+/** Which syllabus this course has, or that it has none: a grade is only as good as the rules behind it. */
+async function SyllabusNote({ courseId }: { courseId: string }) {
+  const docs = await getCourseSyllabi(courseId);
+  const latest = docs.find((d) => d.status === "confirmed") ?? docs[0];
+  if (!latest)
+    return <span className="text-xs text-muted-foreground">No syllabus yet. Grades follow Canvas&apos;s groups.</span>;
+  return (
+    <Link
+      href={`/syllabus/${latest.id}`}
+      title={`${latest.originalName} · ${latest.when}`}
+      className="flex max-w-[22rem] items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+    >
+      <FileText className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">
+        Syllabus: {latest.originalName} ·{" "}
+        {latest.status === "confirmed" ? latest.when : `${latest.when}, not imported yet`}
+        {docs.length > 1 && ` (+${docs.length - 1} more)`}
+      </span>
+    </Link>
   );
 }
 
@@ -42,9 +65,12 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
               .join(" · ")}
           </p>
         </div>
-        <Link href={`/syllabus/new?course=${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <Upload aria-hidden /> Upload syllabus
-        </Link>
+        <div className="flex items-center gap-3">
+          <SyllabusNote courseId={s.id} />
+          <Link href={`/syllabus/new?course=${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Upload aria-hidden /> Upload syllabus
+          </Link>
+        </div>
       </header>
 
       {d.rules.length > 0 && (
@@ -81,10 +107,13 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
       )}
 
       <CourseWorkbench
+        // The workbench keeps the target in state so you can try others; a changed saved target or scale starts it over.
+        key={`${s.targetGrade}|${d.passingPercent ?? ""}|${d.input.scale?.map((e) => e.letter + e.minPercent).join(",")}`}
         input={d.input}
         assignments={d.assignments}
         categories={d.categories}
         targetGrade={s.targetGrade}
+        passingPercent={d.passingPercent}
         timeZone={d.student.timezone}
         canvasCurrentScore={d.canvasCurrentScore}
         history={d.history}

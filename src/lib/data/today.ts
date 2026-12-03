@@ -3,7 +3,7 @@ import { and, eq, gt, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
 import { addDays, formatDay, formatTime, ymdInTz } from "@/lib/dates";
-import { lastChange, scoreGoal } from "@/lib/grades";
+import { isPassTarget, lastChange, scoreGoal } from "@/lib/grades";
 import { courseContexts, priorityInputFor } from "@/lib/plan/context";
 import { priorityReasons, priorityScore } from "@/lib/plan/priority";
 import { replanFor } from "@/lib/plan/service";
@@ -105,7 +105,7 @@ export async function getTodayView(): Promise<TodayView | null> {
     const c = ctx.get(courseId)!;
     const goal = scoreGoal(c.input, c.targetPercent, a.id);
     if (!goal || goal.aimPercent === null || goal.aimPercent <= 0) return [];
-    return [`Aim for ${goal.aimPercent}%+ to keep ${c.targetGrade} in reach`];
+    return [`Aim for ${goal.aimPercent}%+ to keep ${isPassTarget(c.targetGrade) ? "passing" : c.targetGrade} in reach`];
   };
 
   const courseIds = new Set(ctx.keys());

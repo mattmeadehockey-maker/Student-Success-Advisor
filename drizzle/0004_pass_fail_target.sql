@@ -1,0 +1,1 @@
+ALTER TABLE `courses` ADD `passing_percent` real;

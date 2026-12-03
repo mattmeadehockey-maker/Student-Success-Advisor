@@ -5,6 +5,7 @@
  */
 
 import type { PaceResult, RealisticPlan, ReachableResult } from "./insights";
+import { isPassTarget } from "./scale";
 import type { RequiredAverageResult } from "./types";
 
 export interface PathSummaryInput {
@@ -38,7 +39,11 @@ const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 const MODEST_GAP = 3;
 
 export function pathSummary(i: PathSummaryInput): PathSummary {
-  const { required, targetLetter } = i;
+  const { required } = i;
+  // "A is locked in" / "Passing is locked in"; "finish with A" / "finish with a passing grade".
+  const pass = isPassTarget(i.targetLetter);
+  const targetLetter = pass ? "a passing grade" : i.targetLetter;
+  const Target = pass ? "Passing" : i.targetLetter;
   const left = required.remainingItemIds.length;
 
   if (i.currentPercent === null) {
@@ -53,12 +58,12 @@ export function pathSummary(i: PathSummaryInput): PathSummary {
 
   if (required.status === "locked") {
     return {
-      headline: `${targetLetter} is locked in.`,
+      headline: `${Target} is locked in.`,
       detail:
         left === 0
           ? `Your final grade is ${now}.`
           : `Even 0% on the ${items(left)} left finishes at ${one(required.floorPercent ?? i.currentPercent)}%.`,
-      short: `${targetLetter} is locked in`,
+      short: `${Target} is locked in`,
       tone: "good",
     };
   }
@@ -68,7 +73,7 @@ export function pathSummary(i: PathSummaryInput): PathSummary {
       return {
         headline: `Final grade ${now}, short of ${targetLetter}.`,
         detail: null,
-        short: `Finished below ${targetLetter}`,
+        short: `Finished below ${pass ? "passing" : i.targetLetter}`,
         tone: "risk",
       };
     }
@@ -78,9 +83,9 @@ export function pathSummary(i: PathSummaryInput): PathSummary {
         ? ` The highest letter still possible is ${r.letter}, which takes about ${need(r.requiredPercent)} on the rest.`
         : "";
     return {
-      headline: `${targetLetter} is out of reach.`,
+      headline: `${Target} is out of reach.`,
       detail: `Even 100% on everything left finishes at ${one(required.ceilingPercent ?? 0)}%.${best}`,
-      short: r.letter ? `${targetLetter} is out of reach; best is ${r.letter}` : `${targetLetter} is out of reach`,
+      short: r.letter ? `${Target} is out of reach; best is ${r.letter}` : `${Target} is out of reach`,
       tone: "risk",
     };
   }

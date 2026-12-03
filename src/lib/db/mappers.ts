@@ -8,7 +8,7 @@ import {
   currentGrade,
   DEFAULT_GRADE_SCALE,
   highestReachable,
-  minPercentFor,
+  targetPercentFor,
   paceProjection,
   pathSummary,
   projectedFinal,
@@ -36,22 +36,50 @@ export function scaleFor(rows: GradeScaleEntryRow[]): GradeScaleEntry[] {
   return rows.map((r) => ({ letter: r.letter, minPercent: r.minPercent })).sort((a, b) => b.minPercent - a.minPercent);
 }
 
+/** Id prefix for the stand-in item of a weighted category that has weight but no work at all. */
+export const EMPTY_CATEGORY_ITEM = "empty-category:";
+
+/**
+ * What the grade engine sees. A weighted category with weight but no work (the final exam
+ * before it's in Canvas, participation) still has to be earned, so it stands in as one
+ * ungraded 100-point item. Without it the engine would leave the category out, rescale the
+ * rest, and call the grade "locked in" while 25% or 30% of it is still open.
+ */
 export function toGradeInput(course: CourseBundle): CourseGradeInput {
+  const categories = [...course.categories]
+    .sort((a, b) => a.position - b.position)
+    .map((c) => ({ id: c.id, name: c.name, weight: c.weight, dropLowest: c.dropLowest }));
+  const used = new Set(course.assignments.map((a) => a.categoryId));
+  const standIns =
+    course.gradingMode === "weighted"
+      ? categories
+          .filter((c) => c.weight > 0 && !used.has(c.id))
+          .map((c) => ({
+            id: `${EMPTY_CATEGORY_ITEM}${c.id}`,
+            categoryId: c.id,
+            pointsPossible: 100,
+            score: null,
+            status: "upcoming" as const,
+            isExtraCredit: false,
+            neverDrop: false,
+          }))
+      : [];
   return {
     mode: course.gradingMode,
     scale: scaleFor(course.scale),
-    categories: [...course.categories]
-      .sort((a, b) => a.position - b.position)
-      .map((c) => ({ id: c.id, name: c.name, weight: c.weight, dropLowest: c.dropLowest })),
-    items: course.assignments.map((a) => ({
-      id: a.id,
-      categoryId: a.categoryId,
-      pointsPossible: a.pointsPossible,
-      score: a.score,
-      status: a.status,
-      isExtraCredit: a.isExtraCredit,
-      neverDrop: a.neverDrop,
-    })),
+    categories,
+    items: [
+      ...course.assignments.map((a) => ({
+        id: a.id,
+        categoryId: a.categoryId,
+        pointsPossible: a.pointsPossible,
+        score: a.score,
+        status: a.status,
+        isExtraCredit: a.isExtraCredit,
+        neverDrop: a.neverDrop,
+      })),
+      ...standIns,
+    ],
   };
 }
 
@@ -78,7 +106,7 @@ export interface CourseSummary {
 export function summarizeCourse(course: CourseBundle, now: Date = new Date()): CourseSummary {
   const input = toGradeInput(course);
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
-  const targetPercent = minPercentFor(course.targetGrade, scale) ?? 93;
+  const targetPercent = targetPercentFor(course.targetGrade, scale, course.passingPercent);
   const current = currentGrade(input);
   const required = requiredAverage(input, targetPercent);
   const pace = paceProjection(input);

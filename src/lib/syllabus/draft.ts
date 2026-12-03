@@ -7,9 +7,9 @@
  * "Week N" date that hasn't been hand-edited).
  */
 
-import { DEFAULT_GRADE_SCALE } from "@/lib/grades/scale";
+import { DEFAULT_GRADE_SCALE, isValidTarget } from "@/lib/grades/scale";
 import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
-import { suggestCategory } from "@/lib/filing";
+import { sameWork, suggestCategory } from "@/lib/filing";
 import { normalizeTitle } from "@/lib/text";
 import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
 
@@ -94,7 +94,10 @@ export interface DraftCourse {
   instructor: string;
   term: string;
   termStartDate: string;
+  /** A letter from the scale, or "Pass" for pass/fail. */
   targetGrade: string;
+  /** Percent that passes, for a "Pass" target; null = the scale's lowest passing letter. */
+  passingPercent: number | null;
 }
 
 export interface SyllabusDraft {
@@ -122,6 +125,7 @@ export interface ExistingCourse {
   term: string;
   termStartDate: string;
   targetGrade: string;
+  passingPercent: number | null;
   gradingMode: GradingMode;
   categories: { id: string; name: string }[];
   assignments: {
@@ -167,11 +171,14 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
   }));
   const categoryKeyByName = new Map(categories.map((c) => [normalizeTitle(c.name), c.key]));
 
-  // Canvas already lists this course's work, so syllabus placeholders ("Homework 1")
-  // would only duplicate it. They start unchecked; the student can still add any.
+  // Canvas already lists this course's work, so a syllabus line that matches something there
+  // ("Assignment 8") would only duplicate it and starts unchecked. Lines Canvas doesn't have
+  // yet (the final exam, participation) start checked: they are work still to come.
   const canvasHasWork = !!existing?.assignments.some((a) => a.fromCanvas);
 
   const existingAssignment = new Map(existing?.assignments.map((a) => [normalizeTitle(a.title), a.id]));
+  const matchesCanvas = (title: string) =>
+    !!existing?.assignments.some((e) => e.fromCanvas && sameWork(title, e.title));
   const assignments: DraftAssignment[] = x.assignments.map((a, i) => {
     const existingId = existingAssignment.get(normalizeTitle(a.title)) ?? null;
     return {
@@ -183,7 +190,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
       isExtraCredit: a.isExtraCredit,
       quote: a.sourceQuote,
       existingId,
-      include: !existingId && !canvasHasWork,
+      include: !existingId && !(canvasHasWork && matchesCanvas(a.title)),
     };
   });
 
@@ -246,6 +253,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
           term: existing.term,
           termStartDate,
           targetGrade: existing.targetGrade,
+          passingPercent: existing.passingPercent,
         }
       : {
           code: x.course.code?.trim() ?? "",
@@ -254,6 +262,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
           term: x.course.term?.trim() ?? "",
           termStartDate,
           targetGrade: "A",
+          passingPercent: null,
         },
     gradingMode: x.gradingMode,
     categories,
@@ -266,7 +275,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
     warnings:
       canvasHasWork && x.assignments.length > 0
         ? [
-            "Canvas already lists this course's work, so the syllabus's assignments start unchecked to avoid duplicates. Tick any you want to add.",
+            "Canvas already lists some of this course's work. Syllabus lines that match it start unchecked so nothing is added twice; the rest (not in Canvas yet) are ticked so they count as work still to come.",
             ...x.warnings,
           ]
         : x.warnings,
@@ -321,7 +330,10 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
     if (!c.name.trim()) errors.push("Enter a course name.");
   }
   if (!isValidYmd(c.termStartDate)) errors.push("Enter the term start date.");
-  if (!draftLetters(draft).some((l) => l.letter === c.targetGrade)) errors.push("Pick a target grade from the scale.");
+  if (!isValidTarget(c.targetGrade, draftLetters(draft)))
+    errors.push("Pick a target grade from the scale, or Pass / Fail.");
+  if (c.passingPercent !== null && !(c.passingPercent >= 0 && c.passingPercent <= 100))
+    errors.push("Passing grade must be a percent from 0 to 100.");
 
   if (draft.useScale) {
     const letters = draft.gradeScale.map((s) => s.letter.trim());

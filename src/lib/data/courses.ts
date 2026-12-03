@@ -109,6 +109,8 @@ export interface CourseDetail {
   summary: CourseSummary;
   instructor: string | null;
   term: string;
+  /** The student's own passing line for a Pass / Fail target; null = the scale's lowest passing letter. */
+  passingPercent: number | null;
   canvasCurrentScore: number | null;
   input: CourseGradeInput;
   current: GradeResult;
@@ -137,6 +139,7 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail | 
     summary: summarizeCourse(bundle, now),
     instructor: bundle.instructor,
     term: bundle.term,
+    passingPercent: bundle.passingPercent,
     canvasCurrentScore: bundle.canvasCurrentScore,
     input,
     current: currentGrade(input),

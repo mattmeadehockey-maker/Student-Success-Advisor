@@ -196,6 +196,7 @@ describe("buildDraft", () => {
       term: "Spring 2027",
       termStartDate: "2027-01-18",
       targetGrade: "B",
+      passingPercent: null,
       gradingMode: "weighted",
       categories: [{ id: "cat-exams", name: "EXAMS" }],
       assignments: [
@@ -245,10 +246,21 @@ describe("checkDraft", () => {
     const { errors } = checkDraft(bad);
     expect(errors).toContain("Enter a course code.");
     expect(errors).toContain("Enter the term start date.");
-    expect(errors).toContain("Pick a target grade from the scale.");
+    expect(errors).toContain("Pick a target grade from the scale, or Pass / Fail.");
     expect(errors).toContain("Some due times aren't valid (use HH:MM).");
     expect(errors.join(" ")).toContain("Enter points for 1 assignment");
     expect(errors).toContain("Every included key date needs a date.");
+  });
+
+  it("accepts a Pass / Fail target and checks the passing line", () => {
+    const d = buildDraft(EXTRACTION, null);
+    d.course.code = "BIO 150";
+    d.course.name = "Cell Bio";
+    const pass: SyllabusDraft = { ...d, course: { ...d.course, targetGrade: "Pass", passingPercent: 70 } };
+    expect(checkDraft(pass).errors).not.toContain("Pick a target grade from the scale, or Pass / Fail.");
+    expect(checkDraft(pass).errors.join(" ")).not.toContain("Passing grade");
+    const bad: SyllabusDraft = { ...pass, course: { ...pass.course, passingPercent: 140 } };
+    expect(checkDraft(bad).errors).toContain("Passing grade must be a percent from 0 to 100.");
   });
 
   it("flags weights that don't add to 100", () => {
@@ -410,7 +422,7 @@ describe("applySyllabusDraft", () => {
       };
     }
 
-    it("suggests where each item belongs and starts syllabus placeholders unchecked", () => {
+    it("suggests where each item belongs and ticks syllabus work Canvas doesn't have yet", () => {
       const { course, quiz4, lab2, reading } = canvasCourse();
       const d = buildDraft(EXTRACTION, loadExistingCourse(db, studentId, course.id));
       const keyOf = (name: string) => d.categories.find((c) => c.name === name)!.key;
@@ -419,8 +431,9 @@ describe("applySyllabusDraft", () => {
       expect(filed(quiz4.id)).toMatchObject({ fromCategory: "Quiz Group", categoryKey: keyOf("Quizzes"), score: 9 });
       expect(filed(lab2.id).categoryKey).toBe(keyOf("Labs"));
       expect(filed(reading.id).categoryKey).toBeNull(); // nothing fits: leave it
-      expect(d.assignments.every((a) => !a.include)).toBe(true);
-      expect(d.warnings[0]).toContain("start unchecked");
+      // None of the syllabus's four lines is among Canvas's three items, so all four are work still to come.
+      expect(d.assignments.every((a) => a.include)).toBe(true);
+      expect(d.warnings[0]).toContain("Canvas already lists some");
     });
 
     it("files existing work into the syllabus's categories and leaves scores alone", () => {
@@ -430,7 +443,7 @@ describe("applySyllabusDraft", () => {
       draft.keyDates[1].include = false;
 
       const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
-      expect(r.counts.assignments).toBe(0); // no duplicates of Canvas's work
+      expect(r.counts.assignments).toBe(4); // the syllabus's own lines; Canvas's work isn't duplicated
 
       const cats = db.select().from(s.gradingCategories).where(eq(s.gradingCategories.courseId, course.id)).all();
       const idOf = (name: string) => cats.find((c) => c.name === name)!.id;
@@ -444,7 +457,7 @@ describe("applySyllabusDraft", () => {
       });
       expect(after(lab2.id)).toMatchObject({ categoryId: idOf("Labs"), score: 7 });
       expect(after(reading.id).categoryId).toBe(idOf("Misc")); // untouched
-      expect(db.select().from(s.assignments).where(eq(s.assignments.courseId, course.id)).all()).toHaveLength(3);
+      expect(db.select().from(s.assignments).where(eq(s.assignments.courseId, course.id)).all()).toHaveLength(7);
     });
 
     it("honours a category the student picked on the review screen", () => {

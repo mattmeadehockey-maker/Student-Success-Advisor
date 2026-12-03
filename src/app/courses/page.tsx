@@ -12,7 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourseCards } from "@/lib/data/courses";
-import { getPendingSyllabi } from "@/lib/data/syllabus";
+import { getSyllabusList } from "@/lib/data/syllabus";
 import { dueLabel } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 
@@ -31,46 +31,63 @@ export default function CoursesPage() {
         }
       />
       <Suspense fallback={<Loading label="courses" />}>
-        <PendingSyllabi />
+        <Syllabi />
         <CourseGrid />
       </Suspense>
     </>
   );
 }
 
-const PENDING_LABEL = {
+const STATUS_LABEL = {
   ready: "Ready to review",
   failed: "Couldn't be read",
   extracting: "Being read",
   confirmed: "Imported",
 } as const;
 
-async function PendingSyllabi() {
-  const pending = await getPendingSyllabi();
-  if (pending.length === 0) return null;
+/** Every syllabus uploaded: one line when closed; open by default when one needs attention. */
+async function Syllabi() {
+  const docs = await getSyllabusList();
+  if (docs.length === 0) return null;
+  const imported = docs.filter((d) => d.status === "confirmed").length;
+  const waiting = docs.length - imported;
   return (
-    <ScrollArea
-      label="Syllabi waiting for review"
-      rows="li"
-      className="mb-3 max-h-28 min-h-0 flex-none rounded-sm border border-dashed border-rule-strong p-2"
+    <details
+      className="group mb-3 shrink-0 rounded-sm border border-rule-strong px-3 py-1.5 text-sm"
+      open={waiting > 0}
     >
-      <ul className="space-y-1">
-        {pending.map((p) => (
-          <li key={p.id}>
-            <Link
-              href={`/syllabus/${p.id}`}
-              className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-muted"
-            >
-              <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="truncate font-medium">{p.originalName}</span>
-              <span className="shrink-0 text-muted-foreground">
-                {p.courseCode ?? "New course"} · {PENDING_LABEL[p.status]}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </ScrollArea>
+      <summary className="flex cursor-pointer list-none items-center gap-2">
+        <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="label-caps">Syllabi</span>
+        <span className="text-muted-foreground">
+          {docs.length} uploaded · {imported} imported
+          {waiting > 0 && <span className="text-amber-700 dark:text-amber-400"> · {waiting} need attention</span>}
+        </span>
+        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+          <span className="group-open:hidden">Show</span>
+          <span className="hidden group-open:inline">Hide</span>
+        </span>
+      </summary>
+      <ScrollArea label="Uploaded syllabi" rows="li" className="mt-1.5 max-h-28 min-h-0 flex-none">
+        <ul className="divide-y">
+          {docs.map((d) => (
+            <li key={d.id}>
+              <Link
+                href={`/syllabus/${d.id}`}
+                className="flex items-center gap-2 rounded-sm px-1 py-1.5 hover:bg-muted"
+              >
+                {d.courseColor && <CourseDot color={d.courseColor} />}
+                <span className="w-20 shrink-0 font-medium">{d.courseCode ?? "New course"}</span>
+                <span className="truncate">{d.originalName}</span>
+                <span className="ml-auto shrink-0 text-muted-foreground">
+                  {d.status === "confirmed" ? d.when : `${STATUS_LABEL[d.status]} · ${d.when}`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ScrollArea>
+    </details>
   );
 }
 
@@ -124,12 +141,14 @@ async function CourseGrid() {
                 current={c.current.percent}
                 needed={c.required.status === "achievable" ? c.required.requiredPercent : null}
                 target={c.targetPercent}
+                targetLabel={c.targetGrade}
               />
               <div className="min-h-8 flex-1">
                 <GradeChart
                   points={c.history}
                   color={c.color}
                   targetPercent={c.targetPercent}
+                  targetLabel={c.targetGrade}
                   timeZone={student.timezone}
                   height="100%"
                 />

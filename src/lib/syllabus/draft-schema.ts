@@ -28,6 +28,7 @@ export const SyllabusDraftSchema = z.object({
     term: text(60),
     termStartDate: text(10),
     targetGrade: text(8),
+    passingPercent: z.number().finite().min(0).max(100).nullable(),
   }),
   gradingMode: z.enum(["weighted", "points"]),
   categories: z

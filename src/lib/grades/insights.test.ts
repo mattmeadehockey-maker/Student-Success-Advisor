@@ -235,6 +235,14 @@ describe("pathSummary", () => {
     expect(s.detail).toContain("on track");
   });
 
+  it("talks about passing, not a letter, for a Pass / Fail target", () => {
+    const s = pathSummary(base(5, "Pass"));
+    expect(s.headline).toBe("Passing is locked in.");
+    expect(s.short).toBe("Passing is locked in");
+    const hard = pathSummary(base(93, "Pass"));
+    expect(hard.headline).toContain("To finish with a passing grade you need");
+  });
+
   it("names the category that carries the effort", () => {
     const s = pathSummary(base(93, "A"));
     expect(s.tone).toBe("risk");

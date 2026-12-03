@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { nativeSelectClass } from "@/components/ui/native-select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PASS_TARGET, isPassTarget, isValidTarget, passingPercentFor } from "@/lib/grades/scale";
 import { confirmSyllabus, discardSyllabus } from "@/lib/syllabus/actions";
 import {
   checkDraft,
@@ -346,16 +347,37 @@ export function ReviewWorkbench({
                     value={draft.course.targetGrade}
                     onChange={(e) => setCourse({ targetGrade: e.target.value })}
                   >
-                    {!letters.some((l) => l.letter === draft.course.targetGrade) && (
+                    {!isValidTarget(draft.course.targetGrade, letters) && (
                       <option value={draft.course.targetGrade}>{draft.course.targetGrade || "—"}</option>
                     )}
                     {letters.map((l) => (
                       <option key={l.letter} value={l.letter}>
-                        {l.letter} ({l.minPercent}%+)
+                        {l.letter}
                       </option>
                     ))}
+                    <option value={PASS_TARGET}>Pass / Fail</option>
                   </select>
                 </div>
+                {isPassTarget(draft.course.targetGrade) && (
+                  <div className="space-y-1">
+                    <Label htmlFor="passing">Passing grade (percent)</Label>
+                    <Input
+                      id="passing"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={draft.course.passingPercent ?? ""}
+                      placeholder={`${passingPercentFor(letters)} (lowest passing letter)`}
+                      onChange={(e) =>
+                        setCourse({ passingPercent: e.target.value === "" ? null : Number(e.target.value) })
+                      }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      From the syllabus if it says what passes; otherwise type it in.
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

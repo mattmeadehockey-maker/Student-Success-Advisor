@@ -13,6 +13,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { instantInTz } from "@/lib/dates";
+import { isPassTarget } from "@/lib/grades/scale";
 import type { Db } from "@/lib/db/connection";
 import {
   assignments,
@@ -73,6 +74,7 @@ export function applySyllabusDraft(
           instructor: c.instructor.trim() || null,
           gradingMode: draft.gradingMode,
           targetGrade: c.targetGrade,
+          passingPercent: isPassTarget(c.targetGrade) ? c.passingPercent : null,
         })
         .where(and(eq(courses.id, courseId), eq(courses.studentId, studentId)))
         .run();
@@ -88,6 +90,7 @@ export function applySyllabusDraft(
           termStartDate: c.termStartDate,
           instructor: c.instructor.trim() || null,
           targetGrade: c.targetGrade,
+          passingPercent: isPassTarget(c.targetGrade) ? c.passingPercent : null,
           gradingMode: draft.gradingMode,
           color: nextCourseColor(used.map((u) => u.color)),
         })
@@ -219,6 +222,7 @@ export function loadExistingCourse(db: Db, studentId: string, courseId: string) 
     term: course.term,
     termStartDate: course.termStartDate,
     targetGrade: course.targetGrade,
+    passingPercent: course.passingPercent,
     gradingMode: course.gradingMode,
     categories: course.categories,
     assignments: course.assignments.map(({ canvasAssignmentId, ...a }) => ({ ...a, fromCanvas: !!canvasAssignmentId })),

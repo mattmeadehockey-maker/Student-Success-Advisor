@@ -1,11 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { ChevronRight } from "lucide-react";
+import { Fragment, startTransition, useActionState, useState, type FormEvent } from "react";
 import { CourseDot } from "@/components/course-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updateCourseSettings, updatePlanSettings, type ActionResult } from "@/lib/actions";
+import { updateCourseSettings, updateGradeBreakdown, updatePlanSettings, type ActionResult } from "@/lib/actions";
+import { PASS_TARGET, isPassTarget, passingPercentFor } from "@/lib/grades";
 import { cn } from "@/lib/utils";
 import { nativeSelectClass } from "@/components/ui/native-select";
 
@@ -41,50 +43,296 @@ export interface CourseSettingsRow {
   name: string;
   color: string;
   targetGrade: string;
+  /** The student's own passing line, or null to use the lowest passing letter. */
+  passingPercent: number | null;
   termStartDate: string;
+  /** This course's scale, highest first (the default scale when the syllabus gave none). */
   letters: { letter: string; minPercent: number }[];
+  gradingMode: "weighted" | "points";
+  categories: BreakdownCategory[];
 }
 
 export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
   const [state, action, pending] = useActionState(updateCourseSettings, null);
+  const [target, setTarget] = useState(course.targetGrade);
+  const isPass = isPassTarget(target);
+  const defaultPassing = passingPercentFor(course.letters);
   return (
-    <form
-      action={action}
-      onSubmit={submitWithoutReset(action)}
-      className="grid grid-cols-[1fr_8.5rem_9.5rem_4.5rem] items-center gap-2 py-1.5"
-    >
-      <input type="hidden" name="courseId" value={course.id} />
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 font-medium">
-          <CourseDot color={course.color} />
-          {course.code}
+    <div className="py-2">
+      <form
+        action={action}
+        onSubmit={submitWithoutReset(action)}
+        className="grid grid-cols-3 items-end gap-x-2 gap-y-1.5"
+      >
+        <input type="hidden" name="courseId" value={course.id} />
+        <div className="col-span-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-medium">
+              <CourseDot color={course.color} />
+              {course.code}
+            </div>
+            <div className="truncate text-xs text-muted-foreground">{course.name}</div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Result state={state} />
+            <Button type="submit" size="sm" disabled={pending}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+          </div>
         </div>
-        <div className="truncate text-xs text-muted-foreground">{course.name}</div>
+        <div className="space-y-0.5">
+          <Label htmlFor={`target-${course.id}`} className="text-xs text-muted-foreground">
+            Target
+          </Label>
+          <select
+            id={`target-${course.id}`}
+            name="targetGrade"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            className={selectClass}
+          >
+            {course.letters.map((l) => (
+              <option key={l.letter} value={l.letter}>
+                {l.letter}
+              </option>
+            ))}
+            <option value={PASS_TARGET}>Pass / Fail</option>
+          </select>
+        </div>
+        <div className="space-y-0.5">
+          <Label htmlFor={`passing-${course.id}`} className="text-xs text-muted-foreground">
+            Passing at (%)
+          </Label>
+          <Input
+            id={`passing-${course.id}`}
+            name="passingPercent"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={100}
+            step={0.1}
+            defaultValue={course.passingPercent ?? ""}
+            placeholder={isPass ? String(defaultPassing) : "Pass / Fail only"}
+            disabled={!isPass}
+            title={isPass ? "Lowest percent that still counts as passing" : "Only used when the target is Pass / Fail"}
+          />
+        </div>
+        <div className="space-y-0.5">
+          <Label htmlFor={`term-${course.id}`} className="text-xs text-muted-foreground">
+            Term start
+          </Label>
+          <Input
+            id={`term-${course.id}`}
+            name="termStartDate"
+            type="date"
+            defaultValue={course.termStartDate}
+            required
+          />
+        </div>
+
+        <details className="group col-span-full text-xs">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-muted-foreground hover:text-foreground">
+            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+            <span className="label-caps shrink-0 whitespace-nowrap">Grade scale</span>
+            <span className="truncate group-open:hidden">
+              {course.letters
+                .filter((l) => l.minPercent > 0)
+                .slice(0, 4)
+                .map((l) => `${l.letter} ${l.minPercent}+`)
+                .join(" · ")}
+              …
+            </span>
+          </summary>
+          <p className="mt-1 mb-1.5 text-muted-foreground">
+            The lowest percent that earns each letter, as your syllabus states it (for example A at 93.5). Save to
+            apply.
+          </p>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-3 gap-y-1.5">
+            {course.letters.map((l, i) => {
+              const last = i === course.letters.length - 1 && l.minPercent === 0;
+              return (
+                <label key={l.letter} className="flex items-center gap-1.5">
+                  <span className="w-6 shrink-0 font-medium">{l.letter}</span>
+                  <Input
+                    name={`cutoff:${l.letter}`}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    defaultValue={l.minPercent}
+                    readOnly={last}
+                    aria-label={`${l.letter} starts at (percent) for ${course.code}`}
+                    className="h-7 w-full px-1.5 text-xs"
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </details>
+      </form>
+      <div className="mt-1">
+        <BreakdownForm
+          courseId={course.id}
+          code={course.code}
+          gradingMode={course.gradingMode}
+          categories={course.categories}
+        />
       </div>
-      <div>
-        <Label htmlFor={`target-${course.id}`} className="sr-only">
-          Target grade for {course.code}
-        </Label>
-        <select id={`target-${course.id}`} name="targetGrade" defaultValue={course.targetGrade} className={selectClass}>
-          {course.letters.map((l) => (
-            <option key={l.letter} value={l.letter}>
-              {l.letter} ({l.minPercent}%+)
-            </option>
+    </div>
+  );
+}
+
+export interface BreakdownCategory {
+  id: string;
+  name: string;
+  weight: number;
+  dropLowest: number;
+}
+
+/**
+ * The grading breakdown, typed by hand: for a course with no syllabus, or to correct what one said.
+ * A syllabus fills this in on upload; either way Canvas only supplies the scores.
+ */
+function BreakdownForm({
+  courseId,
+  code,
+  gradingMode,
+  categories,
+}: {
+  courseId: string;
+  code: string;
+  gradingMode: "weighted" | "points";
+  categories: BreakdownCategory[];
+}) {
+  const [state, action, pending] = useActionState(updateGradeBreakdown, null);
+  const [mode, setMode] = useState(gradingMode);
+  const [weights, setWeights] = useState<Record<string, string>>(
+    Object.fromEntries(categories.map((c) => [c.id, String(c.weight)])),
+  );
+  const [newWeight, setNewWeight] = useState("");
+  const total = categories.reduce((s, c) => s + (Number(weights[c.id]) || 0), 0) + (Number(newWeight) || 0);
+  const weighted = mode === "weighted";
+  const field = "h-7 px-1.5 text-xs";
+  return (
+    <form action={action} onSubmit={submitWithoutReset(action)}>
+      <input type="hidden" name="courseId" value={courseId} />
+      <details className="group text-xs">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-muted-foreground hover:text-foreground">
+          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+          <span className="label-caps shrink-0 whitespace-nowrap">Grading breakdown</span>
+          <span className="truncate group-open:hidden">
+            {categories.length === 0
+              ? "none yet"
+              : weighted
+                ? categories
+                    .filter((c) => c.weight > 0)
+                    .slice(0, 4)
+                    .map((c) => `${c.name} ${c.weight}%`)
+                    .join(" · ")
+                : "total points"}
+          </span>
+        </summary>
+        <p className="mt-1 mb-1.5 text-muted-foreground">
+          How the final grade is made up, if you have no syllabus to upload (a syllabus fills this in for you). Canvas
+          still supplies the scores.
+        </p>
+        <div className="mb-1.5 flex items-center gap-2">
+          <Label htmlFor={`mode-${courseId}`} className="text-xs">
+            Grade is
+          </Label>
+          <select
+            id={`mode-${courseId}`}
+            name="gradingMode"
+            value={mode}
+            onChange={(e) => setMode(e.target.value as "weighted" | "points")}
+            className={cn(nativeSelectClass, "w-auto")}
+          >
+            <option value="weighted">Weighted categories (% of final)</option>
+            <option value="points">Total points</option>
+          </select>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-x-2 gap-y-1">
+          <span className="text-muted-foreground">Category</span>
+          <span className="text-muted-foreground">{weighted ? "Weight %" : "Weight (unused)"}</span>
+          <span className="text-muted-foreground">Drop lowest</span>
+          {categories.map((c) => (
+            <Fragment key={c.id}>
+              <span className="truncate" title={c.name}>
+                {c.name}
+              </span>
+              <Input
+                name={`weight:${c.id}`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step={0.5}
+                value={weights[c.id]}
+                onChange={(e) => setWeights((w) => ({ ...w, [c.id]: e.target.value }))}
+                disabled={!weighted}
+                aria-label={`${c.name} weight (percent) for ${code}`}
+                className={field}
+              />
+              <Input
+                name={`drop:${c.id}`}
+                type="number"
+                min={0}
+                max={50}
+                step={1}
+                defaultValue={c.dropLowest}
+                aria-label={`${c.name} drop lowest for ${code}`}
+                className={field}
+              />
+            </Fragment>
           ))}
-        </select>
-      </div>
-      <div>
-        <Label htmlFor={`term-${course.id}`} className="sr-only">
-          Term start date for {course.code}
-        </Label>
-        <Input id={`term-${course.id}`} name="termStartDate" type="date" defaultValue={course.termStartDate} required />
-      </div>
-      <div className="flex flex-col items-start gap-0.5">
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        <Result state={state} />
-      </div>
+          <Input
+            name="newName"
+            placeholder="Add a category…"
+            aria-label={`New category name for ${code}`}
+            className={field}
+          />
+          <Input
+            name="newWeight"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={100}
+            step={0.5}
+            value={newWeight}
+            onChange={(e) => setNewWeight(e.target.value)}
+            disabled={!weighted}
+            aria-label={`New category weight (percent) for ${code}`}
+            className={field}
+          />
+          <Input
+            name="newDrop"
+            type="number"
+            min={0}
+            max={50}
+            step={1}
+            defaultValue={0}
+            aria-label={`New category drop lowest for ${code}`}
+            className={field}
+          />
+        </div>
+        <div className="mt-1.5 flex items-center gap-3">
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending ? "Saving…" : "Save breakdown"}
+          </Button>
+          {weighted && (
+            <span
+              className={cn(
+                "tabular-nums",
+                Math.abs(total - 100) > 0.05 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+              )}
+            >
+              Weights total {Math.round(total * 100) / 100}%
+            </span>
+          )}
+          <Result state={state} />
+        </div>
+      </details>
     </form>
   );
 }

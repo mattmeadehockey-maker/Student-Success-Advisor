@@ -84,7 +84,10 @@ export const courses = sqliteTable(
     termStartDate: text("term_start_date").notNull(),
     instructor: text("instructor"),
     canvasCourseId: text("canvas_course_id"),
+    /** A letter from the course's scale, or "Pass" for pass/fail. */
     targetGrade: text("target_grade").notNull().default("A"),
+    /** Percent that counts as passing for a "Pass" target; null = the lowest passing letter on the scale. */
+    passingPercent: real("passing_percent"),
     gradingMode: text("grading_mode", { enum: GRADING_MODES }).notNull().default("weighted"),
     /** Hex color for course-coded UI (timeline, chips). */
     color: text("color").notNull().default("#6366f1"),

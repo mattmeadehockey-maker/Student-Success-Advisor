@@ -27,6 +27,8 @@ interface Props {
   points: ChartPoint[];
   color: string;
   targetPercent: number;
+  /** What to call the target ('A', 'Pass'); defaults to its percent. */
+  targetLabel?: string;
   timeZone: string;
   /** Pixels, or a CSS height such as "100%" to fill a sized parent. */
   height?: number | string;
@@ -43,7 +45,16 @@ interface Row {
 
 const DAY = 86_400_000;
 
-export function GradeChart({ points, color, targetPercent, timeZone, height = 96, showAxes = false, forecast }: Props) {
+export function GradeChart({
+  points,
+  color,
+  targetPercent,
+  targetLabel,
+  timeZone,
+  height = 96,
+  showAxes = false,
+  forecast,
+}: Props) {
   if (points.length < 2 && !(forecast && points.length === 1)) {
     return (
       <div className="flex items-center text-xs text-muted-foreground" style={{ height }}>
@@ -99,7 +110,7 @@ export function GradeChart({ points, color, targetPercent, timeZone, height = 96
     <div
       style={{ height }}
       role="img"
-      aria-label={`Grade trend from ${points[0].percent.toFixed(1)}% to ${lastPercent.toFixed(1)}%, target ${targetPercent}%${
+      aria-label={`Grade trend from ${points[0].percent.toFixed(1)}% to ${lastPercent.toFixed(1)}%, target ${targetLabel ?? `${targetPercent}%`}${
         forecast?.pace != null ? `, ${forecast.pace.toFixed(1)}% at your usual pace` : ""
       }`}
     >
@@ -139,7 +150,7 @@ export function GradeChart({ points, color, targetPercent, timeZone, height = 96
             strokeDasharray="4 3"
             strokeWidth={1}
             label={{
-              value: `Target ${targetPercent}%`,
+              value: `Target ${targetLabel ?? `${targetPercent}%`}`,
               position: "insideTopLeft",
               fontSize: 10,
               fill: "var(--muted-foreground)",

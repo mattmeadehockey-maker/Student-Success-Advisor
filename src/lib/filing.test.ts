@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestCategory } from "./filing";
+import { sameWork, suggestCategory } from "./filing";
 
 // The syllabus categories from a real course (AQM 2000).
 const syllabus = [
@@ -61,5 +61,49 @@ describe("suggestCategory", () => {
     ];
     expect(suggestCategory("Final Exam", "Exams", cats)).toBe("final");
     expect(suggestCategory("Exam: Respondus Lockdown Required", "Exam", cats)).toBe("exam");
+  });
+});
+
+describe("sameWork", () => {
+  it("matches the same numbered work under different titles", () => {
+    expect(sameWork("Assignment 8: Enterprise Systems and APIs", "Assignment #8 - Teachable Machine Reflection")).toBe(
+      true,
+    );
+    expect(sameWork("Exam #1", "OIM2000 Exam #1 - Requires Respondus LockDown Browser")).toBe(true);
+    expect(sameWork("Assignment #1: Pre-class survey", "Assignment #1: Pre-Class Survey ")).toBe(true);
+  });
+
+  it("keeps different numbers and unmatched work apart", () => {
+    expect(sameWork("Exam #2", "OIM2000 Exam #1 - Requires Respondus LockDown Browser")).toBe(false);
+    expect(sameWork("Assignment #10: Agentic AI", "Assignment #1: Pre-Class Survey")).toBe(false);
+    expect(sameWork("Hackathon (Prep 10/5 and Event 10/7, plus event survey)", "Awarded Hackathon Bonus Points")).toBe(
+      false,
+    );
+  });
+
+  it("matches an unnumbered title whose words all appear", () => {
+    expect(sameWork("Roll Call", "Roll Call Attendance")).toBe(true);
+  });
+});
+
+describe("a bare Assignments category", () => {
+  // OIM 2000: the syllabus category is just "Assignments"; Canvas calls its group "Assignment".
+  const oim = [
+    { id: "asg", name: "Assignments" },
+    { id: "e1", name: "Exam #1" },
+    { id: "pp", name: "Participation & Professionalism" },
+  ];
+
+  it("files numbered assignments and the same-named Canvas group there", () => {
+    expect(suggestCategory("Assignment #10: Coding Concepts Coin Toss Game", null, oim)).toBe("asg");
+    expect(suggestCategory("Assignment #1: Pre-Class Survey ", "Assignment", oim)).toBe("asg");
+    expect(suggestCategory("Day 1 Exercise", "Assignment", oim)).toBe("asg");
+  });
+
+  it("leaves unnumbered work from other groups alone", () => {
+    expect(
+      suggestCategory("Breakout Team In-class Assignment (participation)", "Imported Assignments", oim),
+    ).toBeNull();
+    expect(suggestCategory("Roll Call Attendance", "Imported Assignments", oim)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
  */
 
 import "server-only";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { courses, syllabusDocs, type SyllabusDoc } from "@/lib/db/schema";
 import { loadExistingCourse } from "@/lib/syllabus/apply";
@@ -85,22 +85,49 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
   return { doc: view, course, draft, anthropicConfigured: anthropicConfigured() };
 }
 
-/** Uploads read but not yet imported, newest first (shown on Courses). */
-export async function getPendingSyllabi(): Promise<
-  { id: string; originalName: string; status: SyllabusDoc["status"]; courseCode: string | null }[]
-> {
+export interface SyllabusListItem {
+  id: string;
+  originalName: string;
+  status: SyllabusDoc["status"];
+  courseId: string | null;
+  courseCode: string | null;
+  courseColor: string | null;
+  /** "Imported Dec 3" or "Uploaded Dec 3", in the student's time zone. */
+  when: string;
+}
+
+/** Every syllabus uploaded, newest first; optionally only one course's. */
+async function listSyllabi(courseId?: string): Promise<SyllabusListItem[]> {
   const student = await getCurrentStudent();
   if (!student) return [];
+  const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: student.timezone });
   return db
     .select({
       id: syllabusDocs.id,
       originalName: syllabusDocs.originalName,
       status: syllabusDocs.status,
+      courseId: syllabusDocs.courseId,
       courseCode: courses.code,
+      courseColor: courses.color,
+      uploadedAt: syllabusDocs.uploadedAt,
+      confirmedAt: syllabusDocs.confirmedAt,
     })
     .from(syllabusDocs)
     .leftJoin(courses, eq(courses.id, syllabusDocs.courseId))
-    .where(and(eq(syllabusDocs.studentId, student.id), ne(syllabusDocs.status, "confirmed")))
+    .where(and(eq(syllabusDocs.studentId, student.id), courseId ? eq(syllabusDocs.courseId, courseId) : undefined))
     .orderBy(desc(syllabusDocs.uploadedAt))
-    .all();
+    .all()
+    .map(({ uploadedAt, confirmedAt, ...d }) => ({
+      ...d,
+      when:
+        d.status === "confirmed" && confirmedAt
+          ? `Imported ${day.format(confirmedAt)}`
+          : `Uploaded ${day.format(uploadedAt)}`,
+    }));
 }
+
+/** All uploaded syllabi, for the Courses page. */
+export const getSyllabusList = () => listSyllabi();
+
+/** One course's syllabi, newest first, for its page. */
+export const getCourseSyllabi = (courseId: string) => listSyllabi(courseId);
