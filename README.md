@@ -1,8 +1,8 @@
 # Student Success Advisor
 
-A local web app that pulls your classes into one dashboard: what to work on today, what's due soon, and where each grade stands against your target.
+A local web app that pulls your classes into one dashboard: a month calendar of what's due, a daily plan, and where each grade stands against your target.
 
-Single user, runs on your machine. Data lives in a local SQLite file (`data/app.db`).
+Runs on your machine. Data lives in a local SQLite file (`data/app.db`). You sign in with a username and password (see [Accounts](#accounts)).
 
 ## Setup
 
@@ -15,7 +15,7 @@ npm run db:seed     # loads a demo student with 4 made-up courses, to look aroun
 npm run dev         # http://localhost:3000
 ```
 
-When you're ready for your own classes, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then add classes by uploading a syllabus (Courses → Upload syllabus) or linking Canvas courses in Settings. You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
+When you're ready for your own classes, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then create your account at http://localhost:3000/signup and add classes by uploading a syllabus (Settings → Syllabi) or linking Canvas courses (Settings → Canvas). You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
 
 The database is created and migrated automatically the first time the app or a script opens it.
 
@@ -95,18 +95,31 @@ The link contains a private key that lets anyone read your calendar, so keep it 
 
 Reading one syllabus is a single API request. Its cost depends on the PDF's length and is typically a few cents.
 
+## Accounts
+
+Sign up at `/signup` with a username, an email address and a password (8 characters or more). Signing in needs the username and password. The email is stored with the account but nothing is ever sent to it, so there is **no password reset or email verification**; if you forget the password, delete the row from the `accounts` table or start from `npm run db:fresh`.
+
+- **First account keeps your data.** When no account exists yet, the first sign-up takes over the existing student (courses, grades, settings). Every later account starts empty.
+- **Stays signed in.** After signing in, a cookie (`ssa_session`, httpOnly) keeps you signed in. Its lifetime is renewed on every visit, up to the 400-day maximum browsers allow, and the session itself never expires on the server. **Settings → Account → Sign out** ends it.
+- **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
+- **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
+
+## Settings
+
+Settings is a list; each row opens its own screen: **Account**, **Syllabi** (upload), **Canvas** (connection, sync, linking), **Daily plan** (daily cap), and one row per course (target grade, term start).
+
 ## Syllabus upload
 
-**Courses → Upload syllabus** (or **Upload syllabus** on a course page to update that course).
+**Settings → Syllabi** (or **Update syllabus** on a course page, which opens the same screen with that course chosen).
 
-1. Pick "New course" or an existing course, choose the PDF (10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/`.
+1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/`.
 2. Claude returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
 3. On the review screen, everything is editable and nothing is saved until you click **Create course** / **Import**:
    - Dates given as "Week 7, Thursday" are computed from the term start date (week 1 is the Monday–Sunday week containing it). Change the term start and they move; dates you edit by hand stay put. When only a week is given, Friday is assumed and flagged.
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
    - Problems that block importing are listed at the bottom (for example a missing course code, or a points-based course with assignments lacking points), along with softer warnings (weights not adding to 100, assignments with no date or category).
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
-4. Uploads that are read but not imported stay listed at the top of the Courses page. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
+4. Uploads that are read but not imported stay listed at the top of the Courses page and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
 ## Canvas sync
 
@@ -121,7 +134,7 @@ How changes are merged: the app remembers what Canvas said last time.
 
 - If only Canvas changed (a new grade, a moved due date), the app takes it.
 - If only you changed it, your value stays.
-- If both changed and disagree, it goes to **Needs review** on the Today page, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
+- If both changed and disagree, it goes to **Needs review** at the top of the Calendar page, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
 - The first time a course links, empty fields are filled from Canvas. A due date that differs only by time takes Canvas's time; other disagreements go to review.
 - An assignment that disappears from Canvas goes to review with **Delete it** or **Keep it** (keep unlinks it).
 
@@ -131,7 +144,7 @@ With only the calendar feed, sync adds assignments and keeps due dates current. 
 
 ## Daily plan
 
-The Today page is a plan: study tasks scheduled for today, plus anything due in the next 48 hours that has no task. It's rebuilt every time Today loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
+The Calendar page's one-line summary (what's on your list today, what's due this week) comes from a daily plan: study tasks scheduled for today, plus anything due in the next 48 hours that has no task. It's rebuilt every time the Calendar loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
 
 - **What gets planned:** upcoming assignments with a due date in the next 21 days. Graded, submitted, excused and undated items aren't planned.
 - **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula and its weights are documented at the top of `src/lib/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` to tune it. Each task shows the reasons behind its rank.
@@ -152,6 +165,7 @@ src/lib/syllabus/ Syllabus extraction (Claude call + schema), review draft, impo
 src/lib/canvas/   Canvas API client, calendar feed parser, reconciliation (pure), sync + review
 src/lib/plan/     Priority score, sub-task templates, scheduler (pure), replanning, Claude sub-tasks
 src/lib/db/       Drizzle schema, connection, seed, DB → engine mapping
+src/lib/auth/     Accounts, sessions, password hashing, sign-in throttle (src/proxy.ts redirects signed-out visitors)
 src/lib/data/     Server-only queries used by pages
 src/app/          Pages (App Router)
 src/components/   UI (shadcn/ui in components/ui)

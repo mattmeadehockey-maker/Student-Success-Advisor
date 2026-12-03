@@ -1,0 +1,142 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Loading } from "@/components/app-shell/no-data";
+import { CanvasLinkSelect, SyncNowButton } from "@/components/canvas/canvas-controls";
+import { SettingsScreen, StatusRow } from "@/components/settings/parts";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getCanvasSettings } from "@/lib/data/canvas";
+import { getCurrentStudent } from "@/lib/data/courses";
+import { integrationStatus } from "@/lib/env";
+
+export const metadata: Metadata = { title: "Canvas" };
+
+export default function CanvasSettingsPage() {
+  return (
+    <SettingsScreen title="Canvas" description="Where grades and dates come from.">
+      <Suspense fallback={<Loading label="Canvas" />}>
+        <CanvasDetails />
+      </Suspense>
+    </SettingsScreen>
+  );
+}
+
+function formatWhen(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(d);
+}
+
+async function CanvasDetails() {
+  const student = await getCurrentStudent();
+  const status = integrationStatus();
+
+  return (
+    <>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Connection</CardTitle>
+          <CardDescription className="text-xs">
+            Set in <code className="rounded bg-muted px-1 py-0.5">.env.local</code>, then restart the app. The token and
+            feed URL stay on the server; this page only shows whether they&apos;re set. Both are optional.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y">
+          <StatusRow label="Canvas URL (CANVAS_BASE_URL)" state={status.canvasBaseUrl} detail={status.canvasHost} />
+          <StatusRow label="API token (CANVAS_TOKEN)" state={status.canvasToken} />
+          <StatusRow label="Calendar feed URL (CANVAS_ICS_URL)" state={status.icsFeed} />
+        </CardContent>
+      </Card>
+      <CanvasSync studentId={student.id} timeZone={student.timezone} />
+    </>
+  );
+}
+
+async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone: string }) {
+  const view = await getCanvasSettings(studentId);
+  if (!view.configured.api && !view.configured.ics) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Add a token or a calendar feed URL to turn on syncing. The README explains how to get each one.
+      </p>
+    );
+  }
+  const takenBy = new Map(view.localCourses.map((l) => [l.id, l.canvasCourseId]));
+  const locals = view.localCourses.map((l) => ({
+    id: l.id,
+    code: l.code,
+    name: l.name,
+    takenBy: takenBy.get(l.id) ?? null,
+  }));
+
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Syncing</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-1 text-sm">
+          {view.sources.map((s) => (
+            <p key={s.source} className="flex flex-wrap gap-x-2">
+              <span className="font-medium">{s.label}:</span>
+              <span className="text-muted-foreground">
+                {s.lastSyncedAt ? `last synced ${formatWhen(s.lastSyncedAt, timeZone)}` : "not synced yet"}
+              </span>
+              {s.lastError && (
+                <span role="alert" className="text-destructive">
+                  Last attempt failed: {s.lastError}
+                </span>
+              )}
+            </p>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            Syncs automatically when you open the app and the data is over 6 hours old.
+          </p>
+        </div>
+        <SyncNowButton />
+        {view.openReviews > 0 && (
+          <p className="text-sm">
+            <Link href="/" className="font-medium underline underline-offset-4">
+              {view.openReviews} item{view.openReviews === 1 ? "" : "s"} need
+              {view.openReviews === 1 ? "s" : ""} review on the Calendar
+            </Link>
+          </p>
+        )}
+        {view.canvasCourses.length > 0 ? (
+          <div>
+            <h3 className="mb-1 text-sm font-medium">Canvas courses</h3>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Only linked courses sync. Link each Canvas course to one of yours, create a new course from it, or ignore
+              it.
+            </p>
+            <ul className="divide-y">
+              {view.canvasCourses.map((c) => (
+                <li key={c.canvasCourseId} className="flex items-center justify-between gap-2 py-2">
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.courseCode !== c.name ? c.courseCode : null, c.termName].filter(Boolean).join(" · ") ||
+                        "Canvas course"}
+                    </p>
+                  </div>
+                  <CanvasLinkSelect
+                    canvasCourseId={c.canvasCourseId}
+                    current={c.linkedTo ?? (c.ignored ? "ignore" : "none")}
+                    suggestion={c.suggestion}
+                    localCourses={locals}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Press Sync now to see your Canvas courses.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

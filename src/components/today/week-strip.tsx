@@ -13,7 +13,7 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
         <div
           key={d.ymd}
           className={cn(
-            "h-32 short:h-24 overflow-hidden rounded-sm border p-2",
+            "h-32 overflow-hidden rounded-sm border p-2",
             d.isToday && "border-primary/50 bg-primary/[0.04]",
           )}
         >

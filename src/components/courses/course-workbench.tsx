@@ -1,22 +1,19 @@
 "use client";
 
 /**
- * Live grade workbench for one course: where you stand in a sentence, the key
- * numbers, and four tabs (Overview, Plan my grade, Categories, Assignments).
+ * Live grade workbench for one course, in three tabs: Summary & plan (where you
+ * stand, and the scores you can still change), Grade breakdown (the syllabus's
+ * categories and how far along each is), and Assignments.
  *
  * The grade engine runs here in the browser, so every edit and slider move
  * recomputes instantly. Score/status edits are also saved via server action.
  */
 
-import { ChevronRight } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
-import { GapBar } from "@/components/courses/gap-bar";
 import { GradeChart } from "@/components/courses/grade-chart";
-import { StandingBadge } from "@/components/grades/standing-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Hint } from "@/components/ui/hint";
 import { Input } from "@/components/ui/input";
 import { nativeSelectClass } from "@/components/ui/native-select";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,13 +26,13 @@ import { formatDay, formatTime, ymdInTz } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 import {
   computeGrade,
-  courseStanding,
   currentGrade,
   DEFAULT_GRADE_SCALE,
   dropNotes,
   highestReachable,
   levers,
   PASS_TARGET,
+  UNCATEGORIZED_ID,
   isPassTarget,
   targetPercentFor,
   paceProjection,
@@ -58,7 +55,13 @@ const selectClass = nativeSelectClass;
 interface Props {
   input: CourseGradeInput;
   assignments: AssignmentRow[];
-  categories: { id: string; name: string; weight: number; dropLowest: number; notes: string | null }[];
+  categories: {
+    id: string;
+    name: string;
+    weight: number;
+    dropLowest: number;
+    notes: string | null;
+  }[];
   targetGrade: string;
   /** The student's own passing line for a Pass / Fail target, or null for the scale's lowest passing letter. */
   passingPercent: number | null;
@@ -108,7 +111,10 @@ export function CourseWorkbench({
   const [whatIfPct, setWhatIfPct] = useState<Record<string, number>>({});
 
   const live = useMemo<CourseGradeInput>(
-    () => ({ ...input, items: input.items.map((i) => (rows[i.id] ? { ...i, ...rows[i.id] } : i)) }),
+    () => ({
+      ...input,
+      items: input.items.map((i) => (rows[i.id] ? { ...i, ...rows[i.id] } : i)),
+    }),
     [input, rows],
   );
   const current = useMemo(() => currentGrade(live), [live]);
@@ -116,7 +122,6 @@ export function CourseWorkbench({
   // "Path to A" / "Path to passing".
   const goal = isPassTarget(target) ? "passing" : target;
   const required = useMemo(() => requiredAverage(live, targetPercent), [live, targetPercent]);
-  const standing = courseStanding(current.percent, required);
   const remaining = useMemo(() => remainingItems(live), [live]);
   const pace = useMemo(() => paceProjection(live), [live]);
   const plan = useMemo(() => realisticPlan(live, targetPercent), [live, targetPercent]);
@@ -174,7 +179,11 @@ export function CourseWorkbench({
     setRows((r) => ({ ...r, [a.id]: { score: next.score, status } }));
     setSaveState((s) => ({ ...s, [a.id]: "saving" }));
     startTransition(async () => {
-      const res = await updateAssignmentGrade({ assignmentId: a.id, score: next.score, status });
+      const res = await updateAssignmentGrade({
+        assignmentId: a.id,
+        score: next.score,
+        status,
+      });
       setSaveState((s) => ({ ...s, [a.id]: res.ok ? "saved" : "error" }));
     });
   };
@@ -194,358 +203,224 @@ export function CourseWorkbench({
   const lastDue = remaining.reduce((t, i) => Math.max(t, byId.get(i.id)?.dueAt?.getTime() ?? 0), 0);
   const forecast = lastDue > 0 ? { endT: lastDue, plan: planFinal, pace: pace.percent } : undefined;
 
-  const itemsLeft = required.remainingItemIds.length;
+  const [tab, setTab] = useState("plan");
 
-  const [tab, setTab] = useState("summary");
-  // The summary shows only the few things worth doing now; everything else is a click away.
-  // Submitted work is only waiting on a grade; there's nothing to do about it.
-  const isSubmitted = (itemId: string) => byId.get(itemId)?.status === "submitted";
-  const waitingOnGrades = remaining.filter((i) => isSubmitted(i.id)).length;
-  const topLevers = leverList.filter((l) => !isSubmitted(l.itemId)).slice(0, 3);
-  const comingUp = remaining
-    .map((i) => byId.get(i.id))
-    .filter((a): a is AssignmentRow => !!a?.dueAt && a.status !== "submitted")
-    .sort((x, y) => x.dueAt!.getTime() - y.dueAt!.getTime())
-    .slice(0, 3);
-  const DETAIL_TABS = [
-    { value: "path", label: "Path & levers", hint: "Grade chart and every item left, ranked" },
-    { value: "plan", label: "Plan my grade", hint: "Try scores and other targets" },
-    { value: "categories", label: "Categories", hint: "Weights, drops and where you stand in each" },
-    { value: "assignments", label: "Assignments", hint: `All ${assignments.length}, with scores you can edit` },
-  ];
+  // Only what is still to come can change the grade, so the plan lists exactly that, biggest effect first.
+  const shareOf = (itemId: string) => leverList.find((l) => l.itemId === itemId)?.shareOfFinal ?? 0;
+  const upcoming = [...remaining].sort((a, b) => shareOf(b.id) - shareOf(a.id));
+  const upcomingNote = (itemId: string): string => {
+    const a = byId.get(itemId);
+    if (!a) return "no work entered yet";
+    if (rows[itemId]?.status === "submitted") return "submitted, waiting on a grade";
+    return a.dueAt ? `due ${formatDay(ymdInTz(a.dueAt, timeZone))}` : "no due date";
+  };
+
+  // How far along each category is: how many of its assignments have a grade.
+  const progressOf = (categoryId: string) => {
+    const mine = assignments.filter(
+      (a) => (a.categoryId ?? UNCATEGORIZED_ID) === categoryId && !a.isExtraCredit && rows[a.id]?.status !== "excused",
+    );
+    const graded = mine.filter((a) => rows[a.id]?.status === "graded" && rows[a.id]?.score !== null).length;
+    return { graded, total: mine.length };
+  };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="min-h-0 flex-1">
+    <div className="flex flex-1 flex-col gap-3">
+      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="flex-1">
         <TabsList>
-          <TabsTrigger value="summary">Summary</TabsTrigger>
-          <TabsTrigger value="path">Path &amp; levers</TabsTrigger>
-          <TabsTrigger value="plan">Plan my grade</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger value="plan">Summary &amp; plan</TabsTrigger>
+          <TabsTrigger value="breakdown">Grade breakdown</TabsTrigger>
           <TabsTrigger value="assignments">Assignments ({assignments.length})</TabsTrigger>
         </TabsList>
 
-        {/* Summary: where you stand and what to do, nothing more ------------- */}
-        <TabsContent value="summary" className="flex min-h-0 flex-col gap-3">
-          {/* Where you stand, in a sentence ------------------------------------ */}
+        {/* Summary & plan: where you stand, then what you can still change ------- */}
+        <TabsContent value="plan" className="flex flex-col gap-3">
           <div className={cn("shrink-0 border-l-2 pl-3", TONE_BORDER[summary.tone])}>
             <p className="font-heading text-[17px] leading-snug font-semibold" title={summary.detail ?? undefined}>
               {summary.headline}
             </p>
-            {summary.detail && (
-              <p className="text-[13px] leading-snug text-muted-foreground short:hidden">{summary.detail}</p>
-            )}
+            {summary.detail && <p className="text-[13px] leading-snug text-muted-foreground">{summary.detail}</p>}
+            {canvasCurrentScore !== null &&
+              current.percent !== null &&
+              Math.abs(current.percent - canvasCurrentScore) > 1 && (
+                <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />
+              )}
           </div>
 
-          <div className="grid shrink-0 grid-cols-4 divide-x border-y border-rule-strong">
-            <Stat label="Current grade" value={formatPercent(current.percent)} sub={current.letter ?? "—"}>
-              {canvasCurrentScore !== null && <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />}
-            </Stat>
-            <Stat
-              label={
-                <Hint note="Your final grade if every remaining item scores what you've averaged in its category so far.">
-                  If you keep your pace
-                </Hint>
-              }
-              value={formatPercent(pace.percent)}
-              sub={`${pace.letter ?? "—"} · range ${formatPercent(required.floorPercent, 0)}–${formatPercent(required.ceilingPercent, 0)}`}
-            />
-            <Stat label="Target" value={target} sub={`${targetPercent}%+ needed`}>
-              <StandingBadge standing={standing} className="mt-0.5" />
-            </Stat>
-            <Stat
-              label={
-                <Hint note="The same score on every remaining item that lands exactly on your target. Plan my grade shows a version that uses your own strengths.">
-                  Needed on remaining work
-                </Hint>
-              }
-              value={
-                required.status === "locked"
-                  ? "Locked in"
-                  : required.requiredPercent === null
-                    ? "Out of reach"
-                    : formatPercent(required.requiredPercent)
-              }
-              sub={`${itemsLeft} item${itemsLeft === 1 ? "" : "s"} left`}
-            />
-          </div>
-          <GapBar
-            current={current.percent}
-            needed={required.status === "achievable" ? required.requiredPercent : null}
-            target={targetPercent}
-            targetLabel={target}
-          />
-
-          <div className="grid min-h-0 flex-1 grid-cols-2 gap-x-6 gap-y-2 short:gap-y-1">
-            <section className="flex min-h-0 flex-col" aria-labelledby="do-next">
-              <h3 id="do-next" className="label-caps mb-1">
-                Do next
-              </h3>
-              {topLevers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nothing left to earn in this course.</p>
-              ) : (
-                <ol className="space-y-1.5 text-sm">
-                  {topLevers.map((l) => {
-                    const aim = aimFor(l.itemId);
-                    return (
-                      <li key={l.itemId} className="flex items-baseline gap-2">
-                        <span className="truncate font-medium">{itemTitle(l.itemId)}</span>
-                        <span className="leader" aria-hidden />
-                        <span className="shrink-0 text-muted-foreground tabular-nums">
-                          {l.shareOfFinal.toFixed(1)}% of grade
-                          {aim !== null && <> · aim {aim}%+</>}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </section>
-            <section className="flex min-h-0 flex-col" aria-labelledby="coming-up">
-              <h3 id="coming-up" className="label-caps mb-1">
-                Coming up
-              </h3>
-              {comingUp.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nothing scheduled.</p>
-              ) : (
-                <ol className="space-y-1.5 text-sm">
-                  {comingUp.map((a) => (
-                    <li key={a.id} className="flex items-baseline gap-2">
-                      <span className="truncate font-medium">{a.title}</span>
-                      <span className="leader" aria-hidden />
-                      <span className="shrink-0 text-muted-foreground tabular-nums">
-                        {formatDay(ymdInTz(a.dueAt!, timeZone))}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {waitingOnGrades > 0 && (
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {waitingOnGrades} submitted, waiting on {waitingOnGrades === 1 ? "a grade" : "grades"}.
-                </p>
-              )}
-            </section>
-          </div>
-
-          {/* The detail lives a click away, so this screen stays readable. */}
-          <nav aria-label="Course details" className="grid shrink-0 grid-cols-4 gap-2 short:gap-1.5">
-            {DETAIL_TABS.map((d) => (
-              <button
-                key={d.value}
-                type="button"
-                onClick={() => setTab(d.value)}
-                className="group rounded-md border border-rule-strong px-3 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <span className="flex items-center justify-between text-sm font-medium">
-                  {d.label}
-                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </span>
-                <span className="block truncate text-xs text-muted-foreground short:hidden">{d.hint}</span>
-              </button>
-            ))}
-          </nav>
-        </TabsContent>
-
-        {/* Path & levers: the chart, and everything left ranked */}
-        <TabsContent value="path" className="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-          <Card size="sm" className="min-h-0">
-            <CardHeader>
-              <CardTitle>Path to {goal}</CardTitle>
-              <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
-                <Key line="solid" color={color} label="Your grade" />
-                {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
-                <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="min-h-0 flex-1">
-              <GradeChart
-                points={history}
-                color={color}
-                targetPercent={targetPercent}
-                targetLabel={target}
-                timeZone={timeZone}
-                height="100%"
-                showAxes
-                forecast={forecast}
-              />
-            </CardContent>
-          </Card>
-
-          <Card size="sm" className="min-h-0">
-            <CardHeader>
-              <CardTitle>Biggest levers</CardTitle>
-              <CardDescription className="text-xs">
-                Remaining work, by how much of your grade is at stake.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex min-h-0 flex-1 flex-col">
-              {leverList.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nothing left to earn in this course.</p>
-              ) : (
-                <ScrollArea label="Remaining work by effect on your grade" rows="li" innerClassName="-mx-1 px-1">
-                  <ul className="divide-y">
-                    {leverList.map((l) => {
-                      const aim = aimFor(l.itemId);
-                      return (
-                        <li key={l.itemId} className="py-1.5">
-                          <div className="flex items-baseline gap-2 text-sm">
-                            <span className="truncate font-medium">{itemTitle(l.itemId)}</span>
-                            <span className="leader" aria-hidden />
-                            <span className="figure shrink-0 text-[15px]">{l.shareOfFinal.toFixed(1)}%</span>
-                          </div>
-                          <p className="marginalia text-xs">
-                            Each +10% on it adds {l.perTenPercent.toFixed(1)} to your grade
-                            {aim !== null && <> · aim for {aim}%+</>}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </ScrollArea>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Plan my grade: target, presets, sliders ----------------------------- */}
-        <TabsContent value="plan" className="grid min-h-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3">
-          <Card size="sm" className="min-h-0">
-            <CardHeader>
-              <CardTitle>Plan my grade</CardTitle>
-              <CardDescription className="text-xs">
-                Pick a target, start from a plan, then drag scores to try your own.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="min-h-0 flex-1 space-y-3">
-              <label className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Target</span>
-                <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
-                  {scale.map((s) => (
-                    <option key={s.letter} value={s.letter}>
-                      {s.letter}
-                    </option>
-                  ))}
-                  <option value={PASS_TARGET}>Pass / Fail</option>
-                </select>
-              </label>
-              <p className="text-xs text-muted-foreground">
-                Changing the target here doesn&apos;t save it; set your saved target in Settings.
-              </p>
-              <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2 border-y border-rule-strong px-1 py-1.5">
-                <span className="text-sm text-muted-foreground">Final grade with these scores</span>
-                <span className="figure text-xl">
-                  {formatPercent(whatIfFinal.percent)}{" "}
-                  <span className="text-sm font-medium text-muted-foreground">{whatIfFinal.letter}</span>
-                </span>
-              </div>
-              {remaining.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
-                    Plan
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setAll((id) => pace.assumedPercent[id] ?? defaultPct)}
-                  >
-                    My pace
-                  </Button>
-                  {required.status === "achievable" && required.requiredPercent !== null && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
-                    >
-                      Even ({Math.ceil(required.requiredPercent)}%)
-                    </Button>
-                  )}
-                  <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
-                    All 100%
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card size="sm" className="min-h-0">
-            <CardHeader>
-              <CardTitle>Scores on remaining work</CardTitle>
-              <CardDescription className="text-xs">
-                {remaining.length === 0
-                  ? "Nothing left to score."
-                  : plan.status === "needs-focus" && plan.focusCategoryName
-                    ? `Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${goal}.`
-                    : "Starts at the plan for your target, or your pace when it's already on track."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex min-h-0 flex-1 flex-col">
-              {remaining.length > 0 && (
-                <ScrollArea label="Scores on remaining work" rows="li" innerClassName="overflow-x-hidden">
-                  <ul className="space-y-1 px-2 py-1">
-                    {remaining.map((item) => {
-                      const title = itemTitle(item.id);
-                      const pct = pctFor(item.id);
-                      return (
-                        <li
-                          key={item.id}
-                          className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7.5rem] items-center gap-3"
+          <div className="grid flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3">
+            <div className="flex flex-col gap-3">
+              <Card size="sm" className="shrink-0">
+                <CardHeader>
+                  <CardTitle>Try a target</CardTitle>
+                  <CardDescription className="text-xs">
+                    Just to explore; your saved target is in Settings.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Target</span>
+                      <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
+                        {scale.map((s) => (
+                          <option key={s.letter} value={s.letter}>
+                            {s.letter}
+                          </option>
+                        ))}
+                        <option value={PASS_TARGET}>Pass / Fail</option>
+                      </select>
+                    </label>
+                    <span className="text-sm text-muted-foreground">
+                      Final grade with these scores{" "}
+                      <span className="figure text-lg text-foreground">{formatPercent(whatIfFinal.percent)}</span>{" "}
+                      <span className="text-sm font-medium">{whatIfFinal.letter}</span>
+                    </span>
+                  </div>
+                  {remaining.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
+                        Plan
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setAll((id) => pace.assumedPercent[id] ?? defaultPct)}
+                      >
+                        My pace
+                      </Button>
+                      {required.status === "achievable" && required.requiredPercent !== null && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
                         >
-                          <span className="truncate text-sm" title={title}>
-                            {title}{" "}
-                            <span className="text-xs text-muted-foreground">
-                              {leverList.find((l) => l.itemId === item.id)?.shareOfFinal.toFixed(1)}%
-                            </span>
-                          </span>
-                          <Slider
-                            value={[pct]}
-                            min={0}
-                            max={100}
-                            step={1}
-                            aria-label={`What-if score for ${title}`}
-                            onValueChange={(v) =>
-                              setWhatIfPct((s) => ({ ...s, [item.id]: Array.isArray(v) ? v[0] : (v as number) }))
+                          Even ({Math.ceil(required.requiredPercent)}%)
+                        </Button>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
+                        All 100%
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card size="sm" className="flex-1">
+                <CardHeader>
+                  <CardTitle>Path to {goal}</CardTitle>
+                  <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
+                    <Key line="solid" color={color} label="Your grade" />
+                    {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
+                    <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <GradeChart
+                    points={history}
+                    color={color}
+                    targetPercent={targetPercent}
+                    targetLabel={target}
+                    timeZone={timeZone}
+                    height={260}
+                    showAxes
+                    forecast={forecast}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card size="sm" className="min-h-0">
+              <CardHeader>
+                <CardTitle>What you can still change</CardTitle>
+                <CardDescription className="text-xs">
+                  {upcoming.length === 0
+                    ? "Nothing left to score."
+                    : plan.status === "needs-focus" && plan.focusCategoryName
+                      ? `Biggest effect first. Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${goal}.`
+                      : "Biggest effect on your grade first. Drag a score to see what it does."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-1 flex-col">
+                {upcoming.length > 0 && (
+                  <ScrollArea
+                    label="Upcoming work and scores to try"
+
+                    innerClassName="overflow-x-hidden"
+                  >
+                    <ul className="divide-y px-2">
+                      {upcoming.map((item) => {
+                        const title = itemTitle(item.id);
+                        const pct = pctFor(item.id);
+                        const lever = leverList.find((l) => l.itemId === item.id);
+                        return (
+                          <li
+                            key={item.id}
+                            className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_7rem] items-center gap-3 py-1.5"
+                            title={
+                              lever ? `Each +10% on it adds ${lever.perTenPercent.toFixed(1)} to your grade` : undefined
                             }
-                          />
-                          <span className="text-right text-sm tabular-nums">
-                            {pct}%{" "}
-                            <span className="text-xs text-muted-foreground">
-                              ({((pct / 100) * item.pointsPossible).toFixed(0)}/{item.pointsPossible})
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-medium" title={title}>
+                                {title}
+                              </div>
+                              <div className="truncate text-xs text-muted-foreground">
+                                {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
+                              </div>
+                            </div>
+                            <Slider
+                              value={[pct]}
+                              min={0}
+                              max={100}
+                              step={1}
+                              aria-label={`Score to try for ${title}`}
+                              onValueChange={(v) =>
+                                setWhatIfPct((s) => ({
+                                  ...s,
+                                  [item.id]: Array.isArray(v) ? v[0] : (v as number),
+                                }))
+                              }
+                            />
+                            <span className="text-right text-sm tabular-nums">
+                              {pct}%{" "}
+                              <span className="text-xs text-muted-foreground">
+                                ({((pct / 100) * item.pointsPossible).toFixed(0)}/{item.pointsPossible})
+                              </span>
                             </span>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </ScrollArea>
-              )}
-            </CardContent>
-          </Card>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </ScrollArea>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
-        {/* Categories ------------------------------------------------------------ */}
-        <TabsContent value="categories" className="flex min-h-0 flex-col">
+        {/* Grade breakdown: the syllabus's categories and weights, and how far along each is */}
+        <TabsContent value="breakdown" className="flex flex-col">
           <Card size="sm" className="min-h-0">
             <CardHeader>
-              <CardTitle>Where your grade comes from</CardTitle>
+              <CardTitle>How your grade is made up</CardTitle>
               <CardDescription className="text-xs">
                 {input.mode === "weighted"
-                  ? "Each category's grade so far, and how much of your final grade it's worth."
-                  : "Points-based: every point counts the same; categories group work and apply drop rules."}
+                  ? "Categories and weights come from your syllabus. Standing is your grade in that category so far; graded is how much of its work has a grade."
+                  : "Points-based: every point counts the same. Categories group the work and apply drop rules."}
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex min-h-0 flex-1 flex-col">
+            <CardContent className="flex flex-1 flex-col">
               <ScrollArea
-                label="Grade categories"
-                rows="tbody tr"
+                label="Grade breakdown"
+
                 innerClassName="[&_[data-slot=table-container]]:overflow-visible"
               >
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
                     <TableRow>
                       <TableHead>Category</TableHead>
-                      <TableHead className="text-right">{input.mode === "weighted" ? "Worth" : "Points"}</TableHead>
-                      <TableHead className="text-right">Your grade</TableHead>
+                      <TableHead className="text-right">{input.mode === "weighted" ? "Weight" : "Points"}</TableHead>
+                      <TableHead className="text-right">Standing</TableHead>
+                      <TableHead className="w-[34%]">Graded</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -568,19 +443,42 @@ export function CourseWorkbench({
                       ]
                         .filter(Boolean)
                         .join(" · ");
+                      const { graded, total } = progressOf(c.categoryId);
+                      const share = total > 0 ? (graded / total) * 100 : 0;
                       return (
                         <TableRow key={c.categoryId}>
                           <TableCell className="font-medium">
-                            <div className="flex items-baseline gap-2">
-                              <span>{c.name}</span>
-                              <span className="leader" aria-hidden />
-                            </div>
+                            <div>{c.name}</div>
                             {rules && <div className="marginalia text-xs font-normal whitespace-normal">{rules}</div>}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {input.mode === "weighted" ? `${c.weight}%` : `${c.earned.toFixed(1)} / ${c.possible}`}
                           </TableCell>
-                          <TableCell className="text-right tabular-nums">{formatPercent(c.percent)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {c.percent === null ? (
+                              <span className="text-muted-foreground">Not graded yet</span>
+                            ) : (
+                              formatPercent(c.percent)
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {total === 0 ? (
+                              <span className="text-xs text-muted-foreground">Nothing entered yet</span>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-sm bg-muted"
+                                  role="img"
+                                  aria-label={`${graded} of ${total} graded`}
+                                >
+                                  <div className="h-full bg-foreground/70" style={{ width: `${share}%` }} />
+                                </div>
+                                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                                  {graded} of {total} · {Math.round(share)}%
+                                </span>
+                              </div>
+                            )}
+                          </TableCell>
                         </TableRow>
                       );
                     })}
@@ -588,7 +486,7 @@ export function CourseWorkbench({
                 </Table>
               </ScrollArea>
               {current.categories.length > shownCategories.length && (
-                <p className="marginalia mt-2 text-xs short:hidden">
+                <p className="marginalia mt-2 text-xs">
                   Not shown: {current.categories.length - shownCategories.length} unused Canvas group
                   {current.categories.length - shownCategories.length === 1 ? "" : "s"} with no weight.
                 </p>
@@ -598,13 +496,12 @@ export function CourseWorkbench({
         </TabsContent>
 
         {/* Assignments --------------------------------------------------------- */}
-        <TabsContent value="assignments" className="flex min-h-0 flex-col">
-          <p className="mb-1.5 shrink-0 text-xs text-muted-foreground short:hidden">
+        <TabsContent value="assignments" className="flex flex-col">
+          <p className="mb-1.5 shrink-0 text-xs text-muted-foreground">
             Edit a score or status; everything above updates immediately and changes save automatically.
           </p>
           <ScrollArea
             label="Assignments"
-            rows="tbody tr"
             className="rounded-sm border"
             innerClassName="[&_[data-slot=table-container]]:overflow-visible"
           >
@@ -616,7 +513,6 @@ export function CourseWorkbench({
                   <TableHead>Due</TableHead>
                   <TableHead>Score</TableHead>
                   <TableHead className="text-right">%</TableHead>
-                  <TableHead>Aim for</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-16" />
                 </TableRow>
@@ -625,7 +521,6 @@ export function CourseWorkbench({
                 {assignments.map((a) => {
                   const r = rows[a.id];
                   const pct = r.score !== null && a.pointsPossible > 0 ? (r.score / a.pointsPossible) * 100 : null;
-                  const aim = aimFor(a.id);
                   return (
                     <TableRow key={a.id} className={cn(r.status === "excused" && "text-muted-foreground")}>
                       <TableCell className="py-1">
@@ -649,15 +544,17 @@ export function CourseWorkbench({
                         />
                       </TableCell>
                       <TableCell className="py-1 text-right tabular-nums">{formatPercent(pct, 0)}</TableCell>
-                      <TableCell className="py-1 tabular-nums text-muted-foreground">
-                        {aim === null ? "—" : `${aim}%+`}
-                      </TableCell>
                       <TableCell className="py-1">
                         <select
                           className={selectClass}
                           value={r.status}
                           aria-label={`Status for ${a.title}`}
-                          onChange={(e) => save(a, { score: r.score, status: e.target.value as AssignmentStatus })}
+                          onChange={(e) =>
+                            save(a, {
+                              score: r.score,
+                              status: e.target.value as AssignmentStatus,
+                            })
+                          }
                         >
                           {STATUSES.map((s) => (
                             <option key={s} value={s}>
@@ -704,27 +601,6 @@ function Key({ line, color, label }: { line: "solid" | "dashed" | "dotted"; colo
       </svg>
       {label}
     </span>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  sub,
-  children,
-}: {
-  label: React.ReactNode;
-  value: string;
-  sub?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="px-3 py-1.5 first:pl-1 short:py-1">
-      <div className="label-caps">{label}</div>
-      <div className="figure text-[20px] leading-6">{value}</div>
-      {sub && <div className="text-xs text-muted-foreground short:hidden">{sub}</div>}
-      {children}
-    </div>
   );
 }
 

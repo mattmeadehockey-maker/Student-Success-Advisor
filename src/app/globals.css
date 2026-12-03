@@ -3,8 +3,6 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* Short windows (small laptops, zoomed browsers): pages use a tighter layout. */
-@custom-variant short (@media (max-height: 600px));
 /* Narrow windows: the menu shrinks to an icon rail so wide tables keep their room. */
 @custom-variant narrow (@media (max-width: 1100px));
 

@@ -1,0 +1,27 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/constants";
+
+const PUBLIC_PATHS = new Set(["/login", "/signup"]);
+
+/**
+ * Sends anyone without a session cookie to the sign-in page, and renews the cookie on every visit
+ * so a signed-in browser stays signed in. This only checks that a cookie exists; whether it is a
+ * real session is checked where the data is read (getCurrentStudent).
+ */
+export function proxy(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+
+  if (!token) {
+    if (PUBLIC_PATHS.has(request.nextUrl.pathname)) return NextResponse.next();
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  const response = NextResponse.next();
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  return response;
+}
+
+export const config = {
+  // Everything except Next's own files and anything with a file extension (icons, images).
+  matcher: ["/((?!_next/static|_next/image|.*\\..*).*)"],
+};

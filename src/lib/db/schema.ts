@@ -6,8 +6,8 @@
  * - Instants (due dates, sync times) are integer ms timestamps → Date.
  * - Calendar days (term start, task days, key dates) are "YYYY-MM-DD" text,
  *   read in the student's time zone.
- * - Every course hangs off a student. V1 has exactly one student and no auth;
- *   the studentId column is the seam for multi-user later.
+ * - Every course hangs off a student. A student signs in through an account (username, email,
+ *   password) and a session cookie; every read goes through getCurrentStudent.
  */
 
 import { relations, sql } from "drizzle-orm";
@@ -71,6 +71,46 @@ export const students = sqliteTable("students", {
   createdAt: createdAt(),
 });
 
+/**
+ * Sign-in details for a student. Kept apart from `students` so the password hash never rides along
+ * with the student row that pages read. Usernames and emails are unique ignoring case.
+ */
+export const accounts = sqliteTable(
+  "accounts",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .unique()
+      .references(() => students.id, { onDelete: "cascade" }),
+    username: text("username").notNull(),
+    email: text("email").notNull(),
+    /** scrypt hash with its salt and cost; see src/lib/auth/password.ts. */
+    passwordHash: text("password_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("accounts_username_unique").on(sql`lower(${t.username})`),
+    uniqueIndex("accounts_email_unique").on(sql`lower(${t.email})`),
+  ],
+);
+
+/** A signed-in browser. `id` is the SHA-256 of the cookie's token, so a copy of the database can't be used to sign in. */
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [index("sessions_account_idx").on(t.accountId)],
+);
+
 export const courses = sqliteTable(
   "courses",
   {
@@ -93,7 +133,9 @@ export const courses = sqliteTable(
     color: text("color").notNull().default("#6366f1"),
     /** Canvas's own current score, kept to sanity-check ours (section 5). */
     canvasCurrentScore: real("canvas_current_score"),
-    canvasScoreSyncedAt: integer("canvas_score_synced_at", { mode: "timestamp_ms" }),
+    canvasScoreSyncedAt: integer("canvas_score_synced_at", {
+      mode: "timestamp_ms",
+    }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -113,7 +155,9 @@ export const gradingCategories = sqliteTable(
     dropLowest: integer("drop_lowest").notNull().default(0),
     notes: text("notes"),
     canvasGroupId: text("canvas_group_id"),
-    canvasSnapshot: text("canvas_snapshot", { mode: "json" }).$type<CategoryCanvasSnapshot>(),
+    canvasSnapshot: text("canvas_snapshot", {
+      mode: "json",
+    }).$type<CategoryCanvasSnapshot>(),
     position: integer("position").notNull().default(0),
   },
   (t) => [index("categories_course_idx").on(t.courseId)],
@@ -140,7 +184,9 @@ export const assignments = sqliteTable(
     courseId: text("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "cascade" }),
-    categoryId: text("category_id").references(() => gradingCategories.id, { onDelete: "set null" }),
+    categoryId: text("category_id").references(() => gradingCategories.id, {
+      onDelete: "set null",
+    }),
     title: text("title").notNull(),
     dueAt: integer("due_at", { mode: "timestamp_ms" }),
     pointsPossible: real("points_possible").notNull().default(0),
@@ -150,7 +196,9 @@ export const assignments = sqliteTable(
     neverDrop: integer("never_drop", { mode: "boolean" }).notNull().default(false),
     source: text("source", { enum: ASSIGNMENT_SOURCES }).notNull().default("manual"),
     canvasAssignmentId: text("canvas_assignment_id"),
-    canvasSnapshot: text("canvas_snapshot", { mode: "json" }).$type<AssignmentCanvasSnapshot>(),
+    canvasSnapshot: text("canvas_snapshot", {
+      mode: "json",
+    }).$type<AssignmentCanvasSnapshot>(),
     estimatedHours: real("estimated_hours"),
     /** When the score was posted; drives the grade-over-time chart. */
     gradedAt: integer("graded_at", { mode: "timestamp_ms" }),
@@ -177,7 +225,9 @@ export const syllabusDocs = sqliteTable(
     studentId: text("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
-    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    courseId: text("course_id").references(() => courses.id, {
+      onDelete: "cascade",
+    }),
     /** Path relative to the project root, e.g. data/uploads/<id>.pdf. */
     filePath: text("file_path").notNull(),
     originalName: text("original_name").notNull().default("syllabus.pdf"),
@@ -199,7 +249,9 @@ export const tasks = sqliteTable(
     courseId: text("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "cascade" }),
-    assignmentId: text("assignment_id").references(() => assignments.id, { onDelete: "cascade" }),
+    assignmentId: text("assignment_id").references(() => assignments.id, {
+      onDelete: "cascade",
+    }),
     title: text("title").notNull(),
     /** "YYYY-MM-DD" in the student's time zone. */
     scheduledFor: text("scheduled_for").notNull(),
@@ -258,7 +310,9 @@ export const reviewItems = sqliteTable(
     studentId: text("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
-    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    courseId: text("course_id").references(() => courses.id, {
+      onDelete: "cascade",
+    }),
     kind: text("kind").notNull(),
     message: text("message").notNull(),
     payload: text("payload", { mode: "json" }),
@@ -317,7 +371,10 @@ export const studentsRelations = relations(students, ({ many }) => ({
 }));
 
 export const coursesRelations = relations(courses, ({ one, many }) => ({
-  student: one(students, { fields: [courses.studentId], references: [students.id] }),
+  student: one(students, {
+    fields: [courses.studentId],
+    references: [students.id],
+  }),
   categories: many(gradingCategories),
   scale: many(gradeScaleEntries),
   assignments: many(assignments),
@@ -328,36 +385,63 @@ export const coursesRelations = relations(courses, ({ one, many }) => ({
 }));
 
 export const gradingCategoriesRelations = relations(gradingCategories, ({ one, many }) => ({
-  course: one(courses, { fields: [gradingCategories.courseId], references: [courses.id] }),
+  course: one(courses, {
+    fields: [gradingCategories.courseId],
+    references: [courses.id],
+  }),
   assignments: many(assignments),
 }));
 
 export const gradeScaleEntriesRelations = relations(gradeScaleEntries, ({ one }) => ({
-  course: one(courses, { fields: [gradeScaleEntries.courseId], references: [courses.id] }),
+  course: one(courses, {
+    fields: [gradeScaleEntries.courseId],
+    references: [courses.id],
+  }),
 }));
 
 export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
-  course: one(courses, { fields: [assignments.courseId], references: [courses.id] }),
-  category: one(gradingCategories, { fields: [assignments.categoryId], references: [gradingCategories.id] }),
+  course: one(courses, {
+    fields: [assignments.courseId],
+    references: [courses.id],
+  }),
+  category: one(gradingCategories, {
+    fields: [assignments.categoryId],
+    references: [gradingCategories.id],
+  }),
   tasks: many(tasks),
 }));
 
 export const syllabusDocsRelations = relations(syllabusDocs, ({ one }) => ({
-  student: one(students, { fields: [syllabusDocs.studentId], references: [students.id] }),
-  course: one(courses, { fields: [syllabusDocs.courseId], references: [courses.id] }),
+  student: one(students, {
+    fields: [syllabusDocs.studentId],
+    references: [students.id],
+  }),
+  course: one(courses, {
+    fields: [syllabusDocs.courseId],
+    references: [courses.id],
+  }),
 }));
 
 export const tasksRelations = relations(tasks, ({ one }) => ({
   course: one(courses, { fields: [tasks.courseId], references: [courses.id] }),
-  assignment: one(assignments, { fields: [tasks.assignmentId], references: [assignments.id] }),
+  assignment: one(assignments, {
+    fields: [tasks.assignmentId],
+    references: [assignments.id],
+  }),
 }));
 
 export const keyDatesRelations = relations(keyDates, ({ one }) => ({
-  course: one(courses, { fields: [keyDates.courseId], references: [courses.id] }),
+  course: one(courses, {
+    fields: [keyDates.courseId],
+    references: [courses.id],
+  }),
 }));
 
 export const gradeRulesRelations = relations(gradeRules, ({ one }) => ({
-  course: one(courses, { fields: [gradeRules.courseId], references: [courses.id] }),
+  course: one(courses, {
+    fields: [gradeRules.courseId],
+    references: [courses.id],
+  }),
 }));
 
 // ---------------------------------------------------------------------------

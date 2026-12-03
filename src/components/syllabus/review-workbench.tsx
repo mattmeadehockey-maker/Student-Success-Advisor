@@ -33,11 +33,21 @@ import {
 } from "@/lib/syllabus/draft";
 import { cn } from "@/lib/utils";
 
-const KEY_DATE_LABELS: Record<KeyDateType, string> = { exam: "Exam", "no-class": "No class", other: "Other" };
+const KEY_DATE_LABELS: Record<KeyDateType, string> = {
+  exam: "Exam",
+  "no-class": "No class",
+  other: "Other",
+};
 
 let newRowId = 0;
 const newKey = (prefix: string) => `${prefix}-new-${++newRowId}`;
-const emptyDate = (): DraftDate => ({ date: null, time: null, relative: null, text: null, edited: true });
+const emptyDate = (): DraftDate => ({
+  date: null,
+  time: null,
+  relative: null,
+  text: null,
+  edited: true,
+});
 
 // ---------------------------------------------------------------------------
 // Small fields
@@ -188,7 +198,10 @@ export function ReviewWorkbench({
   const [draft, setDraft] = useState(initialDraft);
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<"import" | "discard" | null>(null);
-  const [serverError, setServerError] = useState<{ message: string; errors?: string[] } | null>(null);
+  const [serverError, setServerError] = useState<{
+    message: string;
+    errors?: string[];
+  } | null>(null);
   const issues = useMemo(() => checkDraft(draft), [draft]);
   const letters = draftLetters(draft);
   const isNew = !draft.courseId;
@@ -234,13 +247,14 @@ export function ReviewWorkbench({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       {draft.warnings.length > 0 && (
         <details className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm">
           <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
             <Sparkles className="size-4 shrink-0" aria-hidden />
             <span className="shrink-0">
-              Claude flagged {draft.warnings.length} thing{draft.warnings.length === 1 ? "" : "s"} while reading
+              Claude flagged {draft.warnings.length} thing
+              {draft.warnings.length === 1 ? "" : "s"} while reading
             </span>
             <span className="truncate font-normal group-open:hidden">{draft.warnings[0]}</span>
             <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
@@ -248,7 +262,7 @@ export function ReviewWorkbench({
               <span className="hidden group-open:inline">Hide</span>
             </span>
           </summary>
-          <ScrollArea label="Warnings from reading" rows="li" className="mt-1.5 max-h-28 min-h-0 flex-none">
+          <ScrollArea label="Warnings from reading" className="mt-1.5">
             <ul className="list-disc space-y-1 pl-6 text-amber-900/90 dark:text-amber-200/90">
               {draft.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
@@ -258,7 +272,7 @@ export function ReviewWorkbench({
         </details>
       )}
 
-      <Tabs defaultValue="course" className="min-h-0 flex-1">
+      <Tabs defaultValue="course" className="flex-1">
         <TabsList>
           <TabsTrigger value="course">Course &amp; scale</TabsTrigger>
           <TabsTrigger value="categories">Categories ({draft.categories.length})</TabsTrigger>
@@ -267,7 +281,7 @@ export function ReviewWorkbench({
           <TabsTrigger value="dates">Key dates ({draft.keyDates.length})</TabsTrigger>
           <TabsTrigger value="rules">Rules ({draft.rules.length})</TabsTrigger>
         </TabsList>
-        <TabsContent value="course" className="flex min-h-0 flex-col">
+        <TabsContent value="course" className="flex flex-col">
           <ScrollArea label="Course details" innerClassName="grid grid-cols-2 items-start gap-3">
             {/* Course ------------------------------------------------------------ */}
             <Card size="sm" className="min-h-0">
@@ -279,7 +293,7 @@ export function ReviewWorkbench({
                     : "Existing categories with the same name are updated. Nothing already in the course is deleted, and items it already has aren't imported again."
                 }
               />
-              <CardContent className="grid min-h-0 grid-cols-3 gap-x-2 gap-y-2.5">
+              <CardContent className="grid grid-cols-3 gap-x-2 gap-y-2.5">
                 {isNew && (
                   <>
                     <div className="space-y-1">
@@ -333,7 +347,11 @@ export function ReviewWorkbench({
                     id="mode"
                     className={cn(nativeSelectClass, "w-full")}
                     value={draft.gradingMode}
-                    onChange={(e) => set({ gradingMode: e.target.value as SyllabusDraft["gradingMode"] })}
+                    onChange={(e) =>
+                      set({
+                        gradingMode: e.target.value as SyllabusDraft["gradingMode"],
+                      })
+                    }
                   >
                     <option value="weighted">Weighted categories (% of final)</option>
                     <option value="points">Total points</option>
@@ -370,7 +388,9 @@ export function ReviewWorkbench({
                       value={draft.course.passingPercent ?? ""}
                       placeholder={`${passingPercentFor(letters)} (lowest passing letter)`}
                       onChange={(e) =>
-                        setCourse({ passingPercent: e.target.value === "" ? null : Number(e.target.value) })
+                        setCourse({
+                          passingPercent: e.target.value === "" ? null : Number(e.target.value),
+                        })
                       }
                     />
                     <p className="text-xs text-muted-foreground">
@@ -429,7 +449,11 @@ export function ReviewWorkbench({
                             variant="ghost"
                             size="icon-xs"
                             aria-label={`Remove ${s.letter}`}
-                            onClick={() => set({ gradeScale: draft.gradeScale.filter((_, j) => j !== i) })}
+                            onClick={() =>
+                              set({
+                                gradeScale: draft.gradeScale.filter((_, j) => j !== i),
+                              })
+                            }
                           >
                             <Trash2 aria-hidden />
                           </Button>
@@ -438,7 +462,11 @@ export function ReviewWorkbench({
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => set({ gradeScale: [...draft.gradeScale, { letter: "", minPercent: 0 }] })}
+                        onClick={() =>
+                          set({
+                            gradeScale: [...draft.gradeScale, { letter: "", minPercent: 0 }],
+                          })
+                        }
                       >
                         <Plus aria-hidden /> Add letter
                       </Button>
@@ -449,7 +477,7 @@ export function ReviewWorkbench({
             </Card>
           </ScrollArea>
         </TabsContent>
-        <TabsContent value="categories" className="flex min-h-0 flex-col">
+        <TabsContent value="categories" className="flex flex-col">
           {/* Categories -------------------------------------------------------- */}
           <Card size="sm" className="min-h-0">
             <SectionHeader
@@ -477,8 +505,8 @@ export function ReviewWorkbench({
               }
               addLabel="Add category"
             />
-            <CardContent className="flex min-h-0 flex-col">
-              <ScrollArea label="Categories" rows="tbody tr">
+            <CardContent className="flex flex-col">
+              <ScrollArea label="Categories">
                 <table className="w-full min-w-[560px] text-sm">
                   <thead className="sticky top-0 z-10 border-b bg-card">
                     <tr>
@@ -561,15 +589,15 @@ export function ReviewWorkbench({
           </Card>
         </TabsContent>
         {draft.refile.length > 0 && (
-          <TabsContent value="existing" className="flex min-h-0 flex-col">
+          <TabsContent value="existing" className="flex flex-col">
             {/* Existing work, filed into the syllabus's categories ----------------- */}
             <Card size="sm" className="min-h-0">
               <SectionHeader
                 title="Work already in this course"
                 description="The syllabus decides the categories and weights. Choose where each item you already have counts. Scores, points and dates are not changed."
               />
-              <CardContent className="flex min-h-0 flex-col">
-                <ScrollArea label="Existing work" rows="tbody tr">
+              <CardContent className="flex flex-col">
+                <ScrollArea label="Existing work">
                   <table className="w-full min-w-[680px] text-sm">
                     <thead className="sticky top-0 z-10 border-b bg-card">
                       <tr>
@@ -597,7 +625,10 @@ export function ReviewWorkbench({
                                   ...d,
                                   refile: d.refile.map((x) =>
                                     x.assignmentId === r.assignmentId
-                                      ? { ...x, categoryKey: e.target.value || null }
+                                      ? {
+                                          ...x,
+                                          categoryKey: e.target.value || null,
+                                        }
                                       : x,
                                   ),
                                 }))
@@ -622,7 +653,7 @@ export function ReviewWorkbench({
             </Card>
           </TabsContent>
         )}
-        <TabsContent value="assignments" className="flex min-h-0 flex-col">
+        <TabsContent value="assignments" className="flex flex-col">
           {/* Assignments ------------------------------------------------------- */}
           <Card size="sm" className="min-h-0">
             <SectionHeader
@@ -648,8 +679,8 @@ export function ReviewWorkbench({
               }
               addLabel="Add assignment"
             />
-            <CardContent className="flex min-h-0 flex-col">
-              <ScrollArea label="Assignments" rows="tbody tr">
+            <CardContent className="flex flex-col">
+              <ScrollArea label="Assignments">
                 <table className="w-full min-w-[860px] text-sm">
                   <thead className="sticky top-0 z-10 border-b bg-card">
                     <tr>
@@ -693,7 +724,11 @@ export function ReviewWorkbench({
                             aria-label={`Category for ${a.title}`}
                             className={cn(nativeSelectClass, "h-7 w-full")}
                             value={a.categoryKey ?? ""}
-                            onChange={(e) => updateAssignment(a.key, { categoryKey: e.target.value || null })}
+                            onChange={(e) =>
+                              updateAssignment(a.key, {
+                                categoryKey: e.target.value || null,
+                              })
+                            }
                           >
                             <option value="">None</option>
                             {draft.categories
@@ -750,7 +785,7 @@ export function ReviewWorkbench({
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="dates" className="flex min-h-0 flex-col">
+        <TabsContent value="dates" className="flex flex-col">
           {/* Key dates --------------------------------------------------------- */}
           <Card size="sm" className="min-h-0">
             <SectionHeader
@@ -774,8 +809,8 @@ export function ReviewWorkbench({
               }
               addLabel="Add date"
             />
-            <CardContent className="flex min-h-0 flex-col">
-              <ScrollArea label="Key dates" rows="tbody tr">
+            <CardContent className="flex flex-col">
+              <ScrollArea label="Key dates">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead className="sticky top-0 z-10 border-b bg-card">
                     <tr>
@@ -817,7 +852,11 @@ export function ReviewWorkbench({
                             aria-label={`Type of ${k.title}`}
                             className={cn(nativeSelectClass, "h-7 w-full")}
                             value={k.type}
-                            onChange={(e) => updateKeyDate(k.key, { type: e.target.value as KeyDateType })}
+                            onChange={(e) =>
+                              updateKeyDate(k.key, {
+                                type: e.target.value as KeyDateType,
+                              })
+                            }
                           >
                             {(Object.keys(KEY_DATE_LABELS) as KeyDateType[]).map((t) => (
                               <option key={t} value={t}>
@@ -848,7 +887,7 @@ export function ReviewWorkbench({
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="rules" className="flex min-h-0 flex-col">
+        <TabsContent value="rules" className="flex flex-col">
           {/* Rules ------------------------------------------------------------- */}
           <Card size="sm" className="min-h-0">
             <SectionHeader
@@ -858,14 +897,20 @@ export function ReviewWorkbench({
                 set({
                   rules: [
                     ...draft.rules,
-                    { key: newKey("rule"), description: "", quote: null, existing: false, include: true },
+                    {
+                      key: newKey("rule"),
+                      description: "",
+                      quote: null,
+                      existing: false,
+                      include: true,
+                    },
                   ],
                 })
               }
               addLabel="Add rule"
             />
-            <CardContent className="flex min-h-0 flex-col">
-              <ScrollArea label="Rules" rows="li">
+            <CardContent className="flex flex-col">
+              <ScrollArea label="Rules">
                 <ul className="divide-y">
                   {draft.rules.map((r) => (
                     <li key={r.key} className={cn("flex gap-3 py-2", !r.include && "opacity-50")}>
@@ -903,7 +948,7 @@ export function ReviewWorkbench({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <ScrollArea
             label="Import checks"
-            className="max-h-20 min-h-0 min-w-0 flex-none basis-0 grow"
+            className="max-h-20 min-w-0 flex-none basis-0 grow"
             innerClassName="space-y-1 text-sm"
           >
             {[...issues.errors, ...(serverError?.errors ?? [])].map((e, i) => (

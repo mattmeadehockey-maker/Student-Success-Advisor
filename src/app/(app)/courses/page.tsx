@@ -1,14 +1,11 @@
-import { FileText, Upload } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, NoCourses, NoData } from "@/components/app-shell/no-data";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CourseDot } from "@/components/course-chip";
-import { GapBar } from "@/components/courses/gap-bar";
-import { GradeChart } from "@/components/courses/grade-chart";
 import { StandingBadge } from "@/components/grades/standing-badge";
-import { buttonVariants } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCourseCards } from "@/lib/data/courses";
@@ -23,12 +20,7 @@ export default function CoursesPage() {
     <>
       <PageHeader
         title="Courses"
-        description="Where each grade stands against your target."
-        actions={
-          <Link href="/syllabus/new" className={buttonVariants({ variant: "outline" })}>
-            <Upload aria-hidden /> Upload syllabus
-          </Link>
-        }
+        description="Where each grade stands against your target. Syllabi are uploaded in Settings."
       />
       <Suspense fallback={<Loading label="courses" />}>
         <Syllabi />
@@ -68,7 +60,7 @@ async function Syllabi() {
           <span className="hidden group-open:inline">Hide</span>
         </span>
       </summary>
-      <ScrollArea label="Uploaded syllabi" rows="li" className="mt-1.5 max-h-28 min-h-0 flex-none">
+      <ScrollArea label="Uploaded syllabi" className="mt-1.5">
         <ul className="divide-y">
           {docs.map((d) => (
             <li key={d.id}>
@@ -100,12 +92,12 @@ async function CourseGrid() {
   const cols = cards.length <= 4 ? "grid-cols-2" : cards.length <= 6 ? "grid-cols-3" : "grid-cols-4";
 
   return (
-    <ScrollArea label="Courses" rows="a" innerClassName={`grid h-full auto-rows-fr gap-3 ${cols}`}>
+    <ScrollArea label="Courses" innerClassName={`grid h-full auto-rows-fr gap-3 ${cols}`}>
       {cards.map((c) => (
         <Link
           key={c.id}
           href={`/courses/${c.id}`}
-          className="group min-h-0 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+          className="group rounded-md focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Card size="sm" className="h-full transition-colors group-hover:border-rule-strong group-hover:bg-muted/30">
             <CardHeader>
@@ -120,39 +112,23 @@ async function CourseGrid() {
                 <StandingBadge standing={c.standing} />
               </div>
             </CardHeader>
-            <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
+            <CardContent className="flex flex-1 flex-col justify-between gap-2">
               <div className="flex items-end justify-between gap-4">
                 <div>
+                  <div className="label-caps">Current</div>
                   <div className="figure text-[28px] leading-8">
                     {formatPercent(c.current.percent)}
                     <span className="ml-2 text-xl font-medium text-muted-foreground [font-variant-caps:all-small-caps]">
                       {c.current.letter ?? ""}
                     </span>
                   </div>
-                  <p className="text-sm">{c.path.short}</p>
                 </div>
-                {c.unmodeledRuleCount > 0 && (
-                  <span className="text-xs text-amber-700 dark:text-amber-400">
-                    {c.unmodeledRuleCount} rule{c.unmodeledRuleCount > 1 ? "s" : ""} not modeled
-                  </span>
-                )}
+                <div className="text-right">
+                  <div className="label-caps">Target</div>
+                  <div className="figure text-[28px] leading-8">{c.targetGrade}</div>
+                </div>
               </div>
-              <GapBar
-                current={c.current.percent}
-                needed={c.required.status === "achievable" ? c.required.requiredPercent : null}
-                target={c.targetPercent}
-                targetLabel={c.targetGrade}
-              />
-              <div className="min-h-8 flex-1">
-                <GradeChart
-                  points={c.history}
-                  color={c.color}
-                  targetPercent={c.targetPercent}
-                  targetLabel={c.targetGrade}
-                  timeZone={student.timezone}
-                  height="100%"
-                />
-              </div>
+              <p className="text-sm">{c.path.short}</p>
               <div className="truncate border-t border-dotted border-rule-strong pt-2 text-sm">
                 <span className="text-muted-foreground">Next: </span>
                 {c.nextDeadline ? (

@@ -52,12 +52,23 @@ export function nextCourseColor(used: string[]): string {
 export interface ApplyResult {
   courseId: string;
   created: boolean;
-  counts: { categories: number; assignments: number; keyDates: number; rules: number };
+  counts: {
+    categories: number;
+    assignments: number;
+    keyDates: number;
+    rules: number;
+  };
 }
 
 export function applySyllabusDraft(
   db: Db,
-  input: { studentId: string; docId: string; draft: SyllabusDraft; timezone: string; now?: Date },
+  input: {
+    studentId: string;
+    docId: string;
+    draft: SyllabusDraft;
+    timezone: string;
+    now?: Date;
+  },
 ): ApplyResult {
   const { studentId, docId, draft, timezone } = input;
   const now = input.now ?? new Date();
@@ -101,7 +112,10 @@ export function applySyllabusDraft(
 
     // Categories: update matches, add the rest after the existing ones.
     const existingCats = tx
-      .select({ id: gradingCategories.id, position: gradingCategories.position })
+      .select({
+        id: gradingCategories.id,
+        position: gradingCategories.position,
+      })
       .from(gradingCategories)
       .where(eq(gradingCategories.courseId, cid))
       .all();
@@ -111,7 +125,11 @@ export function applySyllabusDraft(
     let categoryCount = 0;
     for (const cat of draft.categories) {
       if (!cat.include) continue;
-      const values = { name: cat.name.trim(), weight: cat.weight ?? 0, dropLowest: cat.dropLowest };
+      const values = {
+        name: cat.name.trim(),
+        weight: cat.weight ?? 0,
+        dropLowest: cat.dropLowest,
+      };
       if (cat.existingId && ownedCatIds.has(cat.existingId)) {
         tx.update(gradingCategories).set(values).where(eq(gradingCategories.id, cat.existingId)).run();
         categoryIdByKey.set(cat.key, cat.existingId);
@@ -137,10 +155,36 @@ export function applySyllabusDraft(
         .run();
     }
 
+    // The syllabus's categories now carry the weights. A Canvas group none of them took over
+    // (Canvas's "Pre-course Survey" next to the syllabus's "Admin") would count a second time,
+    // so it stops carrying weight; its work was filed above.
+    if (draft.gradingMode === "weighted") {
+      const kept = new Set(categoryIdByKey.values());
+      const groups = tx
+        .select({
+          id: gradingCategories.id,
+          weight: gradingCategories.weight,
+          canvasGroupId: gradingCategories.canvasGroupId,
+        })
+        .from(gradingCategories)
+        .where(eq(gradingCategories.courseId, cid))
+        .all();
+      for (const g of groups) {
+        if (g.canvasGroupId && g.weight > 0 && !kept.has(g.id))
+          tx.update(gradingCategories).set({ weight: 0, dropLowest: 0 }).where(eq(gradingCategories.id, g.id)).run();
+      }
+    }
+
     if (draft.useScale && draft.gradeScale.length > 0) {
       tx.delete(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, cid)).run();
       tx.insert(gradeScaleEntries)
-        .values(draft.gradeScale.map((s) => ({ courseId: cid, letter: s.letter.trim(), minPercent: s.minPercent })))
+        .values(
+          draft.gradeScale.map((s) => ({
+            courseId: cid,
+            letter: s.letter.trim(),
+            minPercent: s.minPercent,
+          })),
+        )
         .run();
     }
 
@@ -160,7 +204,12 @@ export function applySyllabusDraft(
 
     const newKeyDates = draft.keyDates
       .filter((k) => k.include && !k.existing && k.date.date)
-      .map((k) => ({ courseId: cid, title: k.title.trim(), date: k.date.date!, type: k.type }));
+      .map((k) => ({
+        courseId: cid,
+        title: k.title.trim(),
+        date: k.date.date!,
+        type: k.type,
+      }));
     if (newKeyDates.length) tx.insert(keyDates).values(newKeyDates).run();
 
     const newRules = draft.rules
@@ -225,7 +274,10 @@ export function loadExistingCourse(db: Db, studentId: string, courseId: string) 
     passingPercent: course.passingPercent,
     gradingMode: course.gradingMode,
     categories: course.categories,
-    assignments: course.assignments.map(({ canvasAssignmentId, ...a }) => ({ ...a, fromCanvas: !!canvasAssignmentId })),
+    assignments: course.assignments.map(({ canvasAssignmentId, ...a }) => ({
+      ...a,
+      fromCanvas: !!canvasAssignmentId,
+    })),
     keyDates: course.keyDates,
     rules: course.gradeRules,
   };

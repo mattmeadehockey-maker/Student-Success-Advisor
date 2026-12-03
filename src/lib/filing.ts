@@ -74,7 +74,11 @@ export function suggestCategory(
   let best: { id: string; score: number } | null = null;
   let tied = false;
   for (const c of categories) {
-    const score = fit(t, g, words(c.name), { title: rawT, group: rawG, category: rawWords(c.name) });
+    const score = fit(t, g, words(c.name), {
+      title: rawT,
+      group: rawG,
+      category: rawWords(c.name),
+    });
     if (score === 0) continue;
     if (!best || score > best.score) {
       best = { id: c.id, score };
@@ -102,5 +106,28 @@ export function sameWork(syllabusTitle: string, otherTitle: string): boolean {
   const a = numbered(syllabusTitle);
   const b = numbered(otherTitle);
   if (a && b) return a === b;
-  return within(words(syllabusTitle), words(otherTitle));
+  const x = words(syllabusTitle);
+  const y = words(otherTitle);
+  return within(x, y) || within(y, x) || isAcronymOf(x, y) || isAcronymOf(y, x);
+}
+
+/** "IPR" for "Investor Process Review": one short word that is the initials of the other title's words. */
+function isAcronymOf(short: string[], long: string[]): boolean {
+  if (short.length !== 1 || long.length < 2) return false;
+  return long.map((w) => w[0]).join("") === short[0];
+}
+
+/**
+ * Whether two category names are the same category written differently: "Investor Process Review"
+ * and "Investor Process Review (IPR)", "Cases" and "Case Studies". A difference of a number
+ * ("Exam" and "Exam 1") means different categories.
+ */
+export function sameCategory(a: string, b: string): boolean {
+  const x = words(a);
+  const y = words(b);
+  if (sameSet(x, y)) return true;
+  const [small, big] = x.length <= y.length ? [x, y] : [y, x];
+  if (!within(small, big)) return false;
+  const extra = big.filter((w) => !small.includes(w));
+  return extra.every((w) => !/\d/.test(w));
 }

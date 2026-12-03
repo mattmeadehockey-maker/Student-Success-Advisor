@@ -46,7 +46,7 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
   const s = d.summary;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <Link
@@ -59,7 +59,7 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
             <CourseDot color={s.color} className="size-3 self-center" />
             {s.code} <span className="truncate font-normal text-muted-foreground">{s.name}</span>
           </h1>
-          <p className="text-[13px] text-muted-foreground short:hidden">
+          <p className="text-[13px] text-muted-foreground">
             {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]
               .filter(Boolean)
               .join(" · ")}
@@ -67,8 +67,11 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
         </div>
         <div className="flex items-center gap-3">
           <SyllabusNote courseId={s.id} />
-          <Link href={`/syllabus/new?course=${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Upload aria-hidden /> Upload syllabus
+          <Link
+            href={`/settings/syllabi?course=${s.id}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Upload aria-hidden /> Update syllabus
           </Link>
         </div>
       </header>

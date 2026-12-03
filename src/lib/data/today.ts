@@ -56,6 +56,8 @@ export interface StripItem {
   title: string;
   kind: "due" | "key-date";
   time: string | null;
+  /** The assignment's status, or null for a key date. */
+  status: string | null;
   course: CourseRef;
 }
 
@@ -187,6 +189,7 @@ export async function getTodayView(): Promise<TodayView | null> {
         title: a.title,
         kind: "due",
         time: formatTime(a.dueAt, tz),
+        status: a.status,
         course: ref,
       });
     }
@@ -209,9 +212,14 @@ export async function getTodayView(): Promise<TodayView | null> {
     .all()
     .filter((k) => courseIds.has(k.courseId));
   for (const k of keyDateRows) {
-    byDay
-      .get(k.date)
-      ?.push({ id: k.id, title: k.title, kind: "key-date", time: null, course: ctx.get(k.courseId)!.ref });
+    byDay.get(k.date)?.push({
+      id: k.id,
+      title: k.title,
+      kind: "key-date",
+      time: null,
+      status: null,
+      course: ctx.get(k.courseId)!.ref,
+    });
   }
 
   const changes: GradeChange[] = bundles.flatMap((b) => {
@@ -234,7 +242,11 @@ export async function getTodayView(): Promise<TodayView | null> {
       todayMinutes: plannedByDay.get(today) ?? 0,
       overCap: (plannedByDay.get(today) ?? 0) > capMinutes,
     },
-    todayLabel: formatDay(today, { weekday: "long", month: "long", day: "numeric" }),
+    todayLabel: formatDay(today, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }),
     entries,
     week: days.map((d, i) => ({
       ymd: d,

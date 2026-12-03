@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameWork, suggestCategory } from "./filing";
+import { sameCategory, sameWork, suggestCategory } from "./filing";
 
 // The syllabus categories from a real course (AQM 2000).
 const syllabus = [
@@ -105,5 +105,21 @@ describe("a bare Assignments category", () => {
       suggestCategory("Breakout Team In-class Assignment (participation)", "Imported Assignments", oim),
     ).toBeNull();
     expect(suggestCategory("Roll Call Attendance", "Imported Assignments", oim)).toBeNull();
+  });
+});
+
+describe("the same thing under two names", () => {
+  it("treats an acronym as its full title", () => {
+    expect(sameWork("Investor Process Review", "IPR")).toBe(true);
+    expect(sameWork("IPR", "Investor Process Review")).toBe(true);
+    expect(sameWork("Investor Process Review", "Problem Set: Discount Rates")).toBe(false);
+  });
+
+  it("matches categories written differently, but not different numbers", () => {
+    expect(sameCategory("Investor Process Review", "Investor Process Review (IPR)")).toBe(true);
+    expect(sameCategory("Cases", "Case Studies")).toBe(true);
+    expect(sameCategory("Exam", "Exam 1")).toBe(false);
+    expect(sameCategory("Exam 1", "Exam 2")).toBe(false);
+    expect(sameCategory("Admin", "Pre-course Survey")).toBe(false);
   });
 });

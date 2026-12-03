@@ -40,7 +40,7 @@ export function FocusList({ entries }: { entries: TodayEntry[] }) {
   // Rank counts only open items, so a checked-off item doesn't shift the numbers above it.
   const ranks = optimistic.reduce<number[]>((acc, e) => [...acc, (acc.at(-1) ?? 0) + (e.done ? 0 : 1)], []);
   return (
-    <ScrollArea label="Today's tasks" rows="li" className="border-y border-rule-strong">
+    <ScrollArea label="Today's tasks" className="border-y border-rule-strong">
       <ol className="divide-y" aria-busy={pending}>
         {optimistic.map((e, i) => {
           const rank = ranks[i];

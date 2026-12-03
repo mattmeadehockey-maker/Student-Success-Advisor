@@ -9,7 +9,7 @@
 
 import { DEFAULT_GRADE_SCALE, isValidTarget } from "@/lib/grades/scale";
 import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
-import { sameWork, suggestCategory } from "@/lib/filing";
+import { sameCategory, sameWork, suggestCategory } from "@/lib/filing";
 import { normalizeTitle } from "@/lib/text";
 import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
 
@@ -145,7 +145,14 @@ export { normalizeTitle };
 
 function draftDate(spec: ExtractedDate, termStartDate: string): DraftDate {
   const time = isValidTime(spec.time) ? spec.time : null;
-  if (isValidYmd(spec.date)) return { date: spec.date, time, relative: null, text: spec.text, edited: false };
+  if (isValidYmd(spec.date))
+    return {
+      date: spec.date,
+      time,
+      relative: null,
+      text: spec.text,
+      edited: false,
+    };
   if (spec.week != null && spec.week >= 1 && spec.week <= 30) {
     const weekday = spec.weekday && WEEKDAYS.includes(spec.weekday) ? spec.weekday : null;
     const relative = { week: spec.week, weekday };
@@ -159,21 +166,41 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
   const x = extraction;
   const termStartDate = existing?.termStartDate ?? (isValidYmd(x.course.termStartDate) ? x.course.termStartDate : "");
 
-  const existingCategory = new Map(existing?.categories.map((c) => [normalizeTitle(c.name), c.id]));
+  // A syllabus category takes over the course's category of the same name; failing that, one that is
+  // plainly the same written differently ("Case Studies" for "Cases"). Each is taken over once.
+  const takenCategory = new Set<string>();
+  const matchedCategory: (string | null)[] = x.categories.map(() => null);
+  const exact = new Map(existing?.categories.map((c) => [normalizeTitle(c.name), c.id]));
+  x.categories.forEach((c, i) => {
+    const id = exact.get(normalizeTitle(c.name));
+    if (id && !takenCategory.has(id)) {
+      matchedCategory[i] = id;
+      takenCategory.add(id);
+    }
+  });
+  x.categories.forEach((c, i) => {
+    if (matchedCategory[i]) return;
+    const close = (existing?.categories ?? []).filter((e) => !takenCategory.has(e.id) && sameCategory(c.name, e.name));
+    if (close.length === 1) {
+      matchedCategory[i] = close[0].id;
+      takenCategory.add(close[0].id);
+    }
+  });
   const categories: DraftCategory[] = x.categories.map((c, i) => ({
     key: `cat-${i}`,
     name: c.name.trim(),
     weight: c.weightPercent,
     dropLowest: Math.max(0, Math.round(c.dropLowest)),
     quote: c.sourceQuote,
-    existingId: existingCategory.get(normalizeTitle(c.name)) ?? null,
+    existingId: matchedCategory[i],
     include: true,
   }));
   const categoryKeyByName = new Map(categories.map((c) => [normalizeTitle(c.name), c.key]));
+  const keyByExistingCategory = new Map(categories.filter((c) => c.existingId).map((c) => [c.existingId!, c.key]));
 
-  // Canvas already lists this course's work, so a syllabus line that matches something there
-  // ("Assignment 8") would only duplicate it and starts unchecked. Lines Canvas doesn't have
-  // yet (the final exam, participation) start checked: they are work still to come.
+  // Canvas already lists this course's work, so a syllabus line for something it has ("Assignment 8",
+  // "IPR") or for a category it already fills would only duplicate it and starts unchecked. Lines for
+  // a category Canvas has nothing in yet (the final exam, participation) start checked: work still to come.
   const canvasHasWork = !!existing?.assignments.some((a) => a.fromCanvas);
 
   const existingAssignment = new Map(existing?.assignments.map((a) => [normalizeTitle(a.title), a.id]));
@@ -201,13 +228,18 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
   const refile: DraftRefile[] = (existing?.assignments ?? []).map((a) => {
     const fromCategory = a.categoryId ? (categoryNameById.get(a.categoryId) ?? null) : null;
     const sameName = fromCategory ? categoryKeyByName.get(normalizeTitle(fromCategory)) : undefined;
+    // Work in a category the syllabus took over stays in it; otherwise the syllabus line for the
+    // same work ("Pre-course survey" under Admin) says where it goes, then the best guess.
+    const takenOver = a.categoryId ? keyByExistingCategory.get(a.categoryId) : undefined;
+    const line = assignments.find((l) => l.categoryKey && sameWork(l.title, a.title));
     return {
       assignmentId: a.id,
       title: a.title.trim(),
       points: a.pointsPossible,
       score: a.score,
       fromCategory,
-      categoryKey: sameName ?? suggestCategory(a.title, fromCategory, draftCategories),
+      categoryKey:
+        sameName ?? takenOver ?? line?.categoryKey ?? suggestCategory(a.title, fromCategory, draftCategories),
     };
   });
 
@@ -242,6 +274,12 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
     .filter((s) => s.letter.trim() && s.minPercent >= 0 && s.minPercent <= 100)
     .map((s) => ({ letter: s.letter.trim(), minPercent: s.minPercent }))
     .sort((a, b) => b.minPercent - a.minPercent);
+
+  // Work Canvas already has in a category stands in for that category's syllabus lines.
+  if (canvasHasWork) {
+    const filled = new Set(refile.map((r) => r.categoryKey).filter((k): k is string => !!k));
+    for (const a of assignments) if (a.categoryKey && filled.has(a.categoryKey)) a.include = false;
+  }
 
   return {
     courseId: existing?.id ?? null,

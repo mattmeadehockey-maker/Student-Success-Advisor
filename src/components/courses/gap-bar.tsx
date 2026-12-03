@@ -34,7 +34,7 @@ export function GapBar({
         className="relative h-2 rounded-sm bg-muted"
         role="img"
         aria-label={`You are at ${formatPercent(current)}; target ${targetLabel ?? `${target}%`}${
-          needed !== null ? `; you need ${formatPercent(needed)} on what's left` : ""
+          needed !== null ? `; you need ${Math.ceil(needed - 1e-9)}% on what's left` : ""
         }`}
       >
         <div className="absolute inset-y-0 rounded-r-sm bg-primary/15" style={{ left: pos(target), right: 0 }} />
@@ -42,7 +42,10 @@ export function GapBar({
         {needed !== null && (
           <div
             className="absolute -inset-y-0.5 w-0.5 bg-amber-600"
-            style={{ left: pos(Math.min(needed, 100)), transform: "translateX(-1px)" }}
+            style={{
+              left: pos(Math.min(needed, 100)),
+              transform: "translateX(-1px)",
+            }}
           />
         )}
       </div>
@@ -52,7 +55,7 @@ export function GapBar({
         </span>
         {needed !== null && (
           <span>
-            Need <span className="text-foreground">{beyond ? ">100%" : formatPercent(needed)}</span>
+            Need <span className="text-foreground">{beyond ? ">100%" : `${Math.ceil(needed - 1e-9)}%`}</span>
           </span>
         )}
         <span>Target {targetLabel ?? `${target}%`}</span>

@@ -31,8 +31,18 @@ const EXTRACTION: SyllabusExtraction = {
   },
   gradingMode: "weighted",
   categories: [
-    { name: "Exams", weightPercent: 50, dropLowest: 0, sourceQuote: "Exams 50%" },
-    { name: "Quizzes", weightPercent: 20, dropLowest: 1, sourceQuote: "lowest quiz dropped" },
+    {
+      name: "Exams",
+      weightPercent: 50,
+      dropLowest: 0,
+      sourceQuote: "Exams 50%",
+    },
+    {
+      name: "Quizzes",
+      weightPercent: 20,
+      dropLowest: 1,
+      sourceQuote: "lowest quiz dropped",
+    },
     { name: "Labs", weightPercent: 30, dropLowest: 0, sourceQuote: null },
   ],
   gradeScale: [
@@ -76,11 +86,24 @@ const EXTRACTION: SyllabusExtraction = {
     },
   ],
   keyDates: [
-    { title: "Spring break (Mar 15–19)", type: "no-class", date: date("2027-03-15"), sourceQuote: null },
-    { title: "Last day to drop", type: "other", date: date("2027-02-30"), sourceQuote: null }, // invalid date
+    {
+      title: "Spring break (Mar 15–19)",
+      type: "no-class",
+      date: date("2027-03-15"),
+      sourceQuote: null,
+    },
+    {
+      title: "Last day to drop",
+      type: "other",
+      date: date("2027-02-30"),
+      sourceQuote: null,
+    }, // invalid date
   ],
   rules: [
-    { description: "The final exam score replaces the lowest midterm if higher.", sourceQuote: "final replaces" },
+    {
+      description: "The final exam score replaces the lowest midterm if higher.",
+      sourceQuote: "final replaces",
+    },
   ],
   warnings: ["Lab weights are listed twice."],
 };
@@ -90,18 +113,35 @@ const EXTRACTION: SyllabusExtraction = {
 describe("extractSyllabus", () => {
   const ctx = { today: "2027-01-10", timezone: NY, fileName: "bio.pdf" };
 
-  function stubClient(result: unknown): { client: MessagesClient; parse: ReturnType<typeof vi.fn> } {
+  function stubClient(result: unknown): {
+    client: MessagesClient;
+    parse: ReturnType<typeof vi.fn>;
+  } {
     const parse = vi
       .fn()
       .mockImplementation(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)));
-    return { client: { messages: { parse } } as unknown as MessagesClient, parse };
+    return {
+      client: { messages: { parse } } as unknown as MessagesClient,
+      parse,
+    };
   }
 
   it("sends the PDF as a document block with the configured model and returns the parsed output", async () => {
-    const { client, parse } = stubClient({ stop_reason: "end_turn", parsed_output: EXTRACTION });
+    const { client, parse } = stubClient({
+      stop_reason: "end_turn",
+      parsed_output: EXTRACTION,
+    });
     const out = await extractSyllabus(
       PDF,
-      { ...ctx, course: { code: "BIO 150", name: "Cell Biology", term: "Spring 2027", termStartDate: "2027-01-20" } },
+      {
+        ...ctx,
+        course: {
+          code: "BIO 150",
+          name: "Cell Biology",
+          term: "Spring 2027",
+          termStartDate: "2027-01-20",
+        },
+      },
       { client, model: "test-model" },
     );
     expect(out).toBe(EXTRACTION);
@@ -122,9 +162,12 @@ describe("extractSyllabus", () => {
 
   it("rejects non-PDF bytes before calling the API", async () => {
     const { client, parse } = stubClient({});
-    await expect(extractSyllabus(new TextEncoder().encode("hello"), ctx, { client, model: "m" })).rejects.toThrow(
-      "isn't a PDF",
-    );
+    await expect(
+      extractSyllabus(new TextEncoder().encode("hello"), ctx, {
+        client,
+        model: "m",
+      }),
+    ).rejects.toThrow("isn't a PDF");
     expect(parse).not.toHaveBeenCalled();
   });
 
@@ -160,19 +203,31 @@ describe("buildDraft", () => {
   it("resolves categories, dates and the grade scale for a new course", () => {
     const d = buildDraft(EXTRACTION, null);
     expect(d.courseId).toBeNull();
-    expect(d.course).toMatchObject({ code: "BIO 150", termStartDate: "2027-01-20", targetGrade: "A" });
+    expect(d.course).toMatchObject({
+      code: "BIO 150",
+      termStartDate: "2027-01-20",
+      targetGrade: "A",
+    });
     expect(d.gradeScale.map((x) => x.letter)).toEqual(["A", "B", "C", "F"]);
     expect(d.useScale).toBe(true);
 
     const [mid, quiz, lab, bonus] = d.assignments;
     expect(mid.categoryKey).toBe(d.categories[0].key); // case-insensitive match
-    expect(mid.due).toMatchObject({ date: "2027-03-04", time: "10:00", relative: null });
+    expect(mid.due).toMatchObject({
+      date: "2027-03-04",
+      time: "10:00",
+      relative: null,
+    });
     // Term starts Wed Jan 20 2027 → week 1 is Jan 18–24.
     expect(quiz.due.date).toBe("2027-01-28");
     expect(lab.due.date).toBe("2027-02-05"); // assumed Friday
     expect(dateNote(lab.due)).toContain("assumed Friday");
     expect(dateNote(quiz.due)).toBe("From “Week 2 Thu”");
-    expect(bonus).toMatchObject({ categoryKey: null, isExtraCredit: true, include: true });
+    expect(bonus).toMatchObject({
+      categoryKey: null,
+      isExtraCredit: true,
+      include: true,
+    });
 
     expect(d.keyDates[1].date.date).toBeNull(); // Feb 30 dropped
     expect(d.rules[0].include).toBe(true);
@@ -180,7 +235,10 @@ describe("buildDraft", () => {
 
   it("follows a new term start only for dates that weren't hand-edited", () => {
     const d = buildDraft(EXTRACTION, null);
-    d.assignments[2] = { ...d.assignments[2], due: { ...d.assignments[2].due, date: "2027-02-10", edited: true } };
+    d.assignments[2] = {
+      ...d.assignments[2],
+      due: { ...d.assignments[2].due, date: "2027-02-10", edited: true },
+    };
     const moved = withTermStart(d, "2027-01-27");
     expect(moved.assignments[1].due.date).toBe("2027-02-04");
     expect(moved.assignments[2].due.date).toBe("2027-02-10");
@@ -200,7 +258,14 @@ describe("buildDraft", () => {
       gradingMode: "weighted",
       categories: [{ id: "cat-exams", name: "EXAMS" }],
       assignments: [
-        { id: "a-mid", title: "midterm!", categoryId: null, pointsPossible: 100, score: null, fromCanvas: false },
+        {
+          id: "a-mid",
+          title: "midterm!",
+          categoryId: null,
+          pointsPossible: 100,
+          score: null,
+          fromCanvas: false,
+        },
       ],
       keyDates: [{ title: "Spring break (Mar 15-19)", date: "2027-03-15" }],
       rules: [],
@@ -213,7 +278,10 @@ describe("buildDraft", () => {
       targetGrade: "B",
     });
     expect(d.categories[0].existingId).toBe("cat-exams");
-    expect(d.assignments[0]).toMatchObject({ existingId: "a-mid", include: false });
+    expect(d.assignments[0]).toMatchObject({
+      existingId: "a-mid",
+      include: false,
+    });
     expect(d.keyDates[0]).toMatchObject({ existing: true, include: false });
     // Week dates resolve from the course's own term start.
     expect(d.assignments[1].due.date).toBe("2027-01-28");
@@ -242,7 +310,10 @@ describe("checkDraft", () => {
       gradingMode: "points",
       course: { ...d.course, code: "", termStartDate: "", targetGrade: "A+" },
     };
-    bad.assignments[0] = { ...bad.assignments[0], due: { ...bad.assignments[0].due, time: "25:00" } };
+    bad.assignments[0] = {
+      ...bad.assignments[0],
+      due: { ...bad.assignments[0].due, time: "25:00" },
+    };
     const { errors } = checkDraft(bad);
     expect(errors).toContain("Enter a course code.");
     expect(errors).toContain("Enter the term start date.");
@@ -256,10 +327,16 @@ describe("checkDraft", () => {
     const d = buildDraft(EXTRACTION, null);
     d.course.code = "BIO 150";
     d.course.name = "Cell Bio";
-    const pass: SyllabusDraft = { ...d, course: { ...d.course, targetGrade: "Pass", passingPercent: 70 } };
+    const pass: SyllabusDraft = {
+      ...d,
+      course: { ...d.course, targetGrade: "Pass", passingPercent: 70 },
+    };
     expect(checkDraft(pass).errors).not.toContain("Pick a target grade from the scale, or Pass / Fail.");
     expect(checkDraft(pass).errors.join(" ")).not.toContain("Passing grade");
-    const bad: SyllabusDraft = { ...pass, course: { ...pass.course, passingPercent: 140 } };
+    const bad: SyllabusDraft = {
+      ...pass,
+      course: { ...pass.course, passingPercent: 140 },
+    };
     expect(checkDraft(bad).errors).toContain("Passing grade must be a percent from 0 to 100.");
   });
 
@@ -285,7 +362,12 @@ describe("applySyllabusDraft", () => {
   function addDoc(courseId: string | null) {
     return db
       .insert(s.syllabusDocs)
-      .values({ studentId, courseId, filePath: "data/uploads/x.pdf", status: "ready" })
+      .values({
+        studentId,
+        courseId,
+        filePath: "data/uploads/x.pdf",
+        status: "ready",
+      })
       .returning()
       .get().id;
   }
@@ -311,28 +393,58 @@ describe("applySyllabusDraft", () => {
     draft.keyDates[1].include = false;
     draft.assignments[3].include = false;
 
-    const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
-    expect(r).toMatchObject({ created: true, counts: { categories: 3, assignments: 3, keyDates: 1, rules: 1 } });
+    const r = applySyllabusDraft(db, {
+      studentId,
+      docId,
+      draft,
+      timezone: NY,
+      now: NOW,
+    });
+    expect(r).toMatchObject({
+      created: true,
+      counts: { categories: 3, assignments: 3, keyDates: 1, rules: 1 },
+    });
 
     const course = db.query.courses
       .findFirst({
         where: eq(s.courses.id, r.courseId),
-        with: { categories: true, assignments: true, scale: true, keyDates: true, gradeRules: true },
+        with: {
+          categories: true,
+          assignments: true,
+          scale: true,
+          keyDates: true,
+          gradeRules: true,
+        },
       })
       .sync()!;
-    expect(course).toMatchObject({ code: "BIO 150", instructor: "Dr. Kim", gradingMode: "weighted", color: "#3c5aa1" });
+    expect(course).toMatchObject({
+      code: "BIO 150",
+      instructor: "Dr. Kim",
+      gradingMode: "weighted",
+      color: "#3c5aa1",
+    });
     expect(course.scale).toHaveLength(4);
-    expect(course.categories.find((c) => c.name === "Quizzes")).toMatchObject({ weight: 20, dropLowest: 1 });
+    expect(course.categories.find((c) => c.name === "Quizzes")).toMatchObject({
+      weight: 20,
+      dropLowest: 1,
+    });
 
     const mid = course.assignments.find((a) => a.title === "Midterm")!;
     expect(mid.dueAt?.toISOString()).toBe("2027-03-04T15:00:00.000Z"); // 10:00 EST
-    expect(mid).toMatchObject({ source: "syllabus", status: "upcoming", pointsPossible: 100 });
+    expect(mid).toMatchObject({
+      source: "syllabus",
+      status: "upcoming",
+      pointsPossible: 100,
+    });
     const lab = course.assignments.find((a) => a.title === "Lab 1")!;
     expect(lab.dueAt?.toISOString()).toBe("2027-02-06T04:59:00.000Z"); // Fri 23:59 EST
     expect(lab.pointsPossible).toBe(100); // weighted default
     expect(lab.categoryId).toBe(course.categories.find((c) => c.name === "Labs")!.id);
 
-    expect(course.gradeRules[0]).toMatchObject({ source: "syllabus", sourceQuote: "final replaces" });
+    expect(course.gradeRules[0]).toMatchObject({
+      source: "syllabus",
+      sourceQuote: "final replaces",
+    });
     const doc = db.select().from(s.syllabusDocs).where(eq(s.syllabusDocs.id, docId)).get()!;
     expect(doc).toMatchObject({ courseId: r.courseId, status: "confirmed" });
     expect(doc.confirmedAt?.getTime()).toBe(NOW.getTime());
@@ -341,7 +453,13 @@ describe("applySyllabusDraft", () => {
   it("updates an existing course without deleting or duplicating", () => {
     const course = db
       .insert(s.courses)
-      .values({ studentId, name: "Cell Bio", code: "BIO 150", term: "Spring 2027", termStartDate: "2027-01-18" })
+      .values({
+        studentId,
+        name: "Cell Bio",
+        code: "BIO 150",
+        term: "Spring 2027",
+        termStartDate: "2027-01-18",
+      })
       .returning()
       .get();
     const exams = db
@@ -351,7 +469,12 @@ describe("applySyllabusDraft", () => {
       .get();
     const keep = db
       .insert(s.gradingCategories)
-      .values({ courseId: course.id, name: "Participation", weight: 10, position: 1 })
+      .values({
+        courseId: course.id,
+        name: "Participation",
+        weight: 10,
+        position: 1,
+      })
       .returning()
       .get();
     db.insert(s.assignments)
@@ -368,8 +491,18 @@ describe("applySyllabusDraft", () => {
     const docId = addDoc(course.id);
     const draft = buildDraft(EXTRACTION, loadExistingCourse(db, studentId, course.id));
     draft.keyDates[1].include = false;
-    const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
-    expect(r).toMatchObject({ courseId: course.id, created: false, counts: { assignments: 3 } });
+    const r = applySyllabusDraft(db, {
+      studentId,
+      docId,
+      draft,
+      timezone: NY,
+      now: NOW,
+    });
+    expect(r).toMatchObject({
+      courseId: course.id,
+      created: false,
+      counts: { assignments: 3 },
+    });
 
     const cats = db.select().from(s.gradingCategories).where(eq(s.gradingCategories.courseId, course.id)).all();
     expect(cats.map((c) => c.name).sort()).toEqual(["Exams", "Labs", "Participation", "Quizzes"]);
@@ -387,13 +520,25 @@ describe("applySyllabusDraft", () => {
     function canvasCourse() {
       const course = db
         .insert(s.courses)
-        .values({ studentId, name: "Cell Bio", code: "BIO 150", term: "Spring 2027", termStartDate: "2027-01-18" })
+        .values({
+          studentId,
+          name: "Cell Bio",
+          code: "BIO 150",
+          term: "Spring 2027",
+          termStartDate: "2027-01-18",
+        })
         .returning()
         .get();
       const group = (name: string, position: number) =>
         db
           .insert(s.gradingCategories)
-          .values({ courseId: course.id, name, weight: 0, position, canvasGroupId: `g-${name}` })
+          .values({
+            courseId: course.id,
+            name,
+            weight: 0,
+            position,
+            canvasGroupId: `g-${name}`,
+          })
           .returning()
           .get();
       const quizGroup = group("Quiz Group", 0);
@@ -428,12 +573,113 @@ describe("applySyllabusDraft", () => {
       const keyOf = (name: string) => d.categories.find((c) => c.name === name)!.key;
       const filed = (id: string) => d.refile.find((r) => r.assignmentId === id)!;
 
-      expect(filed(quiz4.id)).toMatchObject({ fromCategory: "Quiz Group", categoryKey: keyOf("Quizzes"), score: 9 });
+      expect(filed(quiz4.id)).toMatchObject({
+        fromCategory: "Quiz Group",
+        categoryKey: keyOf("Quizzes"),
+        score: 9,
+      });
       expect(filed(lab2.id).categoryKey).toBe(keyOf("Labs"));
       expect(filed(reading.id).categoryKey).toBeNull(); // nothing fits: leave it
-      // None of the syllabus's four lines is among Canvas's three items, so all four are work still to come.
-      expect(d.assignments.every((a) => a.include)).toBe(true);
+      // Canvas already fills Quizzes and Labs, so those lines stay unchecked; Exams has nothing yet, so the
+      // midterm is work still to come.
+      const included = (title: string) => d.assignments.find((a) => a.title === title)!.include;
+      expect(included("Midterm")).toBe(true);
+      expect(included("Quiz 1")).toBe(false);
+      expect(included("Lab 1")).toBe(false);
       expect(d.warnings[0]).toContain("Canvas already lists some");
+    });
+
+    it("takes over a Canvas group written differently instead of adding a second one", () => {
+      const course = db
+        .insert(s.courses)
+        .values({
+          studentId,
+          name: "Securities",
+          code: "FIN 1",
+          term: "Fall 2026",
+          termStartDate: "2026-08-31",
+        })
+        .returning()
+        .get();
+      const group = (name: string, weight: number, position: number, canvasGroupId: string) =>
+        db
+          .insert(s.gradingCategories)
+          .values({
+            courseId: course.id,
+            name,
+            weight,
+            position,
+            canvasGroupId,
+          })
+          .returning()
+          .get();
+      const ipr = group("Investor Process Review (IPR)", 5, 0, "g1");
+      const survey = group("Pre-course Survey", 2, 1, "g2");
+      const work = (title: string, categoryId: string, score: number | null) =>
+        db
+          .insert(s.assignments)
+          .values({
+            courseId: course.id,
+            categoryId,
+            title,
+            pointsPossible: 100,
+            score,
+            status: score == null ? "upcoming" : "graded",
+            source: "canvas",
+            canvasAssignmentId: `c-${title}`,
+          })
+          .returning()
+          .get();
+      const iprWork = work("IPR", ipr.id, 89);
+      const surveyWork = work("Pre-course Survey", survey.id, 100);
+
+      const extraction: SyllabusExtraction = {
+        ...EXTRACTION,
+        categories: [
+          { name: "Admin", weightPercent: 5, dropLowest: 0, sourceQuote: null },
+          {
+            name: "Investor Process Review",
+            weightPercent: 5,
+            dropLowest: 0,
+            sourceQuote: null,
+          },
+        ],
+        assignments: [
+          {
+            ...EXTRACTION.assignments[0],
+            title: "Pre-course survey",
+            category: "Admin",
+          },
+          {
+            ...EXTRACTION.assignments[0],
+            title: "Investor Process Review",
+            category: "Investor Process Review",
+          },
+        ],
+      };
+      const draft = buildDraft(extraction, loadExistingCourse(db, studentId, course.id));
+      expect(draft.categories.find((c) => c.name === "Investor Process Review")!.existingId).toBe(ipr.id);
+      // "IPR" is the syllabus's Investor Process Review: not added again.
+      expect(draft.assignments.find((a) => a.title === "Investor Process Review")!.include).toBe(false);
+
+      applySyllabusDraft(db, {
+        studentId,
+        docId: addDoc(course.id),
+        draft,
+        timezone: NY,
+        now: NOW,
+      });
+      const cats = db.select().from(s.gradingCategories).where(eq(s.gradingCategories.courseId, course.id)).all();
+      expect(cats.filter((c) => /investor/i.test(c.name))).toHaveLength(1);
+      // Canvas's "Pre-course Survey" group no longer carries weight next to the syllabus's Admin.
+      expect(cats.find((c) => c.name === "Pre-course Survey")!.weight).toBe(0);
+      expect(cats.reduce((sum, c) => sum + c.weight, 0)).toBe(10);
+      const after = (id: string) => db.select().from(s.assignments).where(eq(s.assignments.id, id)).get()!;
+      expect(after(iprWork.id)).toMatchObject({
+        score: 89,
+        categoryId: ipr.id,
+      });
+      expect(after(surveyWork.id).categoryId).toBe(cats.find((c) => c.name === "Admin")!.id);
     });
 
     it("files existing work into the syllabus's categories and leaves scores alone", () => {
@@ -442,8 +688,14 @@ describe("applySyllabusDraft", () => {
       const draft = buildDraft(EXTRACTION, loadExistingCourse(db, studentId, course.id));
       draft.keyDates[1].include = false;
 
-      const r = applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
-      expect(r.counts.assignments).toBe(4); // the syllabus's own lines; Canvas's work isn't duplicated
+      const r = applySyllabusDraft(db, {
+        studentId,
+        docId,
+        draft,
+        timezone: NY,
+        now: NOW,
+      });
+      expect(r.counts.assignments).toBe(2); // only lines for categories Canvas had nothing in; no duplicates
 
       const cats = db.select().from(s.gradingCategories).where(eq(s.gradingCategories.courseId, course.id)).all();
       const idOf = (name: string) => cats.find((c) => c.name === name)!.id;
@@ -455,9 +707,12 @@ describe("applySyllabusDraft", () => {
         status: "graded",
         pointsPossible: 10,
       });
-      expect(after(lab2.id)).toMatchObject({ categoryId: idOf("Labs"), score: 7 });
+      expect(after(lab2.id)).toMatchObject({
+        categoryId: idOf("Labs"),
+        score: 7,
+      });
       expect(after(reading.id).categoryId).toBe(idOf("Misc")); // untouched
-      expect(db.select().from(s.assignments).where(eq(s.assignments.courseId, course.id)).all()).toHaveLength(7);
+      expect(db.select().from(s.assignments).where(eq(s.assignments.courseId, course.id)).all()).toHaveLength(5);
     });
 
     it("honours a category the student picked on the review screen", () => {
@@ -468,7 +723,13 @@ describe("applySyllabusDraft", () => {
       draft.refile.find((x) => x.assignmentId === lab2.id)!.categoryKey = draft.categories.find(
         (c) => c.name === "Exams",
       )!.key;
-      applySyllabusDraft(db, { studentId, docId, draft, timezone: NY, now: NOW });
+      applySyllabusDraft(db, {
+        studentId,
+        docId,
+        draft,
+        timezone: NY,
+        now: NOW,
+      });
       const exams = db
         .select()
         .from(s.gradingCategories)

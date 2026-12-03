@@ -1,0 +1,142 @@
+/**
+ * Accounts and sessions in the database. No cookies or Next imports here, so tests can run it on an
+ * in-memory database; src/lib/auth/session.ts adds the cookie on top.
+ */
+
+import { createHash, randomBytes } from "node:crypto";
+import { asc, eq, sql } from "drizzle-orm";
+import type { Db } from "@/lib/db/connection";
+import { accounts, sessions, students } from "@/lib/db/schema";
+
+export type CreateAccountResult =
+  | { ok: true; accountId: string; studentId: string; claimedExisting: boolean }
+  | { ok: false; field: "username" | "email"; message: string };
+
+/**
+ * Makes an account with its student. The very first account takes over the student that was already
+ * in the database (the data imported before accounts existed), so nothing is lost; later accounts
+ * start with an empty student of their own.
+ */
+export function createAccount(
+  db: Db,
+  input: { username: string; email: string; passwordHash: string },
+): CreateAccountResult {
+  const username = input.username.trim();
+  const email = input.email.trim();
+  try {
+    return db.transaction((tx) => {
+      const nameTaken = tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(sql`lower(${accounts.username}) = lower(${username})`)
+        .get();
+      if (nameTaken)
+        return {
+          ok: false,
+          field: "username",
+          message: "That username is taken.",
+        } as const;
+      const emailTaken = tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(sql`lower(${accounts.email}) = lower(${email})`)
+        .get();
+      if (emailTaken)
+        return {
+          ok: false,
+          field: "email",
+          message: "An account with that email already exists.",
+        } as const;
+
+      const anyAccount = tx.select({ id: accounts.id }).from(accounts).limit(1).get();
+      const existing = anyAccount
+        ? undefined
+        : tx.select().from(students).orderBy(asc(students.createdAt)).limit(1).get();
+      const studentId =
+        existing?.id ?? tx.insert(students).values({ name: username }).returning({ id: students.id }).get().id;
+
+      const accountId = tx
+        .insert(accounts)
+        .values({
+          studentId,
+          username,
+          email,
+          passwordHash: input.passwordHash,
+        })
+        .returning({ id: accounts.id })
+        .get().id;
+      return {
+        ok: true,
+        accountId,
+        studentId,
+        claimedExisting: existing !== undefined,
+      } as const;
+    });
+  } catch {
+    // Two sign-ups racing for the same name hit the unique index.
+    return {
+      ok: false,
+      field: "username",
+      message: "That username or email is already in use.",
+    };
+  }
+}
+
+export function findAccountByUsername(db: Db, username: string) {
+  return (
+    db
+      .select()
+      .from(accounts)
+      .where(sql`lower(${accounts.username}) = lower(${username.trim()})`)
+      .get() ?? null
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sessions. The cookie holds a random token; only its hash is stored.
+
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export function createSession(db: Db, accountId: string): string {
+  const token = randomBytes(32).toString("base64url");
+  db.insert(sessions)
+    .values({ id: hashToken(token), accountId })
+    .run();
+  return token;
+}
+
+/** Sessions don't expire; a day is how stale "last used" may get before it's refreshed. */
+const TOUCH_AFTER_MS = 24 * 3_600_000;
+
+export function findSession(
+  db: Db,
+  token: string,
+  now: Date,
+): { accountId: string; studentId: string; username: string } | null {
+  const id = hashToken(token);
+  const row = db
+    .select({
+      accountId: accounts.id,
+      studentId: accounts.studentId,
+      username: accounts.username,
+      lastUsedAt: sessions.lastUsedAt,
+    })
+    .from(sessions)
+    .innerJoin(accounts, eq(accounts.id, sessions.accountId))
+    .where(eq(sessions.id, id))
+    .get();
+  if (!row) return null;
+  if (now.getTime() - row.lastUsedAt.getTime() > TOUCH_AFTER_MS)
+    db.update(sessions).set({ lastUsedAt: now }).where(eq(sessions.id, id)).run();
+  return {
+    accountId: row.accountId,
+    studentId: row.studentId,
+    username: row.username,
+  };
+}
+
+export function deleteSession(db: Db, token: string): void {
+  db.delete(sessions)
+    .where(eq(sessions.id, hashToken(token)))
+    .run();
+}

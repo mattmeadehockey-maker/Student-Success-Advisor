@@ -22,14 +22,10 @@ export function NoCourses() {
       <p className="font-medium">No classes yet.</p>
       <p className="mt-1 text-muted-foreground">
         Add one by{" "}
-        <Link href="/syllabus/new" className={link}>
+        <Link href="/settings/syllabi" className={link}>
           uploading a syllabus
         </Link>{" "}
-        or by linking your Canvas courses in{" "}
-        <Link href="/settings" className={link}>
-          Settings
-        </Link>
-        .
+        or by linking your Canvas courses, both in Settings.
       </p>
     </div>
   );

@@ -54,7 +54,7 @@ export function NeedsReviewPanel({ items }: { items: ReviewItemView[] }) {
       <p className="mb-3 text-xs text-muted-foreground">
         Canvas and your records disagree. Pick which one is right; your choice sticks until Canvas changes it again.
       </p>
-      <ScrollArea label="Items needing review" rows="li" className="min-h-16">
+      <ScrollArea label="Items needing review">
         <ul className="divide-y divide-amber-200 dark:divide-amber-900">
           {visible.map((item) => (
             <li key={item.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
