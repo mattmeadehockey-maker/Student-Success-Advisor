@@ -1,0 +1,825 @@
+/**
+ * Two students share one database. Every server action, route and id-based reader is called as student A with
+ * student B's ids (and the other way round for a few), and nothing may be read or changed.
+ *
+ * The strongest check is a whole-database snapshot: a refused call must leave every row in every table exactly as
+ * it was. "Controls" (the owner doing the same thing) prove the harness really reaches the code under test.
+ */
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import type Database from "better-sqlite3";
+import { eq } from "drizzle-orm";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "@/lib/db/connection";
+
+const h = vi.hoisted(() => {
+  process.env.APP_ENCRYPTION_KEY = "isolation-test-key-0123456789";
+  return { db: null as unknown as Db, current: "" as string, uploadRoot: "" as string };
+});
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {}, refresh: () => {} }));
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`NEXT_REDIRECT ${to}`);
+  },
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+vi.mock("@/lib/db/client", () => ({
+  get db() {
+    return h.db;
+  },
+}));
+vi.mock("@/lib/auth/session", () => ({
+  currentSession: async () =>
+    h.current ? { accountId: `acct-${h.current}`, studentId: h.current, username: "x" } : null,
+}));
+// Never hit Anthropic: a key that looks right "works".
+vi.mock("@/lib/claude/verify", () => ({ verifyClaudeKey: async () => ({ ok: true }) }));
+// Keep uploads in a temp folder instead of the project's data/.
+vi.mock("@/lib/syllabus/uploads", async (orig) => {
+  const m = await orig<typeof import("@/lib/syllabus/uploads")>();
+  return {
+    ...m,
+    saveUpload: (s: string, d: string, b: Uint8Array) => m.saveUpload(s, d, b, h.uploadRoot),
+    readUpload: (s: string, p: string) => m.readUpload(s, p, h.uploadRoot),
+    deleteUpload: (s: string, p: string) => m.deleteUpload(s, p, h.uploadRoot),
+  };
+});
+
+import {
+  hideSetupChecklist,
+  saveGradeScale,
+  savePriorGpa,
+  setTaskDone,
+  updateAssignmentGrade,
+  updateCourseSettings,
+  updateGradeBreakdown,
+  updatePlanSettings,
+  updateTimeZone,
+} from "@/lib/actions";
+import { getSetupChecklist } from "@/lib/data/setup";
+import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
+import { studentScale } from "@/lib/gpa-store";
+import { GET as getPdf } from "@/app/(app)/syllabus/[id]/pdf/route";
+import { linkCanvasCourse, removeCanvasConnection, resolveReview, syncNow } from "@/lib/canvas/actions";
+import { setCanvasLink } from "@/lib/canvas/links";
+import { resolveReviewItem } from "@/lib/canvas/review";
+import { syncCanvas } from "@/lib/canvas/sync";
+import { removeClaudeApiKey, saveClaudeApiKey } from "@/lib/claude/actions";
+import { claudeStatus } from "@/lib/claude/config";
+import { getCourseBundles, getCourseDetail, getSemesterGroups } from "@/lib/data/courses";
+import { getCanvasSettings, getOpenReviews } from "@/lib/data/canvas";
+import { getSyllabusReview, getUploadFormData } from "@/lib/data/syllabus";
+import { getTimelineView } from "@/lib/data/timeline";
+import { getTodayView } from "@/lib/data/today";
+import { openDb } from "@/lib/db/connection";
+import {
+  assignments,
+  canvasCourses,
+  courses,
+  gradingCategories,
+  keyDates,
+  reviewItems,
+  semesters,
+  students,
+  studentIntegrations,
+  syllabusDocs,
+  tasks,
+} from "@/lib/db/schema";
+import { saveCanvasConnection as storeCanvas } from "@/lib/integrations/canvas-store";
+import { saveClaudeKey } from "@/lib/integrations/claude-store";
+import { replan } from "@/lib/plan/replan";
+import { refinePlan } from "@/lib/plan/actions";
+import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
+import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/lib/syllabus/actions";
+import { deleteStudentUploads, readUpload, resolveUpload, saveUpload } from "@/lib/syllabus/uploads";
+import { getSecretKey } from "@/lib/secrets/key";
+import { accounts } from "@/lib/db/schema";
+
+const NOW = new Date();
+const dayPlus = (n: number) => new Date(Date.now() + n * 86_400_000);
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]); // "%PDF-1.4\n"
+
+interface Who {
+  studentId: string;
+  semesterId: string;
+  courseId: string;
+  categoryId: string;
+  assignmentId: string;
+  taskId: string;
+  keyDateId: string;
+  docId: string;
+  reviewId: string;
+  canvasCourseRowId: string;
+  title: string; // a string only this student's data contains
+}
+
+function makeStudent(db: Db, label: string): Who {
+  const student = db
+    .insert(students)
+    .values({ name: `Student ${label}`, timezone: "America/New_York" })
+    .returning()
+    .get();
+  db.insert(accounts)
+    .values({ studentId: student.id, username: `user${label}`, email: `${label}@x.test`, passwordHash: "x" })
+    .run();
+  const semester = db
+    .insert(semesters)
+    .values({ studentId: student.id, name: `Fall ${label}`, position: 0 })
+    .returning()
+    .get();
+  const course = db
+    .insert(courses)
+    .values({
+      studentId: student.id,
+      semesterId: semester.id,
+      name: `Secret Course ${label}`,
+      code: "CHEM 201", // both students deliberately share a code and a Canvas course id
+      term: "Fall",
+      termStartDate: ymd(dayPlus(-60)),
+      canvasCourseId: "501",
+      gradingMode: "weighted",
+    })
+    .returning()
+    .get();
+  const cat = db
+    .insert(gradingCategories)
+    .values({ courseId: course.id, name: `Labs ${label}`, weight: 100, position: 0 })
+    .returning()
+    .get();
+  const title = `Private Assignment ${label}`;
+  const a = db
+    .insert(assignments)
+    .values({
+      courseId: course.id,
+      categoryId: cat.id,
+      title,
+      dueAt: dayPlus(2),
+      pointsPossible: 100,
+      status: "upcoming",
+      estimatedHours: 3,
+    })
+    .returning()
+    .get();
+  const task = db
+    .insert(tasks)
+    .values({
+      courseId: course.id,
+      assignmentId: a.id,
+      title: `Task ${label}`,
+      scheduledFor: ymd(NOW),
+      estimatedMinutes: 30,
+    })
+    .returning()
+    .get();
+  const key = db
+    .insert(keyDates)
+    .values({ courseId: course.id, title: `Exam ${label}`, date: ymd(dayPlus(1)), type: "exam" })
+    .returning()
+    .get();
+  const doc = db
+    .insert(syllabusDocs)
+    .values({
+      studentId: student.id,
+      courseId: course.id,
+      filePath: `data/uploads/${student.id}/doc-${label}.pdf`,
+      originalName: `syllabus-${label}.pdf`,
+      status: "ready",
+      rawExtractionJson: {},
+    })
+    .returning()
+    .get();
+  const review = db
+    .insert(reviewItems)
+    .values({
+      studentId: student.id,
+      courseId: course.id,
+      kind: "due",
+      message: `Review ${label}`,
+      targetKey: `assignment:${a.id}:due`,
+      payload: { kind: "due", assignmentId: a.id, canvas: new Date(dayPlus(5)).toISOString(), mine: null },
+    })
+    .returning()
+    .get();
+  const cc = db
+    .insert(canvasCourses)
+    .values({ studentId: student.id, canvasCourseId: "501", name: `Canvas Chem ${label}`, lastSeenAt: NOW })
+    .returning()
+    .get();
+  return {
+    studentId: student.id,
+    semesterId: semester.id,
+    courseId: course.id,
+    categoryId: cat.id,
+    assignmentId: a.id,
+    taskId: task.id,
+    keyDateId: key.id,
+    docId: doc.id,
+    reviewId: review.id,
+    canvasCourseRowId: cc.id,
+    title,
+  };
+}
+
+/** Every row of every table, as text. Equal before and after means nothing anywhere changed. */
+function snapshot(db: Db): string {
+  const raw = (db as unknown as { $client: Database.Database }).$client;
+  const names = (
+    raw
+      .prepare(
+        "select name from sqlite_master where type='table' and name not like '\\_\\_%' escape '\\' order by name",
+      )
+      .all() as { name: string }[]
+  )
+    .map((r) => r.name)
+    .filter((n) => !n.startsWith("sqlite_"));
+  return JSON.stringify(
+    names.map((n) => [n, raw.prepare(`select * from "${n}" order by rowid`).all()]),
+    (_k, v) => (typeof v === "bigint" ? String(v) : v),
+  );
+}
+
+const fd = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  return f;
+};
+
+let A: Who;
+let B: Who;
+
+beforeAll(() => {
+  h.uploadRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ssa-iso-"));
+});
+
+beforeEach(() => {
+  h.db = openDb(":memory:");
+  A = makeStudent(h.db, "A");
+  B = makeStudent(h.db, "B");
+  h.current = A.studentId;
+});
+
+/** Runs `fn` as student A and asserts the database is byte-for-byte unchanged afterwards. */
+async function expectNoChange<T>(fn: () => Promise<T> | T): Promise<T | Error> {
+  const before = snapshot(h.db);
+  let out: T | Error;
+  try {
+    out = await fn();
+  } catch (e) {
+    out = e as Error;
+  }
+  expect(snapshot(h.db)).toBe(before);
+  return out;
+}
+
+describe("src/lib/actions.ts", () => {
+  it("setTaskDone: A can't tick B's task", async () => {
+    const r = await expectNoChange(() => setTaskDone(B.taskId, true));
+    expect(r).toMatchObject({ ok: false });
+  });
+  it("setTaskDone control: the owner can", async () => {
+    expect(await setTaskDone(A.taskId, true)).toMatchObject({ ok: true });
+    expect(h.db.select().from(tasks).where(eq(tasks.id, A.taskId)).get()!.done).toBe(true);
+  });
+
+  it("updateAssignmentGrade: A can't grade B's assignment", async () => {
+    const r = await expectNoChange(() =>
+      updateAssignmentGrade({ assignmentId: B.assignmentId, score: 100, status: "graded" }),
+    );
+    expect(r).toMatchObject({ ok: false });
+  });
+  it("updateAssignmentGrade control", async () => {
+    expect(await updateAssignmentGrade({ assignmentId: A.assignmentId, score: 90, status: "graded" })).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("updateCourseSettings: A can't change B's course", async () => {
+    const r = await expectNoChange(() =>
+      updateCourseSettings(null, fd({ courseId: B.courseId, targetGrade: "B", termStartDate: "2020-01-01" })),
+    );
+    expect(r).toMatchObject({ ok: false });
+  });
+  it("updateCourseSettings control", async () => {
+    const r = await updateCourseSettings(
+      null,
+      fd({ courseId: A.courseId, targetGrade: "B", termStartDate: "2020-01-01" }),
+    );
+    expect(r).toMatchObject({ ok: true });
+    expect(h.db.select().from(courses).where(eq(courses.id, A.courseId)).get()!.targetGrade).toBe("B");
+  });
+
+  it("updateGradeBreakdown: A can't change B's categories, nor smuggle in B's category ids", async () => {
+    expect(
+      await expectNoChange(() =>
+        updateGradeBreakdown(
+          null,
+          fd({ courseId: B.courseId, gradingMode: "points", [`weight:${B.categoryId}`]: "1", newName: "Hack" }),
+        ),
+      ),
+    ).toMatchObject({ ok: false });
+    // Own course, but with B's category id in the form: it is simply not one of A's categories, so it is ignored.
+    const before = snapshotOf(B);
+    const r = await updateGradeBreakdown(
+      null,
+      fd({
+        courseId: A.courseId,
+        gradingMode: "weighted",
+        [`weight:${A.categoryId}`]: "100",
+        [`weight:${B.categoryId}`]: "1",
+        [`drop:${B.categoryId}`]: "5",
+      }),
+    );
+    expect(r).toMatchObject({ ok: true });
+    expect(snapshotOf(B)).toBe(before);
+  });
+
+  it("updatePlanSettings only ever changes the signed-in student", async () => {
+    const before = snapshotOf(B);
+    await updatePlanSettings(null, fd({ dailyHoursCap: "9" }));
+    expect(snapshotOf(B)).toBe(before);
+  });
+});
+
+describe("first-run setup", () => {
+  const me = () => h.db.select().from(students).where(eq(students.id, A.studentId)).get()!;
+  const theirs = () => h.db.select().from(students).where(eq(students.id, B.studentId)).get()!;
+
+  it("updateTimeZone changes only the signed-in student, and refuses unknown zones", async () => {
+    const before = snapshotOf(B);
+    expect(await expectNoChange(() => updateTimeZone(null, fd({ timezone: "Mars/Olympus" })))).toMatchObject({
+      ok: false,
+    });
+    expect(await updateTimeZone(null, fd({ timezone: "america/chicago" }))).toMatchObject({ ok: true });
+    expect(me()).toMatchObject({ timezone: "America/Chicago", timezoneSet: true });
+    expect(snapshotOf(B)).toBe(before);
+    expect(theirs().timezoneSet).toBe(false);
+  });
+
+  it("the checklist starts at 0 of 4 for a new student and follows what they do", async () => {
+    expect(getSetupChecklist(me())).toMatchObject({ doneCount: 0 });
+    await updateTimeZone(null, fd({ timezone: "America/Chicago" }));
+    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+    h.db.update(syllabusDocs).set({ status: "confirmed" }).where(eq(syllabusDocs.id, A.docId)).run();
+    const list = getSetupChecklist(me())!;
+    expect(list.steps.map((s) => [s.key, s.done])).toEqual([
+      ["timezone", true],
+      ["canvas", false],
+      ["claude", true],
+      ["syllabus", true],
+    ]);
+    storeCanvas(h.db, A.studentId, getSecretKey(), {
+      icsUrl: "https://school.instructure.com/feeds/calendars/user_x.ics",
+    });
+    expect(getSetupChecklist(me())).toBeNull(); // all four done
+  });
+
+  it("hideSetupChecklist closes it for the signed-in student only", async () => {
+    const before = snapshotOf(B);
+    await hideSetupChecklist();
+    expect(getSetupChecklist(me())).toBeNull();
+    expect(me().setupHidden).toBe(true);
+    expect(snapshotOf(B)).toBe(before);
+    expect(getSetupChecklist(theirs())).not.toBeNull();
+  });
+});
+
+describe("grade scale and credits", () => {
+  const scaleJson = (rows: unknown) => fd({ scale: JSON.stringify(rows) });
+  const custom = [
+    { letter: "A", minPercent: 90, points: 4 },
+    { letter: "B", minPercent: 80, points: 3 },
+    { letter: "C", minPercent: 70, points: 2 },
+    { letter: "F", minPercent: 0, points: 0 },
+  ];
+  const grade = (id: string) => h.db.select().from(courses).where(eq(courses.id, id)).get()!;
+
+  it("saveGradeScale changes only the signed-in student's scale", async () => {
+    const before = snapshotOf(B);
+    expect(await saveGradeScale(null, scaleJson(custom))).toMatchObject({ ok: true });
+    expect(snapshotOf(B)).toBe(before);
+    expect(studentScale(h.db, A.studentId).map((r) => r.letter)).toEqual(["A", "B", "C", "F"]);
+    expect(studentScale(h.db, B.studentId)).toHaveLength(12); // still Babson
+  });
+
+  it("refuses bad scales and unreadable input without changing anything", async () => {
+    expect(await expectNoChange(() => saveGradeScale(null, scaleJson([custom[0]])))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => saveGradeScale(null, fd({ scale: "not json" })))).toMatchObject({ ok: false });
+  });
+
+  it("won't drop a letter a course on this scale is aiming for", async () => {
+    h.db.update(courses).set({ targetGrade: "B+" }).where(eq(courses.id, A.courseId)).run();
+    const r = await expectNoChange(() => saveGradeScale(null, scaleJson(custom)));
+    expect(r).toMatchObject({ ok: false });
+    expect(String((r as { message: string }).message)).toContain("B+");
+  });
+
+  it("saving the Babson table again goes back to the defaults (no stored copy)", async () => {
+    await saveGradeScale(null, scaleJson(custom));
+    await saveGradeScale(null, scaleJson(DEFAULT_SCALE_ROWS));
+    expect(h.db.select().from(students).where(eq(students.id, A.studentId)).get()!.gradeScale).toBeNull();
+  });
+
+  it("graded credits are saved per course, cleared for pass/fail, and refused when not a whole number", async () => {
+    const base = { courseId: A.courseId, targetGrade: "A", termStartDate: "2026-08-24" };
+    expect(await updateCourseSettings(null, fd({ ...base, gradedCredits: "4" }))).toMatchObject({ ok: true });
+    expect(grade(A.courseId).gradedCredits).toBe(4);
+    for (const bad of ["0", "13", "3.5", "abc"])
+      expect(await expectNoChange(() => updateCourseSettings(null, fd({ ...base, gradedCredits: bad })))).toMatchObject(
+        {
+          ok: false,
+        },
+      );
+    expect(await updateCourseSettings(null, fd({ ...base, targetGrade: "Pass", gradedCredits: "4" }))).toMatchObject({
+      ok: true,
+    });
+    expect(grade(A.courseId).gradedCredits).toBeNull();
+    expect(grade(B.courseId).gradedCredits).toBeNull();
+  });
+
+  it("savePriorGpa stores the earlier GPA for the signed-in student only, and clears it when emptied", async () => {
+    const before = snapshotOf(B);
+    expect(await savePriorGpa(null, fd({ priorGpa: "3.4", priorCredits: "60" }))).toMatchObject({ ok: true });
+    const me = () => h.db.select().from(students).where(eq(students.id, A.studentId)).get()!;
+    expect(me()).toMatchObject({ priorGpa: 3.4, priorCredits: 60 });
+    expect(snapshotOf(B)).toBe(before);
+    expect(await expectNoChange(() => savePriorGpa(null, fd({ priorGpa: "3.4", priorCredits: "" })))).toMatchObject({
+      ok: false,
+    });
+    expect(await savePriorGpa(null, fd({ priorGpa: "", priorCredits: "" }))).toMatchObject({ ok: true });
+    expect(me()).toMatchObject({ priorGpa: null, priorCredits: null });
+  });
+
+  it("the Dashboard's cumulative GPA includes the earlier GPA, the semester GPA doesn't", async () => {
+    h.db.update(assignments).set({ score: 100, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
+    h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, A.courseId)).run();
+    await savePriorGpa(null, fd({ priorGpa: "3", priorCredits: "36" }));
+    const { gpa } = await getSemesterGroups();
+    expect(gpa.latest?.result.gpa).toBe(4);
+    expect(gpa.cumulative).toMatchObject({ gpa: 3.1, credits: 40, priorCredits: 36 }); // (3*36 + 4*4) / 40
+  });
+
+  it("the Dashboard's GPA counts only the signed-in student's courses", async () => {
+    h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, B.courseId)).run();
+    h.db.update(assignments).set({ score: 100, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
+    h.db.update(courses).set({ gradedCredits: 3 }).where(eq(courses.id, A.courseId)).run();
+    const { gpa } = await getSemesterGroups();
+    expect(gpa.latest).toMatchObject({ name: "Fall A", result: { gpa: 4, credits: 3, counted: 1 } });
+    expect(gpa.cumulative).toMatchObject({ gpa: 4, credits: 3 });
+  });
+});
+
+describe("src/lib/semesters/actions.ts", () => {
+  it("renameSemester: A can't rename B's semester", async () => {
+    expect(await expectNoChange(() => renameSemester(B.semesterId, "Pwned"))).toMatchObject({ ok: false });
+  });
+  it("setSemesterOrder: B's semester id in A's order list is refused", async () => {
+    const a2 = h.db.insert(semesters).values({ studentId: A.studentId, name: "A2", position: 1 }).returning().get();
+    const r = await expectNoChange(() => setSemesterOrder([a2.id, A.semesterId, B.semesterId]));
+    expect(r).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => setSemesterOrder([B.semesterId]))).toMatchObject({ ok: false });
+  });
+  it("createSemester only adds to the signed-in student", async () => {
+    const before = snapshotOf(B);
+    expect(await createSemester(null, fd({ name: "Spring Z" }))).toMatchObject({ ok: true });
+    expect(snapshotOf(B)).toBe(before);
+    expect(
+      h.db
+        .select()
+        .from(semesters)
+        .where(eq(semesters.studentId, A.studentId))
+        .all()
+        .map((s) => s.name),
+    ).toContain("Spring Z");
+  });
+});
+
+describe("src/lib/syllabus/actions.ts", () => {
+  beforeEach(() => {
+    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+  const upload = (extra: Record<string, string>) => {
+    const f = fd(extra);
+    f.set("file", new File([PDF], "x.pdf", { type: "application/pdf" }));
+    return f;
+  };
+
+  it("uploadSyllabus: A can't attach a PDF to B's course or B's semester", async () => {
+    expect(await expectNoChange(() => uploadSyllabus(null, upload({ courseId: B.courseId })))).toMatchObject({
+      ok: false,
+    });
+    expect(await expectNoChange(() => uploadSyllabus(null, upload({ semesterId: B.semesterId })))).toMatchObject({
+      ok: false,
+    });
+    expect(fs.existsSync(path.join(h.uploadRoot, "data", "uploads", B.studentId))).toBe(false);
+  });
+  it("retryExtraction / discardSyllabus / confirmSyllabus: B's upload is not found", async () => {
+    expect(await expectNoChange(() => retryExtraction(B.docId))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => discardSyllabus(B.docId))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => confirmSyllabus(B.docId, {}))).toMatchObject({ ok: false });
+  });
+  it("discardSyllabus control: the owner deletes their own row and file", async () => {
+    const rel = await saveUpload(A.studentId, "doc-A", PDF);
+    h.db.update(syllabusDocs).set({ filePath: rel }).where(eq(syllabusDocs.id, A.docId)).run();
+    await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");
+    expect(h.db.select().from(syllabusDocs).where(eq(syllabusDocs.id, A.docId)).get()).toBeUndefined();
+    expect(fs.existsSync(path.join(h.uploadRoot, rel))).toBe(false);
+  });
+});
+
+describe("GET /syllabus/[id]/pdf", () => {
+  const get = (id: string) => getPdf(new Request("http://x"), { params: Promise.resolve({ id }) } as never);
+
+  it("serves the owner's PDF and 404s for anyone else", async () => {
+    const rel = await saveUpload(B.studentId, "doc-B", PDF);
+    h.db.update(syllabusDocs).set({ filePath: rel }).where(eq(syllabusDocs.id, B.docId)).run();
+
+    h.current = B.studentId;
+    expect((await get(B.docId)).status).toBe(200);
+
+    h.current = A.studentId;
+    expect((await get(B.docId)).status).toBe(404);
+    expect((await get("../../etc/passwd")).status).toBe(404);
+
+    h.current = ""; // signed out
+    await expect(get(B.docId)).rejects.toThrow("NEXT_REDIRECT /login");
+  });
+  it("a doc row pointing into another student's folder can't be read", async () => {
+    const rel = await saveUpload(B.studentId, "doc-B", PDF);
+    h.db.update(syllabusDocs).set({ filePath: rel }).where(eq(syllabusDocs.id, A.docId)).run(); // A's row, B's file
+    expect((await getPdf(new Request("http://x"), { params: Promise.resolve({ id: A.docId }) } as never)).status).toBe(
+      404,
+    );
+  });
+});
+
+describe("uploads folder", () => {
+  it("keeps each student inside their own folder", async () => {
+    const root = h.uploadRoot;
+    const rel = `data/uploads/${A.studentId}/x.pdf`;
+    expect(resolveUpload(A.studentId, rel, root)).toContain(A.studentId);
+    expect(() => resolveUpload(B.studentId, rel, root)).toThrow("Invalid upload path.");
+    expect(() => resolveUpload(A.studentId, `data/uploads/${A.studentId}/../${B.studentId}/x.pdf`, root)).toThrow();
+    expect(() => resolveUpload(A.studentId, "../../secret.txt", root)).toThrow();
+    expect(() => resolveUpload(A.studentId, "data/app.db", root)).toThrow();
+    expect(() => resolveUpload("../x", rel, root)).toThrow();
+    await expect(readUpload(A.studentId, `data/uploads/${B.studentId}/doc-B.pdf`, root)).rejects.toThrow(
+      "Invalid upload path.",
+    );
+  });
+  it("account deletion can remove just one student's PDFs", async () => {
+    const root = h.uploadRoot;
+    await saveUpload(A.studentId, "one", PDF, root);
+    await saveUpload(B.studentId, "two", PDF, root);
+    await deleteStudentUploads(A.studentId, root);
+    expect(fs.existsSync(path.join(root, "data/uploads", A.studentId))).toBe(false);
+    expect(fs.existsSync(path.join(root, "data/uploads", B.studentId, "two.pdf"))).toBe(true);
+  });
+});
+
+describe("src/lib/canvas/actions.ts and sync", () => {
+  it("resolveReview: A can't resolve B's review item", async () => {
+    expect(await expectNoChange(() => resolveReview(B.reviewId, "canvas"))).toMatchObject({ ok: false });
+    expect(resolveReviewItem(h.db, { studentId: A.studentId, reviewId: B.reviewId, choice: "canvas" })).toBe(false);
+  });
+
+  it("linkCanvasCourse: A can't link to B's course, or to a Canvas course only B has", async () => {
+    expect(await expectNoChange(() => linkCanvasCourse("501", B.courseId))).toMatchObject({ ok: false });
+    h.db
+      .insert(canvasCourses)
+      .values({ studentId: B.studentId, canvasCourseId: "777", name: "B only", lastSeenAt: NOW })
+      .run();
+    expect(await expectNoChange(() => linkCanvasCourse("777", A.courseId))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => linkCanvasCourse("777", "ignore"))).toMatchObject({ ok: false });
+  });
+
+  it("both students link the SAME Canvas course id: A's unlink/ignore/relink never touches B's", async () => {
+    const before = snapshotOf(B);
+    expect(await linkCanvasCourse("501", "none")).toMatchObject({ ok: true }); // A unlinks 501
+    expect(h.db.select().from(courses).where(eq(courses.id, A.courseId)).get()!.canvasCourseId).toBeNull();
+    expect(await linkCanvasCourse("501", "ignore")).toMatchObject({ ok: true });
+    expect(snapshotOf(B)).toBe(before);
+    expect(h.db.select().from(courses).where(eq(courses.id, B.courseId)).get()!.canvasCourseId).toBe("501");
+    expect(h.db.select().from(canvasCourses).where(eq(canvasCourses.id, B.canvasCourseRowId)).get()!.ignored).toBe(
+      false,
+    );
+
+    expect(() =>
+      setCanvasLink(h.db, {
+        studentId: A.studentId,
+        canvasCourseId: "501",
+        target: { kind: "course", courseId: B.courseId },
+      }),
+    ).toThrow();
+    expect(snapshotOf(B)).toBe(before);
+  });
+
+  it("syncCanvas as A (same Canvas course id as B) writes only A's course", async () => {
+    const before = snapshotOf(B);
+    const json = (d: unknown) =>
+      new Response(JSON.stringify(d), { status: 200, headers: { "content-type": "application/json" } });
+    const fakeFetch = (async (url: string | URL | Request) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/api/v1/courses")
+        return json([
+          {
+            id: 501,
+            name: "Chem",
+            course_code: "CHEM 201",
+            enrollments: [{ type: "student", computed_current_score: 77 }],
+          },
+        ]);
+      if (u.pathname === "/api/v1/courses/501/assignment_groups")
+        return json([
+          {
+            id: 1,
+            name: "Brand New Group",
+            position: 1,
+            group_weight: 100,
+            rules: {},
+            assignments: [
+              {
+                id: 42,
+                name: "Canvas HW",
+                due_at: dayPlus(3).toISOString(),
+                points_possible: 10,
+                assignment_group_id: 1,
+                published: true,
+                submission: { workflow_state: "unsubmitted" },
+              },
+            ],
+          },
+        ]);
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+
+    const r = await syncCanvas(h.db, {
+      studentId: A.studentId,
+      timezone: "America/New_York",
+      config: { baseUrl: "https://school.instructure.com", token: "tok" },
+      fetch: fakeFetch,
+      now: NOW,
+    });
+    expect(r.coursesSynced).toBe(1);
+    expect(
+      h.db
+        .select()
+        .from(assignments)
+        .where(eq(assignments.courseId, A.courseId))
+        .all()
+        .map((a) => a.title),
+    ).toContain("Canvas HW");
+    expect(snapshotOf(B)).toBe(before);
+    expect(h.db.select().from(courses).where(eq(courses.id, B.courseId)).get()!.canvasCurrentScore).toBeNull();
+  });
+
+  it("syncNow for a student without a connection does nothing to anyone else", async () => {
+    storeCanvas(h.db, B.studentId, getSecretKey(), {
+      icsUrl: "https://school.instructure.com/feeds/calendars/user_x.ics",
+    });
+    const before = snapshotOf(B);
+    await syncNow(); // A has no connection (and isn't the setup owner)
+    expect(snapshotOf(B)).toBe(before);
+  });
+
+  it("removeCanvasConnection / Claude key actions only touch the signed-in student's secrets", async () => {
+    storeCanvas(h.db, B.studentId, getSecretKey(), { baseUrl: "https://b.instructure.com", token: "btoken" });
+    saveClaudeKey(h.db, B.studentId, getSecretKey(), "sk-ant-b-bbbbbbbbbbbbbbbbbbbbbbbbbbb");
+    const row = () =>
+      h.db.select().from(studentIntegrations).where(eq(studentIntegrations.studentId, B.studentId)).get();
+    const before = JSON.stringify(row());
+
+    await removeCanvasConnection("all");
+    await removeClaudeApiKey();
+    expect(await saveClaudeApiKey(null, fd({ apiKey: "sk-ant-a-aaaaaaaaaaaaaaaaaaaaaaaaaaa" }))).toMatchObject({
+      ok: true,
+    });
+    expect(JSON.stringify(row())).toBe(before);
+
+    // And A's page data never shows B's connection.
+    const view = await getCanvasSettings(A.studentId);
+    expect(JSON.stringify(view)).not.toContain("b.instructure.com");
+    expect(claudeStatus(A.studentId).source).toBe("settings");
+    h.current = B.studentId;
+    expect(claudeStatus(B.studentId).source).toBe("settings");
+  });
+});
+
+describe("plan, today and timeline", () => {
+  it("refinePlan and replan for A leave B's tasks alone", async () => {
+    const before = snapshotOf(B);
+    await refinePlan();
+    replan(h.db, A.studentId, NOW);
+    expect(snapshotOf(B)).toBe(before);
+  });
+
+  it("Today and Timeline for A never mention B", async () => {
+    const today = await getTodayView();
+    const timeline = await getTimelineView();
+    const text = JSON.stringify([today, timeline]);
+    expect(text).toContain("Private Assignment A");
+    expect(text).not.toContain("Private Assignment B");
+    expect(text).not.toContain("Secret Course B");
+    expect(text).not.toContain("Exam B");
+    expect(text).not.toContain("Task B");
+  });
+});
+
+describe("readers that take an id", () => {
+  it("getCourseDetail: B's course is not found for A (and is for B)", async () => {
+    expect(await getCourseDetail(B.courseId)).toBeNull();
+    expect(await getCourseDetail(A.courseId)).not.toBeNull();
+    h.current = B.studentId;
+    expect(await getCourseDetail(B.courseId)).not.toBeNull();
+    expect(await getCourseDetail(A.courseId)).toBeNull();
+  });
+  it("getSyllabusReview: B's upload is not found for A", async () => {
+    expect(await getSyllabusReview(B.docId)).toBeNull();
+    expect(await getSyllabusReview(A.docId)).not.toBeNull();
+  });
+  it("lists contain only the signed-in student's rows", async () => {
+    const bundles = await getCourseBundles(A.studentId);
+    expect(bundles.map((b) => b.id)).toEqual([A.courseId]);
+    const groups = await getSemesterGroups();
+    expect(JSON.stringify(groups)).not.toContain("Secret Course B");
+    const form = await getUploadFormData();
+    expect(JSON.stringify(form)).not.toContain(B.courseId);
+    expect(JSON.stringify(form)).not.toContain(B.semesterId);
+    expect(JSON.stringify(await getOpenReviews(A.studentId))).not.toContain("Review B");
+  });
+});
+
+describe("signed out", () => {
+  it("every action redirects to sign-in instead of acting", async () => {
+    h.current = "";
+    const before = snapshot(h.db);
+    await expect(setTaskDone(A.taskId, true)).rejects.toThrow("NEXT_REDIRECT /login");
+    await expect(updateAssignmentGrade({ assignmentId: A.assignmentId, score: 1, status: "graded" })).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    await expect(renameSemester(A.semesterId, "x")).rejects.toThrow("NEXT_REDIRECT");
+    await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");
+    await expect(linkCanvasCourse("501", "none")).rejects.toThrow("NEXT_REDIRECT");
+    await expect(resolveReview(A.reviewId, "canvas")).rejects.toThrow("NEXT_REDIRECT");
+    await expect(removeClaudeApiKey()).rejects.toThrow("NEXT_REDIRECT");
+    expect(snapshot(h.db)).toBe(before);
+  });
+});
+
+describe("destructive scripts are not reachable from the web", () => {
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.ts$/.test(e.name)) files.push(p);
+    }
+  };
+  walk(path.resolve(process.cwd(), "src"));
+  const rel = (f: string) => path.relative(process.cwd(), f).split(path.sep).join("/");
+
+  it("nothing imports the seed/reset script", () => {
+    const importers = files
+      .filter((f) => rel(f) !== "src/lib/db/seed.ts")
+      .filter((f) => /from\s+["'](@\/lib\/db\/seed|\.\/seed|\.\.\/db\/seed)["']/.test(fs.readFileSync(f, "utf8")))
+      .map(rel);
+    expect(importers).toEqual([]);
+  });
+
+  it("only the seed script deletes whole student tables", () => {
+    const offenders = files
+      .filter((f) => rel(f) !== "src/lib/db/seed.ts")
+      .filter((f) => /\.delete\(\s*(s\.)?students\s*\)\s*\.run\(\)/.test(fs.readFileSync(f, "utf8")))
+      .map(rel);
+    expect(offenders).toEqual([]);
+  });
+});
+
+/** All rows belonging to one student (through their courses), for "B is unchanged" checks. */
+function snapshotOf(who: Who): string {
+  const raw = (h.db as unknown as { $client: Database.Database }).$client;
+  const rows = (sql: string) => raw.prepare(sql).all(who.studentId);
+  return JSON.stringify([
+    rows("select * from students where id = ?"),
+    rows("select * from semesters where student_id = ?"),
+    rows("select * from courses where student_id = ?"),
+    rows("select * from grading_categories where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from grade_scale_entries where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from assignments where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from tasks where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from key_dates where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from grade_rules where course_id in (select id from courses where student_id = ?)"),
+    rows("select * from syllabus_docs where student_id = ?"),
+    rows("select * from review_items where student_id = ?"),
+    rows("select * from canvas_courses where student_id = ?"),
+    rows("select * from student_integrations where student_id = ?"),
+    rows("select * from sync_state where student_id = ?"),
+  ]);
+}

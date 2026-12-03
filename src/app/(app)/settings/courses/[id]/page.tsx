@@ -41,7 +41,8 @@ async function CourseSettings({ params }: { params: Promise<{ id: string }> }) {
             targetGrade: b.targetGrade,
             passingPercent: b.passingPercent,
             termStartDate: b.termStartDate,
-            letters: scaleFor(b.scale),
+            letters: scaleFor(b.scale, b.defaultScale),
+            gradedCredits: b.gradedCredits,
             gradingMode: b.gradingMode,
             categories: [...b.categories]
               .sort((x, y) => x.position - y.position)

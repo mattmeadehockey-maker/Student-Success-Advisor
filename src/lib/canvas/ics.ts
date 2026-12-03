@@ -136,15 +136,20 @@ export async function fetchIcsFeed(feedUrl: string, fetchImpl: typeof fetch = fe
   try {
     url = new URL(feedUrl.replace(/^webcal:/i, "https:"));
   } catch {
-    throw new CanvasError("CANVAS_ICS_URL isn't a valid URL.");
+    throw new CanvasError("The calendar feed link isn't a valid link.");
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
-    throw new CanvasError("CANVAS_ICS_URL must start with https://.");
+    throw new CanvasError("The calendar feed link must start with https://.");
   }
   let res: Response;
   try {
-    res = await fetchImpl(url, { headers: { Accept: "text/calendar" }, signal: AbortSignal.timeout(30_000) });
+    // A redirect could point the server at another address; Canvas feeds don't redirect.
+    res = await fetchImpl(url, {
+      headers: { Accept: "text/calendar" },
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    });
   } catch {
     throw new CanvasError("Couldn't download the Canvas calendar feed. Check your connection.");
   }
@@ -158,6 +163,7 @@ export async function fetchIcsFeed(feedUrl: string, fetchImpl: typeof fetch = fe
   }
   const text = await res.text();
   if (text.length > MAX_FEED_BYTES) throw new CanvasError("The calendar feed is unexpectedly large.");
-  if (!text.includes("BEGIN:VCALENDAR")) throw new CanvasError("CANVAS_ICS_URL didn't return a calendar feed.");
+  if (!text.includes("BEGIN:VCALENDAR"))
+    throw new CanvasError("That link didn't return a calendar feed. Copy the calendar feed link from Canvas again.");
   return text;
 }

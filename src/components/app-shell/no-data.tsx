@@ -3,9 +3,7 @@ import Link from "next/link";
 export function NoData() {
   return (
     <div className="rounded-lg border p-6 text-sm">
-      No data yet. Run <code className="rounded bg-muted px-1.5 py-0.5">npm run db:fresh</code> to start with your own
-      classes, or <code className="rounded bg-muted px-1.5 py-0.5">npm run db:seed</code> to look around with demo data,
-      then reload.
+      Your data couldn&apos;t be loaded. Reload the page, or sign out and back in from Settings → Account.
     </div>
   );
 }
@@ -25,7 +23,11 @@ export function NoCourses() {
         <Link href="/settings/syllabi" className={link}>
           uploading a syllabus
         </Link>{" "}
-        or by linking your Canvas courses, both in Settings.
+        or by{" "}
+        <Link href="/settings/canvas" className={link}>
+          connecting Canvas
+        </Link>{" "}
+        and linking your Canvas courses. Your due dates, grades and daily plan show up here once you have one.
       </p>
     </div>
   );

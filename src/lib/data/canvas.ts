@@ -1,11 +1,11 @@
 import "server-only";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
+import { canvasConnectionStatus } from "@/lib/canvas/config";
 import { suggestLink } from "@/lib/canvas/links";
 import { choicesFor, type ReviewChoice } from "@/lib/canvas/review";
 import { db } from "@/lib/db/client";
 import { canvasCourses, courses, reviewItems, syncState } from "@/lib/db/schema";
-import { integrationStatus } from "@/lib/env";
 
 export interface CanvasCourseOption {
   canvasCourseId: string;
@@ -29,11 +29,8 @@ export interface CanvasSettingsView {
 
 export async function getCanvasSettings(studentId: string): Promise<CanvasSettingsView> {
   await connection();
-  const status = integrationStatus();
-  const configured = {
-    api: status.canvasBaseUrl === "ok" && status.canvasToken === "ok",
-    ics: status.icsFeed === "ok",
-  };
+  const status = canvasConnectionStatus(studentId);
+  const configured = { api: !!status.siteHost && status.tokenSet, ics: status.feedSet };
   const states = db.select().from(syncState).where(eq(syncState.studentId, studentId)).all();
   const sources = (
     [

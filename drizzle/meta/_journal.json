@@ -43,6 +43,48 @@
       "when": 1796318581143,
       "tag": "0005_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796320096480,
+      "tag": "0006_semesters",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796320865097,
+      "tag": "0007_integrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796321430980,
+      "tag": "0008_claude_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796326461702,
+      "tag": "0009_first_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796326965766,
+      "tag": "0010_gpa",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796327789792,
+      "tag": "0011_prior_gpa",
+      "breakpoints": true
     }
   ]
 }

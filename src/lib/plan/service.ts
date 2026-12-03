@@ -1,13 +1,13 @@
 /**
  * Server wiring for the plan engine: replanning for the current student and
- * Claude sub-task suggestions (API key from the environment, one run at a
- * time, paused for a while after a failure). Without a key, templates are used.
+ * Claude sub-task suggestions (the student's own API key, one run at a time per
+ * student, paused for a while after a failure). Without a key, templates are used.
  */
 
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/lib/db/client";
-import { serverEnv } from "@/lib/env";
+import { resolveClaude } from "@/lib/claude/config";
 import { refineWithClaude } from "./refine";
 import { replan, type ReplanResult } from "./replan";
 import { SubtaskSuggestionError } from "./suggest";
@@ -20,8 +20,13 @@ interface SuggestState {
   lastFailureAt: number | null;
   lastError: string | null;
 }
-const g = globalThis as unknown as { __subtaskState?: SuggestState };
-const state: SuggestState = (g.__subtaskState ??= { running: null, lastFailureAt: null, lastError: null });
+const g = globalThis as unknown as { __subtaskStates?: Map<string, SuggestState> };
+const states = (g.__subtaskStates ??= new Map<string, SuggestState>());
+function stateFor(studentId: string): SuggestState {
+  let s = states.get(studentId);
+  if (!s) states.set(studentId, (s = { running: null, lastFailureAt: null, lastError: null }));
+  return s;
+}
 
 export function replanFor(studentId: string, now: Date = new Date()): ReplanResult {
   return replan(db, studentId, now);
@@ -34,22 +39,23 @@ export interface SuggestionStatus {
 }
 
 /** Safe to show: no key, only whether one is set. */
-export function suggestionStatus(): SuggestionStatus {
-  const env = serverEnv();
-  return env.anthropicApiKey
-    ? { source: "claude", model: env.anthropicModel, lastError: state.lastError }
+export function suggestionStatus(studentId: string): SuggestionStatus {
+  const claude = resolveClaude(studentId);
+  return claude.apiKey
+    ? { source: "claude", model: claude.model, lastError: stateFor(studentId).lastError }
     : { source: "templates", model: null, lastError: null };
 }
 
 /** Asks Claude for sub-tasks on big items that don't have them yet. Returns how many items got steps. */
 export function suggestSubtasksIfNeeded(studentId: string): Promise<number> {
-  const env = serverEnv();
-  if (!env.anthropicApiKey) return Promise.resolve(0);
+  const claude = resolveClaude(studentId);
+  if (!claude.apiKey) return Promise.resolve(0);
+  const state = stateFor(studentId);
   if (state.running) return state.running;
   if (state.lastFailureAt && Date.now() - state.lastFailureAt < RETRY_MS) return Promise.resolve(0);
 
-  const client = new Anthropic({ apiKey: env.anthropicApiKey, maxRetries: 2 });
-  state.running = refineWithClaude(db, studentId, { client, model: env.anthropicModel })
+  const client = new Anthropic({ apiKey: claude.apiKey, maxRetries: 2 });
+  state.running = refineWithClaude(db, studentId, { client, model: claude.model })
     .then((r) => {
       state.lastError = null;
       state.lastFailureAt = null;

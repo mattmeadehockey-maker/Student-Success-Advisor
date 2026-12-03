@@ -1,12 +1,19 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { Fragment, startTransition, useActionState, useState, type FormEvent } from "react";
+import { Fragment, startTransition, useActionState, useState, useSyncExternalStore, type FormEvent } from "react";
 import { CourseDot } from "@/components/course-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updateCourseSettings, updateGradeBreakdown, updatePlanSettings, type ActionResult } from "@/lib/actions";
+import {
+  updateCourseSettings,
+  updateGradeBreakdown,
+  updatePlanSettings,
+  updateTimeZone,
+  type ActionResult,
+} from "@/lib/actions";
+import { zoneLabel } from "@/lib/timezone";
 import { PASS_TARGET, isPassTarget, passingPercentFor } from "@/lib/grades";
 import { cn } from "@/lib/utils";
 import { nativeSelectClass } from "@/components/ui/native-select";
@@ -45,6 +52,8 @@ export interface CourseSettingsRow {
   targetGrade: string;
   /** The student's own passing line, or null to use the lowest passing letter. */
   passingPercent: number | null;
+  /** Credits counted in GPA, or null when not set. */
+  gradedCredits: number | null;
   termStartDate: string;
   /** This course's scale, highest first (the default scale when the syllabus gave none). */
   letters: { letter: string; minPercent: number }[];
@@ -62,10 +71,10 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
       <form
         action={action}
         onSubmit={submitWithoutReset(action)}
-        className="grid grid-cols-3 items-end gap-x-2 gap-y-1.5"
+        className="grid grid-cols-2 items-end gap-x-2 gap-y-1.5 sm:grid-cols-4"
       >
         <input type="hidden" name="courseId" value={course.id} />
-        <div className="col-span-3 flex items-center justify-between gap-2">
+        <div className="col-span-full flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 font-medium">
               <CourseDot color={course.color} />
@@ -115,6 +124,26 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
             placeholder={isPass ? String(defaultPassing) : "Pass / Fail only"}
             disabled={!isPass}
             title={isPass ? "Lowest percent that still counts as passing" : "Only used when the target is Pass / Fail"}
+          />
+        </div>
+        <div className="space-y-0.5">
+          <Label htmlFor={`credits-${course.id}`} className="text-xs text-muted-foreground">
+            Graded credits
+          </Label>
+          <Input
+            id={`credits-${course.id}`}
+            name="gradedCredits"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={12}
+            step={1}
+            defaultValue={course.gradedCredits ?? ""}
+            placeholder={isPass ? "Pass / Fail" : "e.g. 4"}
+            disabled={isPass}
+            title={
+              isPass ? "Pass / Fail courses don't count toward GPA" : "Whole credits this course counts for in GPA"
+            }
           />
         </div>
         <div className="space-y-0.5">
@@ -356,6 +385,66 @@ export function PlanSettingsForm({ dailyHoursCap }: { dailyHoursCap: number }) {
         {pending ? "Saving…" : "Save"}
       </Button>
       <Result state={state} />
+    </form>
+  );
+}
+
+const noSubscribe = () => () => {};
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const noDeviceZone = () => null;
+
+/** Time zone picker. `zones` is the full list; the device's own zone is offered as a one-click choice. */
+export function TimeZoneForm({
+  timezone,
+  zones,
+  confirmed,
+}: {
+  timezone: string;
+  zones: string[];
+  confirmed: boolean;
+}) {
+  const [state, action, pending] = useActionState(updateTimeZone, null);
+  const [value, setValue] = useState(timezone);
+  const device = useSyncExternalStore(noSubscribe, deviceZone, noDeviceZone);
+  const deviceListed = device !== null && zones.includes(device);
+
+  return (
+    <form onSubmit={submitWithoutReset(action)} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor="timezone">Time zone</Label>
+        <select
+          id="timezone"
+          name="timezone"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className={cn(selectClass, "w-auto max-w-full")}
+        >
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {zoneLabel(z)}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : confirmed && value === timezone ? "Save" : "Confirm"}
+        </Button>
+        <Result state={state} />
+      </div>
+      {deviceListed && value !== device && (
+        <button
+          type="button"
+          onClick={() => setValue(device)}
+          className="text-xs underline underline-offset-4 hover:text-foreground"
+        >
+          Use this device&apos;s time zone ({zoneLabel(device)})
+        </button>
+      )}
+      {!confirmed && (
+        <p className="text-xs text-muted-foreground">
+          New accounts start on {zoneLabel(timezone)}. Press Confirm so due dates and &ldquo;today&rdquo; match where
+          you are.
+        </p>
+      )}
     </form>
   );
 }

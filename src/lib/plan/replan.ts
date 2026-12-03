@@ -15,6 +15,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { addDays, ymdInTz } from "@/lib/dates";
 import type { Db } from "@/lib/db/connection";
 import { courses, students, subtaskPlans, tasks, type Assignment } from "@/lib/db/schema";
+import { withDefaultScale } from "@/lib/gpa-store";
 import { courseContexts, priorityInputFor, type CourseContext } from "./context";
 import { priorityScore } from "./priority";
 import { schedule, type DayLoad, type ScheduleItem } from "./schedule";
@@ -46,12 +47,16 @@ export function loadPlanContext(db: Db, studentId: string, now: Date): PlanConte
   const tz = student.timezone;
   const today = ymdInTz(now, tz);
   const horizon = addDays(today, PLAN_HORIZON_DAYS);
-  const bundles = db.query.courses
-    .findMany({
-      where: eq(courses.studentId, studentId),
-      with: { categories: true, scale: true, assignments: true, gradeRules: true },
-    })
-    .sync();
+  const bundles = withDefaultScale(
+    db,
+    studentId,
+    db.query.courses
+      .findMany({
+        where: eq(courses.studentId, studentId),
+        with: { categories: true, scale: true, assignments: true, gradeRules: true },
+      })
+      .sync(),
+  );
   const ctx = courseContexts(bundles, now);
 
   const items: OpenItem[] = [];

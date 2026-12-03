@@ -29,10 +29,15 @@ export interface CourseBundle extends Course {
   scale: GradeScaleEntryRow[];
   assignments: Assignment[];
   gradeRules: GradeRule[];
+  /** The student's own letter cutoffs, used when the course has none of its own (else the app default). */
+  defaultScale?: GradeScaleEntry[];
 }
 
-export function scaleFor(rows: GradeScaleEntryRow[]): GradeScaleEntry[] {
-  if (rows.length === 0) return [...DEFAULT_GRADE_SCALE];
+export function scaleFor(
+  rows: GradeScaleEntryRow[],
+  fallback: readonly GradeScaleEntry[] = DEFAULT_GRADE_SCALE,
+): GradeScaleEntry[] {
+  if (rows.length === 0) return [...fallback];
   return rows.map((r) => ({ letter: r.letter, minPercent: r.minPercent })).sort((a, b) => b.minPercent - a.minPercent);
 }
 
@@ -66,7 +71,7 @@ export function toGradeInput(course: CourseBundle): CourseGradeInput {
       : [];
   return {
     mode: course.gradingMode,
-    scale: scaleFor(course.scale),
+    scale: scaleFor(course.scale, course.defaultScale),
     categories,
     items: [
       ...course.assignments.map((a) => ({
@@ -88,6 +93,8 @@ export interface CourseSummary {
   code: string;
   name: string;
   color: string;
+  /** Credits counted in GPA, or null when not set. */
+  gradedCredits: number | null;
   gradingMode: Course["gradingMode"];
   targetGrade: string;
   targetPercent: number;
@@ -129,6 +136,7 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
     code: course.code,
     name: course.name,
     color: course.color,
+    gradedCredits: course.gradedCredits,
     gradingMode: course.gradingMode,
     targetGrade: course.targetGrade,
     targetPercent,

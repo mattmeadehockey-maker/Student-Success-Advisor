@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="flex h-12 shrink-0 items-center gap-1.5 border-b-4 border-double border-rule-strong px-2">
         <NavToggle />
         <Link
-          href="/"
+          href="/courses"
           className="rounded-sm px-1.5 py-1 font-serif text-[19px] font-semibold tracking-[0.01em] [font-variant-caps:small-caps] hover:text-primary"
         >
           {APP_NAME}

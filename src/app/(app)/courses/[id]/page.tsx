@@ -53,7 +53,7 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
             href="/courses"
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" aria-hidden /> Courses
+            <ArrowLeft className="size-3.5" aria-hidden /> Dashboard
           </Link>
           <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
             <CourseDot color={s.color} className="size-3 self-center" />

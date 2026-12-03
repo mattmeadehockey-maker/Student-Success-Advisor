@@ -2,29 +2,32 @@ import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading, NoCourses, NoData } from "@/components/app-shell/no-data";
+import { Loading } from "@/components/app-shell/no-data";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CourseDot } from "@/components/course-chip";
 import { StandingBadge } from "@/components/grades/standing-badge";
+import { GpaCards } from "@/components/courses/gpa-cards";
+import { SemesterList, type SemesterItem } from "@/components/courses/semester-list";
+import { UploadForm } from "@/components/syllabus/upload-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCourseCards } from "@/lib/data/courses";
+import { getSemesterGroups, type CourseCard } from "@/lib/data/courses";
 import { getSyllabusList } from "@/lib/data/syllabus";
 import { dueLabel } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
+import { anthropicConfigured } from "@/lib/syllabus/service";
 
-export const metadata: Metadata = { title: "Courses" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function CoursesPage() {
   return (
     <>
       <PageHeader
-        title="Courses"
-        description="Where each grade stands against your target. Syllabi are uploaded in Settings."
+        title="Dashboard"
+        description="Your GPA and your courses by semester. Click a semester's name to rename it, drag its handle to reorder, and upload syllabi inside it."
       />
-      <Suspense fallback={<Loading label="courses" />}>
-        <Syllabi />
-        <CourseGrid />
+      <Suspense fallback={<Loading label="your dashboard" />}>
+        <Semesters />
       </Suspense>
     </>
   );
@@ -83,70 +86,113 @@ async function Syllabi() {
   );
 }
 
-async function CourseGrid() {
-  const { student, cards } = await getCourseCards();
-  if (!student) return <NoData />;
-  if (cards.length === 0) return <NoCourses />;
-  const now = new Date();
-  // Cards share the screen: 2 across up to 4 courses, then 3, then 4. Rows split the height.
-  const cols = cards.length <= 4 ? "grid-cols-2" : cards.length <= 6 ? "grid-cols-3" : "grid-cols-4";
-
+/** A course's preview card: where it stands, its target, and what's next. */
+function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezone: string }) {
   return (
-    <ScrollArea label="Courses" innerClassName={`grid h-full auto-rows-fr gap-3 ${cols}`}>
+    <Link href={`/courses/${c.id}`} className="group rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+      <Card size="sm" className="h-full transition-colors group-hover:border-rule-strong group-hover:bg-muted/30">
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle className="flex items-center gap-2">
+                <CourseDot color={c.color} className="size-2.5" />
+                {c.code}
+              </CardTitle>
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.name}</p>
+            </div>
+            <StandingBadge standing={c.standing} />
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-1 flex-col justify-between gap-2">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <div className="label-caps">Current</div>
+              <div className="figure text-[28px] leading-8">
+                {formatPercent(c.current.percent)}
+                <span className="ml-2 text-xl font-medium text-muted-foreground [font-variant-caps:all-small-caps]">
+                  {c.current.letter ?? ""}
+                </span>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="label-caps">Target</div>
+              <div className="figure text-[28px] leading-8">{c.targetGrade}</div>
+            </div>
+          </div>
+          <p className="text-sm">{c.path.short}</p>
+          <div className="truncate border-t border-dotted border-rule-strong pt-2 text-sm">
+            <span className="text-muted-foreground">Next: </span>
+            {c.nextDeadline ? (
+              <>
+                <span className="font-medium">{c.nextDeadline.title}</span>
+                <span className="text-muted-foreground"> · {dueLabel(c.nextDeadline.dueAt, now, timezone)}</span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">nothing scheduled</span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+async function Semesters() {
+  const { student, groups, unsorted, gpa } = await getSemesterGroups();
+  const now = new Date();
+  const configured = anthropicConfigured(student.id);
+
+  const gridFor = (cards: CourseCard[]) => (
+    <ScrollArea label="Courses" innerClassName={`grid gap-3 ${cards.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
       {cards.map((c) => (
-        <Link
-          key={c.id}
-          href={`/courses/${c.id}`}
-          className="group rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Card size="sm" className="h-full transition-colors group-hover:border-rule-strong group-hover:bg-muted/30">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <CardTitle className="flex items-center gap-2">
-                    <CourseDot color={c.color} className="size-2.5" />
-                    {c.code}
-                  </CardTitle>
-                  <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.name}</p>
-                </div>
-                <StandingBadge standing={c.standing} />
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-1 flex-col justify-between gap-2">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <div className="label-caps">Current</div>
-                  <div className="figure text-[28px] leading-8">
-                    {formatPercent(c.current.percent)}
-                    <span className="ml-2 text-xl font-medium text-muted-foreground [font-variant-caps:all-small-caps]">
-                      {c.current.letter ?? ""}
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="label-caps">Target</div>
-                  <div className="figure text-[28px] leading-8">{c.targetGrade}</div>
-                </div>
-              </div>
-              <p className="text-sm">{c.path.short}</p>
-              <div className="truncate border-t border-dotted border-rule-strong pt-2 text-sm">
-                <span className="text-muted-foreground">Next: </span>
-                {c.nextDeadline ? (
-                  <>
-                    <span className="font-medium">{c.nextDeadline.title}</span>
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {dueLabel(c.nextDeadline.dueAt, now, student.timezone)}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-muted-foreground">nothing scheduled</span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
+        <CourseCardLink key={c.id} c={c} now={now} timezone={student.timezone} />
       ))}
     </ScrollArea>
+  );
+
+  const items: SemesterItem[] = groups.map(({ semester, cards }) => ({
+    id: semester.id,
+    name: semester.name,
+    courseCount: cards.length,
+    content:
+      cards.length > 0 ? (
+        gridFor(cards)
+      ) : (
+        <p className="text-sm text-muted-foreground">No courses in this semester yet. Upload a syllabus below.</p>
+      ),
+    upload: (
+      <div className="rounded-md border border-dashed p-3">
+        <h3 className="label-caps mb-2">Upload a syllabus to {semester.name}</h3>
+        <UploadForm
+          courses={cards.map((c) => ({ id: c.id, code: c.code, name: c.name }))}
+          defaultCourseId=""
+          semesterId={semester.id}
+          disabled={!configured}
+        />
+        {!configured && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Add your Claude API key in{" "}
+            <Link href="/settings/syllabi" className="underline underline-offset-4">
+              Settings → Syllabi
+            </Link>{" "}
+            to read syllabi.
+          </p>
+        )}
+      </div>
+    ),
+  }));
+
+  return (
+    <>
+      <GpaCards latest={gpa.latest} cumulative={gpa.cumulative} />
+      <Syllabi />
+      <SemesterList items={items} />
+      {unsorted.length > 0 && (
+        <section className="mt-4">
+          <h2 className="label-caps mb-2">Not in a semester</h2>
+          {gridFor(unsorted)}
+        </section>
+      )}
+    </>
   );
 }

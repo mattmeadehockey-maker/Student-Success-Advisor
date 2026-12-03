@@ -118,9 +118,9 @@ export async function extractSyllabus(
 /** Map SDK errors to messages safe to show and store. */
 export function describeApiError(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError)
-    return "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env.local.";
+    return "Anthropic rejected the API key. Paste a new one in Settings → Syllabi.";
   if (error instanceof Anthropic.PermissionDeniedError) return "This API key can't use the configured model.";
-  if (error instanceof Anthropic.NotFoundError) return "The model in ANTHROPIC_MODEL wasn't found.";
+  if (error instanceof Anthropic.NotFoundError) return "The Claude model this app is set to use wasn't found.";
   if (error instanceof Anthropic.RateLimitError) return "Anthropic's rate limit was hit. Wait a minute and try again.";
   if (error instanceof Anthropic.BadRequestError)
     return "Anthropic couldn't process this PDF (it may be encrypted, corrupted or too many pages).";

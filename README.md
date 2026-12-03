@@ -43,31 +43,25 @@ Double-click **Launch Dashboard.cmd** in the project folder. It installs package
 
 Put these in `.env.local` (never committed). All are optional; each turns on the feature it is used for.
 
-| Variable | Used for |
-| --- | --- |
-| `DATABASE_PATH` | SQLite file location. Default `data/app.db`. |
-| `ANTHROPIC_API_KEY` | Reading syllabus PDFs, and suggesting study sub-tasks for big items (optional: templates are used without it). |
-| `ANTHROPIC_MODEL` | Model for reading syllabi and suggesting sub-tasks. Default `claude-sonnet-5-5`. |
-| `CANVAS_BASE_URL` | Your school's Canvas address, e.g. `https://school.instructure.com`. Needed with `CANVAS_TOKEN`. |
-| `CANVAS_TOKEN` | Canvas API token (optional): grades, points, categories and weights. |
-| `CANVAS_ICS_URL` | Canvas calendar feed URL (optional): due dates only. |
+| Variable                                            | Used for                                                                                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_PATH`                                     | SQLite file location. Default `data/app.db`.                                                                                                                             |
+| `ANTHROPIC_API_KEY` | Old way to set the Claude key. Still honoured for the first account until it saves a key in **Settings → Syllabi**; other accounts never use it. |
+| `ANTHROPIC_MODEL` | Model used for everyone's syllabus reading and sub-task suggestions. Default `claude-sonnet-5-5`. |
+| `APP_ENCRYPTION_KEY`                                | Optional. Any string of 16+ characters used to encrypt the Canvas links and tokens saved in the database. Without it, a random key is created once in `data/secret.key`. |
+| `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL` | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → Canvas**; after that they are ignored and can be deleted.    |
 
 Restart `npm run dev` after changing `.env.local`. Keys are read only on the server; the Settings page shows whether each one is set, never its value.
 
-Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach.
+**Canvas is connected in the app, not in `.env.local`:** open **Settings → Canvas**, paste the links below and press **Save and sync**. Each account keeps its own connection. The calendar feed link and the token are stored encrypted (AES-256-GCM, key outside the database) and are never shown again or logged; the page shows only the Canvas host and whether each piece is saved. Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach.
 
 ### Getting a Canvas API token
 
-1. `CANVAS_BASE_URL` is the address you see in the browser when you're signed in to Canvas, up to the first `/`, for example `https://school.instructure.com`.
+1. The Canvas address is what you see in the browser when you're signed in to Canvas, up to the first `/`, for example `https://school.instructure.com` (pasting any page from Canvas works; only the site part is kept).
 2. In Canvas, click **Account** (your profile picture) → **Settings**.
 3. Under **Approved Integrations**, click **+ New Access Token**. Enter a purpose ("student dashboard") and, if you like, an expiry date, then **Generate Token**.
 4. Copy the token right away; Canvas shows it only once.
-5. Add both to `.env.local`:
-
-   ```bash
-   CANVAS_BASE_URL=https://school.instructure.com
-   CANVAS_TOKEN=1234~abcd...
-   ```
+5. In the app, go to **Settings → Canvas**, paste the address and the token, and press **Save and sync**.
 
 The token can do anything you can do in Canvas, so treat it like a password. This app only reads (courses, assignment groups, assignments and your submissions). Delete it from the same Settings page to revoke it. Some schools turn off student tokens; if there's no **New Access Token** button, use the calendar feed.
 
@@ -75,23 +69,15 @@ The token can do anything you can do in Canvas, so treat it like a password. Thi
 
 1. In Canvas, open **Calendar** (left menu).
 2. In the right-hand sidebar, click **Calendar Feed**, then copy the link shown (it ends in `.ics`).
-3. Add it to `.env.local`:
+3. In the app, go to **Settings → Canvas**, paste it into **Calendar feed link** (it looks like `https://school.instructure.com/feeds/calendars/user_abc123.ics`) and press **Save and sync**. That alone is enough; the Canvas address is worked out from it.
 
-   ```bash
-   CANVAS_ICS_URL=https://school.instructure.com/feeds/calendars/user_abc123.ics
-   ```
-
-The link contains a private key that lets anyone read your calendar, so keep it secret. The app never shows or logs it. The feed only has titles and due dates: no points, scores or categories.
+The link contains a private key that lets anyone read your calendar, so keep it secret. The app never shows or logs it. Only `https://` links to a public Canvas site are accepted (not localhost or private network addresses). The feed only has titles and due dates: no points, scores or categories.
 
 ### Getting an Anthropic API key
 
 1. Sign in at [console.anthropic.com](https://console.anthropic.com) and add a payment method or credits under **Billing**.
 2. Go to **API keys** → **Create key**, name it (for example "student dashboard") and copy it. It's shown only once.
-3. Add it to `.env.local`:
-
-   ```bash
-   ANTHROPIC_API_KEY=sk-ant-...
-   ```
+3. In the app, go to **Settings → Syllabi**, paste it into **Claude API key** and press **Save key**. It is checked with Anthropic first (a wrong key is refused), then stored encrypted and never shown again. Each account uses its own key, so each person pays for their own syllabus reading. Without a key, syllabus reading is off and study steps come from built-in templates.
 
 Reading one syllabus is a single API request. Its cost depends on the PDF's length and is typically a few cents.
 
@@ -104,22 +90,53 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 - **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
 - **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
 
+## Getting started (a new account)
+
+A new account opens on the Calendar with a **Getting started** card of four steps, each a link to where it is done:
+
+1. **Confirm your time zone** (Settings → Account). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
+2. **Connect Canvas** (Settings → Canvas): paste your calendar feed link.
+3. **Add your Claude API key** (Settings → Syllabi).
+4. **Upload your first syllabus.**
+
+The card goes away once all four are done, or sooner with **Hide this**. Accounts that existed before this feature start with it hidden. The demo-data commands below are for trying the app on your own computer; a hosted copy never needs them.
+
+## GPA and grade scale
+
+The top of the Dashboard shows two GPAs, both **as of today** from the grades entered so far: the newest semester (the first one in your order that has courses) and the cumulative GPA over every course.
+
+- GPA is credit-weighted: the sum of (graded credits x GPA points) divided by the total credits, rounded to hundredths, which is how Babson College describes it.
+- **Graded credits** are a whole number from 1 to 12 set per course in Settings (the course's row). The box is greyed out when the course's target is **Pass / Fail**, and pass/fail courses are not counted. Courses with no credits set or no grade yet are listed as "Not counted" under the figure.
+- **Settings → Grade scale & GPA** holds one table: each letter, the lowest percent that earns it and its GPA points. It starts as Babson's undergraduate scale (A 4.00, A- 3.67, B+ 3.33, B 3.00, B- 2.67, C+ 2.33, C 2.00, C- 1.67, D+ 1.33, D 1.00, D- 0.67, F 0.00; the percent cutoffs are the 93/90/87/83/80/77/73/70/67/63/60 this app has always used, because Babson's catalog gives points but no percentages). "Use Babson defaults" refills the table; Save keeps your changes.
+- A course whose syllabus gave its own cutoffs keeps them; your table supplies the cutoffs for every other course and the points for all of them. A letter that isn't in your table counts as nothing (an "A+" counts as "A" if you have no A+ row).
+- Old semesters use the grade the entered assignments work out to today, not a transcript grade, so enter or correct final grades there if you want the cumulative figure to match your transcript.
+
+## Semesters
+
+The **Dashboard** (the first item in the menu, before Calendar) shows your GPA and then lists courses under semesters ("Fall 2026"). Click a semester to open it: it shows the course previews and a syllabus upload that puts a new course into that semester.
+
+- **Add** one with the box at the top (a new semester goes to the top of the list).
+- **Rename** by clicking its name; Enter saves, Escape cancels. Names are unique per account, ignoring case.
+- **Reorder** by dragging the handle at the left of a row, or focusing the handle and pressing the up/down arrow keys. The order is saved as soon as you drop.
+- Courses made some other way (Canvas, a syllabus uploaded from Settings without choosing one) are filed under a semester named after the course's term, or "Fall 2026"-style from its start date, creating it if needed.
+- Semesters can't be deleted yet; an empty one is harmless.
+
 ## Settings
 
-Settings is a list; each row opens its own screen: **Account**, **Syllabi** (upload), **Canvas** (connection, sync, linking), **Daily plan** (daily cap), and one row per course (target grade, term start).
+Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Canvas** (connection, sync, linking), **Grade scale & GPA**, **Daily plan** (daily cap), and one row per course (target grade, term start).
 
 ## Syllabus upload
 
-**Settings → Syllabi** (or **Update syllabus** on a course page, which opens the same screen with that course chosen).
+**Dashboard → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Syllabi** (pick the semester there), or **Update syllabus** on a course page (opens Settings → Syllabi with that course chosen).
 
-1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/`.
+1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/<your student id>/`, where only your account can read it.
 2. Claude returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
 3. On the review screen, everything is editable and nothing is saved until you click **Create course** / **Import**:
    - Dates given as "Week 7, Thursday" are computed from the term start date (week 1 is the Monday–Sunday week containing it). Change the term start and they move; dates you edit by hand stay put. When only a week is given, Friday is assumed and flagged.
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
    - Problems that block importing are listed at the bottom (for example a missing course code, or a points-based course with assignments lacking points), along with softer warnings (weights not adding to 100, assignments with no date or category).
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
-4. Uploads that are read but not imported stay listed at the top of the Courses page and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
+4. Uploads that are read but not imported stay listed at the top of the Dashboard and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
 ## Canvas sync
 

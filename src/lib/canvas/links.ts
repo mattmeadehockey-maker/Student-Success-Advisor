@@ -6,6 +6,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/connection";
 import { canvasCourses, courses, reviewItems, students } from "@/lib/db/schema";
+import { ensureSemester, semesterLabel } from "@/lib/semesters/semesters";
 import { nextCourseColor } from "@/lib/syllabus/apply";
 import { ymdInTz } from "@/lib/dates";
 
@@ -109,13 +110,15 @@ export function setCanvasLink(
     if (target.kind === "new") {
       const student = tx.select({ timezone: students.timezone }).from(students).where(eq(students.id, studentId)).get();
       const used = tx.select({ color: courses.color }).from(courses).where(eq(courses.studentId, studentId)).all();
+      const startDate = cc.startDate ?? ymdInTz(input.now ?? new Date(), student?.timezone ?? "UTC");
       const id = tx
         .insert(courses)
         .values({
           studentId,
+          semesterId: ensureSemester(tx, studentId, semesterLabel(cc.termName ?? "", startDate)),
           ...displayCourse(cc.courseCode, cc.name),
           term: cc.termName ?? "",
-          termStartDate: cc.startDate ?? ymdInTz(input.now ?? new Date(), student?.timezone ?? "UTC"),
+          termStartDate: startDate,
           canvasCourseId,
           color: nextCourseColor(used.map((u) => u.color)),
         })

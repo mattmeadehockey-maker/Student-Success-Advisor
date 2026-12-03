@@ -12,9 +12,9 @@ import { count, eq, ne } from "drizzle-orm";
 import { openDb, type Db } from "./connection";
 import * as s from "./schema";
 import { replan } from "@/lib/plan/replan";
+import { ensureSemester, semesterLabel } from "@/lib/semesters/semesters";
+import { UPLOAD_DIR } from "@/lib/syllabus/uploads";
 import { buildSeedData, DEMO_STUDENT_NAME, type SeedData } from "./seed-data";
-
-const UPLOAD_DIR = "data/uploads";
 
 /** Uploaded syllabus PDFs live on disk, outside the cascade. */
 const clearUploads = () => fs.rmSync(path.resolve(UPLOAD_DIR), { recursive: true, force: true });
@@ -77,6 +77,7 @@ export function writeSeed(db: Db, data: SeedData): string {
         .insert(s.courses)
         .values({
           studentId: student.id,
+          semesterId: ensureSemester(tx, student.id, semesterLabel(data.term, data.termStartDate)),
           code: c.code,
           name: c.name,
           instructor: c.instructor,

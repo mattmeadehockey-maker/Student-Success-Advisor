@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Loader2, UploadCloud } from "lucide-react";
-import { startTransition, useActionState, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { startTransition, useActionState, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { nativeSelectClass } from "@/components/ui/native-select";
@@ -10,16 +10,28 @@ import { cn } from "@/lib/utils";
 
 const looksLikePdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
-/** Drop a syllabus PDF on the box (or click it to browse), pick the course, and send it to be read. */
+/**
+ * Drop a syllabus PDF on the box (or click it to browse), pick the course, and send it to be read.
+ * A new course goes under `semesterId` (fixed, on a semester's own section) or under the semester
+ * chosen from `semesters` (Settings).
+ */
 export function UploadForm({
   courses,
   defaultCourseId,
   disabled,
+  semesterId,
+  semesters,
 }: {
   courses: { id: string; code: string; name: string }[];
   defaultCourseId: string;
   disabled: boolean;
+  semesterId?: string;
+  semesters?: { id: string; name: string }[];
 }) {
+  const uid = useId();
+  const courseFieldId = `${uid}-course`;
+  const fileFieldId = `${uid}-file`;
+  const [chosenCourse, setChosenCourse] = useState(defaultCourseId);
   const [state, action, pending] = useActionState(uploadSyllabus, null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -56,17 +68,20 @@ export function UploadForm({
   return (
     <form action={action} onSubmit={onSubmit} className="space-y-2.5" aria-busy={pending}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Label htmlFor="courseId" className="text-muted-foreground">
+        <Label htmlFor={courseFieldId} className="text-muted-foreground">
           For
         </Label>
         <select
-          id="courseId"
+          id={courseFieldId}
           name="courseId"
-          defaultValue={defaultCourseId}
+          value={chosenCourse}
+          onChange={(e) => setChosenCourse(e.target.value)}
           disabled={locked}
           className={cn(nativeSelectClass, "min-w-0 flex-1")}
         >
-          <option value="">A new course (made from this syllabus)</option>
+          <option value="">
+            {semesterId ? "A new course in this semester" : "A new course (made from this syllabus)"}
+          </option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
               Update {c.code} · {c.name}
@@ -74,9 +89,30 @@ export function UploadForm({
           ))}
         </select>
       </div>
+      {semesterId && <input type="hidden" name="semesterId" value={semesterId} />}
+      {!semesterId && semesters && semesters.length > 0 && !chosenCourse && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Label htmlFor={`${uid}-semester`} className="text-muted-foreground">
+            In
+          </Label>
+          <select
+            id={`${uid}-semester`}
+            name="semesterId"
+            defaultValue={semesters[0].id}
+            disabled={locked}
+            className={cn(nativeSelectClass, "min-w-0 flex-1")}
+          >
+            {semesters.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <label
-        htmlFor="file"
+        htmlFor={fileFieldId}
         onDragOver={(e) => {
           e.preventDefault();
           if (!locked) setDragging(true);
@@ -101,7 +137,7 @@ export function UploadForm({
       </label>
       <input
         ref={inputRef}
-        id="file"
+        id={fileFieldId}
         name="file"
         type="file"
         accept="application/pdf,.pdf"

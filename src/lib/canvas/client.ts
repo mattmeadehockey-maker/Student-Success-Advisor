@@ -43,11 +43,11 @@ export function canvasOrigin(baseUrl: string): string {
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new CanvasError("CANVAS_BASE_URL isn't a valid URL.");
+    throw new CanvasError("The Canvas address isn't a valid link.");
   }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
-    throw new CanvasError("CANVAS_BASE_URL must start with https://.");
+    throw new CanvasError("The Canvas address must start with https://.");
   }
   return url.origin;
 }
@@ -63,7 +63,8 @@ export function nextLink(header: string | null): string | null {
 }
 
 function describeStatus(status: number, body: string): string {
-  if (status === 401) return "Canvas rejected the API token. Check CANVAS_TOKEN (it may have expired).";
+  if (status === 401)
+    return "Canvas rejected the access token. Paste a new one in Settings → Canvas (it may have expired).";
   if (status === 403 && /rate limit/i.test(body)) return "Canvas's rate limit was hit. Wait a minute and sync again.";
   if (status === 403) return "Canvas refused access to part of your data.";
   if (status === 404) return "Canvas couldn't find that course or page.";
@@ -87,14 +88,16 @@ export function createCanvasClient(opts: CanvasClientOptions) {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new CanvasError("Couldn't reach Canvas. Check CANVAS_BASE_URL and your connection.");
+      throw new CanvasError(
+        "Couldn't reach Canvas. Check the Canvas address in Settings → Canvas and your connection.",
+      );
     }
     if (!res.ok) throw new CanvasError(describeStatus(res.status, await res.text().catch(() => "")), res.status);
     let data: unknown;
     try {
       data = await res.json();
     } catch {
-      throw new CanvasError("Canvas sent a response that wasn't JSON. Check CANVAS_BASE_URL.");
+      throw new CanvasError("Canvas sent a response that wasn't JSON. Check the Canvas address in Settings → Canvas.");
     }
     return { data, next: nextLink(res.headers.get("link")) };
   }

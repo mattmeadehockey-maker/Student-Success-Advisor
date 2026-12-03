@@ -2,18 +2,24 @@
 
 /**
  * Canvas server actions: sync now, auto-sync when stale, link a Canvas
- * course, and resolve a review item. Secrets are read server-side via
- * serverEnv() and never returned; results carry safe messages only.
+ * course, and resolve a review item. A student's Canvas link and token are read server-side
+ * (./config) and never returned; results carry safe messages only.
  */
 
 import { eq } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions";
 import { getCurrentStudent } from "@/lib/data/courses";
 import { db } from "@/lib/db/client";
 import { syncState, type Student } from "@/lib/db/schema";
-import { serverEnv } from "@/lib/env";
+import {
+  saveCanvasConnection as storeCanvasConnection,
+  type CanvasConnectionPatch,
+} from "@/lib/integrations/canvas-store";
+import { getSecretKey } from "@/lib/secrets/key";
+import { resolveCanvasConfig } from "./config";
+import { checkCanvasPaste, siteOfFeed } from "./paste";
 import { setCanvasLink, type LinkTarget } from "./links";
 import { REVIEW_CHOICES, resolveReviewItem } from "./review";
 import { canvasConfigured, syncCanvas, type SyncResult } from "./sync";
@@ -23,32 +29,35 @@ const STALE_MS = 6 * 60 * 60 * 1000;
 /** …but not more often than this, so a failing Canvas isn't hit on every page view. */
 const RETRY_MS = 15 * 60 * 1000;
 
-const g = globalThis as unknown as { __canvasSync?: Promise<SyncResult> | null; __canvasLastAttempt?: number };
+// One sync at a time, and one retry clock, per student (several students share a server).
+const g = globalThis as unknown as {
+  __canvasSyncs?: Map<string, Promise<SyncResult>>;
+  __canvasLastAttempt?: Map<string, number>;
+};
+const syncs = (g.__canvasSyncs ??= new Map());
+const lastAttempt = (g.__canvasLastAttempt ??= new Map());
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
+  if (!student) throw new Error("You're not signed in.");
   return student;
 }
 
-function canvasConfig() {
-  const env = serverEnv();
-  return { baseUrl: env.canvasBaseUrl, token: env.canvasToken, icsUrl: env.canvasIcsUrl };
-}
-
-/** One sync at a time per server process. */
+/** Runs a sync for the student, or joins the one already running for them. */
 function runSync(student: Student, onlyCourseId?: string): Promise<SyncResult> {
-  if (g.__canvasSync) return g.__canvasSync;
-  g.__canvasLastAttempt = Date.now();
-  g.__canvasSync = syncCanvas(db, {
+  const running = syncs.get(student.id);
+  if (running) return running;
+  lastAttempt.set(student.id, Date.now());
+  const run = syncCanvas(db, {
     studentId: student.id,
     timezone: student.timezone,
-    config: canvasConfig(),
+    config: resolveCanvasConfig(student.id).config,
     onlyCourseId,
   }).finally(() => {
-    g.__canvasSync = null;
+    syncs.delete(student.id);
   });
-  return g.__canvasSync;
+  syncs.set(student.id, run);
+  return run;
 }
 
 function describe(r: SyncResult): ActionResult {
@@ -72,10 +81,10 @@ export async function syncNow(): Promise<ActionResult> {
 /** Called on page load; syncs only when configured and stale. Returns whether it synced. */
 export async function autoSyncIfStale(): Promise<{ synced: boolean }> {
   const student = await requireStudent();
-  const cfg = canvasConfig();
-  const on = canvasConfigured(cfg);
+  const on = canvasConfigured(resolveCanvasConfig(student.id).config);
   if (!on.api && !on.ics) return { synced: false };
-  if (g.__canvasLastAttempt && Date.now() - g.__canvasLastAttempt < RETRY_MS) return { synced: false };
+  const tried = lastAttempt.get(student.id);
+  if (tried && Date.now() - tried < RETRY_MS) return { synced: false };
 
   const rows = db.select().from(syncState).where(eq(syncState.studentId, student.id)).all();
   const sources = [on.api && "canvas", on.ics && "ics"].filter(Boolean) as ("canvas" | "ics")[];
@@ -85,6 +94,93 @@ export async function autoSyncIfStale(): Promise<{ synced: boolean }> {
   await runSync(student);
   refresh();
   return { synced: true };
+}
+
+function refreshEverywhere() {
+  revalidatePath("/", "layout");
+  refresh();
+}
+
+/**
+ * Until a student saves a connection here, the first account runs on CANVAS_* from .env.local. The first
+ * save copies those values in (encrypted) so changing one piece doesn't drop the others.
+ */
+function currentAsPatch(studentId: string): CanvasConnectionPatch {
+  const { config, source } = resolveCanvasConfig(studentId);
+  return source === "env" ? { baseUrl: config.baseUrl, token: config.token, icsUrl: config.icsUrl } : {};
+}
+
+const text = (fd: FormData, name: string) => {
+  const v = fd.get(name);
+  return typeof v === "string" ? v : "";
+};
+
+/**
+ * Settings → Canvas: paste the calendar feed link, the Canvas address and/or an access token. Anything
+ * left empty keeps what is saved. Saving connects and syncs right away, so a wrong link shows up at once.
+ */
+export interface SaveConnectionResult extends ActionResult {
+  /** True once the pasted values are stored, even if the first sync then failed. */
+  saved: boolean;
+}
+
+export async function saveCanvasConnection(
+  _prev: SaveConnectionResult | null,
+  formData: FormData,
+): Promise<SaveConnectionResult> {
+  const student = await requireStudent();
+  const check = checkCanvasPaste({
+    links: [text(formData, "feedUrl"), text(formData, "siteUrl")],
+    token: text(formData, "token"),
+  });
+  if (!check.ok) return { ok: false, saved: false, message: check.message };
+  if (!check.siteUrl && !check.feedUrl && !check.token) {
+    return { ok: false, saved: false, message: "Paste a calendar feed link, a Canvas address or a token first." };
+  }
+
+  const patch: CanvasConnectionPatch = { ...currentAsPatch(student.id) };
+  if (check.feedUrl) patch.icsUrl = check.feedUrl;
+  if (check.siteUrl) patch.baseUrl = check.siteUrl;
+  if (check.token) patch.token = check.token;
+
+  const saved = resolveCanvasConfig(student.id).config;
+  const site = patch.baseUrl ?? saved.baseUrl ?? (patch.icsUrl ? siteOfFeed(patch.icsUrl) : undefined);
+  if (check.token && !site) {
+    return {
+      ok: false,
+      saved: false,
+      message: "A token also needs your Canvas address (like https://school.instructure.com).",
+    };
+  }
+  // A token needs the site to talk to; a feed alone names its own site.
+  if (site && (patch.token ?? saved.token)) patch.baseUrl = site;
+
+  storeCanvasConnection(db, student.id, getSecretKey(), patch);
+  const result = describe(await runSync(student));
+  refreshEverywhere();
+  return result.ok
+    ? { ok: true, saved: true, message: `Saved. ${result.message}` }
+    : { ok: false, saved: true, message: `Saved, but syncing didn't work: ${result.message}` };
+}
+
+const removeSchema = z.enum(["baseUrl", "token", "icsUrl", "all"]);
+
+/** Takes one saved piece (or the whole connection) away. Local grades and courses are kept. */
+export async function removeCanvasConnection(part: string): Promise<ActionResult> {
+  const student = await requireStudent();
+  const parsed = removeSchema.safeParse(part);
+  if (!parsed.success) return { ok: false, message: "Invalid choice." };
+  const patch: CanvasConnectionPatch = { ...currentAsPatch(student.id) };
+  if (parsed.data === "all") {
+    patch.baseUrl = null;
+    patch.token = null;
+    patch.icsUrl = null;
+  } else {
+    patch[parsed.data] = null;
+  }
+  storeCanvasConnection(db, student.id, getSecretKey(), patch);
+  refreshEverywhere();
+  return { ok: true, message: "Removed." };
 }
 
 const linkSchema = z.object({

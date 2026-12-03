@@ -1,7 +1,6 @@
-import { ArrowLeft, CheckCircle2, ChevronRight, CircleDashed, XCircle } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app-shell/page-header";
-import type { IntegrationState } from "@/lib/env";
 
 /** One screen of Settings: a way back to the list, a title, and the form(s). */
 export function SettingsScreen({
@@ -59,34 +58,5 @@ export function SettingsRow({
         />
       </Link>
     </li>
-  );
-}
-
-export function StatusRow({
-  label,
-  state,
-  detail,
-}: {
-  label: string;
-  state: IntegrationState;
-  detail?: string | null;
-}) {
-  const icon =
-    state === "ok" ? (
-      <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
-    ) : state === "invalid" ? (
-      <XCircle className="size-4 text-destructive" aria-hidden />
-    ) : (
-      <CircleDashed className="size-4 text-muted-foreground" aria-hidden />
-    );
-  const text = state === "ok" ? (detail ?? "Configured") : state === "invalid" ? "Set, but not a valid URL" : "Not set";
-  return (
-    <div className="flex items-center justify-between gap-4 py-1.5 text-sm">
-      <span>{label}</span>
-      <span className="flex items-center gap-1.5 text-muted-foreground">
-        {icon}
-        {text}
-      </span>
-    </div>
   );
 }

@@ -69,7 +69,7 @@ describe("Canvas client", () => {
 
   it("maps HTTP errors to messages without secrets", async () => {
     for (const [status, body, msg] of [
-      [401, "", "rejected the API token"],
+      [401, "", "rejected the access token"],
       [403, "403 Forbidden (Rate Limit Exceeded)", "rate limit"],
       [500, "", "temporary problem"],
     ] as const) {
@@ -88,7 +88,7 @@ describe("Canvas client", () => {
   it("requires https except for a local server", () => {
     expect(() => createCanvasClient({ baseUrl: "http://school.instructure.com", token: "t" })).toThrow("https");
     expect(() => createCanvasClient({ baseUrl: "http://127.0.0.1:4020", token: "t" })).not.toThrow();
-    expect(() => createCanvasClient({ baseUrl: "not a url", token: "t" })).toThrow("valid URL");
+    expect(() => createCanvasClient({ baseUrl: "not a url", token: "t" })).toThrow("valid link");
   });
 
   it("parses Link headers", () => {

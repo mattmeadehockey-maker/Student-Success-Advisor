@@ -10,6 +10,10 @@ import { and, eq } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentStudent } from "@/lib/data/courses";
+import { checkGradeScale, DEFAULT_SCALE_ROWS, parseCredits, parsePriorGpa, toLetterScale } from "@/lib/gpa";
+import { saveStudentScale, studentScale } from "@/lib/gpa-store";
+import { canonicalTimeZone } from "@/lib/timezone";
+import { replan } from "@/lib/plan/replan";
 import { db } from "@/lib/db/client";
 import { scaleFor } from "@/lib/db/mappers";
 import { isPassTarget, isValidTarget, type GradeScaleEntry } from "@/lib/grades";
@@ -39,7 +43,7 @@ function refreshEverywhere() {
 
 async function requireStudent() {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
+  if (!student) throw new Error("You're not signed in.");
   return student;
 }
 
@@ -114,7 +118,7 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
   if (!ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
 
   const storedRows = db.select().from(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, courseId)).all();
-  let scale = scaleFor(storedRows);
+  let scale = scaleFor(storedRows, toLetterScale(studentScale(db, student.id)));
 
   // Hand-entered cutoffs ("cutoff:A" = 93.5). They replace the scale only when something changed.
   const typed = [...formData.entries()].filter(([k]) => k.startsWith("cutoff:"));
@@ -146,6 +150,10 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
   const passingPercent = parsePercent(formData.get("passingPercent"));
   if (passingPercent === "invalid") return { ok: false, message: "Passing grade needs a percent from 0 to 100." };
 
+  // Credits only mean something for a letter-graded course; a pass/fail course has none.
+  const credits = isPassTarget(targetGrade) ? null : parseCredits(formData.get("gradedCredits"));
+  if (credits === "invalid") return { ok: false, message: "Graded credits must be a whole number from 1 to 12." };
+
   db.transaction((tx) => {
     if (newScale) {
       tx.delete(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, courseId)).run();
@@ -154,7 +162,12 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
         .run();
     }
     tx.update(courses)
-      .set({ targetGrade, termStartDate, passingPercent: isPassTarget(targetGrade) ? passingPercent : null })
+      .set({
+        targetGrade,
+        termStartDate,
+        passingPercent: isPassTarget(targetGrade) ? passingPercent : null,
+        gradedCredits: credits,
+      })
       .where(eq(courses.id, courseId))
       .run();
   });
@@ -233,4 +246,75 @@ export async function updatePlanSettings(_prev: ActionResult | null, formData: F
   db.update(students).set({ dailyHoursCap: parsed.data }).where(eq(students.id, student.id)).run();
   refresh();
   return { ok: true, message: "Saved" };
+}
+
+/**
+ * Settings → Account: the student's time zone. It decides what "today" is and which day a due time falls on,
+ * so the plan is rebuilt for the new zone straight away.
+ */
+export async function updateTimeZone(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const zone = canonicalTimeZone(formData.get("timezone"));
+  if (!zone) return { ok: false, message: "Pick a time zone from the list." };
+  db.update(students).set({ timezone: zone, timezoneSet: true }).where(eq(students.id, student.id)).run();
+  replan(db, student.id);
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
+}
+
+/** Closes the first-run checklist on the Calendar page. */
+export async function hideSetupChecklist(): Promise<ActionResult> {
+  const student = await requireStudent();
+  db.update(students).set({ setupHidden: true }).where(eq(students.id, student.id)).run();
+  refreshEverywhere();
+  return { ok: true, message: "Hidden" };
+}
+
+/**
+ * Settings → Grade scale & GPA: the student's letter cutoffs and GPA points. A course whose syllabus gave its
+ * own cutoffs keeps them; this scale is used for every other course, so a change can't take away a letter such a
+ * course is aiming for.
+ */
+export async function saveGradeScale(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("scale") ?? ""));
+  } catch {
+    return { ok: false, message: "That scale couldn't be read. Reload the page and try again." };
+  }
+  const check = checkGradeScale(raw);
+  if (!check.ok) return { ok: false, message: check.message };
+
+  const letters = new Set(check.rows.map((r) => r.letter));
+  const mine = db.query.courses.findMany({ where: eq(courses.studentId, student.id), with: { scale: true } }).sync();
+  const stranded = mine.find(
+    (c) => c.scale.length === 0 && !isPassTarget(c.targetGrade) && !letters.has(c.targetGrade),
+  );
+  if (stranded)
+    return {
+      ok: false,
+      message: `${stranded.code} is aiming for ${stranded.targetGrade}, which isn't in this scale. Change its target first, or keep that letter.`,
+    };
+
+  const isDefault = JSON.stringify(check.rows) === JSON.stringify(DEFAULT_SCALE_ROWS);
+  saveStudentScale(db, student.id, isDefault ? null : check.rows);
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
+}
+
+/**
+ * Settings → Grade scale & GPA: the cumulative GPA from before the courses tracked here, and the graded credits
+ * it is based on. Both empty removes it.
+ */
+export async function savePriorGpa(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const parsed = parsePriorGpa(formData.get("priorGpa"), formData.get("priorCredits"));
+  if (!parsed.ok) return { ok: false, message: parsed.message };
+  db.update(students)
+    .set({ priorGpa: parsed.prior?.gpa ?? null, priorCredits: parsed.prior?.credits ?? null })
+    .where(eq(students.id, student.id))
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: parsed.prior ? "Saved" : "Removed" };
 }

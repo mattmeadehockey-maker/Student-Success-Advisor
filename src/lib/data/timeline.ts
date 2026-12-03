@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db/client";
+import { inArray } from "drizzle-orm";
 import { keyDates } from "@/lib/db/schema";
 import { formatTime, startOfWeek, ymdInTz } from "@/lib/dates";
 import { weekLoad, type WeekLoad } from "@/lib/plan/load";
@@ -63,7 +64,11 @@ export async function getTimelineView(): Promise<TimelineView | null> {
     }
   }
 
-  for (const k of db.select().from(keyDates).all()) {
+  // Only this student's courses (an empty list means no rows, not "all rows").
+  const courseIdList = [...refs.keys()];
+  for (const k of courseIdList.length
+    ? db.select().from(keyDates).where(inArray(keyDates.courseId, courseIdList)).all()
+    : []) {
     const course = refs.get(k.courseId);
     if (!course) continue;
     if (k.type === "exam") {

@@ -14,7 +14,10 @@ import { connection } from "next/server";
 import { currentSession } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/lib/db/mappers";
-import { courses, students, type Assignment, type Student } from "@/lib/db/schema";
+import { courses, students, type Assignment, type Semester, type Student } from "@/lib/db/schema";
+import { gpaSummary, type GpaCourse } from "@/lib/gpa";
+import { studentScale, withDefaultScale } from "@/lib/gpa-store";
+import { listSemesters } from "@/lib/semesters/semesters";
 import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, type GradeResult } from "@/lib/grades";
 
 /**
@@ -38,11 +41,12 @@ const bundleWith = {
 
 export async function getCourseBundles(studentId: string): Promise<CourseBundle[]> {
   await connection();
-  return db.query.courses.findMany({
+  const rows = db.query.courses.findMany({
     where: eq(courses.studentId, studentId),
     orderBy: asc(courses.code),
     with: bundleWith,
   });
+  return withDefaultScale(db, studentId, await rows);
 }
 
 export async function getCourseSummaries(): Promise<{
@@ -106,6 +110,48 @@ export async function getCourseCards(): Promise<{
   };
 }
 
+export interface SemesterGroup {
+  semester: Semester;
+  cards: CourseCard[];
+}
+
+/** The Courses page: every semester in the student's order, each with its course cards. */
+export async function getSemesterGroups(): Promise<{
+  student: Student;
+  groups: SemesterGroup[];
+  /** Courses with no semester (should not happen; shown rather than lost). */
+  unsorted: CourseCard[];
+  /** GPA as of today: the newest semester, and everything together. */
+  gpa: ReturnType<typeof gpaSummary>;
+}> {
+  const student = await getCurrentStudent();
+  const now = new Date();
+  const bundles = await getCourseBundles(student.id);
+  const cardOf = new Map(bundles.map((b) => [b.id, { ...summarizeCourse(b, now), history: courseHistory(b, now) }]));
+  const groups = listSemesters(db, student.id).map((semester) => ({
+    semester,
+    cards: bundles.filter((b) => b.semesterId === semester.id).map((b) => cardOf.get(b.id)!),
+  }));
+  const known = new Set(groups.map((g) => g.semester.id));
+  const unsorted = bundles.filter((b) => !b.semesterId || !known.has(b.semesterId)).map((b) => cardOf.get(b.id)!);
+  const forGpa = (c: CourseCard): GpaCourse => ({
+    id: c.id,
+    code: c.code,
+    targetGrade: c.targetGrade,
+    gradedCredits: c.gradedCredits,
+    letter: c.current.letter,
+  });
+  const gpa = gpaSummary(
+    groups.map((g) => ({ id: g.semester.id, name: g.semester.name, courses: g.cards.map(forGpa) })),
+    unsorted.map(forGpa),
+    studentScale(db, student.id),
+    student.priorGpa !== null && student.priorCredits !== null
+      ? { gpa: student.priorGpa, credits: student.priorCredits }
+      : null,
+  );
+  return { student, groups, unsorted, gpa };
+}
+
 // ---------------------------------------------------------------------------
 // Course detail
 // ---------------------------------------------------------------------------
@@ -148,11 +194,12 @@ export interface CourseDetail {
 export async function getCourseDetail(courseId: string): Promise<CourseDetail | null> {
   const student = await getCurrentStudent();
   if (!student) return null;
-  const bundle = await db.query.courses.findFirst({
+  const found = await db.query.courses.findFirst({
     where: and(eq(courses.id, courseId), eq(courses.studentId, student.id)),
     with: bundleWith,
   });
-  if (!bundle) return null;
+  if (!found) return null;
+  const [bundle] = withDefaultScale(db, student.id, [found]);
 
   const now = new Date();
   const input = toGradeInput(bundle);

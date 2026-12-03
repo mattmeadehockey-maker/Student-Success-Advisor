@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/syllabus/[id]/pdf">
 
   let bytes: Uint8Array;
   try {
-    bytes = await readUpload(doc.filePath);
+    bytes = await readUpload(student!.id, doc.filePath);
   } catch {
     return new Response("The PDF is no longer on disk.", { status: 404 });
   }

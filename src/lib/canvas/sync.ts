@@ -297,7 +297,7 @@ export async function syncCanvas(
     return {
       ...result,
       ok: false,
-      errors: ["Canvas isn't set up. Add CANVAS_BASE_URL + CANVAS_TOKEN or CANVAS_ICS_URL to .env.local."],
+      errors: ["Canvas isn't connected yet. Paste your calendar feed link or Canvas token in Settings → Canvas."],
     };
   }
 

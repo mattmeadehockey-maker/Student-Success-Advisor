@@ -22,8 +22,10 @@ import {
   gradeScaleEntries,
   gradingCategories,
   keyDates,
+  semesters,
   syllabusDocs,
 } from "@/lib/db/schema";
+import { ensureSemester, semesterLabel } from "@/lib/semesters/semesters";
 import type { SyllabusDraft } from "./draft";
 
 /** Default due time when a syllabus gives only a day. */
@@ -67,6 +69,8 @@ export function applySyllabusDraft(
     docId: string;
     draft: SyllabusDraft;
     timezone: string;
+    /** The semester a new course goes under; without one it's filed by its term. */
+    semesterId?: string | null;
     now?: Date;
   },
 ): ApplyResult {
@@ -91,10 +95,18 @@ export function applySyllabusDraft(
         .run();
     } else {
       const used = tx.select({ color: courses.color }).from(courses).where(eq(courses.studentId, studentId)).all();
+      const ownSemester = input.semesterId
+        ? tx
+            .select({ id: semesters.id })
+            .from(semesters)
+            .where(and(eq(semesters.id, input.semesterId), eq(semesters.studentId, studentId)))
+            .get()?.id
+        : undefined;
       courseId = tx
         .insert(courses)
         .values({
           studentId,
+          semesterId: ownSemester ?? ensureSemester(tx, studentId, semesterLabel(c.term, c.termStartDate)),
           code: c.code.trim(),
           name: c.name.trim(),
           term: c.term.trim(),

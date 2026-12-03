@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openDb, type Db } from "@/lib/db/connection";
 import * as s from "@/lib/db/schema";
+import { addSemester, semesterLabel } from "@/lib/semesters/semesters";
 import { applySyllabusDraft, loadExistingCourse, nextCourseColor } from "./apply";
 import { buildDraft, checkDraft, dateNote, normalizeTitle, withTermStart, type SyllabusDraft } from "./draft";
 import { SyllabusDraftSchema } from "./draft-schema";
@@ -385,6 +386,39 @@ describe("applySyllabusDraft", () => {
         color: "#a7463c",
       })
       .run();
+  });
+
+  it("files a new course under the semester it was uploaded in, else under its term", () => {
+    const chosen = addSemester(db, studentId, "Fall 2027");
+    const draft = buildDraft(EXTRACTION, null);
+    const inChosen = applySyllabusDraft(db, {
+      studentId,
+      docId: addDoc(null),
+      draft,
+      timezone: NY,
+      now: NOW,
+      semesterId: chosen,
+    });
+    expect(db.select().from(s.courses).where(eq(s.courses.id, inChosen.courseId)).get()?.semesterId).toBe(chosen);
+
+    // No semester given: filed by the term the syllabus names (made if needed).
+    const byTerm = applySyllabusDraft(db, { studentId, docId: addDoc(null), draft, timezone: NY, now: NOW });
+    const row = db.select().from(s.courses).where(eq(s.courses.id, byTerm.courseId)).get()!;
+    const sem = db.select().from(s.semesters).where(eq(s.semesters.id, row.semesterId!)).get();
+    expect(sem?.name).toBe(semesterLabel(row.term, row.termStartDate));
+
+    // Someone else's semester id is ignored.
+    const otherStudent = db.insert(s.students).values({ name: "Other" }).returning().get().id;
+    const foreign = addSemester(db, otherStudent, "Theirs");
+    const r = applySyllabusDraft(db, {
+      studentId,
+      docId: addDoc(null),
+      draft,
+      timezone: NY,
+      now: NOW,
+      semesterId: foreign,
+    });
+    expect(db.select().from(s.courses).where(eq(s.courses.id, r.courseId)).get()?.semesterId).not.toBe(foreign);
   });
 
   it("creates a course with everything the student kept", () => {

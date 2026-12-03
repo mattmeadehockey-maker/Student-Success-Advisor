@@ -6,9 +6,14 @@ import { CourseDot } from "@/components/course-chip";
 import { SettingsRow } from "@/components/settings/parts";
 import { getAccountSummary } from "@/lib/data/account";
 import { getCourseBundles, getCurrentStudent } from "@/lib/data/courses";
-import { integrationStatus } from "@/lib/env";
+import { canvasConnectionStatus } from "@/lib/canvas/config";
+import { claudeStatus } from "@/lib/claude/config";
 import { formatDay } from "@/lib/dates";
 import { isPassTarget } from "@/lib/grades";
+import { db } from "@/lib/db/client";
+import { listSemesters } from "@/lib/semesters/semesters";
+import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
+import { studentScale } from "@/lib/gpa-store";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -35,11 +40,26 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 async function SettingsList() {
   const student = await getCurrentStudent();
   const [account, bundles] = await Promise.all([getAccountSummary(student.id), getCourseBundles(student.id)]);
-  const status = integrationStatus();
+  // Courses under their semester, in the order the student arranged the semesters. A course is in exactly one.
+  const semesterList = listSemesters(db, student.id);
+  const known = new Set(semesterList.map((s) => s.id));
+  const courseSections = [
+    ...semesterList.map((s) => ({ id: s.id, title: s.name, bundles: bundles.filter((b) => b.semesterId === s.id) })),
+    {
+      id: "none",
+      title: "Not in a semester",
+      bundles: bundles.filter((b) => !b.semesterId || !known.has(b.semesterId)),
+    },
+  ].filter((s) => s.bundles.length > 0);
+  const claude = claudeStatus(student.id);
+  const canvas = canvasConnectionStatus(student.id);
+  const gradeScaleIsDefault = JSON.stringify(studentScale(db, student.id)) === JSON.stringify(DEFAULT_SCALE_ROWS);
 
   const canvasValue =
-    status.canvasBaseUrl === "ok"
-      ? [status.canvasHost, status.icsFeed === "ok" ? "calendar feed on" : null].filter(Boolean).join(" · ")
+    canvas.siteHost || canvas.feedSet
+      ? [canvas.siteHost ?? canvas.feedHost, canvas.siteHost && canvas.feedSet ? "calendar feed on" : null]
+          .filter(Boolean)
+          .join(" · ")
       : "Not connected";
 
   return (
@@ -55,13 +75,19 @@ async function SettingsList() {
           href="/settings/syllabi"
           title="Syllabi"
           description="Upload a syllabus for Claude to read."
-          value={status.anthropicKey === "ok" ? undefined : "API key needed"}
+          value={claude.keySet ? undefined : "API key needed"}
         />
         <SettingsRow
           href="/settings/canvas"
           title="Canvas"
           description="Connection, syncing, and which Canvas course is which."
           value={canvasValue}
+        />
+        <SettingsRow
+          href="/settings/grading"
+          title="Grade scale & GPA"
+          description="Letter cutoffs and GPA points (Babson College by default)."
+          value={gradeScaleIsDefault ? "Babson defaults" : "Custom"}
         />
         <SettingsRow
           href="/settings/plan"
@@ -71,23 +97,27 @@ async function SettingsList() {
         />
       </Group>
 
-      <Group title="Courses">
-        {bundles.length === 0 && (
+      {bundles.length === 0 && (
+        <Group title="Courses">
           <li className="px-4 py-3 text-sm text-muted-foreground">
             No courses yet. Upload a syllabus or link a Canvas course to add one.
           </li>
-        )}
-        {bundles.map((b) => (
-          <SettingsRow
-            key={b.id}
-            href={`/settings/courses/${b.id}`}
-            lead={<CourseDot color={b.color} />}
-            title={b.code}
-            description={b.name}
-            value={`${isPassTarget(b.targetGrade) ? "Pass / Fail" : `Target ${b.targetGrade}`} · starts ${formatDay(b.termStartDate, { month: "short", day: "numeric" })}`}
-          />
-        ))}
-      </Group>
+        </Group>
+      )}
+      {courseSections.map((s) => (
+        <Group key={s.id} title={s.title}>
+          {s.bundles.map((b) => (
+            <SettingsRow
+              key={b.id}
+              href={`/settings/courses/${b.id}`}
+              lead={<CourseDot color={b.color} />}
+              title={b.code}
+              description={b.name}
+              value={`${isPassTarget(b.targetGrade) ? "Pass / Fail" : `Target ${b.targetGrade}`} · starts ${formatDay(b.termStartDate, { month: "short", day: "numeric" })}`}
+            />
+          ))}
+        </Group>
+      ))}
     </div>
   );
 }

@@ -66,6 +66,16 @@ export const students = sqliteTable("students", {
   name: text("name").notNull(),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
+  /** True once the student has confirmed their time zone (new accounts start on the default). */
+  timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
+  /** True once the student closed the first-run checklist on the Calendar page. */
+  setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
+  /** Letter cutoffs and GPA points the student set; null means the Babson defaults (src/lib/gpa.ts). */
+  /** Cumulative GPA from before the courses tracked here, entered by hand (null when not given). */
+  priorGpa: real("prior_gpa"),
+  /** The graded credits that GPA is based on. */
+  priorCredits: integer("prior_credits"),
+  gradeScale: text("grade_scale", { mode: "json" }).$type<{ letter: string; minPercent: number; points: number }[]>(),
   /** Daily plan cap (section 6). */
   dailyHoursCap: real("daily_hours_cap").notNull().default(3),
   createdAt: createdAt(),
@@ -111,6 +121,45 @@ export const sessions = sqliteTable(
   (t) => [index("sessions_account_idx").on(t.accountId)],
 );
 
+/**
+ * A named group of courses ("Fall 2026"). The student names and orders these; `position` is 0 for the
+ * one shown first.
+ */
+export const semesters = sqliteTable(
+  "semesters",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("semesters_student_idx").on(t.studentId)],
+);
+
+/**
+ * A student's own connections. Anything secret (the Canvas token, the calendar feed link, which carries a
+ * private key in its address) is stored encrypted; see src/lib/secrets. One row per student.
+ */
+export const studentIntegrations = sqliteTable("student_integrations", {
+  id: id(),
+  studentId: text("student_id")
+    .notNull()
+    .unique()
+    .references(() => students.id, { onDelete: "cascade" }),
+  /** True once the student has saved (or cleared) their Canvas connection; until then the owner's .env.local applies. */
+  canvasTouched: integer("canvas_touched", { mode: "boolean" }).notNull().default(false),
+  /** The Canvas site, e.g. https://school.instructure.com (not secret). */
+  canvasBaseUrl: text("canvas_base_url"),
+  canvasTokenEnc: text("canvas_token_enc"),
+  canvasIcsUrlEnc: text("canvas_ics_url_enc"),
+  /** The student's own Claude API key (encrypted); reads their syllabi and suggests plan steps. */
+  anthropicKeyEnc: text("anthropic_key_enc"),
+  updatedAt: updatedAt(),
+});
+
 export const courses = sqliteTable(
   "courses",
   {
@@ -118,12 +167,16 @@ export const courses = sqliteTable(
     studentId: text("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
+    /** Which semester group the course is listed under. */
+    semesterId: text("semester_id").references(() => semesters.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     code: text("code").notNull(),
     term: text("term").notNull(),
     termStartDate: text("term_start_date").notNull(),
     instructor: text("instructor"),
     canvasCourseId: text("canvas_course_id"),
+    /** Credits the course counts for in GPA (whole number); null when not set. Unused for pass/fail courses. */
+    gradedCredits: integer("graded_credits"),
     /** A letter from the course's scale, or "Pass" for pass/fail. */
     targetGrade: text("target_grade").notNull().default("A"),
     /** Percent that counts as passing for a "Pass" target; null = the lowest passing letter on the scale. */
@@ -228,6 +281,8 @@ export const syllabusDocs = sqliteTable(
     courseId: text("course_id").references(() => courses.id, {
       onDelete: "cascade",
     }),
+    /** For an upload that will create a new course: the semester it was uploaded under. */
+    semesterId: text("semester_id").references(() => semesters.id, { onDelete: "set null" }),
     /** Path relative to the project root, e.g. data/uploads/<id>.pdf. */
     filePath: text("file_path").notNull(),
     originalName: text("original_name").notNull().default("syllabus.pdf"),
@@ -448,6 +503,8 @@ export const gradeRulesRelations = relations(gradeRules, ({ one }) => ({
 
 export type Student = typeof students.$inferSelect;
 export type Course = typeof courses.$inferSelect;
+export type Semester = typeof semesters.$inferSelect;
+export type StudentIntegrations = typeof studentIntegrations.$inferSelect;
 export type GradingCategory = typeof gradingCategories.$inferSelect;
 export type GradeScaleEntryRow = typeof gradeScaleEntries.$inferSelect;
 export type Assignment = typeof assignments.$inferSelect;

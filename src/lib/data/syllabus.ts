@@ -6,6 +6,7 @@ import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { courses, syllabusDocs, type SyllabusDoc } from "@/lib/db/schema";
+import { listSemesters } from "@/lib/semesters/semesters";
 import { loadExistingCourse } from "@/lib/syllabus/apply";
 import { buildDraft, type SyllabusDraft } from "@/lib/syllabus/draft";
 import { SyllabusExtractionSchema } from "@/lib/syllabus/extraction-schema";
@@ -13,7 +14,9 @@ import { anthropicConfigured } from "@/lib/syllabus/service";
 import { getCurrentStudent } from "./courses";
 
 export interface UploadFormData {
+  studentId: string;
   courses: { id: string; code: string; name: string }[];
+  semesters: { id: string; name: string }[];
   anthropicConfigured: boolean;
 }
 
@@ -21,13 +24,15 @@ export async function getUploadFormData(): Promise<UploadFormData | null> {
   const student = await getCurrentStudent();
   if (!student) return null;
   return {
+    studentId: student.id,
     courses: db
       .select({ id: courses.id, code: courses.code, name: courses.name })
       .from(courses)
       .where(eq(courses.studentId, student.id))
       .orderBy(asc(courses.code))
       .all(),
-    anthropicConfigured: anthropicConfigured(),
+    semesters: listSemesters(db, student.id).map((s) => ({ id: s.id, name: s.name })),
+    anthropicConfigured: anthropicConfigured(student.id),
   };
 }
 
@@ -82,7 +87,7 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
     uploadedAt: doc.uploadedAt,
     confirmedAt: doc.confirmedAt,
   };
-  return { doc: view, course, draft, anthropicConfigured: anthropicConfigured() };
+  return { doc: view, course, draft, anthropicConfigured: anthropicConfigured(student.id) };
 }
 
 export interface SyllabusListItem {

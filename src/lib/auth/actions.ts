@@ -49,7 +49,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
   await startSession(created.accountId);
   forgetCachedPages();
-  redirect("/");
+  redirect("/courses");
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -76,7 +76,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   recordSuccess(username);
   await startSession(account.id);
   forgetCachedPages();
-  redirect("/");
+  redirect("/courses");
 }
 
 export async function signOut(): Promise<void> {

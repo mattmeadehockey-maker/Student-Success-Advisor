@@ -13,7 +13,7 @@ import type { ActionResult } from "@/lib/actions";
 import { getCurrentStudent } from "@/lib/data/courses";
 import { ymdInTz } from "@/lib/dates";
 import { db } from "@/lib/db/client";
-import { courses, syllabusDocs, type Student, type SyllabusDoc } from "@/lib/db/schema";
+import { courses, semesters, syllabusDocs, type Student, type SyllabusDoc } from "@/lib/db/schema";
 import { applySyllabusDraft } from "./apply";
 import { checkDraft } from "./draft";
 import { SyllabusDraftSchema } from "./draft-schema";
@@ -22,7 +22,7 @@ import { anthropicConfigured, deleteUpload, readUpload, runExtraction, saveUploa
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
-  if (!student) throw new Error("No student found. Run `npm run db:fresh` (or `npm run db:seed` for demo data).");
+  if (!student) throw new Error("You're not signed in.");
   return student;
 }
 
@@ -54,8 +54,8 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
   db.update(syllabusDocs).set({ status: "extracting", error: null }).where(eq(syllabusDocs.id, doc.id)).run();
   const course = doc.courseId ? ownedCourse(student.id, doc.courseId) : undefined;
   try {
-    const pdf = await readUpload(doc.filePath);
-    const { extraction, model } = await runExtraction(pdf, {
+    const pdf = await readUpload(student.id, doc.filePath);
+    const { extraction, model } = await runExtraction(student.id, pdf, {
       today: ymdInTz(new Date(), student.timezone),
       timezone: student.timezone,
       fileName: doc.originalName,
@@ -75,8 +75,8 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
 
 export async function uploadSyllabus(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
-  if (!anthropicConfigured()) {
-    return { ok: false, message: "Add ANTHROPIC_API_KEY to .env.local and restart the dev server first." };
+  if (!anthropicConfigured(student.id)) {
+    return { ok: false, message: "Add your Claude API key in Settings → Syllabi first." };
   }
 
   const file = formData.get("file");
@@ -89,12 +89,25 @@ export async function uploadSyllabus(_prev: ActionResult | null, formData: FormD
   const courseId = typeof courseField === "string" && courseField ? courseField : null;
   if (courseId && !ownedCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
 
+  // A new course goes under the semester it was uploaded in (an existing course keeps its own).
+  const semesterField = formData.get("semesterId");
+  const semesterId = !courseId && typeof semesterField === "string" && semesterField ? semesterField : null;
+  if (
+    semesterId &&
+    !db
+      .select({ id: semesters.id })
+      .from(semesters)
+      .where(and(eq(semesters.id, semesterId), eq(semesters.studentId, student.id)))
+      .get()
+  )
+    return { ok: false, message: "Semester not found." };
+
   const originalName = (file.name || "syllabus.pdf").replace(/[\\/]/g, "_").slice(0, 200);
   const docId = crypto.randomUUID();
-  const filePath = await saveUpload(docId, bytes);
+  const filePath = await saveUpload(student.id, docId, bytes);
   const doc = db
     .insert(syllabusDocs)
-    .values({ id: docId, studentId: student.id, courseId, filePath, originalName, status: "extracting" })
+    .values({ id: docId, studentId: student.id, courseId, semesterId, filePath, originalName, status: "extracting" })
     .returning()
     .get();
 
@@ -118,7 +131,7 @@ export async function discardSyllabus(docId: string): Promise<ActionResult> {
   if (!doc) return { ok: false, message: "Upload not found." };
   if (doc.status === "confirmed") return { ok: false, message: "This syllabus was already imported." };
   db.delete(syllabusDocs).where(eq(syllabusDocs.id, doc.id)).run();
-  await deleteUpload(doc.filePath);
+  await deleteUpload(student.id, doc.filePath);
   redirect(doc.courseId ? `/courses/${doc.courseId}` : "/courses");
 }
 
@@ -142,6 +155,12 @@ export async function confirmSyllabus(docId: string, draftInput: unknown): Promi
   const { errors } = checkDraft(draft);
   if (errors.length) return { ok: false, message: "Fix the problems listed before importing.", errors };
 
-  const result = applySyllabusDraft(db, { studentId: student.id, docId: doc.id, draft, timezone: student.timezone });
+  const result = applySyllabusDraft(db, {
+    studentId: student.id,
+    docId: doc.id,
+    draft,
+    timezone: student.timezone,
+    semesterId: doc.semesterId,
+  });
   redirect(`/courses/${result.courseId}`);
 }

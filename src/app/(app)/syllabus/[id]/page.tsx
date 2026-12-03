@@ -18,7 +18,7 @@ export default function ReviewSyllabusPage({ params }: PageProps<"/syllabus/[id]
         href="/courses"
         className="inline-flex w-fit shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-3.5" aria-hidden /> Courses
+        <ArrowLeft className="size-3.5" aria-hidden /> Dashboard
       </Link>
       <Suspense fallback={<Loading label="syllabus" />}>
         <ReviewContent params={params} />

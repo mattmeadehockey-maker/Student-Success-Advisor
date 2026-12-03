@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/components/app-shell/no-data";
 import { CanvasLinkSelect, SyncNowButton } from "@/components/canvas/canvas-controls";
-import { SettingsScreen, StatusRow } from "@/components/settings/parts";
+import { CanvasConnectionForm } from "@/components/canvas/connection-form";
+import { SettingsScreen } from "@/components/settings/parts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCanvasSettings } from "@/lib/data/canvas";
 import { getCurrentStudent } from "@/lib/data/courses";
-import { integrationStatus } from "@/lib/env";
+import { canvasConnectionStatus } from "@/lib/canvas/config";
 
 export const metadata: Metadata = { title: "Canvas" };
 
@@ -33,7 +34,7 @@ function formatWhen(d: Date, timeZone: string): string {
 
 async function CanvasDetails() {
   const student = await getCurrentStudent();
-  const status = integrationStatus();
+  const status = canvasConnectionStatus(student.id);
 
   return (
     <>
@@ -41,14 +42,11 @@ async function CanvasDetails() {
         <CardHeader>
           <CardTitle>Connection</CardTitle>
           <CardDescription className="text-xs">
-            Set in <code className="rounded bg-muted px-1 py-0.5">.env.local</code>, then restart the app. The token and
-            feed URL stay on the server; this page only shows whether they&apos;re set. Both are optional.
+            Paste your Canvas links here. Nothing to edit in files or restart.
           </CardDescription>
         </CardHeader>
-        <CardContent className="divide-y">
-          <StatusRow label="Canvas URL (CANVAS_BASE_URL)" state={status.canvasBaseUrl} detail={status.canvasHost} />
-          <StatusRow label="API token (CANVAS_TOKEN)" state={status.canvasToken} />
-          <StatusRow label="Calendar feed URL (CANVAS_ICS_URL)" state={status.icsFeed} />
+        <CardContent>
+          <CanvasConnectionForm view={status} />
         </CardContent>
       </Card>
       <CanvasSync studentId={student.id} timeZone={student.timezone} />
@@ -60,9 +58,7 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
   const view = await getCanvasSettings(studentId);
   if (!view.configured.api && !view.configured.ics) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Add a token or a calendar feed URL to turn on syncing. The README explains how to get each one.
-      </p>
+      <p className="text-sm text-muted-foreground">Paste a calendar feed link or a token above to turn on syncing.</p>
     );
   }
   const takenBy = new Map(view.localCourses.map((l) => [l.id, l.canvasCourseId]));

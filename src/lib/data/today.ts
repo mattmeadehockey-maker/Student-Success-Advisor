@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, gte, lte } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
 import { addDays, formatDay, formatTime, ymdInTz } from "@/lib/dates";
@@ -110,13 +110,16 @@ export async function getTodayView(): Promise<TodayView | null> {
     return [`Aim for ${goal.aimPercent}%+ to keep ${isPassTarget(c.targetGrade) ? "passing" : c.targetGrade} in reach`];
   };
 
-  const courseIds = new Set(ctx.keys());
-  const taskRows = db
-    .select()
-    .from(tasks)
-    .where(lte(tasks.scheduledFor, today))
-    .all()
-    .filter((t) => courseIds.has(t.courseId) && (t.scheduledFor === today || !t.done));
+  // Only this student's courses are ever queried (an empty list means no rows, not "all rows").
+  const courseIdList = [...ctx.keys()];
+  const taskRows = courseIdList.length
+    ? db
+        .select()
+        .from(tasks)
+        .where(and(inArray(tasks.courseId, courseIdList), lte(tasks.scheduledFor, today)))
+        .all()
+        .filter((t) => t.scheduledFor === today || !t.done)
+    : [];
 
   const entries: TodayEntry[] = [];
   const coveredAssignments = new Set<string>();
@@ -143,11 +146,13 @@ export async function getTodayView(): Promise<TodayView | null> {
 
   // Items due soon whose work is planned on a later day still show, with that day.
   const nextPlanned = new Map<string, string>();
-  for (const t of db
-    .select()
-    .from(tasks)
-    .where(and(gt(tasks.scheduledFor, today), eq(tasks.done, false)))
-    .all()) {
+  for (const t of courseIdList.length
+    ? db
+        .select()
+        .from(tasks)
+        .where(and(inArray(tasks.courseId, courseIdList), gt(tasks.scheduledFor, today), eq(tasks.done, false)))
+        .all()
+    : []) {
     const prev = t.assignmentId ? nextPlanned.get(t.assignmentId) : undefined;
     if (t.assignmentId && (!prev || t.scheduledFor < prev)) nextPlanned.set(t.assignmentId, t.scheduledFor);
   }
@@ -196,21 +201,29 @@ export async function getTodayView(): Promise<TodayView | null> {
   }
   const capMinutes = Math.round(student.dailyHoursCap * 60);
   const plannedByDay = new Map<string, number>();
-  for (const t of db
-    .select()
-    .from(tasks)
-    .where(and(gte(tasks.scheduledFor, days[0]), lte(tasks.scheduledFor, days[6])))
-    .all()) {
-    if (courseIds.has(t.courseId))
-      plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
+  for (const t of courseIdList.length
+    ? db
+        .select()
+        .from(tasks)
+        .where(
+          and(
+            inArray(tasks.courseId, courseIdList),
+            gte(tasks.scheduledFor, days[0]),
+            lte(tasks.scheduledFor, days[6]),
+          ),
+        )
+        .all()
+    : []) {
+    plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
   }
 
-  const keyDateRows = db
-    .select()
-    .from(keyDates)
-    .where(and(gte(keyDates.date, days[0]), lte(keyDates.date, days[6])))
-    .all()
-    .filter((k) => courseIds.has(k.courseId));
+  const keyDateRows = courseIdList.length
+    ? db
+        .select()
+        .from(keyDates)
+        .where(and(inArray(keyDates.courseId, courseIdList), gte(keyDates.date, days[0]), lte(keyDates.date, days[6])))
+        .all()
+    : [];
   for (const k of keyDateRows) {
     byDay.get(k.date)?.push({
       id: k.id,

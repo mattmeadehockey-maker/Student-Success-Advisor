@@ -7,8 +7,10 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { CalendarView, Legend, ListView, MonthNav } from "@/components/calendar/calendar-views";
 import { NeedsReviewPanel } from "@/components/canvas/needs-review";
 import { AutoPlan } from "@/components/today/auto-plan";
-import { ChangeStrip } from "@/components/today/change-strip";
+import { SetupChecklist } from "@/components/today/setup-checklist";
 import { calendarLine } from "@/lib/calendar-line";
+import { getCurrentStudent } from "@/lib/data/courses";
+import { getSetupChecklist } from "@/lib/data/setup";
 import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
 import { isValidMonth, monthOf } from "@/lib/dates";
@@ -38,7 +40,8 @@ async function CalendarContent({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const [today, timeline] = await Promise.all([getTodayView(), getTimelineView()]);
+  const [today, timeline, student] = await Promise.all([getTodayView(), getTimelineView(), getCurrentStudent()]);
+  const setup = getSetupChecklist(student);
   if (!today || !timeline) {
     return (
       <>
@@ -51,6 +54,7 @@ async function CalendarContent({
     return (
       <>
         <PageHeader title="Calendar" description={today.todayLabel} />
+        {setup && <SetupChecklist {...setup} />}
         <NoCourses />
       </>
     );
@@ -71,10 +75,11 @@ async function CalendarContent({
 
   return (
     <>
-      <PageHeader title="Calendar" actions={<ChangeStrip changes={today.changes} />} />
+      <PageHeader title="Calendar" />
       <p className="mb-3 shrink-0 text-sm leading-snug" title={line}>
         <span className="font-medium">{today.todayLabel}.</span> <span className="text-muted-foreground">{line}</span>
       </p>
+      {setup && <SetupChecklist {...setup} />}
       <NeedsReviewPanel items={today.reviews} />
       <AutoPlan />
       <div className="flex flex-1 flex-col gap-3">

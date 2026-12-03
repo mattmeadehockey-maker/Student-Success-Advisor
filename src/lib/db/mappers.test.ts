@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentGrade, requiredAverage } from "@/lib/grades";
-import { EMPTY_CATEGORY_ITEM, toGradeInput, type CourseBundle } from "./mappers";
+import { EMPTY_CATEGORY_ITEM, scaleFor, toGradeInput, type CourseBundle } from "./mappers";
 
 const cat = (id: string, name: string, weight: number, position: number) => ({
   id,
@@ -61,5 +61,18 @@ describe("toGradeInput", () => {
   it("stops standing in once the category has work", () => {
     const input = toGradeInput(bundle([asg("fx", "e2", null, 100), asg("pp1", "pp", null, 90)]));
     expect(input.items.some((i) => i.id.startsWith(EMPTY_CATEGORY_ITEM))).toBe(false);
+  });
+});
+
+describe("scaleFor with a student's own scale", () => {
+  const mine = [
+    { letter: "A", minPercent: 90 },
+    { letter: "F", minPercent: 0 },
+  ];
+  it("uses it when the course has no cutoffs of its own, and ignores it otherwise", () => {
+    expect(scaleFor([], mine)).toEqual(mine);
+    expect(scaleFor([])).toHaveLength(12); // the app default
+    const own = [{ id: "1", courseId: "c", letter: "A", minPercent: 93 }] as Parameters<typeof scaleFor>[0];
+    expect(scaleFor(own, mine)).toEqual([{ letter: "A", minPercent: 93 }]);
   });
 });
