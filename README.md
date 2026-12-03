@@ -33,6 +33,7 @@ Double-click **Launch Dashboard.cmd** in the project folder. It installs package
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
+| `npm run backup` | Write a consistent copy of the database to `data/backups` (the server does this daily) |
 | `npm run invite -- create "Sam"` | Make a one-time sign-up code (also `list`, `revoke <id>`) |
 | `npm run account:reset -- <username>` | Print a one-time password for an account that forgot theirs |
 | `npm run db:seed` | Seed the demo student (only into an empty database) |
@@ -51,7 +52,7 @@ Put these in `.env.local` (never committed). All are optional; each turns on the
 | `ANTHROPIC_API_KEY` | Old way to set the Claude key. Still honoured for the first account until it saves a key in **Settings → Syllabi**; other accounts never use it. |
 | `ANTHROPIC_MODEL` | Model used for everyone's syllabus reading and sub-task suggestions. Default `claude-sonnet-5-5`. |
 | `ALLOW_SIGNUPS` | Who may create an account once the first one exists. Unset = invite code needed (see [Accounts](#accounts)); `true` = anyone; `false` = nobody. |
-| `TRUST_PROXY` | Set `true` only when the app sits behind exactly one reverse proxy (most hosts) so the per-address sign-in and sign-up limits can tell visitors apart. Never set it when the app is reachable directly: anyone could fake the header. |
+| `TRUST_PROXY` | Lets the per-address sign-in and sign-up limits tell visitors apart behind a proxy: `fly` on Fly.io (uses Fly's `Fly-Client-IP`), or `true` for exactly one proxy that appends to `X-Forwarded-For`. Never set it when the app is reachable directly: anyone could fake the headers. |
 | `APP_ENCRYPTION_KEY`                                | Optional. Any string of 16+ characters used to encrypt the Canvas links and tokens saved in the database. Without it, a random key is created once in `data/secret.key`. |
 | `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL` | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → Canvas**; after that they are ignored and can be deleted.    |
 
@@ -96,6 +97,7 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 - **Change password / sign out everywhere / delete account.** All in **Settings → Account**. Changing the password needs the current one and signs out every other browser. **Sign out everywhere** ends all of the account's sessions. **Delete my account and data** needs the password and a tick-box, then removes the account, its courses, grades, syllabi (including the PDFs) and saved keys. It cannot be undone.
 - **Forgot password.** The person running the app runs `npm run account:reset -- <username>` on the server. It prints a one-time password (give it to them privately), signs the account out everywhere, and sends them to Settings → Account to choose a new one when they sign in.
 - **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
+- **Hosting:** [docs/deploy.md](docs/deploy.md) is the step-by-step guide for running one copy on Fly.io for friends (setup, invites, backups, restore).
 - **Security headers:** production builds send a Content-Security-Policy, HSTS and the usual frame, referrer and content-type headers. Run the app behind https; configure your host or proxy not to log request bodies.
 - **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
 

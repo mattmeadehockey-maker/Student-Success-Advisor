@@ -2,21 +2,27 @@ import "server-only";
 import { headers } from "next/headers";
 
 /**
- * Picks the visitor's address out of an X-Forwarded-For header. Only meaningful behind a proxy that appends
- * the address it saw, and only when TRUST_PROXY=true, because anyone can send this header themselves. With
- * one such proxy in front, the LAST entry is the one it added; earlier entries are whatever the client claimed.
+ * Picks the visitor's address out of the request headers for rate limiting. The headers are only believable
+ * when a proxy we trust sets them, so this is off unless TRUST_PROXY says which proxy that is:
+ *
+ *   fly    the app runs on Fly.io. Fly's edge sets Fly-Client-IP itself, so that header is used.
+ *   true   exactly one reverse proxy in front that appends to X-Forwarded-For: the LAST entry is the one it
+ *          added; earlier entries are whatever the client claimed.
+ *   other  (unset) headers are ignored and every visitor shares one "unknown" address.
  */
-export function addressFrom(forwardedFor: string | null, trustProxy: boolean): string {
-  if (!trustProxy || !forwardedFor) return "unknown";
-  const parts = forwardedFor
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return parts.at(-1) ?? "unknown";
+export function addressFrom(h: { get(name: string): string | null }, trust: string | undefined): string {
+  const mode = (trust ?? "").trim().toLowerCase();
+  if (mode === "fly") return h.get("fly-client-ip")?.trim() || "unknown";
+  if (mode === "true") {
+    const parts = (h.get("x-forwarded-for") ?? "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return parts.at(-1) ?? "unknown";
+  }
+  return "unknown";
 }
 
-/** The caller's address for rate limiting. Without TRUST_PROXY every visitor shares one "unknown" bucket. */
 export async function clientAddress(): Promise<string> {
-  const h = await headers();
-  return addressFrom(h.get("x-forwarded-for"), process.env.TRUST_PROXY === "true");
+  return addressFrom(await headers(), process.env.TRUST_PROXY);
 }

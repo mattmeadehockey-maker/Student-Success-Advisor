@@ -205,13 +205,19 @@ describe("per-address limits", () => {
 });
 
 describe("addressFrom", () => {
-  it("ignores the header unless a proxy is trusted", () => {
-    expect(addressFrom("9.9.9.9", false)).toBe("unknown");
-    expect(addressFrom(null, true)).toBe("unknown");
+  const hdrs = (o: Record<string, string>) => new Headers(o);
+  it("ignores every header unless a proxy is trusted", () => {
+    const h = hdrs({ "x-forwarded-for": "9.9.9.9", "fly-client-ip": "8.8.8.8" });
+    for (const trust of [undefined, "", "false", "maybe"]) expect(addressFrom(h, trust)).toBe("unknown");
   });
-  it("takes the last entry, the one the trusted proxy added, never a client-claimed one", () => {
-    expect(addressFrom("6.6.6.6, 1.2.3.4", true)).toBe("1.2.3.4");
-    expect(addressFrom(" 1.2.3.4 ", true)).toBe("1.2.3.4");
+  it("TRUST_PROXY=true takes the last X-Forwarded-For entry, the one the proxy added, never a client-claimed one", () => {
+    expect(addressFrom(hdrs({ "x-forwarded-for": "6.6.6.6, 1.2.3.4" }), "true")).toBe("1.2.3.4");
+    expect(addressFrom(hdrs({ "x-forwarded-for": " 1.2.3.4 " }), "TRUE")).toBe("1.2.3.4");
+    expect(addressFrom(hdrs({}), "true")).toBe("unknown");
+  });
+  it("TRUST_PROXY=fly takes Fly-Client-IP and ignores a forged X-Forwarded-For", () => {
+    expect(addressFrom(hdrs({ "fly-client-ip": "1.2.3.4", "x-forwarded-for": "6.6.6.6" }), "fly")).toBe("1.2.3.4");
+    expect(addressFrom(hdrs({ "x-forwarded-for": "6.6.6.6" }), "fly")).toBe("unknown");
   });
 });
 

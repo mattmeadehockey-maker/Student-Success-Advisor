@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+data
+*.db
+*.db-shm
+*.db-wal
+npm-debug.log*
+tsconfig.tsbuildinfo
+coverage
+docs
+Launch Dashboard.cmd
+Dockerfile
+fly.toml

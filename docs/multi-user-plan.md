@@ -117,7 +117,11 @@ Shipped (tests in `src/lib/security.test.ts`, plus an upload-limit case in the i
 - `npm audit` and dependency updates on a schedule.
 - Cookies: already `httpOnly`, `sameSite=lax`, `secure` in production. Needs https in front (below).
 
-### 2.7 Deploy and operate (L) *(B only)*
+### 2.7 Deploy and operate (L) *(B only)* - PREPARED, NOT YET DEPLOYED
+
+Host chosen: Fly.io. Written and checked here: `Dockerfile`, `.dockerignore`, `fly.toml`, `deploy/docker-entrypoint.sh` (fixes volume ownership, applies a requested restore, starts the daily backup loop and `next start` as the unprivileged `node` user), `deploy/restore-pending.sh`, a `/healthz` route (public, database check only), `src/lib/backup.ts` + `npm run backup` (`VACUUM INTO`, atomic, newest 7 kept), `TRUST_PROXY=fly` (reads Fly's `Fly-Client-IP`), `tsx` moved to runtime dependencies so the invite/reset/backup commands run on the server, and the runbook `docs/deploy.md` (setup, data move, invites, backups on three layers, restore, uptime monitor, troubleshooting). Tests: `src/lib/backup.test.ts`, `src/lib/deploy.test.ts`. Verified without Docker or Fly by building a clean copy with `npm ci --ignore-scripts`, `next build`, `npm prune --omit=dev`, then `next start` on an empty data folder (health check, migrations, backup and invite commands all work). **Not verified:** the Docker image itself and a real Fly deploy (no `flyctl` or Docker on this machine), and Fly's `Fly-Client-IP` behaviour. Still the owner's: create the Fly account and card, set `APP_ENCRYPTION_KEY`, run `fly deploy`, set an uptime monitor, test one restore, and do one pull of an off-site copy.
+
+Original notes:
 
 - Host: one small VM or a platform with a **persistent volume** (Fly.io, Railway, a $5 VPS). The app uses SQLite and local files, so it must run as **a single instance** (the sign-in throttle and sync locks are in memory). Don't scale horizontally.
 - `next build && next start` behind https (Caddy or the platform's proxy). Set `APP_ENCRYPTION_KEY` in the host's secret store, **not** on the data volume, so a stolen disk/backup doesn't contain both the ciphertext and the key.
