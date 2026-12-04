@@ -175,8 +175,12 @@ export const courses = sqliteTable(
       .references(() => students.id, { onDelete: "cascade" }),
     /** Which semester group the course is listed under. */
     semesterId: text("semester_id").references(() => semesters.id, { onDelete: "set null" }),
+    /** The official course name (from Canvas or the syllabus); sync and re-uploads may update it. */
     name: text("name").notNull(),
+    /** The official course code, e.g. "FIN 3520". */
     code: text("code").notNull(),
+    /** What the student calls the course. Only the student sets it; null = use the official code. See src/lib/course-name.ts. */
+    displayName: text("display_name"),
     term: text("term").notNull(),
     termStartDate: text("term_start_date").notNull(),
     instructor: text("instructor"),

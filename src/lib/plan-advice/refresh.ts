@@ -2,8 +2,9 @@
  * When Plan's saved snapshot is out of date, and when the Refresh button may be used. Pure, so it is tested.
  *
  * The plan is rebuilt: on the first visit of a new week; when sync changes a grade by 1 point or more, or adds a
- * grade worth 5% or more of the final grade; when a check-in is added or changed; and when a syllabus is approved
- * (its category weights or exam dates change). Anything smaller leaves the saved plan alone.
+ * grade worth 5% or more of the final grade; when a check-in is added or changed; when a syllabus is approved
+ * (its category weights or exam dates change); and when a course is renamed (the saved sentences use its name).
+ * Anything smaller leaves the saved plan alone.
  */
 
 import { startOfWeek } from "@/lib/dates";
@@ -28,6 +29,8 @@ export interface TriggerState {
   journal: string[];
   /** Category weights and exam dates, as one string per course. */
   syllabus: string[];
+  /** The names courses are shown by, as "id:name". Missing on plans saved before display names existed (they are rebuilt once). */
+  names?: string[];
 }
 
 export function triggerStateOf(i: PlanInputs): TriggerState {
@@ -42,6 +45,7 @@ export function triggerStateOf(i: PlanInputs): TriggerState {
     week: startOfWeek(i.today),
     semester: i.semesterStart,
     grades,
+    names: i.courses.map((c) => `${c.id}:${c.code}`).sort(),
     journal: i.journal.map((e) => `${e.id}:${e.day}:${e.endDay ?? ""}:${e.tag}`).sort(),
     syllabus: i.courses
       .map(
@@ -62,6 +66,8 @@ export function needsRegeneration(saved: TriggerState | null, now: TriggerState)
   if (!saved) return true;
   if (saved.week !== now.week || saved.semester !== now.semester) return true;
   if (!same(saved.journal, now.journal) || !same(saved.syllabus, now.syllabus)) return true;
+  // A plan saved before display names existed has no names, so it is rebuilt once to pick up any rename.
+  if (!same(saved.names ?? [], now.names ?? [])) return true;
   for (const [id, g] of Object.entries(now.grades)) {
     const before = saved.grades[id];
     if (!before) {
@@ -82,6 +88,7 @@ export function stateKey(s: TriggerState): string {
       .sort(),
     s.journal,
     s.syllabus,
+    s.names ?? [],
   ]);
 }
 

@@ -107,6 +107,15 @@ describe("needsRegeneration", () => {
     expect(needsRegeneration(withExam, moved)).toBe(true);
   });
 
+  it("is true when a course is renamed, and once for a plan saved before display names existed", () => {
+    const renamed = inputs(base());
+    renamed.courses = renamed.courses.map((c) => ({ ...c, code: "Security Valuation" }));
+    expect(needsRegeneration(saved, triggerStateOf(renamed))).toBe(true);
+    const { names: _names, ...oldSave } = saved;
+    void _names;
+    expect(needsRegeneration(oldSave, triggerStateOf(inputs(base())))).toBe(true);
+  });
+
   it("is true when a big grade was cleared", () => {
     const cleared = base();
     cleared[0] = { ...cleared[0], percent: null };

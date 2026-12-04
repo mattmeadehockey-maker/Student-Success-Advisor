@@ -35,7 +35,9 @@ export async function getTimelineView(): Promise<TimelineView | null> {
   if (!student) return null;
   const tz = student.timezone;
   const bundles = await getCourseBundles(student.id);
-  const refs = new Map(bundles.map((b) => [b.id, { id: b.id, code: b.code, name: b.name, color: b.color }]));
+  const refs = new Map(
+    bundles.map((b) => [b.id, { id: b.id, code: b.code, officialCode: b.officialCode, name: b.name, color: b.color }]),
+  );
 
   const items: (TimelineItem & { sortKey: number })[] = [];
   const loadInputs = new Map<string, { title: string; estimatedHours: number | null }[]>();

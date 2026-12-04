@@ -329,3 +329,30 @@ Plan's writing layer follows that pattern exactly.
 - Two more places said "your course average". Recovery after a low score now says "a score below your own average in
   that class", and the Recent direction tooltip says "compared with your average across all your scores in that class".
   The calculations are unchanged.
+
+## Course display names
+
+- **Column:** `courses.display_name` (nullable text), migration `0017_course_display_name`. Empty means "use the
+  official name". Only the new `updateDisplayName` action writes it. Canvas sync, linking and syllabus imports never
+  touch it (a test for each).
+- **What "official name" means here:** the course code ("FIN 3520"). The app names a course by its code almost
+  everywhere, with Canvas's long name ("2026Fall-FIN3520-01") as a small subtitle, so the display name replaces the code.
+  Where a screen showed the long name as the title (the Current standing table), it now shows the display name instead.
+- **One helper:** `src/lib/course-name.ts` (`courseLabel`, `courseFullName`, `officialLine`, `checkDisplayName`,
+  `matchesCourseQuery`, `withCourseLabel`). Loaders call it once: `getCourseBundles`, the course page, and the Canvas and
+  syllabus loaders hand the screens a course whose `code` is already the name to show, plus `officialCode`. Components
+  and the statistics and Plan code did not change their fallback logic; they just print `code`. Never match on `code`.
+- **Validation:** spaces trimmed (and runs of spaces made one), 60 characters at most, empty or only spaces clears it.
+  Reset to official name is a link in the same form.
+- **Where it shows:** Dashboard cards (display name large, official code small underneath), course page title and
+  breadcrumb, Calendar, Statistics, Plan (including what Claude writes), the course pickers, the syllabus pages and the
+  Canvas review list. A course chip shows the official code on hover.
+- **Plan:** renaming a course rebuilds the saved plan, because its sentences use the name. Plans saved before this
+  feature rebuild once, for the same reason.
+- **Canvas matching:** the suggested Canvas course for a local one still uses the official code. The Canvas link picker
+  shows the display name with the official code in brackets, so a course is easy to match.
+- **Canvas nicknames:** the app does not read them. They need a separate Canvas call (`/users/self/course_nicknames`),
+  which I did not add without asking. So a display name only comes from the student.
+- **Search and filters:** the app has no course search or text filter today, so there was nothing to change. The helper
+  `matchesCourseQuery` (display name, code and official name) is ready and tested for when one is added.
+- **The running dev server must be restarted** once so migration 0017 is applied to `data/app.db`.

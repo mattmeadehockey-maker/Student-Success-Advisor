@@ -22,6 +22,7 @@ import {
   type CourseStanding,
   type GradeScaleEntry,
 } from "@/lib/grades";
+import { courseFullName } from "@/lib/course-name";
 import { assignmentTypeOf, type AssignmentType } from "./assignment-type";
 import { CONFIDENCE_THRESHOLDS, CONSISTENCY_CUTOFF, MOMENTUM_MARGIN, MOMENTUM_WINDOW } from "./constants";
 import { mean, scoredItems, stdev, type ScoredItemContext } from "./shared";
@@ -263,7 +264,7 @@ export function computeStanding(courses: readonly StatsCourse[], ctx: ScoredItem
     rows.push({
       courseId: course.id,
       code: course.code,
-      name: course.name,
+      name: courseFullName(course),
       color: course.color,
       percent: current.percent,
       letter: letterFor(current.percent, scale),

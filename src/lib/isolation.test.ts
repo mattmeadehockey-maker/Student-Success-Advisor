@@ -69,6 +69,7 @@ import {
   setTaskDone,
   updateAssignmentGrade,
   updateCourseSettings,
+  updateDisplayName,
   updateGradeBreakdown,
   updatePlanSettings,
   updateTimeZone,
@@ -342,6 +343,51 @@ describe("src/lib/actions.ts", () => {
     );
     expect(r).toMatchObject({ ok: true });
     expect(h.db.select().from(courses).where(eq(courses.id, A.courseId)).get()!.targetGrade).toBe("B");
+  });
+
+  it("updateDisplayName: A can't rename B's course", async () => {
+    const r = await expectNoChange(() =>
+      updateDisplayName(null, fd({ courseId: B.courseId, displayName: "Mine now" })),
+    );
+    expect(r).toMatchObject({ ok: false });
+    const reset = await expectNoChange(() => updateDisplayName(null, fd({ courseId: B.courseId, reset: "1" })));
+    expect(reset).toMatchObject({ ok: false });
+  });
+  it("updateDisplayName control: sets, trims and resets the name on A's own course", async () => {
+    const name = () => h.db.select().from(courses).where(eq(courses.id, A.courseId)).get()!.displayName;
+    expect(
+      await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "  Security Valuation " })),
+    ).toMatchObject({
+      ok: true,
+    });
+    expect(name()).toBe("Security Valuation");
+    // Too long: refused, nothing changes.
+    expect(await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "x".repeat(61) }))).toMatchObject({
+      ok: false,
+    });
+    expect(name()).toBe("Security Valuation");
+    // Only spaces clears it, and so does the reset button.
+    expect(await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "   " }))).toMatchObject({ ok: true });
+    expect(name()).toBeNull();
+    await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "Again" }));
+    await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "ignored", reset: "1" }));
+    expect(name()).toBeNull();
+  });
+
+  it("a display name shows on every screen's course data, with the official code kept beside it", async () => {
+    const official = h.db.select().from(courses).where(eq(courses.id, A.courseId)).get()!.code;
+    await updateDisplayName(null, fd({ courseId: A.courseId, displayName: "Security Valuation" }));
+    const bundle = (await getCourseBundles(A.studentId)).find((c) => c.id === A.courseId)!;
+    expect(bundle).toMatchObject({ code: "Security Valuation", officialCode: official });
+    const detail = await getCourseDetail(A.courseId);
+    expect(detail!.summary).toMatchObject({
+      code: "Security Valuation",
+      officialCode: official,
+      displayName: "Security Valuation",
+    });
+    // B's course is untouched, so it still shows its official code.
+    const other = (await getCourseBundles(B.studentId)).find((c) => c.id === B.courseId)!;
+    expect(other.code).toBe(other.officialCode);
   });
 
   it("updateGradeBreakdown: A can't change B's categories, nor smuggle in B's category ids", async () => {
@@ -735,7 +781,9 @@ describe("src/lib/plan-advice/store.ts", () => {
     const input = { title: "Start it", courseId: B.courseId, date: ymd(dayPlus(2)), minutes: 30 };
     expect(addRecommendationToTasks(h.db, A.studentId, "k", input, ymd(NOW))).toMatchObject({ ok: false });
     expect(snapshot(h.db)).toBe(before);
-    expect(addRecommendationToTasks(h.db, A.studentId, "A-k", { ...input, courseId: A.courseId }, ymd(NOW))).toMatchObject({ ok: true });
+    expect(
+      addRecommendationToTasks(h.db, A.studentId, "A-k", { ...input, courseId: A.courseId }, ymd(NOW)),
+    ).toMatchObject({ ok: true });
     expect([...feedbackStates(h.db, A.studentId).keys()]).toEqual(["A-k"]);
     expect([...feedbackStates(h.db, B.studentId).keys()]).toEqual(["B-key"]);
   });

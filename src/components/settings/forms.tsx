@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   updateCourseSettings,
+  updateDisplayName,
   updateGradeBreakdown,
   updatePlanSettings,
   updateTimeZone,
@@ -42,6 +43,63 @@ function submitWithoutReset(action: (fd: FormData) => void) {
     const fd = new FormData(e.currentTarget);
     startTransition(() => action(fd));
   };
+}
+
+/** "Display name": what the student calls the course. Saves on its own, apart from the course's other settings. */
+export function DisplayNameForm({
+  course,
+}: {
+  course: { id: string; officialCode: string; displayName: string | null };
+}) {
+  const [state, action, pending] = useActionState(updateDisplayName, null);
+  const inputId = `display-name-${course.id}`;
+  return (
+    <form
+      className="space-y-1 py-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Include the button that was pressed, so "Reset to official name" reaches the action.
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => action(fd));
+      }}
+    >
+      <input type="hidden" name="courseId" value={course.id} />
+      <Label htmlFor={inputId} className="text-sm font-medium">
+        Display name
+      </Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          id={inputId}
+          name="displayName"
+          // A new key after a save or reset shows the saved value (the form is not reset by React).
+          key={course.displayName ?? ""}
+          defaultValue={course.displayName ?? ""}
+          placeholder={course.officialCode}
+          autoComplete="off"
+          aria-describedby={`${inputId}-help`}
+          className="max-w-sm"
+        />
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        {course.displayName !== null && (
+          <button
+            type="submit"
+            name="reset"
+            value="1"
+            disabled={pending}
+            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Reset to official name
+          </button>
+        )}
+        <Result state={state} />
+      </div>
+      <p id={`${inputId}-help`} className="text-xs text-muted-foreground">
+        What you call this course. Shown on your dashboard and across the app.
+      </p>
+    </form>
+  );
 }
 
 export interface CourseSettingsRow {

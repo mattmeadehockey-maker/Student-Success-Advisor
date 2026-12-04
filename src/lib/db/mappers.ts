@@ -22,9 +22,16 @@ import {
   type PathSummary,
   type RequiredAverageResult,
 } from "@/lib/grades";
+import { cleanDisplayName } from "@/lib/course-name";
 import type { Assignment, Course, GradeRule, GradeScaleEntryRow, GradingCategory } from "./schema";
 
+/**
+ * A course with its grading data. When it comes from `getCourseBundles`, `code` is the name to SHOW (the student's
+ * display name if they set one, else the official code) and `officialCode` is always the official code. Never match
+ * a course on `code`: use `id`. (`officialCode` is missing on bundles that did not come from a loader.)
+ */
 export interface CourseBundle extends Course {
+  officialCode?: string;
   categories: GradingCategory[];
   scale: GradeScaleEntryRow[];
   assignments: Assignment[];
@@ -90,7 +97,12 @@ export function toGradeInput(course: CourseBundle): CourseGradeInput {
 
 export interface CourseSummary {
   id: string;
+  /** The name to show: the display name if set, else the official code. */
   code: string;
+  /** The official code, always. */
+  officialCode: string;
+  /** The student's own name for the course, or null. */
+  displayName: string | null;
   name: string;
   color: string;
   /** Credits counted in GPA, or null when not set. */
@@ -134,6 +146,8 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
   return {
     id: course.id,
     code: course.code,
+    officialCode: course.officialCode ?? course.code,
+    displayName: cleanDisplayName(course.displayName),
     name: course.name,
     color: course.color,
     gradedCredits: course.gradedCredits,

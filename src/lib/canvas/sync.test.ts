@@ -191,6 +191,27 @@ describe("syncCanvas", () => {
     expect(db.select().from(assignments).where(eq(assignments.id, lab.id)).get()!.score).toBe(19);
   });
 
+  it("never changes the student's display name, and still matches on the official code", async () => {
+    const canvas = fakeCanvas();
+    await sync(canvas);
+    const courseId = setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "new" }, now: NOW })!;
+    db.update(courses).set({ displayName: "Gen Chem" }).where(eq(courses.id, courseId)).run();
+    const official = db.select().from(courses).where(eq(courses.id, courseId)).get()!;
+
+    // Canvas changes: a new due date and score. Sync again, then unlink and link again by choice.
+    canvas.state.dueAt = "2026-12-12T04:59:00Z";
+    canvas.state.labScore = 15;
+    await sync(canvas);
+    setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "course", courseId }, now: NOW });
+    await sync(canvas);
+
+    const after = db.select().from(courses).where(eq(courses.id, courseId)).get()!;
+    expect(after.displayName).toBe("Gen Chem");
+    expect(after.code).toBe(official.code);
+    expect(after.name).toBe(official.name);
+    expect(after.canvasCourseId).toBe("501"); // still linked by Canvas's id, not by any name
+  });
+
   it("stores Canvas's submission time, lateness and class statistics, and refreshes them without review", async () => {
     const canvas = fakeCanvas();
     canvas.state.stats = { min: 10, lower_q: 15, median: 17, upper_q: 19, max: 20, mean: 16.5 };

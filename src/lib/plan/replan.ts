@@ -11,6 +11,7 @@
  * Cheap and idempotent, so it runs whenever the Today screen loads.
  */
 
+import { withCourseLabel } from "@/lib/course-name";
 import { and, eq, inArray } from "drizzle-orm";
 import { addDays, ymdInTz } from "@/lib/dates";
 import type { Db } from "@/lib/db/connection";
@@ -55,7 +56,8 @@ export function loadPlanContext(db: Db, studentId: string, now: Date): PlanConte
         where: eq(courses.studentId, studentId),
         with: { categories: true, scale: true, assignments: true, gradeRules: true },
       })
-      .sync(),
+      .sync()
+      .map(withCourseLabel),
   );
   const ctx = courseContexts(bundles, now);
 

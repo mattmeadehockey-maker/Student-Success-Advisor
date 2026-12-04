@@ -11,6 +11,7 @@ import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { withCourseLabel } from "@/lib/course-name";
 import { currentSession } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/lib/db/mappers";
@@ -46,7 +47,7 @@ export async function getCourseBundles(studentId: string): Promise<CourseBundle[
     orderBy: asc(courses.code),
     with: bundleWith,
   });
-  return withDefaultScale(db, studentId, await rows);
+  return withDefaultScale(db, studentId, (await rows).map(withCourseLabel));
 }
 
 export async function getCourseSummaries(): Promise<{
@@ -199,7 +200,7 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail | 
     with: bundleWith,
   });
   if (!found) return null;
-  const [bundle] = withDefaultScale(db, student.id, [found]);
+  const [bundle] = withDefaultScale(db, student.id, [withCourseLabel(found)]);
 
   const now = new Date();
   const input = toGradeInput(bundle);

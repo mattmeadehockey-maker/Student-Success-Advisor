@@ -15,9 +15,11 @@ export function CourseChip({
   course,
   link = true,
 }: {
-  course: { id: string; code: string; color: string };
+  /** `officialCode` (when the course has a display name) shows on hover. */
+  course: { id: string; code: string; color: string; officialCode?: string };
   link?: boolean;
 }) {
+  const hover = course.officialCode && course.officialCode !== course.code ? course.officialCode : undefined;
   const inner = (
     <>
       <CourseDot color={course.color} />
@@ -26,10 +28,12 @@ export function CourseChip({
   );
   const className = "inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground";
   return link ? (
-    <Link href={`/courses/${course.id}`} className={cn(className, "hover:text-foreground")}>
+    <Link href={`/courses/${course.id}`} title={hover} className={cn(className, "hover:text-foreground")}>
       {inner}
     </Link>
   ) : (
-    <span className={className}>{inner}</span>
+    <span className={className} title={hover}>
+      {inner}
+    </span>
   );
 }

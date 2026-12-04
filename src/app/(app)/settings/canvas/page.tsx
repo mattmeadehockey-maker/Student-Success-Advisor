@@ -64,7 +64,8 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
   const takenBy = new Map(view.localCourses.map((l) => [l.id, l.canvasCourseId]));
   const locals = view.localCourses.map((l) => ({
     id: l.id,
-    code: l.code,
+    // The display name with the official code beside it, so a course is still easy to match with Canvas.
+    code: l.officialCode === l.code ? l.code : `${l.code} (${l.officialCode})`,
     name: l.name,
     takenBy: takenBy.get(l.id) ?? null,
   }));

@@ -23,6 +23,8 @@ function dayLabel(today: string, d: string): string {
 export interface CourseRef {
   id: string;
   code: string;
+  /** The official code, shown on hover when `code` is a display name. */
+  officialCode?: string;
   color: string;
 }
 

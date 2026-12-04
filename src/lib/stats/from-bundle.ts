@@ -3,6 +3,7 @@
  */
 
 import { toGradeInput, type CourseBundle } from "@/lib/db/mappers";
+import { cleanDisplayName } from "@/lib/course-name";
 import type { StatsCourse } from "./types";
 
 export function toStatsCourse(bundle: CourseBundle): StatsCourse {
@@ -11,6 +12,7 @@ export function toStatsCourse(bundle: CourseBundle): StatsCourse {
     id: bundle.id,
     code: bundle.code,
     name: bundle.name,
+    displayName: cleanDisplayName(bundle.displayName),
     color: bundle.color,
     gradedCredits: bundle.gradedCredits,
     targetGrade: bundle.targetGrade,

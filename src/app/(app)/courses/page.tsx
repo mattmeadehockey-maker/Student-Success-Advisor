@@ -1,3 +1,4 @@
+import { officialLine } from "@/lib/course-name";
 import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -98,7 +99,7 @@ function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezo
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-base font-bold text-primary group-hover:underline">{c.code}</h3>
-            <p className="truncate text-sm text-muted-foreground">{c.name}</p>
+            <p className="truncate text-sm text-muted-foreground">{officialLine(c)}</p>
           </div>
           <StandingBadge standing={c.standing} className="shrink-0" />
         </div>

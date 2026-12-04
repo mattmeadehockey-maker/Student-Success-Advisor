@@ -25,7 +25,7 @@ export function courseContexts(bundles: CourseBundle[], now: Date): Map<string, 
       return [
         b.id,
         {
-          ref: { id: b.id, code: b.code, color: b.color },
+          ref: { id: b.id, code: b.code, officialCode: b.officialCode, color: b.color },
           name: b.name,
           input: toGradeInput(b),
           currentPercent: summary.current.percent,

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Loading } from "@/components/app-shell/no-data";
-import { CourseSettingsForm } from "@/components/settings/forms";
+import { CourseSettingsForm, DisplayNameForm } from "@/components/settings/forms";
 import { SettingsScreen } from "@/components/settings/parts";
 import { Card, CardContent } from "@/components/ui/card";
+import { cleanDisplayName } from "@/lib/course-name";
 import { getCourseBundles, getCurrentStudent } from "@/lib/data/courses";
 import { scaleFor } from "@/lib/db/mappers";
 
@@ -32,6 +33,9 @@ async function CourseSettings({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Card size="sm">
       <CardContent>
+        <DisplayNameForm
+          course={{ id: b.id, officialCode: b.officialCode ?? b.code, displayName: cleanDisplayName(b.displayName) }}
+        />
         <CourseSettingsForm
           course={{
             id: b.id,

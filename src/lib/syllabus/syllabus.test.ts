@@ -549,6 +549,28 @@ describe("applySyllabusDraft", () => {
     expect(mids[0]).toMatchObject({ score: 45, pointsPossible: 50 });
   });
 
+  it("keeps the student's display name when a syllabus is imported again", () => {
+    const course = db
+      .insert(s.courses)
+      .values({
+        studentId,
+        name: "Cell Bio",
+        code: "BIO 150",
+        displayName: "Cells",
+        term: "Spring 2027",
+        termStartDate: "2027-01-18",
+      })
+      .returning()
+      .get();
+    const draft = buildDraft(EXTRACTION, loadExistingCourse(db, studentId, course.id));
+    // The syllabus calls the course something else; the import must not rename what the student typed.
+    draft.course.name = "Cell Biology and Genetics";
+    applySyllabusDraft(db, { studentId, docId: addDoc(course.id), draft, timezone: NY, now: NOW });
+    const after = db.select().from(s.courses).where(eq(s.courses.id, course.id)).get()!;
+    expect(after.displayName).toBe("Cells");
+    expect(after.code).toBe("BIO 150"); // and the official code is what matches the syllabus to the course
+  });
+
   describe("a course Canvas already filled in", () => {
     /** Canvas's own groups (weight 0) holding graded work, like a course synced from Canvas. */
     function canvasCourse() {

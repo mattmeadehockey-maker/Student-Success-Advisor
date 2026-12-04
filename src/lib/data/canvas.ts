@@ -1,3 +1,4 @@
+import { courseLabel, withCourseLabel } from "@/lib/course-name";
 import "server-only";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { connection } from "next/server";
@@ -23,7 +24,7 @@ export interface CanvasSettingsView {
   configured: { api: boolean; ics: boolean };
   sources: { source: "canvas" | "ics"; label: string; lastSyncedAt: Date | null; lastError: string | null }[];
   canvasCourses: CanvasCourseOption[];
-  localCourses: { id: string; code: string; name: string; canvasCourseId: string | null }[];
+  localCourses: { id: string; code: string; officialCode: string; name: string; canvasCourseId: string | null }[];
   openReviews: number;
 }
 
@@ -44,12 +45,20 @@ export async function getCanvasSettings(studentId: string): Promise<CanvasSettin
       return { source, label, lastSyncedAt: s?.lastSyncedAt ?? null, lastError: s?.lastError ?? null };
     });
 
-  const localCourses = db
-    .select({ id: courses.id, code: courses.code, name: courses.name, canvasCourseId: courses.canvasCourseId })
+  // Matching Canvas courses to ours always uses the official code (`official`); the display name is only for showing.
+  const official = db
+    .select({
+      id: courses.id,
+      code: courses.code,
+      displayName: courses.displayName,
+      name: courses.name,
+      canvasCourseId: courses.canvasCourseId,
+    })
     .from(courses)
     .where(eq(courses.studentId, studentId))
     .orderBy(asc(courses.code))
     .all();
+  const localCourses = official.map(withCourseLabel);
   const remote = db
     .select()
     .from(canvasCourses)
@@ -65,7 +74,7 @@ export async function getCanvasSettings(studentId: string): Promise<CanvasSettin
       termName: c.termName,
       ignored: c.ignored,
       linkedTo,
-      suggestion: linkedTo || c.ignored ? null : suggestLink(c, localCourses),
+      suggestion: linkedTo || c.ignored ? null : suggestLink(c, official),
     };
   });
   // Unlinked, not-ignored first: those need a decision.
@@ -84,7 +93,7 @@ export interface ReviewView {
   id: string;
   kind: string;
   message: string;
-  course: { id: string; code: string; color: string } | null;
+  course: { id: string; code: string; officialCode: string; color: string } | null;
   choices: ReviewChoice[];
 }
 
@@ -97,6 +106,7 @@ export async function getOpenReviews(studentId: string): Promise<ReviewView[]> {
       message: reviewItems.message,
       courseId: courses.id,
       code: courses.code,
+      displayName: courses.displayName,
       color: courses.color,
     })
     .from(reviewItems)
@@ -108,7 +118,14 @@ export async function getOpenReviews(studentId: string): Promise<ReviewView[]> {
     id: r.id,
     kind: r.kind,
     message: r.message,
-    course: r.courseId ? { id: r.courseId, code: r.code!, color: r.color! } : null,
+    course: r.courseId
+      ? {
+          id: r.courseId,
+          code: courseLabel({ code: r.code!, displayName: r.displayName }),
+          officialCode: r.code!,
+          color: r.color!,
+        }
+      : null,
     choices: choicesFor(r.kind),
   }));
 }

@@ -1,3 +1,4 @@
+import { officialLine } from "@/lib/course-name";
 import { AlertTriangle, FileText, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ async function CourseDetailContent({
           <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: s.code }]} />
           <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
             <CourseDot color={s.color} className="size-3 self-center" />
-            {s.code} <span className="truncate font-normal text-muted-foreground">{s.name}</span>
+            {s.code} <span className="truncate font-normal text-muted-foreground">{officialLine(s)}</span>
           </h1>
           <p className="text-[13px] text-muted-foreground">
             {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]

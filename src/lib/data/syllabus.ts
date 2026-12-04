@@ -2,6 +2,7 @@
  * Page data for syllabus upload and review.
  */
 
+import { courseLabel, withCourseLabel } from "@/lib/course-name";
 import "server-only";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -26,11 +27,12 @@ export async function getUploadFormData(): Promise<UploadFormData | null> {
   return {
     studentId: student.id,
     courses: db
-      .select({ id: courses.id, code: courses.code, name: courses.name })
+      .select({ id: courses.id, code: courses.code, displayName: courses.displayName, name: courses.name })
       .from(courses)
       .where(eq(courses.studentId, student.id))
       .orderBy(asc(courses.code))
-      .all(),
+      .all()
+      .map(withCourseLabel),
     semesters: listSemesters(db, student.id).map((s) => ({ id: s.id, name: s.name })),
     anthropicConfigured: anthropicConfigured(student.id),
   };
@@ -62,11 +64,18 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
 
   const course = doc.courseId
     ? (db
-        .select({ id: courses.id, code: courses.code, name: courses.name, color: courses.color })
+        .select({
+          id: courses.id,
+          code: courses.code,
+          displayName: courses.displayName,
+          name: courses.name,
+          color: courses.color,
+        })
         .from(courses)
         .where(and(eq(courses.id, doc.courseId), eq(courses.studentId, student.id)))
         .get() ?? null)
     : null;
+  const shownCourse = course ? withCourseLabel(course) : null;
 
   let draft: SyllabusDraft | null = null;
   if (doc.status === "ready") {
@@ -87,7 +96,7 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
     uploadedAt: doc.uploadedAt,
     confirmedAt: doc.confirmedAt,
   };
-  return { doc: view, course, draft, anthropicConfigured: anthropicConfigured(student.id) };
+  return { doc: view, course: shownCourse, draft, anthropicConfigured: anthropicConfigured(student.id) };
 }
 
 export interface SyllabusListItem {
@@ -113,6 +122,7 @@ async function listSyllabi(courseId?: string): Promise<SyllabusListItem[]> {
       status: syllabusDocs.status,
       courseId: syllabusDocs.courseId,
       courseCode: courses.code,
+      courseDisplayName: courses.displayName,
       courseColor: courses.color,
       uploadedAt: syllabusDocs.uploadedAt,
       confirmedAt: syllabusDocs.confirmedAt,
@@ -122,8 +132,9 @@ async function listSyllabi(courseId?: string): Promise<SyllabusListItem[]> {
     .where(and(eq(syllabusDocs.studentId, student.id), courseId ? eq(syllabusDocs.courseId, courseId) : undefined))
     .orderBy(desc(syllabusDocs.uploadedAt))
     .all()
-    .map(({ uploadedAt, confirmedAt, ...d }) => ({
+    .map(({ uploadedAt, confirmedAt, courseDisplayName, ...d }) => ({
       ...d,
+      courseCode: d.courseCode === null ? null : courseLabel({ code: d.courseCode, displayName: courseDisplayName }),
       when:
         d.status === "confirmed" && confirmedAt
           ? `Imported ${day.format(confirmedAt)}`

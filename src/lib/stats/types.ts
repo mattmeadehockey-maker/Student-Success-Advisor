@@ -45,7 +45,10 @@ export interface StatsItem {
 export interface StatsCourse {
   id: string;
   code: string;
+  /** The official course name. Show it with `courseFullName` (src/lib/course-name.ts), which prefers the display name. */
   name: string;
+  /** The student's own name for the course, or null. (`code` is already the name to show: display name or official code.) */
+  displayName?: string | null;
   /** Hex color. */
   color: string;
   /** Credits counted in GPA, or null when not set. */

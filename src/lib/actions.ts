@@ -9,6 +9,7 @@
 import { and, eq } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
+import { checkDisplayName } from "@/lib/course-name";
 import { getCurrentStudent } from "@/lib/data/courses";
 import { checkGradeScale, DEFAULT_SCALE_ROWS, parseCredits, parsePriorGpa, toLetterScale } from "@/lib/gpa";
 import { saveStudentScale, studentScale } from "@/lib/gpa-store";
@@ -173,6 +174,27 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
   });
   refreshEverywhere();
   return { ok: true, message: "Saved" };
+}
+
+/**
+ * The name the student calls a course ("Security Valuation"). Empty, or the reset button, goes back to the official
+ * name. Only this action writes `display_name`: Canvas sync and syllabus imports never touch it.
+ */
+export async function updateDisplayName(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!courseId || !ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
+
+  const reset = formData.get("reset") !== null;
+  const check = reset ? ({ ok: true, value: null } as const) : checkDisplayName(formData.get("displayName"));
+  if (!check.ok) return { ok: false, message: check.message };
+
+  db.update(courses)
+    .set({ displayName: check.value })
+    .where(and(eq(courses.id, courseId), eq(courses.studentId, student.id)))
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: check.value ? "Saved" : "Using the official name" };
 }
 
 /**
