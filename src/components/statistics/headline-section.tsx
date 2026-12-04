@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { getStatisticsContext } from "@/lib/data/statistics";
+import { cn } from "@/lib/utils";
+import { gradebookAudit } from "@/lib/stats/audit";
+import { realStrengths, submissionTiming } from "@/lib/stats/canvas-data";
+import { crunchPenalty, earlyWarning, journalInsights } from "@/lib/stats/drivers";
+import { buildHeadline, type HeadlineCard } from "@/lib/stats/headline";
+import { focusRanking } from "@/lib/stats/next";
+import { personalRecords } from "@/lib/stats/records";
+import { computeStanding } from "@/lib/stats/standing";
+import { ConfidenceLabel } from "./confidence-label";
+import { CourseLink, Figure } from "./driver-parts";
+import { StatBoxSkeleton } from "./stat-box";
+
+const TONE = {
+  win: { label: "Win", bar: "border-t-emerald-500" },
+  heads: { label: "Heads up", bar: "border-t-amber-500" },
+  doThis: { label: "Do this", bar: "border-t-primary" },
+} as const;
+
+function Card({
+  tone,
+  card,
+  empty,
+  courses,
+}: {
+  tone: keyof typeof TONE;
+  card: HeadlineCard | null;
+  empty: string;
+  courses: Map<string, { code: string; color: string }>;
+}) {
+  const course = card?.courseId ? courses.get(card.courseId) : undefined;
+  return (
+    <article className={cn("flex min-w-0 flex-col gap-2 rounded-md border border-t-4 bg-card p-4", TONE[tone].bar)}>
+      <header className="flex items-start justify-between gap-3">
+        <h3 className="label-caps">{TONE[tone].label}</h3>
+        {card && <ConfidenceLabel sampleSize={card.sample} />}
+      </header>
+      {card ? (
+        <>
+          <p className="text-sm font-bold">{card.title}</p>
+          <p className="text-sm text-muted-foreground">{card.detail}</p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs">
+            {course && card.courseId && <CourseLink courseId={card.courseId} code={course.code} color={course.color} />}
+            {card.link && (
+              <Link href={card.link.href} className="text-primary hover:underline">
+                {card.link.label} →
+              </Link>
+            )}
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      )}
+    </article>
+  );
+}
+
+/** Section 0: the page's summary, built from the same numbers as the sections below it. */
+export async function HeadlineSection({ semesterId }: { semesterId: string | undefined }) {
+  const ctx = await getStatisticsContext(semesterId);
+  const now = new Date();
+  const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
+  const headline = buildHeadline(
+    {
+      standing: computeStanding(ctx.courses, scored),
+      records: personalRecords(ctx.courses, scored),
+      strengths: realStrengths(ctx.courses, scored),
+      audit: gradebookAudit(ctx.courses, { ...scored, now }),
+      earlyWarning: earlyWarning(ctx.courses, ctx.examKeyDates, scored, now),
+      focus: focusRanking(ctx.courses, ctx.scaleRows, scored),
+      timing: submissionTiming(ctx.courses, scored),
+      crunch: crunchPenalty(ctx.courses, ctx.examDates, scored),
+      journal: journalInsights(ctx.courses, ctx.journal, scored),
+    },
+    ctx.scoredCount,
+  );
+  const courses = new Map(ctx.courses.map((c) => [c.id, { code: c.code, color: c.color }]));
+  const working = headline.working;
+
+  return (
+    <section aria-label="Summary" className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card
+          tone="win"
+          card={headline.win}
+          empty="Nothing stands out yet. It needs a few more graded scores."
+          courses={courses}
+        />
+        <Card tone="heads" card={headline.heads} empty="Nothing needs your attention right now." courses={courses} />
+        <Card
+          tone="doThis"
+          card={headline.doThis}
+          empty="No course is close enough to its next letter to suggest one."
+          courses={courses}
+        />
+      </div>
+      <article className="flex min-w-0 flex-col gap-3 rounded-md border bg-card p-4">
+        <header className="flex items-start justify-between gap-3">
+          <h3 className="text-sm font-bold">What&apos;s working</h3>
+          {working && <ConfidenceLabel sampleSize={working.sample} />}
+        </header>
+        {working ? (
+          <>
+            <p className="text-sm font-bold">{working.sentence}</p>
+            <div className="flex flex-wrap gap-x-8 gap-y-3">
+              {working.figures.map((f) => (
+                <Figure key={f.label} label={f.label} value={f.value} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
+            there are enough scores to compare.
+          </p>
+        )}
+      </article>
+    </section>
+  );
+}
+
+export function HeadlineSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatBoxSkeleton />
+        <StatBoxSkeleton />
+        <StatBoxSkeleton />
+      </div>
+      <StatBoxSkeleton wide />
+    </div>
+  );
+}

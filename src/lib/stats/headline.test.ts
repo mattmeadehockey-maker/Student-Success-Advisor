@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
+import { gradebookAudit } from "./audit";
+import { realStrengths, submissionTiming } from "./canvas-data";
+import { crunchPenalty, earlyWarning, journalInsights } from "./drivers";
+import { buildHeadline, whatsWorking, type HeadlineInputs } from "./headline";
+import { focusRanking } from "./next";
+import { personalRecords } from "./records";
+import { computeStanding } from "./standing";
+import {
+  buildEmptySemester,
+  buildSemester,
+  course,
+  FIXTURE_START,
+  FIXTURE_TIME_ZONE,
+  type ItemSpec,
+} from "./test-fixtures";
+import type { StatsCourse } from "./types";
+
+const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
+const now = new Date("2026-12-04T12:00:00Z");
+
+function inputsFor(courses: StatsCourse[]): HeadlineInputs {
+  return {
+    standing: computeStanding(courses, ctx),
+    records: personalRecords(courses, ctx),
+    strengths: realStrengths(courses, ctx),
+    audit: gradebookAudit(courses, { ...ctx, now }),
+    earlyWarning: earlyWarning(courses, [], ctx, now),
+    focus: focusRanking(courses, DEFAULT_SCALE_ROWS, ctx),
+    timing: submissionTiming(courses, ctx),
+    crunch: crunchPenalty(courses, [], ctx),
+    journal: journalInsights(courses, [], ctx),
+  };
+}
+
+function simple(id: string, percents: (number | null)[]) {
+  return course(id, id.toUpperCase(), "#000", {
+    credits: 3,
+    categories: [{ name: "Homework", weight: 100 }],
+    items: percents.map((percent, i): ItemSpec => ({
+      title: `${id}-${i + 1}`,
+      category: "Homework",
+      percent,
+      week: i + 1,
+    })),
+  });
+}
+
+describe("buildHeadline", () => {
+  it("shows nothing for an empty semester", () => {
+    expect(buildHeadline(inputsFor(buildEmptySemester()), 0)).toEqual({
+      win: null,
+      heads: null,
+      doThis: null,
+      working: null,
+    });
+  });
+
+  it("never headlines a finding built from fewer than 5 scores", () => {
+    const h = buildHeadline(inputsFor([simple("a", [70, 90, 95])]), 3);
+    expect(h.win).toBeNull();
+    expect(h.heads).toBeNull();
+  });
+
+  it("calls out the most improved course as the win, and a slipping one as the heads up", () => {
+    const up = simple("up", [60, 62, 64, 85, 90, 95, null, null]);
+    const down = simple("down", [95, 92, 90, 88, 80, 70, 65, null]);
+    const h = buildHeadline(inputsFor([up, down]), 13);
+    expect(h.win).toMatchObject({ kind: "improved", courseId: up.id });
+    expect(h.win!.title).toContain("UP");
+    expect(h.heads).toMatchObject({ kind: "slipping", courseId: down.id });
+    expect(h.heads!.title).toContain("DOWN");
+  });
+
+  it("prefers the more trusted candidate even when a lower-priority kind would normally win", () => {
+    // "improved" has 6 scores behind it (low); a rising course with 30+ scores is "high" confidence.
+    const small = simple("small", [60, 62, 64, 85, 90, 95]);
+    const big = simple(
+      "big",
+      Array.from({ length: 32 }, (_, i) => (i < 27 ? 80 : 95)),
+    );
+    const h = buildHeadline(inputsFor([small, big]), 38);
+    expect(h.win).toMatchObject({ kind: "rising", courseId: big.id, confidence: "high" });
+  });
+
+  it("suggests the course within reach of its next letter for Do this", () => {
+    const c = simple("a", [88, 86, 87, 89, 88, 90, null, null, null, null]);
+    const h = buildHeadline(inputsFor([c]), 6);
+    expect(h.doThis).not.toBeNull();
+    expect(h.doThis!.title).toMatch(/^Aim for a /);
+    expect(h.doThis!.courseId).toBe(c.id);
+  });
+
+  it("works on the realistic semester without throwing", () => {
+    const h = buildHeadline(inputsFor(buildSemester()), 30);
+    for (const card of [h.win, h.heads, h.doThis]) if (card) expect(card.title.length).toBeGreaterThan(0);
+  });
+});
+
+describe("whatsWorking", () => {
+  const timing = (a: number, b: number) => ({
+    buckets: [
+      { id: "same-day" as const, label: "2–24 hours early", count: 6, avg: a },
+      { id: "early" as const, label: "3+ days early", count: 7, avg: b },
+    ],
+    sample: 13,
+    takeaway: null,
+  });
+  const noCrunch = { heavy: null, light: null, gap: null, heavyWeeks: 0, takeaway: null, sample: 0 };
+  const noJournal = { tags: [], takeaway: null, sample: 0 };
+
+  it("is null when no pattern clears its bar", () => {
+    expect(whatsWorking({ timing: timing(90, 91), crunch: noCrunch, journal: noJournal })).toBeNull();
+  });
+
+  it("combines timing, workload and journal patterns, with the smallest sample", () => {
+    const w = whatsWorking({
+      timing: timing(90, 97),
+      crunch: { ...noCrunch, heavy: { avg: 91, n: 8 }, light: { avg: 92, n: 12 }, gap: -1, sample: 20 },
+      journal: { tags: [{ tag: "Slept well", entries: 4, scores: 6, delta: 3.4 }], takeaway: null, sample: 6 },
+    });
+    expect(w!.sentence).toBe(
+      'You score best when you hand work in 3+ days early; heavy weeks haven\'t dragged your scores down; the week after a "Slept well" entry runs above your normal.',
+    );
+    expect(w!.figures.map((f) => f.value)).toEqual(["97%", "91% vs 92%", "+3.4 pts"]);
+    expect(w!.sample).toBe(6);
+    expect(w!.confidence).toBe("low");
+  });
+
+  it("leaves out heavy weeks when they cost real points", () => {
+    const w = whatsWorking({
+      timing: timing(90, 97),
+      crunch: { ...noCrunch, heavy: { avg: 80, n: 8 }, light: { avg: 92, n: 12 }, gap: -12, sample: 20 },
+      journal: noJournal,
+    });
+    expect(w!.sentence).not.toContain("heavy");
+  });
+});

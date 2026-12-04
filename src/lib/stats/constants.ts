@@ -52,3 +52,25 @@ export const TIMING_FEW_DAYS_HOURS = 72;
 export const UNGRADED_AFTER_DAYS = 14;
 export const UNGRADED_MEDIUM_DAYS = 21;
 export const UNGRADED_HIGH_DAYS = 28;
+
+// ---------------------------------------------------------------------------
+// Section 8, personal records
+
+/** Most improved course: a course needs this many scores in each half (first half vs second half). */
+export const RECORDS_MIN_PER_HALF = 3;
+/** Most improved course: the second half must beat the first by at least this many points to count. */
+export const RECORDS_MIN_IMPROVEMENT = 1;
+/** A streak shorter than this isn't worth calling a streak. */
+export const STREAK_MIN = 2;
+
+// ---------------------------------------------------------------------------
+// Section 0, headline strip
+
+/** A win from a streak needs at least this many strong scores in a row. */
+export const HEADLINE_MIN_STREAK = 3;
+/** "What's working": the best timing group must beat the weakest group by this many points. */
+export const WORKING_MIN_GAP = 2;
+/** "What's working": heavy weeks count as harmless when they cost no more than this many points. */
+export const WORKING_HEAVY_TOLERANCE = 2;
+/** "What's working": a journal tag counts when the week after it beats your normal by this many points. */
+export const WORKING_MIN_JOURNAL_DELTA = 2;
