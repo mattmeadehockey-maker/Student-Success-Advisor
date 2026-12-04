@@ -318,3 +318,11 @@ Plan's writing layer follows that pattern exactly.
   class, each with the before and after numbers. The headline no longer says "+0 points"; when nothing moved it says
   both averages "barely moved".
 - The link id `#difficulty` is unchanged.
+
+## Statistics: "Possible grading errors" wording
+
+- The low-score flag used to say "X% against a course average of Y% (N standard deviations lower)". It now says
+  "You scored X% on this, while your other scores in <class> average Y%." The Y is the average of your other scored
+  work in that class (a plain average, no weights), so the flagged score does not pull its own comparison down.
+- Which scores get flagged is unchanged (more than 2 standard deviations below your average in the class and at least
+  10 points under it, with 5 or more scores); only the sentence changed.

@@ -122,7 +122,8 @@ describe("low outlier check", () => {
     const found = only(withOutlier("a", 7, 40));
     expect(found).toHaveLength(1);
     expect(found[0].title).toBe("Work 7 is far below your usual");
-    expect(found[0].detail).toContain("40%");
+    expect(found[0].detail).toContain("You scored 40% on this");
+    expect(found[0].detail).toMatch(/your other scores in .* average 90%/); // the rest of the scores, without this one
     expect(found[0].link.href).toBe("/courses/a?tab=assignments");
   });
 

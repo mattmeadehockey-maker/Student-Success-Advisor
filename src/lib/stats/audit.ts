@@ -25,7 +25,7 @@ export const WEIGHT_MEDIUM = 3;
 export const WEIGHT_HIGH = 10;
 /** Weights closer than this are the same (Canvas stores them rounded). */
 export const WEIGHT_TOLERANCE = 0.5;
-/** A score this many standard deviations below the course average is flagged; the later two raise severity. */
+/** A score this many standard deviations (the usual spread of your scores in the course) below your average there is flagged; the later two raise severity. */
 export const OUTLIER_SD = 2;
 export const OUTLIER_MEDIUM_SD = 2.5;
 export const OUTLIER_HIGH_SD = 3;
@@ -139,6 +139,8 @@ function outlierFindings(
       const z = (avg - item.percent) / sd;
       if (z <= OUTLIER_SD || avg - item.percent < OUTLIER_MIN_DROP) continue;
       const missing = status.get(item.itemId) === "missing";
+      // In words: compared with the rest of your scores in the course, so this score does not pull its own comparison down.
+      const others = (avg * items.length - item.percent) / (items.length - 1);
       findings.push({
         id: `outlier:${item.itemId}`,
         check: "outlier",
@@ -147,7 +149,7 @@ function outlierFindings(
         code: course.code,
         color: course.color,
         title: `${item.title} is far below your usual`,
-        detail: `${Math.round(item.percent)}% against a course average of ${Math.round(avg)}% (${z.toFixed(1)} standard deviations lower). ${
+        detail: `You scored ${Math.round(item.percent)}% on this, while your other scores in ${course.code} average ${Math.round(others)}%. ${
           missing
             ? "It is marked missing, so it counts as zero. If you did turn it in, ask for the mark to be fixed."
             : "Look for a typo, a wrong zero or a missing part of the score before deciding it's just a bad day."
