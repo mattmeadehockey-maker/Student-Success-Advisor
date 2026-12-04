@@ -39,6 +39,7 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
     <>
       <StatBox
         className="md:col-span-2 xl:col-span-2"
+        id="exams-vs-homework"
         title="Exams vs homework"
         subtitle="Your average on exams minus your average on homework"
         sampleSize={exams.sample}
@@ -108,10 +109,11 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
       </StatBox>
 
       <StatBox
-        title="Crunch penalty"
+        id="busy-weeks"
+        title="Busy weeks vs light weeks"
         subtitle="Work due in heavy weeks vs light weeks"
         sampleSize={crunch.sample}
-        emptyMessage={crunch.heavyWeeks === 0 ? "No heavy weeks yet" : "Not enough scores to compare"}
+        emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
         emptyHint="This needs at least 3 graded scores due in heavy weeks and 3 in light weeks, as the Calendar marks them."
         takeaway={crunch.takeaway ?? undefined}
         link={{ href: "/", label: "See your heavy weeks on the Calendar" }}
@@ -119,26 +121,27 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
         {crunch.heavy && crunch.light ? (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Figure label="Heavy weeks" value={pct(crunch.heavy.avg)} note={`${crunch.heavy.n} scores`} />
+              <Figure label="Busy weeks" value={pct(crunch.heavy.avg)} note={`${crunch.heavy.n} scores`} />
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A heavy week is one the Calendar marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
-              of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} heavy.
+              A busy week is one the Calendar marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
+              of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
         ) : (
           <p className="text-muted-foreground">
-            {crunch.heavyWeeks === 0 ? "No week is marked heavy yet, so there is nothing to compare." : NOT_ENOUGH}
+            {crunch.heavyWeeks === 0 ? "No week is marked busy yet, so there is nothing to compare." : NOT_ENOUGH}
           </p>
         )}
       </StatBox>
 
       <StatBox
-        title="Bounce-back"
+        id="recovery"
+        title="Recovery after a low score"
         subtitle="How your next score changes after a score below your course average"
         sampleSize={bounce.sample}
-        emptyMessage="No bounce-back pattern yet"
+        emptyMessage="No recovery pattern yet"
         emptyHint="A course needs at least 3 scores below its average that were followed by another score."
         takeaway={bounce.takeaway ?? undefined}
       >
@@ -169,7 +172,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
 
       <StatBox
         className="md:col-span-2 xl:col-span-2"
-        title="Early warning before exams"
+        id="quiz-vs-exam"
+        title="Do your quizzes predict your exams?"
         subtitle={`Did your quizzes and homework predict your exam score (within ${EARLY_WARNING_BAND} pts)?`}
         sampleSize={early.sample}
         emptyMessage="No early-warning data yet"
@@ -258,10 +262,11 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
       </StatBox>
 
       <StatBox
-        title="Spillover between courses"
+        id="class-spillover"
+        title="How one class affects another"
         subtitle="One course's busy weeks against another course's scores"
         sampleSize={spill.sample}
-        emptyMessage="No spillover pattern yet"
+        emptyMessage="No class-to-class pattern yet"
         emptyHint="Two courses need at least 3 graded scores in the other's busy weeks and 3 in its other weeks."
         takeaway={spill.takeaway ?? undefined}
         link={{ href: "/", label: "See your weeks on the Calendar" }}
@@ -294,7 +299,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
 
       <StatBox
         className="xl:col-span-2"
-        title="Journal insights"
+        id="life-events"
+        title="How life events affect your scores"
         subtitle={`Scores on work due in the ${JOURNAL_WINDOW_DAYS} days after an entry, against your normal in that course`}
         sampleSize={journal.sample}
         emptyMessage="Not enough journal entries yet"

@@ -13,9 +13,9 @@ import { CourseLink, Figure } from "./driver-parts";
 import { StatBoxSkeleton } from "./stat-box";
 
 const TONE = {
-  win: { label: "Win", bar: "border-t-emerald-500" },
-  heads: { label: "Heads up", bar: "border-t-amber-500" },
-  doThis: { label: "Do this", bar: "border-t-primary" },
+  win: { id: "biggest-win", label: "Biggest win", bar: "border-t-emerald-500" },
+  heads: { id: "biggest-risk", label: "Biggest risk", bar: "border-t-amber-500" },
+  doThis: { id: "top-priority", label: "Top priority", bar: "border-t-primary" },
 } as const;
 
 function Card({
@@ -31,7 +31,13 @@ function Card({
 }) {
   const course = card?.courseId ? courses.get(card.courseId) : undefined;
   return (
-    <article className={cn("flex min-w-0 flex-col gap-2 rounded-md border border-t-4 bg-card p-4", TONE[tone].bar)}>
+    <article
+      id={TONE[tone].id}
+      className={cn(
+        "flex min-w-0 scroll-mt-16 flex-col gap-2 rounded-md border border-t-4 bg-card p-4",
+        TONE[tone].bar,
+      )}
+    >
       <header className="flex items-start justify-between gap-3">
         <h3 className="label-caps">{TONE[tone].label}</h3>
         {card && <ConfidenceLabel sampleSize={card.sample} />}
@@ -95,9 +101,9 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
           courses={courses}
         />
       </div>
-      <article className="flex min-w-0 flex-col gap-3 rounded-md border bg-card p-4">
+      <article id="best-work" className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
         <header className="flex items-start justify-between gap-3">
-          <h3 className="text-sm font-bold">What&apos;s working</h3>
+          <h3 className="text-sm font-bold">When you do your best work</h3>
           {working && <ConfidenceLabel sampleSize={working.sample} />}
         </header>
         {working ? (

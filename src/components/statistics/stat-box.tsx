@@ -11,6 +11,7 @@ import { ConfidenceLabel } from "./confidence-label";
  * statistic, so a thin sample never looks like a finding.
  */
 export function StatBox({
+  id,
   title,
   subtitle,
   sampleSize,
@@ -22,6 +23,8 @@ export function StatBox({
   className,
   children,
 }: {
+  /** Stable id other pages link to, e.g. /statistics?tab=patterns#busy-weeks. */
+  id?: string;
   title: string;
   subtitle?: string;
   /** How many graded scores the statistic is built from. */
@@ -41,10 +44,15 @@ export function StatBox({
   const hidden = confidenceFor(sampleSize) === "hidden";
   return (
     <article
-      className={cn("flex min-w-0 flex-col gap-3 rounded-md border bg-card p-4", wide && "col-span-full", className)}
+      id={id}
+      className={cn(
+        "flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4",
+        wide && "col-span-full",
+        className,
+      )}
     >
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-1 basis-40">
           <h3 className="text-sm font-bold">{title}</h3>
           {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
         </div>

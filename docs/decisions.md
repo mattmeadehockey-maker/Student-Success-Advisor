@@ -94,3 +94,16 @@ Choices:
   The thresholds (5 / 15 / 30) don't change.
 - **Code identifiers** (function names such as `crunchPenalty`) stay as they are, so the tests and older notes keep
   working. Only display text and navigation change.
+
+## Phase S2: choices
+
+- **Arrow keys move focus between tabs; Enter or Space opens one.** That is how the app's tab component (base-ui)
+  works and is the standard accessible pattern.
+- **Confidence wording follows the existing thresholds** (under 5 grades hidden, 5 to 14 Limited, 15 to 29 Some,
+  30+ Strong). Your examples (such as "Some data · 14 grades") were illustrations, and changing the thresholds would
+  change what the page shows, so I kept them.
+- **The Calendar-heavy-week sentence now says "busy week"** to match the new name. The rule is unchanged.
+- **"Points to next letter" and "Points before dropping a letter" are now two columns** (they were one column with
+  two lines). The numbers are the same.
+- **The old headline "Do this" link** now points at `/statistics?tab=targets#next-letter`.
+- **Journal tab has two boxes**: New entry (a button that opens the same dialog as the header button) and Your entries.

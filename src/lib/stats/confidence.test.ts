@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confidenceFor } from "./confidence";
+import { confidenceFor, confidenceText } from "./confidence";
 import { CONFIDENCE_THRESHOLDS } from "./constants";
 
 describe("confidenceFor", () => {
@@ -19,5 +19,15 @@ describe("confidenceFor", () => {
 
   it("keeps the thresholds in one constant", () => {
     expect(CONFIDENCE_THRESHOLDS).toEqual({ low: 5, medium: 15, high: 30 });
+  });
+});
+
+describe("confidenceText", () => {
+  it("names the amount of data and shows the count", () => {
+    expect(confidenceText(2)).toBe("Not enough data yet");
+    expect(confidenceText(6)).toBe("Limited data · 6 grades");
+    expect(confidenceText(14)).toBe("Limited data · 14 grades");
+    expect(confidenceText(15)).toBe("Some data · 15 grades");
+    expect(confidenceText(38)).toBe("Strong data · 38 grades");
   });
 });

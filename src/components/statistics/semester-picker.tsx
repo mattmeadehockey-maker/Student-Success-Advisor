@@ -20,7 +20,12 @@ export function SemesterPicker({
       <select
         className={nativeSelectClass}
         value={selectedId ?? ""}
-        onChange={(e) => router.push(`${pathname}?semester=${encodeURIComponent(e.target.value)}`)}
+        onChange={(e) => {
+          // Keep the open tab when the semester changes.
+          const params = new URLSearchParams(window.location.search);
+          params.set("semester", e.target.value);
+          router.push(`${pathname}?${params.toString()}`);
+        }}
       >
         {semesters.map((s) => (
           <option key={s.id} value={s.id}>

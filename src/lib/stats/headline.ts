@@ -233,7 +233,7 @@ function doThisCard(focus: FocusRanking): HeadlineCard | null {
       confidence,
       sample: row.scores,
       courseId: row.courseId,
-      link: { href: "#what-to-do-next", label: "See the full ranking" },
+      link: { href: "/statistics?tab=targets#next-letter", label: "See the full ranking" },
     };
   }
   return null;

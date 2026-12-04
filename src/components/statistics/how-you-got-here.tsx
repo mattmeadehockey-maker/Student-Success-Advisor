@@ -58,7 +58,8 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
     <>
       <StatBox
         wide
-        title="Running grade by course"
+        id="grade-over-time"
+        title="Grade by class over time"
         subtitle="Each line is a course's grade as it stood after every score posted"
         sampleSize={ctx.scoredCount}
         takeaway={runningTakeaway(lines) ?? undefined}
@@ -79,7 +80,8 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
 
       <StatBox
         className="md:col-span-2 xl:col-span-2"
-        title="Semester arc"
+        id="weekly-average"
+        title="Average score by week"
         subtitle="Average score by week, across every course"
         sampleSize={ctx.scoredCount}
         takeaway={arc.takeaway ?? undefined}
@@ -94,7 +96,8 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
 
       <StatBox
         className="md:col-span-2 xl:col-span-1"
-        title="GPA trajectory"
+        id="gpa-over-time"
+        title="GPA over time"
         subtitle="This semester's GPA at the end of each week"
         sampleSize={ctx.scoredCount}
         takeaway={gpaTakeaway(current) ?? undefined}

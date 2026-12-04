@@ -16,7 +16,8 @@ export async function RecordsSection({ semesterId }: { semesterId: string | unde
   return (
     <StatBox
       wide
-      title="Personal records"
+      id="personal-bests"
+      title="Personal bests"
       subtitle="Extra credit and undated work are left out."
       sampleSize={records.sample}
       emptyMessage="No records yet"

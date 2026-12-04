@@ -9,7 +9,8 @@ export function TimingBox({ timing }: { timing: SubmissionTiming }) {
   return (
     <StatBox
       className="md:col-span-2 xl:col-span-1"
-      title="Submission timing"
+      id="early-submission"
+      title="Scores by how early you submit"
       subtitle="Your average score by how long before the deadline you handed the work in"
       sampleSize={timing.sample}
       emptyMessage="No timing pattern yet"
@@ -93,7 +94,8 @@ export function StrengthsBox({ strengths }: { strengths: RealStrengths }) {
   return (
     <StatBox
       wide
-      title="Your real strengths"
+      id="vs-class"
+      title="You vs the class average"
       subtitle="Your average minus the class average, on the assignments where Canvas shares the class's scores"
       sampleSize={strengths.sample}
       emptyMessage="No class comparison yet"
@@ -171,7 +173,8 @@ export function DifficultyBox({ trend }: { trend: DifficultyTrend | null }) {
   return (
     <StatBox
       className="md:col-span-2 xl:col-span-1"
-      title="Class got harder, or you slipped?"
+      id="difficulty"
+      title="Class difficulty vs your performance"
       subtitle="The change in your average since the middle of the semester, split in two"
       sampleSize={trend?.sample ?? 0}
       emptyMessage="No difficulty-adjusted trend yet"

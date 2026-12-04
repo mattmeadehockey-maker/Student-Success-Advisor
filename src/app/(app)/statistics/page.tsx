@@ -9,11 +9,12 @@ import { JournalSection } from "@/components/statistics/journal-section";
 import { LeaksSection } from "@/components/statistics/leaks-section";
 import { NextSection } from "@/components/statistics/next-section";
 import { RecordsSection } from "@/components/statistics/records-section";
-import { SectionFrame } from "@/components/statistics/section-frame";
-import { SectionMenu } from "@/components/statistics/section-menu";
-import { STATS_SECTIONS } from "@/components/statistics/sections";
 import { StandingSection } from "@/components/statistics/standing-section";
 import { STATISTICS_DESCRIPTION, StatsHeader } from "@/components/statistics/stats-header";
+import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
+import { StatsTabs } from "@/components/statistics/stats-tabs";
+import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
+import { tabFromParam } from "@/components/statistics/tabs";
 
 export const metadata: Metadata = { title: "Statistics" };
 
@@ -37,37 +38,75 @@ export default function StatisticsPage({ searchParams }: PageProps<"/statistics"
 async function StatisticsContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const semesterId = typeof sp.semester === "string" ? sp.semester : undefined;
+  const tab = tabFromParam(sp.tab);
   return (
     <>
       <Suspense fallback={<PageHeader title="Statistics" description={STATISTICS_DESCRIPTION} />}>
         <StatsHeader semesterId={semesterId} />
       </Suspense>
-      <div className="flex gap-6 max-md:flex-col">
-        <SectionMenu />
-        <div className="min-w-0 flex-1 space-y-8">
-          <Suspense fallback={<HeadlineSkeleton />}>
-            <HeadlineSection semesterId={semesterId} />
-          </Suspense>
-          {STATS_SECTIONS.map((section) => (
-            <SectionFrame key={section.id} section={section} semesterId={semesterId}>
-              {bodyFor(section.id, semesterId)}
-            </SectionFrame>
-          ))}
-        </div>
-      </div>
+      <Suspense fallback={<StatsTabs active={tab.id} />}>
+        <StatsTabBar active={tab.id} semesterId={semesterId} />
+      </Suspense>
+      <TabPanel tab={tab}>{bodyFor(tab.id, semesterId)}</TabPanel>
     </>
   );
 }
 
-/** The built sections; the rest return nothing, so their placeholder shows until their phase. */
-function bodyFor(id: string, semesterId: string | undefined): React.ReactNode {
-  if (id === "where-you-stand") return <StandingSection semesterId={semesterId} />;
-  if (id === "journal") return <JournalSection semesterId={semesterId} />;
-  if (id === "what-drives-your-grades") return <DriversSection semesterId={semesterId} />;
-  if (id === "where-points-leak") return <LeaksSection semesterId={semesterId} />;
-  if (id === "what-to-do-next") return <NextSection semesterId={semesterId} />;
-  if (id === "gradebook-audit") return <AuditSection semesterId={semesterId} />;
-  if (id === "how-you-got-here") return <HowYouGotHere semesterId={semesterId} />;
-  if (id === "personal-records") return <RecordsSection semesterId={semesterId} />;
-  return undefined;
+/** Only the open tab's content is rendered, so only its data loads. */
+function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
+  switch (tab) {
+    case "standing":
+      return (
+        <BoxGrid>
+          <StandingSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "trends":
+      return (
+        <BoxGrid>
+          <HowYouGotHere semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "patterns":
+      return (
+        <BoxGrid>
+          <DriversSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "lost-points":
+      return (
+        <BoxGrid>
+          <LeaksSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "targets":
+      return (
+        <BoxGrid>
+          <NextSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "errors":
+      return (
+        <BoxGrid>
+          <AuditSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "journal":
+      return (
+        <BoxGrid>
+          <JournalSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    default:
+      return (
+        <div className="space-y-4">
+          <Suspense fallback={<HeadlineSkeleton />}>
+            <HeadlineSection semesterId={semesterId} />
+          </Suspense>
+          <BoxGrid>
+            <RecordsSection semesterId={semesterId} />
+          </BoxGrid>
+        </div>
+      );
+  }
 }

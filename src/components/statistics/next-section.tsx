@@ -46,7 +46,8 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
     <>
       <StatBox
         wide
-        title="Where to focus"
+        id="next-letter"
+        title="Points needed for the next letter"
         subtitle="Courses ranked by where effort is most likely to move a letter"
         sampleSize={focus.sample}
         emptyMessage="Nothing to rank yet"
@@ -135,10 +136,11 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
 
       <StatBox
         className="md:col-span-2 xl:col-span-1"
-        title="Safety nets"
+        id="dropped-scores"
+        title="Dropped scores"
         subtitle="What a drop-lowest rule means for your next score"
         sampleSize={nets.sample}
-        emptyMessage="No safety nets yet"
+        emptyMessage="No dropped scores yet"
         emptyHint="A course with a drop-lowest rule and enough graded work to drop a score shows here."
         takeaway={nets.takeaway ?? undefined}
       >
@@ -157,7 +159,8 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
 
       <StatBox
         className="md:col-span-2 xl:col-span-2"
-        title="GPA sensitivity"
+        id="gpa-what-if"
+        title="GPA if a grade changes"
         subtitle="Your semester GPA if each course finishes a letter lower or higher"
         sampleSize={sens.sample}
         emptyMessage="No semester GPA yet"
@@ -211,7 +214,8 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
 
       <StatBox
         wide
-        title="Cumulative GPA path"
+        id="gpa-goal"
+        title="Path to your GPA goal"
         subtitle="The term GPA you would need to reach a target cumulative GPA"
         sampleSize={ctx.scoredCount}
         takeaway={undefined}

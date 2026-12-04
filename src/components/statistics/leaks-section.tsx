@@ -126,7 +126,8 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
     <>
       <StatBox
         className="md:col-span-2 xl:col-span-2"
-        title="GPA waterfall"
+        id="gpa-lost"
+        title="GPA lost by class"
         subtitle="From the top of your scale down to this semester's GPA, one course at a time"
         sampleSize={waterfall.sample}
         emptyMessage="No semester GPA yet"
@@ -139,7 +140,8 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
 
       <StatBox
         className="md:col-span-2 xl:col-span-1"
-        title="Performance by type of work"
+        id="assignment-types"
+        title="Scores by assignment type"
         subtitle="Your average, and how many of your lost points sit in each"
         sampleSize={byType.sample}
         takeaway={byType.takeaway ?? undefined}
@@ -180,7 +182,8 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
 
       <StatBox
         wide
-        title="Points lost leaderboard"
+        id="costliest-assignments"
+        title="Assignments that cost you the most"
         subtitle="The graded assignments that cost the most of their course's final grade"
         sampleSize={lost.top.length > 0 ? lost.sample : 0}
         emptyMessage="No lost points to rank yet"

@@ -167,7 +167,73 @@ Do one phase at a time. After each phase, run the tests and lint, give plain-lan
 - Phase 7: done (2026-12-04). Section 5 "What to do next": pure src/lib/stats/next.ts (focusRanking, safetyNets, gpaSensitivity, cumulativeBase, gpaPath; 23 tests), components next-section.tsx and gpa-path.tsx (client, two unsaved inputs). Loader now also returns `cumulative` (cumulative GPA, credits, quality points over all courses plus the earlier GPA); GpaResult gained `qualityPoints`. Focus ranking: Needed = engine requiredAverage for the next letter; Recent = last 3 scores in the categories still to come, weighted by what is left; Within reach <= recent+2, Stretch <= recent+6, else Unlikely; Safe = already top letter (shows the average needed to keep it); Pass / Fail courses are left out. Safety nets say a score below the dropped one counts the same as it, because the lowest is dropped either way. No workload heatmap; the Calendar is linked instead.
 - Phase 8: done (2026-12-04). Section 6 "Gradebook audit" (the checks our data supports): pure src/lib/stats/audit.ts (weights vs Canvas, low outliers; 14 tests) and src/components/statistics/audit-section.tsx. StatsCourse gained `weights` (each category's weight here and Canvas's last-reported weight). Weights check runs only for weighted courses where Canvas reports a non-zero weight for some group, and skips empty Canvas groups that weigh 0 here (the syllabus replaced them); severity High at 10+ points apart, Medium 3+, Low under that. Outlier check: score more than 2 SD and at least 10 points below the course average, needs 5+ scores; High 3+ SD, Medium 2.5+, Low otherwise. Not built: late penalty on early work and ungraded 14+ days (need Canvas submission dates, Phase 9). The box lists which checks ran.
 - Phase 9: done (2026-12-04). Canvas additions (a) submission times and late info and (b) class score statistics (rubrics not built). Migration 0015 adds nine nullable columns to `assignments` (submitted_at, seconds_late, points_deducted, class_min/q1/median/q3/max/mean). Canvas owns them: the sync copies them every time, with no snapshot or review (`SubmissionDetail` in reconcile.ts; the client now asks for `include[]=score_statistics`). Seconds late only counts when there is a submission (Canvas sends nonsense otherwise). Pure src/lib/stats/canvas-data.ts (submissionTiming, realStrengths, difficultyTrend; 15 tests) and src/components/statistics/canvas-boxes.tsx. Difficulty-adjusted trend splits the semester at its middle week and uses only assignments with class stats, so raw change = class change + you against the class. Audit gained two checks (late penalty on work handed in on time; submitted, worth points, ungraded 14+ days; Medium 21+, High 28+ days), 5 more tests. Real data: the Fall 2026 copy came through the Canvas connector, not the token, so a one-time backfill filled 69 submission times and class stats on 13 assignments (FIN 9, MKT 4; AQM and OIM share none). No late penalties exist in the real data. Backup before the backfill: scratchpad app-before-phase9.db.
+- Phase S2: done (2026-12-04). Tab bar, renames and stable ids (see "Tabs, names and links" below). No calculation changed.
 - Phase 10: done (2026-12-04). Headline strip (Win / Heads up / Do this, plus What's working) and Section 8 personal records. Pure src/lib/stats/headline.ts and records.ts (18 tests), components headline-section.tsx and records-section.tsx. Choices are in docs/decisions.md; browser steps in docs/progress.md.
+
+## Tabs, names and links (Phase S2, 2026-12-04)
+
+The page is now a tab bar under the header instead of a side menu and numbered sections. Only the open tab loads.
+The tab is in the address: `/statistics?tab=patterns`. A missing or unknown tab shows Summary. Every stat box has a
+stable id, so `/statistics?tab=patterns#busy-weeks` opens the tab and scrolls to that box. The semester picker keeps
+the open tab. Tabs are defined in `src/components/statistics/tabs.ts`.
+
+| Tab | URL | Stat | Link id |
+|---|---|---|---|
+| Summary | `?tab=summary` (default) | Biggest win | `#biggest-win` |
+| | | Biggest risk | `#biggest-risk` |
+| | | Top priority | `#top-priority` |
+| | | When you do your best work | `#best-work` |
+| | | Personal bests | `#personal-bests` |
+| Current standing | `?tab=standing` | Grade status by class | `#grade-status` |
+| Trends | `?tab=trends` | Grade by class over time | `#grade-over-time` |
+| | | Average score by week | `#weekly-average` |
+| | | GPA over time | `#gpa-over-time` |
+| | | Class difficulty vs your performance | `#difficulty` |
+| Patterns | `?tab=patterns` | Exams vs homework | `#exams-vs-homework` |
+| | | Busy weeks vs light weeks | `#busy-weeks` |
+| | | Scores by how early you submit | `#early-submission` |
+| | | Recovery after a low score | `#recovery` |
+| | | How one class affects another | `#class-spillover` |
+| | | Do your quizzes predict your exams? | `#quiz-vs-exam` |
+| | | You vs the class average | `#vs-class` |
+| | | How life events affect your scores | `#life-events` |
+| Lost points | `?tab=lost-points` | GPA lost by class | `#gpa-lost` |
+| | | Assignments that cost you the most | `#costliest-assignments` |
+| | | Scores by assignment type | `#assignment-types` |
+| Grade targets | `?tab=targets` | Points needed for the next letter | `#next-letter` |
+| | | Dropped scores | `#dropped-scores` |
+| | | GPA if a grade changes | `#gpa-what-if` |
+| | | Path to your GPA goal | `#gpa-goal` |
+| Error check (n) | `?tab=errors` | Possible grading errors | `#grading-errors` |
+| Journal | `?tab=journal` | New entry | `#new-entry` |
+| | | Your entries | `#entries` |
+
+"Where you lose rubric points" (Lost points) is not built, because rubrics were not approved. Error check shows the
+number of open flags in its label.
+
+### Old name → new name
+
+| Old (sections 0 to 8) | New |
+|---|---|
+| 0. Headline strip: Win / Heads up / Do this / What's working | Summary: Biggest win / Biggest risk / Top priority / When you do your best work |
+| 1. Where you stand | Current standing (Grade status by class) |
+| 2. How you got here | Trends |
+| Running grade by course / Semester arc / GPA trajectory | Grade by class over time / Average score by week / GPA over time |
+| Difficulty-adjusted trend ("Class got harder, or you slipped?") | Class difficulty vs your performance |
+| 3. What drives your grades | Patterns |
+| Crunch penalty / Submission timing / Bounce-back / Spillover | Busy weeks vs light weeks / Scores by how early you submit / Recovery after a low score / How one class affects another |
+| Early warning / Your real strengths / Journal insights | Do your quizzes predict your exams? / You vs the class average / How life events affect your scores |
+| 4. Where points leak | Lost points |
+| GPA waterfall / Points lost leaderboard / Performance by type of work | GPA lost by class / Assignments that cost you the most / Scores by assignment type |
+| 5. What to do next | Grade targets (numbers only; advice comes from Plan) |
+| Where to focus / Safety nets / GPA sensitivity / Cumulative GPA path | Points needed for the next letter / Dropped scores / GPA if a grade changes / Path to your GPA goal |
+| 6. Gradebook audit | Error check (Possible grading errors) |
+| 7. Journal | Journal |
+| 8. Personal records | Personal bests (on Summary) |
+| Columns: Not posted / Waiting on grade / Distance to a letter / Momentum / Consistency | Not posted yet / Waiting to be graded / Points to next letter and Points before dropping a letter (two columns) / Recent direction / Score consistency |
+| Confidence: High / Medium / Low | Strong data · N grades / Some data · N grades / Limited data · N grades |
+
+Code names (`crunchPenalty`, `earlyWarning`, …) are unchanged, so tests and older notes still match.
 
 ## Phase 0 findings (2026-12-03)
 

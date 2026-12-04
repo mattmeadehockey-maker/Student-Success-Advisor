@@ -4,7 +4,7 @@ import { formatDay, formatTime, ymdInTz } from "@/lib/dates";
 import { JournalButton } from "./journal-dialog";
 import { SemesterPicker } from "./semester-picker";
 
-export const STATISTICS_DESCRIPTION = "Where you really stand, how you got here, and what to do next.";
+export const STATISTICS_DESCRIPTION = "Where you stand, what moves your grades, and how to reach your targets.";
 
 /** "Canvas last synced Dec 3, 4:20 PM", or that it never has. */
 function syncLabel(at: Date | null, timeZone: string): string {

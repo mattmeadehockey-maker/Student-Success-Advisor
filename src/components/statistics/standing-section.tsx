@@ -60,26 +60,27 @@ function Bar({ graded, pending }: { graded: number; pending: number }) {
   );
 }
 
-function Distance({ row }: { row: StandingRow }) {
-  if (row.percent === null) return <span className="text-muted-foreground">—</span>;
-  const lines: string[] = [];
-  if (row.gapToNext !== null && row.nextLetter) lines.push(`${pts(row.gapToNext)} to ${row.nextLetter}`);
-  if (row.cushion !== null) {
-    lines.push(
-      row.passFail
-        ? `${pts(row.cushion)} above failing`
-        : `${pts(row.cushion)} before dropping${row.lowerLetter ? ` to ${row.lowerLetter}` : ""}`,
-    );
-  }
-  if (lines.length === 0) return <span className="text-muted-foreground">—</span>;
+const DASH = <span className="text-muted-foreground">—</span>;
+
+/** Points to the next letter. */
+function PointsToNext({ row }: { row: StandingRow }) {
+  if (row.percent === null || row.gapToNext === null || !row.nextLetter) return DASH;
   return (
-    <div className="space-y-0.5 tabular-nums">
-      {lines.map((l) => (
-        <p key={l} className="whitespace-nowrap">
-          {l}
-        </p>
-      ))}
-    </div>
+    <span className="whitespace-nowrap tabular-nums">
+      {pts(row.gapToNext)} to {row.nextLetter}
+    </span>
+  );
+}
+
+/** Points above the line for dropping a letter (or failing, for a Pass / Fail course). */
+function PointsBeforeDrop({ row }: { row: StandingRow }) {
+  if (row.percent === null || row.cushion === null) return DASH;
+  return (
+    <span className="whitespace-nowrap tabular-nums">
+      {row.passFail
+        ? `${pts(row.cushion)} above failing`
+        : `${pts(row.cushion)}${row.lowerLetter ? ` before ${row.lowerLetter}` : ""}`}
+    </span>
   );
 }
 
@@ -127,7 +128,10 @@ function CourseRow({ row }: { row: StandingRow }) {
         {row.pendingShare > 0 ? pct(row.pendingShare) : <span className="text-muted-foreground">—</span>}
       </TableCell>
       <TableCell>
-        <Distance row={row} />
+        <PointsToNext row={row} />
+      </TableCell>
+      <TableCell>
+        <PointsBeforeDrop row={row} />
       </TableCell>
       <TableCell>
         {row.momentum ? (
@@ -167,7 +171,8 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
     return (
       <StatBox
         wide
-        title="Where each course stands"
+        id="grade-status"
+        title="Grade status by class"
         subtitle="Grade, how much of it is in, and how close the next letter is"
         sampleSize={0}
         emptyMessage="No courses in this semester yet"
@@ -179,7 +184,8 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
   return (
     <StatBox
       wide
-      title="Where each course stands"
+      id="grade-status"
+      title="Grade status by class"
       subtitle="Grade, how much of it is in, and how close the next letter is"
       sampleSize={ctx.scoredCount}
       takeaway={standing.takeaway ?? undefined}
@@ -191,15 +197,16 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
             <TableHead>Course</TableHead>
             <TableHead>Grade now</TableHead>
             <TableHead title="Share of the final grade that already has a grade">Graded so far</TableHead>
-            <TableHead title="Parts of the grade that count but have no scores yet">Not posted</TableHead>
+            <TableHead title="Parts of the grade that count but have no scores yet">Not posted yet</TableHead>
             <TableHead title="Share of the final grade that is turned in but not graded yet">
-              Waiting on grade
+              Waiting to be graded
             </TableHead>
-            <TableHead title="Points to the next letter, and how far you could fall before dropping one">
-              Distance to a letter
+            <TableHead title="Points from your grade to the next letter's cutoff">Points to next letter</TableHead>
+            <TableHead title="How far your grade could fall before it drops to the letter below">
+              Points before dropping a letter
             </TableHead>
-            <TableHead title="Your last 3 scores against your course average">Momentum</TableHead>
-            <TableHead title="How far apart your scores in a course are">Consistency</TableHead>
+            <TableHead title="Your last 3 scores against your course average">Recent direction</TableHead>
+            <TableHead title="How far apart your scores in a course are">Score consistency</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -219,7 +226,7 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
               <TableCell className="tabular-nums">
                 {standing.total.pendingShare > 0 ? pct(standing.total.pendingShare) : "—"}
               </TableCell>
-              <TableCell colSpan={3} className="text-xs text-muted-foreground">
+              <TableCell colSpan={4} className="text-xs text-muted-foreground">
                 Each course counts the same, whatever its credits.
               </TableCell>
             </TableRow>

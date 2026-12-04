@@ -1,4 +1,4 @@
-import { CONFIDENCE_LABEL, confidenceFor } from "@/lib/stats/confidence";
+import { confidenceFor, confidenceText } from "@/lib/stats/confidence";
 import { cn } from "@/lib/utils";
 
 const STYLE = {
@@ -8,7 +8,7 @@ const STYLE = {
   high: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-400",
 } as const;
 
-/** "Low / Medium / High confidence", worked out from how many graded scores a statistic uses. */
+/** "Limited / Some / Strong data · N grades", worked out from how many graded scores a statistic uses. */
 export function ConfidenceLabel({ sampleSize, className }: { sampleSize: number; className?: string }) {
   const level = confidenceFor(sampleSize);
   return (
@@ -20,7 +20,7 @@ export function ConfidenceLabel({ sampleSize, className }: { sampleSize: number;
       )}
       title={`Based on ${sampleSize} graded score${sampleSize === 1 ? "" : "s"}`}
     >
-      {level === "hidden" ? "Not enough data" : CONFIDENCE_LABEL[level]}
+      {confidenceText(sampleSize)}
     </span>
   );
 }

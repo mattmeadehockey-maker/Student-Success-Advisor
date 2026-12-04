@@ -206,16 +206,18 @@ export function JournalButton({
   courses,
   currentSemesterId,
   timeZone,
+  label = "Journal entry",
 }: {
   courses: DialogCourse[];
   currentSemesterId: string | null;
   timeZone: string;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Plus aria-hidden /> Journal entry
+        <Plus aria-hidden /> {label}
       </Button>
       <JournalEntryDialog
         open={open}

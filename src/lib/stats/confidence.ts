@@ -10,8 +10,16 @@ export function confidenceFor(sampleSize: number): Confidence {
   return "high";
 }
 
+/** Plain words for how much data a statistic rests on. */
 export const CONFIDENCE_LABEL: Record<Exclude<Confidence, "hidden">, string> = {
-  low: "Low confidence",
-  medium: "Medium confidence",
-  high: "High confidence",
+  low: "Limited data",
+  medium: "Some data",
+  high: "Strong data",
 };
+
+/** "Strong data · 38 grades", or "Not enough data yet" under 5 scores. */
+export function confidenceText(sampleSize: number): string {
+  const level = confidenceFor(sampleSize);
+  if (level === "hidden") return "Not enough data yet";
+  return `${CONFIDENCE_LABEL[level]} · ${sampleSize} ${sampleSize === 1 ? "grade" : "grades"}`;
+}

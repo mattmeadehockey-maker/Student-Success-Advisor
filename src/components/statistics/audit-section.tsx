@@ -26,7 +26,8 @@ export async function AuditSection({ semesterId }: { semesterId: string | undefi
   return (
     <StatBox
       wide
-      title="Possible gradebook errors"
+      id="grading-errors"
+      title="Possible grading errors"
       subtitle="Things worth a second look. A flag is a prompt to check, not proof of a mistake."
       sampleSize={ctx.scoredCount}
       takeaway={audit.takeaway ?? undefined}
