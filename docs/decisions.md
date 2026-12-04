@@ -326,3 +326,6 @@ Plan's writing layer follows that pattern exactly.
   work in that class (a plain average, no weights), so the flagged score does not pull its own comparison down.
 - Which scores get flagged is unchanged (more than 2 standard deviations below your average in the class and at least
   10 points under it, with 5 or more scores); only the sentence changed.
+- Two more places said "your course average". Recovery after a low score now says "a score below your own average in
+  that class", and the Recent direction tooltip says "compared with your average across all your scores in that class".
+  The calculations are unchanged.

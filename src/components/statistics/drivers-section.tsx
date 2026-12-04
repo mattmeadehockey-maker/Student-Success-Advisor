@@ -125,8 +125,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A busy week is one Plan marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
-              of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
+              A busy week is one Plan marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks} of this
+              semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
         ) : (
@@ -139,10 +139,10 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
       <StatBox
         id="recovery"
         title="Recovery after a low score"
-        subtitle="How your next score changes after a score below your course average"
+        subtitle="How your next score changes after a score below your own average in that class"
         sampleSize={bounce.sample}
         emptyMessage="No recovery pattern yet"
-        emptyHint="A course needs at least 3 scores below its average that were followed by another score."
+        emptyHint="A class needs at least 3 scores below your own average there that were followed by another score."
         takeaway={bounce.takeaway ?? undefined}
       >
         {bounce.rows.length === 0 ? (

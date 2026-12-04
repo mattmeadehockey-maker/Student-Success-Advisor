@@ -205,7 +205,9 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
             <TableHead title="How far your grade could fall before it drops to the letter below">
               Points before dropping a letter
             </TableHead>
-            <TableHead title="Your last 3 scores against your course average">Recent direction</TableHead>
+            <TableHead title="Your last 3 scores compared with your average across all your scores in that class">
+              Recent direction
+            </TableHead>
             <TableHead title="How far apart your scores in a course are">Score consistency</TableHead>
           </TableRow>
         </TableHeader>
