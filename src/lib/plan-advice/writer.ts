@@ -73,7 +73,7 @@ export function buildFacts(cards: readonly Candidate[], today: string): CardFact
     draft_why: c.why,
     facts: c.evidence.map((e) => ({ label: e.label, value: e.value, unit: e.unit })),
     expected_payoff: c.payoff.label,
-    data_strength: c.sample > 0 ? confidenceText(c.sample) : "from the calendar",
+    data_strength: c.early ? "Limited data" : c.sample > 0 ? confidenceText(c.sample) : "from the calendar",
   }));
 }
 

@@ -40,6 +40,8 @@ export interface PlanInputs {
   examDates: string[];
   examKeyDates: ExamDateRef[];
   journal: JournalEntryView[];
+  /** The semester before this one (the newest of the others), for early-semester mode; null or missing when none. */
+  previous?: { name: string; courses: StatsCourse[]; semesterStart: string | null } | null;
 }
 
 export interface Signals {

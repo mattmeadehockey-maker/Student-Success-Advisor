@@ -274,3 +274,22 @@ Plan's writing layer follows that pattern exactly.
 - **Not-useful cards stay hidden** when reading a saved plan, and the focus line is recomputed if its top card was hidden.
 - **Real-Claude check:** while verifying in the browser on a throwaway copy of the database, the plan really called
   Claude (two requests, card facts only, no names or notes).
+
+## Plan, Phase 7: choices
+
+- **When early-semester mode applies:** per class, when it has fewer than 5 graded items, or for every class before
+  week 3 of the semester. Advice that is about the whole plan (no single class) is early before week 3 or when the
+  whole semester has fewer than 5 graded items.
+- **What changes for an early class:** the pattern-based cards that need many scores from this semester (start early,
+  submit early, one class affecting another, life events, front-load, habit) are dropped. Cards that come from the grade
+  math or the calendar (push / protect / accept, exam prep, low score, dropped score, possible grading errors) stay.
+- **Last semester's patterns:** the newest other semester's busy-week effect and submission timing are used, through the
+  same recipes as before, so the wording and numbers are identical in form. The card says "Based on last semester". It is
+  only used when that semester has at least 5 scores for that statistic. Its exam dates are not used (not loaded).
+- **Syllabus comparison:** one card at most, "Give <category> in <class> extra time from the start", when an early class
+  puts at least 10 points more on its biggest category than any other class puts on theirs. Source: "From your
+  syllabus". I stopped at category weights; comparing drop-lowest rules did not give advice that was clearly useful.
+- **"Limited data":** every card built in early-semester mode (last semester or syllabus) is marked "Limited data" and
+  ranks with the lowest confidence weight. A line under "Focus of the week" says why and names the sources.
+- **With no earlier semester:** only the syllabus and calendar cards are added, as the spec says.
+- No schema change: `early` is stored inside the saved card, and the note is worked out when the page is read.

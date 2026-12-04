@@ -78,6 +78,10 @@ describe("what is sent to Claude", () => {
       data_strength: "Strong data · 41 grades",
     });
   });
+  it("calls cards built in early-semester mode limited data, whatever the sample", () => {
+    const [facts] = buildFacts([{ ...card(), early: true, source: "last-semester" }], TODAY);
+    expect(facts.data_strength).toBe("Limited data");
+  });
   it("describes the rules the checks enforce", () => {
     expect(SYSTEM_PROMPT).toMatch(/Never add, change, round or compute a number/);
     expect(SYSTEM_PROMPT).toMatch(/No medical/);

@@ -22,7 +22,8 @@ export type RecipeType =
   | "push"
   | "protect"
   | "accept"
-  | "habit";
+  | "habit"
+  | "syllabus-weight";
 
 /** One fact a recommendation rests on: a number and what it is. The writer may only use these numbers. */
 export interface Evidence {
@@ -68,6 +69,8 @@ export interface Candidate {
   /** Graded scores behind the evidence; 0 for a calendar fact. */
   sample: number;
   source: PlanSource;
+  /** Built in early-semester mode (little data from this semester): shown as "Limited data". */
+  early?: boolean;
   /** The Statistics stat to open ("See the stat"). */
   link: { href: string; label: string };
   task: TaskProposal | null;

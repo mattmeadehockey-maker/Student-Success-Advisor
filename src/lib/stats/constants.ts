@@ -100,3 +100,9 @@ export const PLAN_EXAM_GAP = 5;
 export const PLAN_FLAT_PAYOFF = { auditHigh: 1.5, auditMedium: 0.75, dropped: 0.5, noHistory: 2 } as const;
 /** 0.1 of a GPA point counts as this many final-grade points when ranking. */
 export const PLAN_GPA_TO_POINTS = 10;
+
+/** Early-semester mode: a course with fewer graded items than this, or any course before this week, leans on other sources. */
+export const PLAN_EARLY_MIN_GRADED = 5;
+export const PLAN_EARLY_WEEKS = 3;
+/** A syllabus comparison is worth a card when one class puts this many points more on its biggest category than the others. */
+export const PLAN_SYLLABUS_GAP = 10;

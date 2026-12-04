@@ -5,6 +5,7 @@ import { getPlanView } from "@/lib/data/plan";
 export async function FocusOfWeek() {
   const view = await getPlanView();
   const { focus } = view.plan;
+  const { earlyNote } = view;
   return (
     <section aria-labelledby="focus-title" className="mb-4 flex items-start gap-3 rounded-md border bg-card p-4">
       <Target className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -15,6 +16,7 @@ export async function FocusOfWeek() {
         <p className="mt-0.5 text-sm font-bold">
           {focus ?? "Nothing stands out yet. Keep to your normal routine, and check back as grades and dates come in."}
         </p>
+        {earlyNote && <p className="mt-1 text-xs text-muted-foreground">{earlyNote}</p>}
       </div>
     </section>
   );

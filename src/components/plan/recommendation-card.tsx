@@ -47,7 +47,13 @@ export function RecommendationCard({
         <span className="font-medium">Expected payoff:</span> {card.payoff.label}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {card.sample > 0 && <ConfidenceLabel sampleSize={card.sample} limitedFloor />}
+        {card.early ? (
+          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">
+            Limited data
+          </span>
+        ) : (
+          card.sample > 0 && <ConfidenceLabel sampleSize={card.sample} limitedFloor />
+        )}
         <span>{SOURCE_LABEL[card.source]}</span>
         <Link href={card.link.href} className="underline-offset-4 hover:text-foreground hover:underline">
           See the stat

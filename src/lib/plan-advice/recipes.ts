@@ -42,8 +42,8 @@ const aOr = (letter: string | null, capital = false) => {
 };
 const later = (a: string, b: string) => (a > b ? a : b);
 export const fmtDay = (ymd: string) => formatDay(ymd, { weekday: "short", month: "short", day: "numeric" });
-const stat = (tab: string, id: string, label: string) => ({ href: `/statistics?tab=${tab}#${id}`, label });
-const ev = (signal: string, label: string, value: number, unit: Evidence["unit"]): Evidence => ({
+export const stat = (tab: string, id: string, label: string) => ({ href: `/statistics?tab=${tab}#${id}`, label });
+export const ev = (signal: string, label: string, value: number, unit: Evidence["unit"]): Evidence => ({
   signal,
   label,
   value,
@@ -77,7 +77,7 @@ export function upcomingWork(i: PlanInputs): Upcoming[] {
   return out.sort((a, b) => a.day.localeCompare(b.day) || b.share - a.share);
 }
 
-interface Parts {
+export interface Parts {
   type: RecipeType;
   timeFrame: TimeFrame;
   course?: StatsCourse | null;
@@ -100,7 +100,7 @@ interface Parts {
   task?: { title: string; minutes: number } | null;
 }
 
-function make(p: Parts): Candidate {
+export function make(p: Parts): Candidate {
   // Fewer than 5 scores is "hidden" on the Statistics page; here it counts as limited.
   const measured = confidenceFor(p.sample);
   const confidence: PlanConfidence =

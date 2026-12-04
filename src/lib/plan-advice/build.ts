@@ -3,6 +3,7 @@
  * (Phase 6) may reword them but never changes what is recommended, when, or which numbers back it.
  */
 
+import { applyEarlyMode } from "./early";
 import { classTargets, examPrepDates, monthRecipes, semesterRecipes, weekRecipes } from "./recipes";
 import { rankCandidates } from "./rank";
 import { computeSignals, type PlanInputs, type Signals } from "./signals";
@@ -16,13 +17,19 @@ export function buildPlan(inputs: PlanInputs, skipKeys: ReadonlySet<string> = ne
   const signals = computeSignals(inputs);
   const opts = { today: inputs.today, skipKeys };
 
-  const week = rankCandidates(weekRecipes(inputs, signals), "week", opts);
+  // Early in the semester (or with few grades) thin patterns are swapped for last semester's and the syllabus.
+  const { lists } = applyEarlyMode(inputs, signals, {
+    week: weekRecipes(inputs, signals),
+    month: monthRecipes(inputs, signals),
+    semester: semesterRecipes(inputs, signals),
+  });
+  const week = rankCandidates(lists.week, "week", opts);
   const taken = {
     takenItems: new Set(week.flatMap((c) => (c.itemId ? [c.itemId] : []))),
     takenKeys: new Set(week.map((c) => c.key)),
   };
-  const month = rankCandidates(monthRecipes(inputs, signals), "month", { ...opts, ...taken });
-  const semester = rankCandidates(semesterRecipes(inputs, signals), "semester", opts);
+  const month = rankCandidates(lists.month, "month", { ...opts, ...taken });
+  const semester = rankCandidates(lists.semester, "semester", opts);
 
   return {
     week,

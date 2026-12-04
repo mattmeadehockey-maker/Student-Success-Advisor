@@ -11,6 +11,7 @@ import { getCurrentStudent } from "@/lib/data/courses";
 import { getStatisticsContext } from "@/lib/data/statistics";
 import { formatTime, ymdInTz } from "@/lib/dates";
 import { db } from "@/lib/db/client";
+import { earlyNote, earlyState } from "@/lib/plan-advice/early";
 import { buildPlan } from "@/lib/plan-advice/build";
 import { nextRefreshAt, stateKey, triggerStateOf } from "@/lib/plan-advice/refresh";
 import type { PlanInputs } from "@/lib/plan-advice/signals";
@@ -33,6 +34,14 @@ export const getPlanInputs = cache(async () => {
     examDates: ctx.examDates,
     examKeyDates: ctx.examKeyDates,
     journal: ctx.journal,
+    // The student's list runs newest first, so the first of the other semesters is the one before this.
+    previous: ctx.otherSemesters[0]
+      ? {
+          name: ctx.otherSemesters[0].name,
+          courses: ctx.otherSemesters[0].courses,
+          semesterStart: ctx.otherSemesters[0].semesterStart,
+        }
+      : null,
   };
   return { student, ctx, inputs };
 });
@@ -44,6 +53,8 @@ export interface PlanView {
   /** This semester's courses, for the Add-to-tasks preview. */
   courses: { id: string; code: string; color: string }[];
   plan: PlanResult;
+  /** Why some advice is "Limited data" (early in the semester or few grades), or null. */
+  earlyNote: string | null;
   /** What the student did with each recommendation, by key. */
   marks: Record<string, FeedbackState>;
   /** "Dec 4, 2:15 PM", or null when no plan has been saved yet. */
@@ -90,6 +101,7 @@ export const getPlanView = cache(async (): Promise<PlanView> => {
     timeZone: ctx.timeZone,
     courses: ctx.courses.map((c) => ({ id: c.id, code: c.code, color: c.color })),
     plan,
+    earlyNote: earlyNote(earlyState(inputs)),
     marks: Object.fromEntries(feedbackStates(db, student.id)),
     updatedLabel: saved ? when(saved.generatedAt, ctx.timeZone) : null,
     stale: isStale(saved, inputs),
