@@ -103,6 +103,9 @@ import {
   studentIntegrations,
   syllabusDocs,
   tasks,
+  transcriptCourses,
+  transcriptImports,
+  transcriptTerms,
 } from "@/lib/db/schema";
 import { saveCanvasConnection as storeCanvas } from "@/lib/integrations/canvas-store";
 import { saveClaudeKey } from "@/lib/integrations/claude-store";
@@ -147,6 +150,9 @@ interface Who {
   docId: string;
   reviewId: string;
   canvasCourseRowId: string;
+  transcriptImportId: string;
+  transcriptTermId: string;
+  transcriptCourseId: string;
   title: string; // a string only this student's data contains
 }
 
@@ -242,7 +248,34 @@ function makeStudent(db: Db, label: string): Who {
     .values({ studentId: student.id, canvasCourseId: "501", name: `Canvas Chem ${label}`, lastSeenAt: NOW })
     .returning()
     .get();
+  // A transcript with one past term and one course; both students deliberately share the term and the code.
+  const tImport = db
+    .insert(transcriptImports)
+    .values({ studentId: student.id, fileName: `transcript-${label}.pdf`, status: "applied", rawExtractionJson: {} })
+    .returning()
+    .get();
+  const tTerm = db
+    .insert(transcriptTerms)
+    .values({ studentId: student.id, importId: tImport.id, name: "Fall 2023", termKey: "2023-fall", sortKey: 20233 })
+    .returning()
+    .get();
+  const tCourse = db
+    .insert(transcriptCourses)
+    .values({
+      studentId: student.id,
+      termId: tTerm.id,
+      code: "ACC 1000",
+      title: `Secret Transcript Course ${label}`,
+      grade: "A",
+      creditsAttempted: 4,
+      creditsEarned: 4,
+    })
+    .returning()
+    .get();
   return {
+    transcriptImportId: tImport.id,
+    transcriptTermId: tTerm.id,
+    transcriptCourseId: tCourse.id,
     studentId: student.id,
     semesterId: semester.id,
     courseId: course.id,
@@ -492,6 +525,13 @@ describe("account recovery and deletion", () => {
     );
     expect(h.db.select().from(students).where(eq(students.id, A.studentId)).get()).toBeUndefined();
     expect(h.db.select().from(courses).where(eq(courses.studentId, A.studentId)).all()).toHaveLength(0);
+    expect(
+      h.db.select().from(transcriptImports).where(eq(transcriptImports.studentId, A.studentId)).all(),
+    ).toHaveLength(0);
+    expect(h.db.select().from(transcriptTerms).where(eq(transcriptTerms.studentId, A.studentId)).all()).toHaveLength(0);
+    expect(
+      h.db.select().from(transcriptCourses).where(eq(transcriptCourses.studentId, A.studentId)).all(),
+    ).toHaveLength(0);
     expect(fs.existsSync(path.join(h.uploadRoot, rel))).toBe(false);
     expect(snapshotOf(B)).toBe(before);
     expect(bobsRow()).toBe(bob);
@@ -1152,5 +1192,8 @@ function snapshotOf(who: Who): string {
     rows("select * from canvas_courses where student_id = ?"),
     rows("select * from student_integrations where student_id = ?"),
     rows("select * from sync_state where student_id = ?"),
+    rows("select * from transcript_imports where student_id = ?"),
+    rows("select * from transcript_terms where student_id = ?"),
+    rows("select * from transcript_courses where student_id = ?"),
   ]);
 }

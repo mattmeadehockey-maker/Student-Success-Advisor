@@ -38,6 +38,28 @@ export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
 export const PLAN_TIME_FRAMES = ["week", "month", "semester"] as const;
 export const PLAN_FEEDBACK_STATUSES = ["done", "not-useful"] as const;
 export const PLAN_WRITERS = ["template", "claude"] as const;
+export const TRANSCRIPT_STATUSES = ["extracting", "ready", "failed", "applied"] as const;
+/** How a transcript row is treated by GPA and credit totals; the rules live in src/lib/gpa.ts. */
+export const TRANSCRIPT_GRADE_TYPES = [
+  "letter",
+  "pass-fail",
+  "withdrawal",
+  "incomplete",
+  "in-progress",
+  "transfer",
+  "ap-test",
+  "repeated",
+] as const;
+/** Which value the student kept when the transcript and the app disagreed. */
+export const TRANSCRIPT_CHOICES = ["transcript", "app"] as const;
+
+/** The totals a transcript prints under a term ("Period Totals" or "Cumulative Totals"). */
+export interface TranscriptTotals {
+  creditsEarned: number | null;
+  gradePoints: number | null;
+  gpaCredits: number | null;
+  gpa: number | null;
+}
 
 /**
  * What Canvas last reported for an assignment. Sync compares Canvas's new
@@ -320,6 +342,100 @@ export const syllabusDocs = sqliteTable(
     confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
   },
   (t) => [index("syllabus_student_idx").on(t.studentId)],
+);
+
+/**
+ * One uploaded transcript. The PDF is read in memory and never saved (it carries the student ID and date of
+ * birth); what is kept is Claude's reading of the term tables, with no ID or birth date, so the numbers can be
+ * re-checked. Nothing reaches the term and course tables below until the student applies it.
+ */
+export const transcriptImports = sqliteTable(
+  "transcript_imports",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull().default("transcript.pdf"),
+    status: text("status", { enum: TRANSCRIPT_STATUSES }).notNull().default("extracting"),
+    /** User-facing failure reason (never contains secrets). */
+    error: text("error"),
+    model: text("model"),
+    /** The draft as Claude returned it (or an empty draft for manual entry). Contains no student ID or birth date. */
+    rawExtractionJson: text("raw_extraction_json", { mode: "json" }),
+    /** Optional: the program line from the header. */
+    program: text("program"),
+    uploadedAt: createdAt(),
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("transcript_imports_student_idx").on(t.studentId)],
+);
+
+/** One term block of an applied transcript ("Fall 2024"), with the totals the transcript printed for it. */
+export const transcriptTerms = sqliteTable(
+  "transcript_terms",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    importId: text("import_id")
+      .notNull()
+      .references(() => transcriptImports.id, { onDelete: "cascade" }),
+    /** As printed, e.g. "Fall 2024". */
+    name: text("name").notNull(),
+    /** Normalized "2024-fall" for matching against the app's own semesters; null when the name has no season and year. */
+    termKey: text("term_key"),
+    /** Oldest first: year * 10 + season order. */
+    sortKey: integer("sort_key").notNull().default(0),
+    statedPeriod: text("stated_period", { mode: "json" }).$type<TranscriptTotals | null>(),
+    statedCumulative: text("stated_cumulative", { mode: "json" }).$type<TranscriptTotals | null>(),
+  },
+  (t) => [index("transcript_terms_student_idx").on(t.studentId), index("transcript_terms_import_idx").on(t.importId)],
+);
+
+/** One course row of a transcript term. Grades here come from the transcript; the student may keep the app's value instead. */
+export const transcriptCourses = sqliteTable(
+  "transcript_courses",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    termId: text("term_id")
+      .notNull()
+      .references(() => transcriptTerms.id, { onDelete: "cascade" }),
+    /** The official code as printed, e.g. "ACC 1000". */
+    code: text("code").notNull(),
+    /** Title in title case. */
+    title: text("title").notNull(),
+    /** What the student calls it; only the student sets it (see src/lib/course-name.ts). */
+    displayName: text("display_name"),
+    /** The final grade as printed ("A-", "P", "W", "In Progress"); null when none. */
+    grade: text("grade"),
+    gradeType: text("grade_type", { enum: TRANSCRIPT_GRADE_TYPES }).notNull().default("letter"),
+    creditsAttempted: real("credits_attempted").notNull().default(0),
+    creditsEarned: real("credits_earned").notNull().default(0),
+    /** Grade points as printed, if any (kept only for the totals check). */
+    gradePoints: real("grade_points"),
+    position: integer("position").notNull().default(0),
+    /** The row as printed, with no ID or birth date, for re-checking. */
+    sourceLine: text("source_line"),
+    /** The app course this row was matched to (same term and code), if any. */
+    matchedCourseId: text("matched_course_id").references(() => courses.id, { onDelete: "set null" }),
+    /** What the student chose when the grade differed from the app's; null = not decided. */
+    gradeChoice: text("grade_choice", { enum: TRANSCRIPT_CHOICES }),
+    /** The app's letter at the moment the student chose to keep it. */
+    gradeOverride: text("grade_override"),
+    creditsChoice: text("credits_choice", { enum: TRANSCRIPT_CHOICES }),
+    creditsOverride: real("credits_override"),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    index("transcript_courses_student_idx").on(t.studentId),
+    index("transcript_courses_term_idx").on(t.termId),
+    index("transcript_courses_match_idx").on(t.matchedCourseId),
+  ],
 );
 
 export const tasks = sqliteTable(
@@ -624,6 +740,10 @@ export type GradeScaleEntryRow = typeof gradeScaleEntries.$inferSelect;
 export type Assignment = typeof assignments.$inferSelect;
 export type NewAssignment = typeof assignments.$inferInsert;
 export type SyllabusDoc = typeof syllabusDocs.$inferSelect;
+export type TranscriptImport = typeof transcriptImports.$inferSelect;
+export type TranscriptTerm = typeof transcriptTerms.$inferSelect;
+export type TranscriptCourse = typeof transcriptCourses.$inferSelect;
+export type TranscriptGradeType = (typeof TRANSCRIPT_GRADE_TYPES)[number];
 export type Task = typeof tasks.$inferSelect;
 export type KeyDate = typeof keyDates.$inferSelect;
 export type GradeRule = typeof gradeRules.$inferSelect;
