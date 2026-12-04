@@ -6,6 +6,7 @@ import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
 import { startOfWeek } from "@/lib/dates";
 import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/plan/load";
+import { CheckIn } from "./check-in";
 import { EmptyBox } from "./empty-box";
 import { LoadLabel } from "./load-label";
 
@@ -53,6 +54,8 @@ export async function WeekTab() {
         </h3>
         <FocusList entries={today.entries} />
       </section>
+
+      <CheckIn courses={timeline.courses} today={timeline.today} />
 
       <EmptyBox id="recommendations" title="Recommendations">
         Personal recommendations for this week will appear here.

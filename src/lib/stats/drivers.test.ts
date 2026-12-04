@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ymdInTz } from "@/lib/dates";
 import {
   bounceBack,
   crunchPenalty,
@@ -296,7 +297,17 @@ describe("earlyWarning", () => {
 
 describe("journalInsights", () => {
   function entry(overrides: Partial<JournalEntryView> & { at: number }): JournalEntryView {
-    return { id: "e", number: 1, note: "n", tag: "Travel", impact: null, courseIds: [], ...overrides };
+    return {
+      id: "e",
+      number: 1,
+      note: "n",
+      tag: "Travel",
+      impact: null,
+      courseIds: [],
+      day: ymdInTz(new Date(overrides.at), FIXTURE_TIME_ZONE),
+      endDay: null,
+      ...overrides,
+    };
   }
   // Three courses; each averages 80 over weeks 1 to 6, except the work due in week 3 is 70.
   const courses = ["a", "b", "c"].map((id) =>

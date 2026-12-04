@@ -35,6 +35,9 @@ export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as con
 export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
 export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
 export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
+export const PLAN_TIME_FRAMES = ["week", "month", "semester"] as const;
+export const PLAN_FEEDBACK_STATUSES = ["done", "not-useful"] as const;
+export const PLAN_WRITERS = ["template", "claude"] as const;
 
 /**
  * What Canvas last reported for an assignment. Sync compares Canvas's new
@@ -379,6 +382,14 @@ export const journalEntries = sqliteTable(
     note: text("note").notNull(),
     tag: text("tag").notNull(),
     impact: text("impact", { enum: JOURNAL_IMPACTS }),
+    /**
+     * The day the event starts, "YYYY-MM-DD" in the student's time zone. Null on entries written before this
+     * column existed: those count as the day they were written. Charts and "How life events affect your
+     * scores" read this, not created_at.
+     */
+    eventStart: text("event_start"),
+    /** The last day of the event; null for a single day. */
+    eventEnd: text("event_end"),
   },
   (t) => [index("journal_entries_student_idx").on(t.studentId, t.createdAt)],
 );
@@ -395,6 +406,53 @@ export const journalEntryCourses = sqliteTable(
       .references(() => courses.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.entryId, t.courseId] })],
+);
+
+/**
+ * A saved Plan: the recommendations for one week, month or semester, kept so the page never calls Claude on
+ * every load. `periodKey` names the period ("2026-11-30" for the week starting that Monday, "2026-12" for a
+ * month, the semester id for a semester). `inputHash` lets a refresh skip work when nothing changed.
+ */
+export const planSnapshots = sqliteTable(
+  "plan_snapshots",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    timeFrame: text("time_frame", { enum: PLAN_TIME_FRAMES }).notNull(),
+    periodKey: text("period_key").notNull(),
+    generatedAt: createdAt(),
+    inputHash: text("input_hash").notNull(),
+    /** The facts the plan was built from (ids, numbers, confidence). */
+    signals: text("signals", { mode: "json" }).notNull(),
+    /** The ranked candidates, before writing. */
+    candidates: text("candidates", { mode: "json" }).notNull(),
+    /** The final recommendations as shown, plus the focus sentence. */
+    recommendations: text("recommendations", { mode: "json" }).notNull(),
+    /** Who wrote the sentences: the built-in templates or Claude. */
+    writer: text("writer", { enum: PLAN_WRITERS }).notNull().default("template"),
+    model: text("model"),
+  },
+  (t) => [index("plan_snapshots_student_idx").on(t.studentId, t.timeFrame, t.generatedAt)],
+);
+
+/** What the student did with a recommendation. The key (type + course + target date) outlives a regeneration. */
+export const planFeedback = sqliteTable(
+  "plan_feedback",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    recommendationKey: text("recommendation_key").notNull(),
+    status: text("status", { enum: PLAN_FEEDBACK_STATUSES }).notNull(),
+    /** The task made from the recommendation, if any (kept if the task is later deleted: it just goes null). */
+    taskId: text("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("plan_feedback_student_key_idx").on(t.studentId, t.recommendationKey)],
 );
 
 /** Grading rules the engine can't model, shown as "Not modeled — check manually". */
@@ -567,6 +625,8 @@ export type KeyDate = typeof keyDates.$inferSelect;
 export type GradeRule = typeof gradeRules.$inferSelect;
 export type ReviewItem = typeof reviewItems.$inferSelect;
 export type CanvasCourseRow = typeof canvasCourses.$inferSelect;
+export type PlanSnapshot = typeof planSnapshots.$inferSelect;
+export type PlanFeedback = typeof planFeedback.$inferSelect;
 
 /**
  * One-time sign-up codes the person running the app hands out. Only the SHA-256 of the code is stored

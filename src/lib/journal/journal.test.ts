@@ -17,14 +17,21 @@ describe("checkJournalInput", () => {
   it("trims, tidies the tag and drops repeated courses", () => {
     expect(checkJournalInput(ok)).toEqual({
       ok: true,
-      value: { note: "Three exams this week", tag: "Busy week", impact: "negative", courseIds: ["a", "b"] },
+      value: {
+        note: "Three exams this week",
+        tag: "Busy week",
+        impact: "negative",
+        courseIds: ["a", "b"],
+        eventStart: null,
+        eventEnd: null,
+      },
     });
   });
 
   it("treats impact and courses as optional", () => {
     expect(checkJournalInput({ note: "x", tag: "Sick" })).toEqual({
       ok: true,
-      value: { note: "x", tag: "Sick", impact: null, courseIds: [] },
+      value: { note: "x", tag: "Sick", impact: null, courseIds: [], eventStart: null, eventEnd: null },
     });
     expect(checkJournalInput({ note: "x", tag: "Sick", impact: "" })).toMatchObject({ ok: true });
   });
@@ -72,6 +79,8 @@ describe("journal entries", () => {
     tag: "Busy week",
     impact: null,
     courseIds: [],
+    eventStart: null,
+    eventEnd: null,
     ...extra,
   });
   const T = (n: number) => new Date(Date.UTC(2026, 8, n, 15));
@@ -154,5 +163,45 @@ describe("journal entries", () => {
     for (let i = 0; i < JOURNAL_ENTRIES_MAX; i++) addJournalEntry(db, a.studentId, input({ note: `n${i}` }), T(1));
     expect(addJournalEntry(db, a.studentId, input(), T(2))).toMatchObject({ ok: false });
     expect(addJournalEntry(db, b.studentId, input(), T(2))).toMatchObject({ ok: true });
+  });
+
+  it("saves and lists the event dates, and an edit can change them", () => {
+    const { studentId } = a;
+    const made = addJournalEntry(db, studentId, input({ eventStart: "2026-09-22", eventEnd: "2026-09-24" }));
+    if (!made.ok) throw new Error("fixture");
+    expect(listJournal(db, studentId)[0]).toMatchObject({ eventStart: "2026-09-22", eventEnd: "2026-09-24" });
+    updateJournalEntry(db, studentId, made.id, input({ eventStart: "2026-10-01", eventEnd: null }));
+    expect(listJournal(db, studentId)[0]).toMatchObject({ eventStart: "2026-10-01", eventEnd: null });
+  });
+});
+
+describe("event dates", () => {
+  const base = { note: "Trip", tag: "Travel" };
+
+  it("accepts a one-day or multi-day event, or none", () => {
+    expect(checkJournalInput(base, "2026-09-10")).toMatchObject({
+      ok: true,
+      value: { eventStart: null, eventEnd: null },
+    });
+    expect(checkJournalInput({ ...base, eventStart: "2026-09-22" }, "2026-09-10")).toMatchObject({
+      ok: true,
+      value: { eventStart: "2026-09-22", eventEnd: null },
+    });
+    expect(
+      checkJournalInput({ ...base, eventStart: "2026-09-22", eventEnd: "2026-09-24" }, "2026-09-10"),
+    ).toMatchObject({
+      ok: true,
+      value: { eventStart: "2026-09-22", eventEnd: "2026-09-24" },
+    });
+  });
+
+  it("rejects bad dates, an end before the start, an end with no start, and far-off or very long events", () => {
+    const bad = (extra: object) => checkJournalInput({ ...base, ...extra }, "2026-09-10").ok;
+    expect(bad({ eventStart: "2026-02-30" })).toBe(false);
+    expect(bad({ eventStart: "soon" })).toBe(false);
+    expect(bad({ eventStart: "2026-09-22", eventEnd: "2026-09-20" })).toBe(false);
+    expect(bad({ eventEnd: "2026-09-20" })).toBe(false);
+    expect(bad({ eventStart: "2026-09-22", eventEnd: "2027-06-01" })).toBe(false);
+    expect(bad({ eventStart: "2028-01-01" })).toBe(false);
   });
 });

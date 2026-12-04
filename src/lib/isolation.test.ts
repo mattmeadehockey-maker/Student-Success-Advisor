@@ -109,6 +109,14 @@ import { replan } from "@/lib/plan/replan";
 import { refinePlan } from "@/lib/plan/actions";
 import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/lib/journal/actions";
 import { addJournalEntry, listJournal } from "@/lib/journal/journal";
+import {
+  clearFeedback,
+  latestSnapshot,
+  listFeedback,
+  recentNotUsefulKeys,
+  saveSnapshot,
+  setFeedback,
+} from "@/lib/plan-advice/store";
 import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/lib/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/lib/syllabus/actions";
@@ -624,7 +632,14 @@ describe("Statistics page loader", () => {
 });
 
 describe("src/lib/journal/actions.ts", () => {
-  const entry = (note: string, courseIds: string[] = []) => ({ note, tag: "Busy week", impact: null, courseIds });
+  const entry = (note: string, courseIds: string[] = []) => ({
+    note,
+    tag: "Busy week",
+    impact: null,
+    courseIds,
+    eventStart: null,
+    eventEnd: null,
+  });
   let bEntryId: string;
   beforeEach(() => {
     const made = addJournalEntry(h.db, B.studentId, { ...entry("B private note"), impact: null });
@@ -675,6 +690,48 @@ describe("src/lib/journal/actions.ts", () => {
     await expect(createJournalEntry(entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(updateJournalEntry(bEntryId, entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(deleteJournalEntry(bEntryId)).rejects.toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("src/lib/plan-advice/store.ts", () => {
+  const snap = (hash: string) => ({
+    timeFrame: "week" as const,
+    periodKey: "2026-11-30",
+    inputHash: hash,
+    signals: [],
+    candidates: [],
+    recommendations: { focus: hash },
+    writer: "template" as const,
+    model: null,
+  });
+
+  beforeEach(() => {
+    saveSnapshot(h.db, B.studentId, snap("B private plan"));
+    setFeedback(h.db, B.studentId, "B-key", "not-useful");
+  });
+
+  it("A's snapshots and marks never change or reveal B's", async () => {
+    const before = snapshotOf(B);
+    saveSnapshot(h.db, A.studentId, snap("A plan"));
+    setFeedback(h.db, A.studentId, "A-key", "done");
+    clearFeedback(h.db, A.studentId, "B-key"); // B's key, A's id: nothing to clear
+    expect(snapshotOf(B)).toBe(before);
+    expect(latestSnapshot(h.db, A.studentId, "week")!.inputHash).toBe("A plan");
+    expect(JSON.stringify(listFeedback(h.db, A.studentId))).not.toContain("B-key");
+    expect(recentNotUsefulKeys(h.db, A.studentId).size).toBe(0);
+    expect([...recentNotUsefulKeys(h.db, B.studentId)]).toEqual(["B-key"]);
+  });
+
+  it("a mark can't be linked to B's task", () => {
+    const before = snapshot(h.db);
+    expect(setFeedback(h.db, A.studentId, "k", "done", B.taskId)).toMatchObject({ ok: false });
+    expect(snapshot(h.db)).toBe(before);
+  });
+
+  it("deleting the account removes its snapshots and marks", () => {
+    h.db.delete(students).where(eq(students.id, B.studentId)).run();
+    expect(latestSnapshot(h.db, B.studentId, "week")).toBeNull();
+    expect(listFeedback(h.db, B.studentId)).toEqual([]);
   });
 });
 
@@ -1029,6 +1086,9 @@ function snapshotOf(who: Who): string {
     rows("select * from grade_rules where course_id in (select id from courses where student_id = ?)"),
     rows("select * from syllabus_docs where student_id = ?"),
     rows("select * from review_items where student_id = ?"),
+    rows("select * from journal_entries where student_id = ?"),
+    rows("select * from plan_snapshots where student_id = ?"),
+    rows("select * from plan_feedback where student_id = ?"),
     rows("select * from canvas_courses where student_id = ?"),
     rows("select * from student_integrations where student_id = ?"),
     rows("select * from sync_state where student_id = ?"),

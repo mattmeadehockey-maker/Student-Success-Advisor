@@ -21,6 +21,14 @@ export function formatEntryTime(ms: number, timeZone: string): string {
   return `${formatDay(ymdInTz(date, timeZone))}, ${formatTime(date, timeZone)}`;
 }
 
+/** "Event Sep 22 to Sep 24" when the event isn't the day the entry was written; null otherwise. */
+function eventLabel(entry: JournalEntryView, timeZone: string): string | null {
+  const written = ymdInTz(new Date(entry.at), timeZone);
+  if (entry.day === written && !entry.endDay) return null;
+  const short = (d: string) => formatDay(d, { month: "short", day: "numeric" });
+  return entry.endDay ? `Event ${short(entry.day)} to ${short(entry.endDay)}` : `Event ${short(entry.day)}`;
+}
+
 const IMPACT_STYLE = {
   positive: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   neutral: "bg-muted text-muted-foreground",
@@ -66,6 +74,7 @@ export function EntryCard({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span>{formatEntryTime(entry.at, timeZone)}</span>
+          {eventLabel(entry, timeZone) && <Badge variant="secondary">{eventLabel(entry, timeZone)}</Badge>}
           <Badge variant="outline">{entry.tag}</Badge>
           <ImpactBadge impact={entry.impact} />
           {linked.map((c) => (

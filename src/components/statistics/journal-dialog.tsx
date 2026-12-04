@@ -57,6 +57,8 @@ function EntryForm({
   const [tag, setTag] = useState(entry?.tag ?? "");
   const [impact, setImpact] = useState<JournalEntryView["impact"]>(entry?.impact ?? null);
   const [courseIds, setCourseIds] = useState<string[]>(entry?.courseIds ?? []);
+  const [eventStart, setEventStart] = useState(entry?.day ?? "");
+  const [eventEnd, setEventEnd] = useState(entry?.endDay ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -68,7 +70,7 @@ function EntryForm({
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const input = { note, tag, impact, courseIds };
+      const input = { note, tag, impact, courseIds, eventStart: eventStart || null, eventEnd: eventEnd || null };
       const result = entry ? await updateJournalEntry(entry.id, input) : await createJournalEntry(input);
       if (result.ok) onDone();
       else setError(result.message);
@@ -152,6 +154,32 @@ function EntryForm({
           </div>
         </fieldset>
       )}
+
+      <fieldset className="space-y-1.5">
+        <legend className="label-caps">When is it? (optional)</legend>
+        <p className="text-xs text-muted-foreground">
+          Leave blank for the day you write this. Pick a later date for something coming up.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            className={cn(FIELD, "h-8 w-auto py-1")}
+            value={eventStart}
+            onChange={(e) => setEventStart(e.target.value)}
+            aria-label="Starts on"
+          />
+          <span className="text-xs text-muted-foreground">to</span>
+          <input
+            type="date"
+            className={cn(FIELD, "h-8 w-auto py-1")}
+            value={eventEnd}
+            min={eventStart || undefined}
+            onChange={(e) => setEventEnd(e.target.value)}
+            disabled={!eventStart}
+            aria-label="Ends on (optional)"
+          />
+        </div>
+      </fieldset>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

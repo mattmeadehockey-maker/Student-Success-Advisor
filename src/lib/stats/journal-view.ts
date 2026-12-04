@@ -6,7 +6,7 @@
  * switch semesters, and the number on a chart marker is the same number as in the list.
  */
 
-import { ymdInTz } from "@/lib/dates";
+import { instantInTz, ymdInTz } from "@/lib/dates";
 import type { JournalImpact, StoredEntry } from "@/lib/journal/journal";
 import { weekOfSemester } from "./shared";
 
@@ -16,6 +16,10 @@ export interface JournalEntryView {
   number: number;
   /** When it was written, milliseconds since the epoch. */
   at: number;
+  /** The day the event starts ("YYYY-MM-DD" in the student's time zone): the day written when none was set. */
+  day: string;
+  /** The last day of a multi-day event, or null. */
+  endDay: string | null;
   note: string;
   tag: string;
   impact: JournalImpact | null;
@@ -23,11 +27,13 @@ export interface JournalEntryView {
 }
 
 /** `stored` must be oldest first, as listJournal returns it. */
-export function numberEntries(stored: readonly StoredEntry[]): JournalEntryView[] {
+export function numberEntries(stored: readonly StoredEntry[], timeZone: string): JournalEntryView[] {
   return stored.map((e, i) => ({
     id: e.id,
     number: i + 1,
     at: e.createdAt.getTime(),
+    day: e.eventStart ?? ymdInTz(e.createdAt, timeZone),
+    endDay: e.eventStart ? e.eventEnd : null,
     note: e.note,
     tag: e.tag,
     impact: e.impact,
@@ -52,7 +58,7 @@ export function entriesBetween(entries: readonly JournalEntryView[], fromMs: num
   return entries.filter((e) => e.at >= fromMs && e.at <= toMs);
 }
 
-/** Entries grouped by the week of the semester they were written in, for markers on the weekly chart. */
+/** Entries grouped by the week of the semester their event starts in, for markers on the weekly chart. */
 export function entriesByWeek(
   entries: readonly JournalEntryView[],
   ctx: { timeZone: string; semesterStart: string | null },
@@ -60,21 +66,23 @@ export function entriesByWeek(
   const out = new Map<number, JournalEntryView[]>();
   if (!ctx.semesterStart) return out;
   for (const e of entries) {
-    const week = weekOfSemester(ymdInTz(new Date(e.at), ctx.timeZone), ctx.semesterStart);
+    const week = weekOfSemester(e.day, ctx.semesterStart);
     out.set(week, [...(out.get(week) ?? []), e]);
   }
   return out;
 }
 
-/** Entries written on the same calendar day (in the student's time zone), for one marker on a time axis. */
+/**
+ * Entries whose event starts on the same calendar day, for one marker on a time axis. `at` is midday that day in
+ * the student's time zone, so the marker sits on the event's day, not on the day it was written.
+ */
 export function groupByDay(
   entries: readonly JournalEntryView[],
   timeZone: string,
 ): { day: string; at: number; entries: JournalEntryView[] }[] {
   const days = new Map<string, JournalEntryView[]>();
-  for (const e of [...entries].sort((a, b) => a.at - b.at)) {
-    const day = ymdInTz(new Date(e.at), timeZone);
-    days.set(day, [...(days.get(day) ?? []), e]);
+  for (const e of [...entries].sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at)) {
+    days.set(e.day, [...(days.get(e.day) ?? []), e]);
   }
-  return [...days].map(([day, list]) => ({ day, at: list[0].at, entries: list }));
+  return [...days].map(([day, list]) => ({ day, at: instantInTz(day, "12:00", timeZone).getTime(), entries: list }));
 }

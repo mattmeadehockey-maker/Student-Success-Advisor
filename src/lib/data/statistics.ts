@@ -113,7 +113,7 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
     examDates,
     examKeyDates,
     otherSemesters,
-    journal: numberEntries(listJournal(db, student.id)),
+    journal: numberEntries(listJournal(db, student.id), student.timezone),
     allCourses: bundles.map((b) => ({
       id: b.id,
       code: b.code,

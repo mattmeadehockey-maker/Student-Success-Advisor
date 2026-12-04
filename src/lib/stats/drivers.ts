@@ -435,8 +435,9 @@ export function journalInsights(
   const byTag = new Map<string, { entries: number; deltas: Map<string, number> }>();
   const used = new Set<string>();
   for (const entry of entries) {
-    const from = ymdInTz(new Date(entry.at), ctx.timeZone);
-    const to = addDays(from, JOURNAL_WINDOW_DAYS);
+    // From the day the event starts to a week after it ends (a one-day event ends the day it starts).
+    const from = entry.day;
+    const to = addDays(entry.endDay ?? entry.day, JOURNAL_WINDOW_DAYS);
     const group = byTag.get(entry.tag) ?? { entries: 0, deltas: new Map<string, number>() };
     group.entries += 1;
     for (const course of courses) {

@@ -167,3 +167,21 @@ Plan's writing layer follows that pattern exactly.
 - **Placeholders**: recommendations, exam prep dates and the semester targets show "will appear here" boxes until
   their phases.
 - **Nav**: Dashboard, Plan, Calendar, Statistics, Settings (the Plan icon is a compass).
+
+## Plan, Phase 2: choices
+
+- **Migration 0016** adds `event_start` and `event_end` (text dates, both optional) to `journal_entries`, and two new
+  tables, `plan_snapshots` and `plan_feedback`. Both new tables belong to a student and are removed with the account.
+- **`event_start` is left empty on old entries and means "the day it was written".** I did not backfill it, because
+  turning a saved time into a calendar day needs the student's time zone and an empty value says exactly the same
+  thing. New entries from the journal box also stay empty unless you pick a date.
+- **Where event dates are used**: the Statistics chart markers and the weekly markers sit on the event day; "How life
+  events affect your scores" counts work from the event's first day to 7 days after its last day (it used to be 7 days
+  after the entry was written). The list still shows when each entry was written, plus an "Event Dec 12" label when
+  the event is on a different day.
+- **Limits**: an event can last up to 120 days and start up to 366 days ahead.
+- **Check-in** ("Anything unusual coming up?") is on Plan, This week. It saves a normal journal entry with a future
+  event date; the note is optional and falls back to the tag.
+- **Snapshots**: the newest 8 per student and time frame are kept; older ones are deleted when a new one is saved.
+  **Feedback** is one row per student and recommendation key; changing your mind updates it. "Not useful" keeps a
+  recommendation out of new plans for 21 days.

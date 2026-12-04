@@ -7,7 +7,15 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { JOURNAL_IMPACTS, courses, journalEntries, journalEntryCourses } from "@/lib/db/schema";
 import type { Conn } from "@/lib/semesters/semesters";
-import { JOURNAL_COURSES_MAX, JOURNAL_ENTRIES_MAX, JOURNAL_NOTE_MAX, JOURNAL_TAG_MAX } from "./limits";
+import { addDays, daysBetween, isValidYmd } from "@/lib/dates";
+import {
+  JOURNAL_COURSES_MAX,
+  JOURNAL_ENTRIES_MAX,
+  JOURNAL_EVENT_MAX_AHEAD_DAYS,
+  JOURNAL_EVENT_MAX_DAYS,
+  JOURNAL_NOTE_MAX,
+  JOURNAL_TAG_MAX,
+} from "./limits";
 
 export type JournalImpact = (typeof JOURNAL_IMPACTS)[number];
 
@@ -17,12 +25,16 @@ export interface JournalInput {
   tag: string;
   impact: JournalImpact | null;
   courseIds: string[];
+  /** The day the event starts ("YYYY-MM-DD"); null = the day the entry is written. */
+  eventStart: string | null;
+  /** The last day of a multi-day event; null = one day. */
+  eventEnd: string | null;
 }
 
 export type InputCheck = { ok: true; value: JournalInput } | { ok: false; message: string };
 
 /** Trims and checks the form. The course ids are checked against the student's own courses separately. */
-export function checkJournalInput(raw: unknown): InputCheck {
+export function checkJournalInput(raw: unknown, today?: string): InputCheck {
   const r = (raw ?? {}) as Record<string, unknown>;
   const note = typeof r.note === "string" ? r.note.trim() : "";
   if (!note) return { ok: false, message: "Write a short note." };
@@ -46,7 +58,21 @@ export function checkJournalInput(raw: unknown): InputCheck {
     return { ok: false, message: "Those courses can't be used." };
   const courseIds = [...new Set(ids as string[])];
 
-  return { ok: true, value: { note, tag, impact, courseIds } };
+  const text = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+  const eventStart = text(r.eventStart);
+  const eventEnd = text(r.eventEnd);
+  if (eventStart !== null && !isValidYmd(eventStart)) return { ok: false, message: "That start date isn't valid." };
+  if (eventEnd !== null && !isValidYmd(eventEnd)) return { ok: false, message: "That end date isn't valid." };
+  if (eventEnd !== null && eventStart === null) return { ok: false, message: "Add a start date before an end date." };
+  if (eventStart !== null && eventEnd !== null) {
+    if (eventEnd < eventStart) return { ok: false, message: "The end date can't be before the start date." };
+    if (daysBetween(eventStart, eventEnd) > JOURNAL_EVENT_MAX_DAYS)
+      return { ok: false, message: `An event can last at most ${JOURNAL_EVENT_MAX_DAYS} days.` };
+  }
+  if (eventStart !== null && today && eventStart > addDays(today, JOURNAL_EVENT_MAX_AHEAD_DAYS))
+    return { ok: false, message: "That start date is too far ahead." };
+
+  return { ok: true, value: { note, tag, impact, courseIds, eventStart, eventEnd: eventStart ? eventEnd : null } };
 }
 
 export type WriteResult = { ok: true; id: string } | { ok: false; message: string };
@@ -79,14 +105,22 @@ export function addJournalEntry(db: Conn, studentId: string, input: JournalInput
   if (!ownCourses(db, studentId, input.courseIds)) return { ok: false, message: "One of those courses wasn't found." };
   const row = db
     .insert(journalEntries)
-    .values({ studentId, createdAt: now, note: input.note, tag: input.tag, impact: input.impact })
+    .values({
+      studentId,
+      createdAt: now,
+      note: input.note,
+      tag: input.tag,
+      impact: input.impact,
+      eventStart: input.eventStart,
+      eventEnd: input.eventEnd,
+    })
     .returning({ id: journalEntries.id })
     .get();
   setCourses(db, row.id, input.courseIds);
   return { ok: true, id: row.id };
 }
 
-/** Edits the note, tag, impact and courses. The date and time it was written stay as they were. */
+/** Edits the note, tag, impact, courses and event dates. The date and time it was written stay as they were. */
 export function updateJournalEntry(db: Conn, studentId: string, entryId: string, input: JournalInput): WriteResult {
   const own = db
     .select({ id: journalEntries.id })
@@ -96,7 +130,13 @@ export function updateJournalEntry(db: Conn, studentId: string, entryId: string,
   if (!own) return { ok: false, message: "Entry not found." };
   if (!ownCourses(db, studentId, input.courseIds)) return { ok: false, message: "One of those courses wasn't found." };
   db.update(journalEntries)
-    .set({ note: input.note, tag: input.tag, impact: input.impact })
+    .set({
+      note: input.note,
+      tag: input.tag,
+      impact: input.impact,
+      eventStart: input.eventStart,
+      eventEnd: input.eventEnd,
+    })
     .where(eq(journalEntries.id, own.id))
     .run();
   setCourses(db, own.id, input.courseIds);
@@ -119,6 +159,9 @@ export interface StoredEntry {
   tag: string;
   impact: JournalImpact | null;
   courseIds: string[];
+  /** Null on entries from before event dates existed: they count as the day they were written. */
+  eventStart: string | null;
+  eventEnd: string | null;
 }
 
 /** Every entry the student has written, oldest first. */
@@ -146,6 +189,8 @@ export function listJournal(db: Conn, studentId: string): StoredEntry[] {
     note: r.note,
     tag: r.tag,
     impact: r.impact,
+    eventStart: r.eventStart,
+    eventEnd: r.eventEnd,
     courseIds: links.filter((l) => l.entryId === r.id).map((l) => l.courseId),
   }));
 }
