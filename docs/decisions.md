@@ -185,3 +185,31 @@ Plan's writing layer follows that pattern exactly.
 - **Snapshots**: the newest 8 per student and time frame are kept; older ones are deleted when a new one is saved.
   **Feedback** is one row per student and recommendation key; changing your mind updates it. "Not useful" keeps a
   recommendation out of new plans for 21 days.
+
+## Plan, Phase 3: choices
+
+- **Where it lives**: `src/lib/plan-advice/` (`signals.ts`, `recipes.ts`, `rank.ts`, `build.ts`). It calls the same
+  functions the Statistics tabs call (busy weeks, early submission, exams vs homework, class spillover, recovery,
+  early warning, next letter, dropped scores, grading errors, journal) and does no grade math of its own.
+- **"This week" means today plus six days** (the page strip is Monday to Sunday, but advice starts from today). "This
+  month" is the next 28 days. Advice dates never fall in the past: if the ideal day has passed, it says "today".
+- **Score = payoff x urgency x confidence.** Payoff is in final-grade points (the effect the statistic measured, times
+  the share of the final grade the work is worth). A change in semester GPA counts 0.1 GPA as 1 point
+  (`PLAN_GPA_TO_POINTS`), so letter-grade advice and assignment advice can be ranked together. Urgency is
+  1 / (1 + days / 3) for the week and 1 / (1 + days / 14) for the month; semester advice has urgency 1. Confidence
+  weights: Limited 0.5, Some 0.75, Strong 1.
+- **Flat payoff estimates** are used only where the statistics can't measure the effect: a grading error or ungraded
+  work (1.5 or 0.75 pts), a dropped score (0.5), and an event or busy week with no history (2). They live in
+  `constants.ts` so they are easy to change.
+- **Thresholds**: a pattern is only used when it moves scores by at least 2 points (`PLAN_MIN_EFFECT`); exams are
+  "below homework" at 5 points (`PLAN_EXAM_GAP`); a "recent low score" is 10 or more points under the course average
+  in the last 10 days. Exam prep starts 7 days ahead, plus 3 days for each warning sign (falling quizzes, exams below
+  homework), up to 14.
+- **Limits per frame**: 5 this week, 3 this month, 3 this semester. One card per assignment, one "habit" for the
+  semester, no repeats of a key, nothing marked "Not useful" in the last 21 days, and month cards skip assignments
+  already used by a week card.
+- **Every number on a card is in that card's evidence list** (a test checks it). That list is also what the writing
+  layer in Phase 6 will be allowed to use.
+- **Check-in events**: an event with no scores behind it gets "Limited data" and a "calendar" source; with past
+  entries of the same tag it uses their average effect.
+- **No database change in this phase.** The engine is pure, so there is nothing new for the isolation test.

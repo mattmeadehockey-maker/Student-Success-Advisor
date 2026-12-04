@@ -74,3 +74,29 @@ export const WORKING_MIN_GAP = 2;
 export const WORKING_HEAVY_TOLERANCE = 2;
 /** "What's working": a journal tag counts when the week after it beats your normal by this many points. */
 export const WORKING_MIN_JOURNAL_DELTA = 2;
+
+// ---------------------------------------------------------------------------
+// Plan (recommendations built from the statistics)
+
+/** A personal pattern must cost or gain at least this many points before Plan builds advice on it. */
+export const PLAN_MIN_EFFECT = 2;
+/** Recommendations kept per time frame. */
+export const PLAN_CAPS = { week: 5, month: 3, semester: 3 } as const;
+/** A low score this far under the course average triggers "what to do on the next one". */
+export const PLAN_LOW_SCORE_DROP = 10;
+/** The low score must be this recent (days). */
+export const PLAN_LOW_SCORE_DAYS = 10;
+/** How far ahead "this week" looks (days, counting today). */
+export const PLAN_WEEK_DAYS = 7;
+/** How far ahead "this month" looks (days, counting today). */
+export const PLAN_MONTH_DAYS = 28;
+/** Exam prep: days of preparation by default, and the extra days each warning sign adds (up to PLAN_PREP_MAX). */
+export const PLAN_PREP_DAYS = 7;
+export const PLAN_PREP_EXTRA = 3;
+export const PLAN_PREP_MAX = 14;
+/** Exams scoring this many points below homework count as a warning sign for exam prep. */
+export const PLAN_EXAM_GAP = 5;
+/** Flat estimates (final-grade points) for advice the statistics can't measure; see docs/decisions.md. */
+export const PLAN_FLAT_PAYOFF = { auditHigh: 1.5, auditMedium: 0.75, dropped: 0.5, noHistory: 2 } as const;
+/** 0.1 of a GPA point counts as this many final-grade points when ranking. */
+export const PLAN_GPA_TO_POINTS = 10;
