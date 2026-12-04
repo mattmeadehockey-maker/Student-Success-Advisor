@@ -60,7 +60,7 @@ Every stat box, label and section name found in the code, with its new name, tab
 | Trends (`trends`) | Running grade by course | Grade by class over time | `grade-over-time` |
 | | Semester arc | Average score by week | `weekly-average` |
 | | GPA trajectory | GPA over time | `gpa-over-time` |
-| | Class got harder, or you slipped? | Class difficulty vs your performance | `difficulty` |
+| | Class got harder, or you slipped? | Did the work get harder, or did you change? | `difficulty` |
 | Patterns (`patterns`) | Exams vs homework | Exams vs homework | `exams-vs-homework` |
 | | Crunch penalty | Busy weeks vs light weeks | `busy-weeks` |
 | | Submission timing | Scores by how early you submit | `early-submission` |
@@ -307,3 +307,14 @@ Plan's writing layer follows that pattern exactly.
 - **No new tables or columns.** Both read the existing feedback marks (their last-changed time for the recap).
 - **Polish checked** in the browser: light and dark themes and a phone-width window (no sideways scrolling).
 - `src/components/plan/empty-box.tsx` is still unused and still in place (you did not ask me to delete anything).
+
+## Statistics: "Did the work get harder, or did you change?" (was "Class difficulty vs your performance")
+
+- You said the box was unclear, so I kept the calculation (same numbers, same tests) and rewrote how it reads.
+- New title and subtitle say what it compares: the first half of the semester with the second, using only assignments
+  where Canvas shows the class average.
+- The table now says "Your average", "Class average" and "You compared with the class" ("2.1 below the class", not −2.1).
+- The three bars are replaced by three plain lines: your average, the class's average, and how you compared with the
+  class, each with the before and after numbers. The headline no longer says "+0 points"; when nothing moved it says
+  both averages "barely moved".
+- The link id `#difficulty` is unchanged.

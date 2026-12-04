@@ -165,20 +165,17 @@ export function StrengthsBox({ strengths }: { strengths: RealStrengths }) {
   );
 }
 
-/** Section 2: the change in your average, split into the class getting harder and you moving against the class. */
+/** The change in your average from the first half of the semester to the second, next to the class's own change. */
 export function DifficultyBox({ trend }: { trend: DifficultyTrend | null }) {
-  const scale = trend
-    ? Math.max(5, Math.abs(trend.rawChange), Math.abs(trend.classChange), Math.abs(trend.youChange))
-    : 5;
   return (
     <StatBox
       className="md:col-span-2 xl:col-span-1"
       id="difficulty"
-      title="Class difficulty vs your performance"
-      subtitle="The change in your average since the middle of the semester, split in two"
+      title="Did the work get harder, or did you change?"
+      subtitle="First half of the semester compared with the second, using only assignments where Canvas shows the class average"
       sampleSize={trend?.sample ?? 0}
-      emptyMessage="No difficulty-adjusted trend yet"
-      emptyHint={`This needs ${DRIVER_MIN_GROUP} graded assignments with class scores in each half of the semester (Canvas shares them only when the instructor allows), and 5 graded scores in all.`}
+      emptyMessage="Not enough class averages yet"
+      emptyHint={`This needs ${DRIVER_MIN_GROUP} graded assignments with class averages in each half of the semester (Canvas shares them only when the instructor allows), and 5 graded scores in all.`}
       takeaway={trend?.takeaway ?? undefined}
     >
       {trend && (
@@ -186,48 +183,41 @@ export function DifficultyBox({ trend }: { trend: DifficultyTrend | null }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Half of semester</TableHead>
-                <TableHead>You</TableHead>
-                <TableHead>Class</TableHead>
-                <TableHead>You vs class</TableHead>
+                <TableHead>Half of the semester</TableHead>
+                <TableHead>Your average</TableHead>
+                <TableHead>Class average</TableHead>
+                <TableHead>You compared with the class</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {(
                 [
-                  ["First", trend.firstHalf],
-                  ["Second", trend.secondHalf],
+                  ["First half", trend.firstHalf],
+                  ["Second half", trend.secondHalf],
                 ] as const
               ).map(([label, h]) => (
                 <TableRow key={label}>
                   <TableCell className="font-bold">
-                    {label} <span className="font-normal text-muted-foreground">({h.count})</span>
+                    {label} <span className="font-normal text-muted-foreground">({h.count} assignments)</span>
                   </TableCell>
                   <TableCell className="tabular-nums">{pct(h.avg)}</TableCell>
                   <TableCell className="tabular-nums">{pct(h.classAvg)}</TableCell>
-                  <TableCell className="tabular-nums">{signed(h.avg - h.classAvg)}</TableCell>
+                  <TableCell>{h.gapText}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          <div className="space-y-1.5">
-            {(
-              [
-                ["Your average", trend.rawChange],
-                ["The class itself", trend.classChange],
-                ["You against the class", trend.youChange],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">{label}</span>
-                <GapBar value={value} max={scale} label={`${label}: ${signed(value)} points`} />
+          <dl className="space-y-1">
+            {trend.changes.map((c) => (
+              <div key={c.label} className="flex flex-wrap justify-between gap-x-3">
+                <dt className="text-muted-foreground">{c.label}</dt>
+                <dd className="font-medium">{c.text}</dd>
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">
-              Your change is the class&apos;s change plus yours against the class. A fall in the class&apos;s own
-              average means the work got harder for everyone.
-            </p>
-          </div>
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            If the class&apos;s average fell too, the work probably got harder for everyone, not just you.
+          </p>
         </div>
       )}
     </StatBox>

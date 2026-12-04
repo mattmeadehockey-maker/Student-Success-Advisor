@@ -188,7 +188,7 @@ the open tab. Tabs are defined in `src/components/statistics/tabs.ts`.
 | Trends | `?tab=trends` | Grade by class over time | `#grade-over-time` |
 | | | Average score by week | `#weekly-average` |
 | | | GPA over time | `#gpa-over-time` |
-| | | Class difficulty vs your performance | `#difficulty` |
+| | | Did the work get harder, or did you change? | `#difficulty` |
 | Patterns | `?tab=patterns` | Exams vs homework | `#exams-vs-homework` |
 | | | Busy weeks vs light weeks | `#busy-weeks` |
 | | | Scores by how early you submit | `#early-submission` |
@@ -219,7 +219,7 @@ number of open flags in its label.
 | 1. Where you stand | Current standing (Grade status by class) |
 | 2. How you got here | Trends |
 | Running grade by course / Semester arc / GPA trajectory | Grade by class over time / Average score by week / GPA over time |
-| Difficulty-adjusted trend ("Class got harder, or you slipped?") | Class difficulty vs your performance |
+| Difficulty-adjusted trend ("Class got harder, or you slipped?") | Did the work get harder, or did you change? |
 | 3. What drives your grades | Patterns |
 | Crunch penalty / Submission timing / Bounce-back / Spillover | Busy weeks vs light weeks / Scores by how early you submit / Recovery after a low score / How one class affects another |
 | Early warning / Your real strengths / Journal insights | Do your quizzes predict your exams? / You vs the class average / How life events affect your scores |

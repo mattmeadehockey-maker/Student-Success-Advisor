@@ -159,8 +159,15 @@ describe("difficultyTrend", () => {
     expect(t.youChange).toBeCloseTo(-5, 5);
     expect(t.rawChange).toBeCloseTo(t.classChange + t.youChange, 9);
     expect(t.sample).toBe(6);
+    expect(t.takeaway).toContain("went down 10 points");
     expect(t.takeaway).toContain("got harder");
     expect(t.takeaway).toContain("slipped");
+    expect(t.changes.map((c) => c.text)).toEqual([
+      "down 10 points (90% to 80%)",
+      "down 5 points (85% to 80%)",
+      "lost 5 points",
+    ]);
+    expect(t.firstHalf.gapText).toBe("5 above the class");
   });
 
   it("blames the work when the whole class dropped as much as you", () => {
@@ -176,7 +183,13 @@ describe("difficultyTrend", () => {
   });
 
   it("says it barely moved when nothing changed", () => {
-    expect(trend([85, 80], [85, 80])!.takeaway).toMatch(/barely moved/);
+    const t = trend([85, 80], [85, 80])!;
+    expect(t.takeaway).toMatch(/barely moved/);
+    expect(t.changes.map((c) => c.text)).toEqual([
+      "about the same (85% to 85%)",
+      "about the same (80% to 80%)",
+      "no real change",
+    ]);
   });
 
   it("returns null without 3 assignments with class statistics on each side", () => {
