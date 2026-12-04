@@ -1,35 +1,100 @@
 # Progress on branch `statistics-and-plan`
 
+Nothing is pushed or deployed. Every phase is its own commit, so you can review or undo one at a time.
+Every choice I made without asking is in `docs/decisions.md` (look for "Plan, Phase N: choices").
+
 ## What's done
 
-- Setup: redesign committed (e21e19e), database backed up to `backups/`, branch created.
-- **Phase 10** (7a11fba): headline strip (Win / Heads up / Do this, What's working) and Section 8 personal records.
-- The Statistics page spec (`docs/statistics-spec.md`) has no phases after 10, so that is where I stopped. The only
-  other plan item (`docs/multi-user-plan.md` 2.7) is the deploy, which I was told not to do.
-- Checks at the end: 649 tests pass, `tsc` and lint are clean.
-- Every decision I made is in `docs/decisions.md`.
+**Statistics page** (spec: `docs/statistics-spec.md`): phases 1 to 10, then the tab bar.
 
-## Browser checks (run `npm run dev`, sign in, open Statistics)
+- S1 `3133235`: inventory and mapping for the tabs. S2 `1487deb`: tab bar, plain names, stable links.
 
-### Phase 10: headline strip
-1. At the top of the page, above "1. Where you stand", you should see three cards: Win (green top edge), Heads up
-   (amber), Do this (blue), then a wide "What's working" box.
-2. Each card has a confidence label. Win and Heads up link to a course; Heads up also has a "Check the assignment" link.
-3. With your real data you should see a Win about a streak of strong scores, a Heads up about the OIM 2000
-   assignment marked missing, an empty "Do this" (no course is close to its next letter), and "What's working" saying
-   you score best when you hand work in 1 to 3 days early (99%).
-4. Switch the semester picker to one with no scores: the cards show their "Nothing stands out yet" messages.
+**Plan page** (spec: `docs/plan-spec.md`): all nine phases, 0 to 8.
 
-### Phase 10: personal records
-1. Scroll to "8. Personal records" (or click it in the section menu).
-2. Three figures: Best score (with its assignment, date and course), Longest streak at 90%+, Most improved course.
-3. Real data: best 100% on Personal Branding Assignment (MKT 2000); a 17-score streak from Aug 31 to Sep 21; and
-   "No course is ahead of its first half" for most improved.
+| Phase | Commit | What it is |
+|---|---|---|
+| 0 | `1282cf5` | Spec and discovery notes |
+| 1 | `6faf73d` | Plan page shell (three tabs); Calendar cleanup |
+| 2 | `4b08d03` | Journal event dates, "Anything unusual coming up?" check-in, storage for saved plans and feedback (migration 0016) |
+| 3 | `dd99ac3` | Signals and the recommendation engine (plain template sentences) |
+| 4 | `f855d91` | This week: cards, Done / Not useful, "Add to my tasks" preview |
+| 5 | `b5fd7ad` | This month and This semester, "See your plan" link on Statistics |
+| 6 | `6ac9bdc` | Claude rewords the cards; saved plans; when it updates; Refresh |
+| 7 | `e9f383d` | Early-semester mode ("Based on last semester", syllabus, "Limited data") |
+| 8 | `4b6ecce` | Last week's recap and the plan scorecard |
 
-### Polish pass (all of Phase 10)
-1. Phone width (375 px): the three cards stack, nothing scrolls sideways, records stack one per row.
-2. Dark mode: switch the theme in Settings and recheck the strip and records; text and labels stay readable.
-3. Browser console shows no errors.
+Checks at the end: 763 tests pass, `tsc` and lint are clean.
 
-## Earlier phases
-Phases 1 to 9 were already reviewed by you; their notes are in the Progress list of `docs/statistics-spec.md`.
+Things to know:
+
+- **Migration 0016** (Plan storage) is already applied to your real local database. No other schema change was made
+  after it, and nothing touched Canvas.
+- **Claude was really called** while I tested Phase 6 and 7 in the browser, on a throwaway copy of your database
+  (your real data was never changed). It sent only each card's facts (numbers, class codes, dates), no names and no
+  journal notes. A few requests, using the key in `.env.local`.
+- **Plan works without Claude.** With no key or any failure it shows the plain template wording.
+- `src/components/plan/empty-box.tsx` is no longer used. I left it because you didn't ask me to delete anything.
+- Open question for you (not built): linking each followed recommendation to the score that came after it would let
+  the scorecard say whether the plan worked. That needs a schema change, so I stopped at counts.
+- The earlier offer of a "syllabus weights add up to 100" audit check is still open.
+
+## Browser checks (run `npm run dev`, sign in)
+
+Today in your data is early December and you have no earlier semester, so some checks below use what you have.
+
+### Statistics tabs
+1. Open Statistics. A tab bar sits under the header: Summary, Current standing, Trends, Patterns, Lost points and so on.
+2. Click a tab: the address changes to `/statistics?tab=...` and only that tab's boxes load.
+3. Open `/statistics?tab=patterns#busy-weeks`: it opens Patterns and scrolls to "Busy weeks vs light weeks".
+4. Change the semester picker: it keeps the tab you were on.
+
+### Plan: the shell and Calendar (phase 1)
+1. The left menu has **Plan** between Dashboard and Calendar. Open it: header "Plan", a "Focus of the week" box, and
+   tabs This week / This month / This semester (`/plan?tab=month` and `?tab=semester` open the others).
+2. Calendar keeps the month and list views, the legend, the setup checklist and the Canvas "needs review" panel. The
+   weekly load column, heavy-week tint and the one-line summary moved to Plan. The Plan week strip runs Monday to Sunday.
+
+### Plan: check-in (phase 2)
+1. On This week, find "Anything unusual coming up?". Pick dates, a tag, optionally courses and a note, and save.
+2. The entry is saved as a Journal entry with the event dates. Statistics charts mark the event on its dates.
+
+### Plan: cards (phases 3 and 4)
+1. On This week, each card has a bold action, a date chip, the reason with a number, "Expected payoff", a data label
+   (for example "Strong data · 41 grades"), a source ("Based on this semester") and "See the stat".
+2. Click **Done**: the card fades and says Done; there is an Undo. **Not useful** hides it (it stays out of new
+   plans for 3 weeks).
+3. Click **Add to my tasks**: a preview opens with a title, date and minutes. Change them, confirm, and the task
+   appears under Today's tasks (or on the day you chose). The card now says it is in your tasks until you finish it.
+4. "See the stat" opens the matching Statistics box.
+
+### Plan: month and semester (phase 5)
+1. This month: a four-week strip with busy weeks and exams, "Exam prep start dates", and up to 3 cards.
+2. This semester: "Targets by class" (Push, Protect or Accept with a number), up to 3 cards, and "Path to your GPA
+   goal" (two boxes, nothing saved).
+3. On Statistics, "Points needed for the next letter" has a "See your plan" link that opens This semester.
+
+### Plan: the Claude layer (phase 6)
+1. Under the header you see "Updated Dec 4, 3:15 PM" and a **Refresh** button.
+2. The first visit after a new week, a changed grade (1 point or more), a new big grade (5% of the final or more), a
+   new check-in or a newly approved syllabus shows "Updating…" while the old plan stays on screen, then the new one.
+   Reloading does not call Claude again.
+3. Click **Refresh**: it updates, then the button says "You can refresh again at <time>" for an hour.
+4. Card sentences are short, second person and kind, and only use numbers that are on the card.
+
+### Plan: early-semester mode (phase 7)
+1. You only see this early in a semester (before week 3) or for a class with fewer than 5 graded items.
+2. Then "Focus of the week" has a line under it: "It's early in the semester, so some advice comes from last
+   semester (...), your syllabi and your calendar instead of this semester's grades."
+3. Cards built that way say **Limited data** and "Based on last semester" or "From your syllabus".
+4. With no earlier semester, you get syllabus and calendar cards only.
+
+### Plan: recap and scorecard (phase 8)
+1. At the bottom of This week there is a closed box "Last week's recap" with the dates. Open it: what was due, how
+   many are graded and the average, anything missing or late, and how many recommendations you marked Done.
+2. The **Plan scorecard** at the bottom of This semester is hidden until you have marked 10 recommendations Done.
+   Then it shows Followed, Became tasks, Tasks finished, Marked not useful, and the share you followed.
+
+### Polish (all of Plan)
+1. Phone width (375 px): cards stack, nothing scrolls sideways, tabs scroll inside their row.
+2. Dark mode (Settings): cards, chips, the recap and the scorecard stay readable.
+3. The browser console shows no errors.
