@@ -12,6 +12,7 @@ import type { ActionResult } from "@/lib/actions";
 import { claudeConfigured } from "@/lib/claude/config";
 import { checkDisplayName } from "@/lib/course-name";
 import { getCurrentStudent } from "@/lib/data/courses";
+import { getAppValues } from "@/lib/data/transcript";
 import { db } from "@/lib/db/client";
 import { transcriptCourses, transcriptImports, type Student, type TranscriptImport } from "@/lib/db/schema";
 import { studentScale } from "@/lib/gpa-store";
@@ -19,6 +20,7 @@ import { isPdf, MAX_PDF_BYTES } from "@/lib/syllabus/extract";
 import { applyTranscriptDraft, transcriptAllowance } from "./apply";
 import { checkTranscriptDraft, EMPTY_DRAFT, extractionToDraft, TranscriptDraftSchema } from "./draft";
 import { TranscriptExtractionError } from "./extract";
+import { crossCheckRow } from "./crosscheck";
 import { linkTranscriptToApp } from "./match";
 import { runTranscriptExtraction } from "./service";
 
@@ -154,4 +156,58 @@ export async function updateTranscriptCourseName(
     .run();
   refreshEverywhere();
   return { ok: true, message: check.value ? "Saved" : "Using the official name" };
+}
+
+/**
+ * The student's decision about one difference between a transcript row and its app course: keep the transcript's
+ * value ("transcript"), keep the app's ("app", saved with the value it had), or take the decision back ("clear").
+ * The app's value is read here from the grade engine, never taken from the browser.
+ */
+export async function resolveTranscriptMismatch(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const rowId = String(formData.get("transcriptCourseId") ?? "");
+  const field = formData.get("field");
+  const choice = formData.get("choice");
+  if (field !== "grade" && field !== "credits") return { ok: false, message: "Choose grade or credits." };
+  if (choice !== "transcript" && choice !== "app" && choice !== "clear")
+    return { ok: false, message: "Choose a value to keep." };
+
+  const row = rowId
+    ? db
+        .select()
+        .from(transcriptCourses)
+        .where(and(eq(transcriptCourses.id, rowId), eq(transcriptCourses.studentId, student.id)))
+        .get()
+    : undefined;
+  if (!row) return { ok: false, message: "Course not found." };
+  if (!row.matchedCourseId) return { ok: false, message: "This course isn't matched to a course in the app." };
+
+  const app = (await getAppValues(student.id)).get(row.matchedCourseId);
+  if (!app) return { ok: false, message: "The matching course is no longer in the app." };
+  const found = crossCheckRow(row, app, studentScale(db, student.id))[field];
+  if (!found) return { ok: false, message: "The transcript and the app agree, so there is nothing to decide." };
+
+  const pick: "transcript" | "app" | "clear" = choice;
+  const patch =
+    field === "grade"
+      ? pick === "clear"
+        ? { gradeChoice: null, gradeOverride: null }
+        : { gradeChoice: pick, gradeOverride: pick === "app" ? found.app : null }
+      : pick === "clear"
+        ? { creditsChoice: null, creditsOverride: null }
+        : { creditsChoice: pick, creditsOverride: pick === "app" ? Number(found.app) : null };
+  db.update(transcriptCourses)
+    .set({ ...patch, decidedAt: pick === "clear" ? null : new Date() })
+    .where(and(eq(transcriptCourses.id, row.id), eq(transcriptCourses.studentId, student.id)))
+    .run();
+  refreshEverywhere();
+  return {
+    ok: true,
+    message:
+      choice === "app"
+        ? "Using the app's value"
+        : choice === "transcript"
+          ? "Keeping the transcript's value"
+          : "Decision cleared",
+  };
 }

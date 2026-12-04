@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Breadcrumb } from "@/components/app-shell/breadcrumb";
 import { Loading } from "@/components/app-shell/no-data";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { MismatchControls } from "@/components/transcript/mismatch-controls";
 import { PastCourseName } from "@/components/transcript/past-course-name";
 import { GRADE_TYPE_LABELS } from "@/lib/transcript/types";
 import { getTranscriptHistory } from "@/lib/data/transcript";
@@ -26,7 +27,7 @@ export default function TranscriptHistoryPage() {
 }
 
 async function History() {
-  const { terms } = await getTranscriptHistory();
+  const { terms, openMismatches, overridden } = await getTranscriptHistory();
   if (terms.length === 0)
     return (
       <p className="rounded-lg border p-6 text-sm">
@@ -39,6 +40,18 @@ async function History() {
     );
   return (
     <div className="max-w-4xl space-y-4">
+      {openMismatches > 0 && (
+        <p role="status" className="rounded-lg border border-amber-500/60 p-3 text-sm">
+          {openMismatches === 1 ? "1 difference" : `${openMismatches} differences`} between your transcript and the app.
+          Look at the courses marked below and choose which value to keep.
+        </p>
+      )}
+      {overridden > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {overridden === 1 ? "1 value is" : `${overridden} values are`} using the app&apos;s number instead of the
+          transcript&apos;s.
+        </p>
+      )}
       {[...terms].reverse().map((t) => (
         <section key={t.id} aria-label={t.name} className="space-y-1.5">
           <h2 className="label-caps">{t.name}</h2>
@@ -55,6 +68,12 @@ async function History() {
                 <span className="hidden text-muted-foreground sm:block">
                   {c.gradeType === "letter" ? "" : GRADE_TYPE_LABELS[c.gradeType]}
                 </span>
+                {c.check && (
+                  <div className="col-span-full">
+                    {c.check.grade && <MismatchControls rowId={c.id} field="grade" check={c.check.grade} />}
+                    {c.check.credits && <MismatchControls rowId={c.id} field="credits" check={c.check.credits} />}
+                  </div>
+                )}
                 <span className="text-right tabular-nums">
                   <span className="font-medium">{c.grade ?? "In progress"}</span>
                   <span className="block text-xs text-muted-foreground">{c.creditsEarned} credits</span>

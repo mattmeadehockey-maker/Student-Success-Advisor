@@ -5,9 +5,10 @@
 
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { withCourseLabel } from "@/lib/course-name";
+import { courseLabel, withCourseLabel } from "@/lib/course-name";
 import { claudeConfigured } from "@/lib/claude/config";
 import { db } from "@/lib/db/client";
+import { summarizeCourse } from "@/lib/db/mappers";
 import {
   transcriptCourses,
   transcriptImports,
@@ -18,7 +19,9 @@ import {
 import type { GradeScaleRow } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
 import { TranscriptDraftSchema, type TranscriptDraft } from "@/lib/transcript/draft";
-import { getCurrentStudent } from "./courses";
+import { linkTranscriptToApp } from "@/lib/transcript/match";
+import { crossCheckRow, type AppValues, type RowCheck } from "@/lib/transcript/crosscheck";
+import { getCourseBundles, getCurrentStudent } from "./courses";
 
 export interface TranscriptSettingsData {
   claudeKeySet: boolean;
@@ -107,6 +110,22 @@ export interface PastCourseView {
   gradeType: TranscriptCourse["gradeType"];
   creditsAttempted: number;
   creditsEarned: number;
+  /** The app course this row matched (same term and official code), shown by its label. */
+  matched: { id: string; label: string } | null;
+  /** Differences from that course and what the student decided about each; null with no match or no difference. */
+  check: RowCheck | null;
+}
+
+/** The app's own letter and credits for each course, from the grade engine (the official code is kept; the label is for display). */
+export async function getAppValues(studentId: string): Promise<Map<string, AppValues & { label: string }>> {
+  const now = new Date();
+  const bundles = await getCourseBundles(studentId);
+  return new Map(
+    bundles.map((b) => [
+      b.id,
+      { letter: summarizeCourse(b, now).current.letter, gradedCredits: b.gradedCredits, label: courseLabel(b) },
+    ]),
+  );
 }
 
 export interface PastTermView {
@@ -116,8 +135,18 @@ export interface PastTermView {
 }
 
 /** Every past term of the live transcript, oldest first, with the rows labelled the way the rest of the app labels courses. */
-export async function getTranscriptHistory(): Promise<{ terms: PastTermView[] }> {
+export async function getTranscriptHistory(): Promise<{
+  terms: PastTermView[];
+  /** Differences between the transcript and the app that nobody has decided yet. */
+  openMismatches: number;
+  /** Differences where the student kept the app's value instead of the transcript's. */
+  overridden: number;
+}> {
   const student = await getCurrentStudent();
+  // Courses may have been added or changed since the transcript was applied, so refresh the links first (cheap; writes only on a change).
+  linkTranscriptToApp(db, student.id);
+  const scale = studentScale(db, student.id);
+  const app = await getAppValues(student.id);
   const terms = db
     .select()
     .from(transcriptTerms)
@@ -130,14 +159,27 @@ export async function getTranscriptHistory(): Promise<{ terms: PastTermView[] }>
     .where(eq(transcriptCourses.studentId, student.id))
     .orderBy(asc(transcriptCourses.position))
     .all();
-  return {
-    terms: terms.map((t) => ({
+  let openMismatches = 0;
+  let overridden = 0;
+  const view = terms
+    .map((t) => ({
       id: t.id,
       name: t.name,
       courses: rows
-        .filter((c) => c.termId === t.id)
-        .map((c) => {
+        // A row still in progress that matches a current course is that course: it shows on the Dashboard, not here twice.
+        .filter(
+          (c) =>
+            c.termId === t.id && !(c.gradeType === "in-progress" && c.matchedCourseId && app.has(c.matchedCourseId)),
+        )
+        .map((c): PastCourseView => {
           const labelled = withCourseLabel(c);
+          const hit = c.matchedCourseId ? app.get(c.matchedCourseId) : undefined;
+          const found = hit ? crossCheckRow(c, hit, scale) : null;
+          const check = found && (found.grade || found.credits) ? found : null;
+          if (check) {
+            openMismatches += check.open;
+            overridden += check.overridden;
+          }
           return {
             id: c.id,
             code: labelled.code,
@@ -148,8 +190,11 @@ export async function getTranscriptHistory(): Promise<{ terms: PastTermView[] }>
             gradeType: c.gradeType,
             creditsAttempted: c.creditsAttempted,
             creditsEarned: c.creditsEarned,
+            matched: hit && c.matchedCourseId ? { id: c.matchedCourseId, label: hit.label } : null,
+            check,
           };
         }),
-    })),
-  };
+    }))
+    .filter((t) => t.courses.length > 0);
+  return { terms: view, openMismatches, overridden };
 }

@@ -132,11 +132,13 @@ import { getTranscriptHistory, getTranscriptReview, getTranscriptSettings } from
 import {
   applyTranscript,
   discardTranscript,
+  resolveTranscriptMismatch,
   startManualTranscript,
   updateTranscriptCourseName,
   uploadTranscript,
 } from "@/lib/transcript/actions";
 import { extractionToDraft } from "@/lib/transcript/draft";
+import { linkTranscriptToApp } from "@/lib/transcript/match";
 import { fakeExtraction, fakeTranscriptPdf } from "@/lib/transcript/test-fixtures";
 import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/lib/syllabus/limits";
@@ -961,6 +963,90 @@ describe("src/lib/transcript/actions.ts", () => {
     reset.set("reset", "1");
     expect(await updateTranscriptCourseName(null, reset)).toMatchObject({ ok: true });
     expect(name()).toBeNull();
+  });
+
+  describe("cross-check decisions", () => {
+    /** A's transcript row now matches A's course, which stands at an A (95%) with 3 credits; the transcript says B, 4 credits. */
+    function lineUp() {
+      h.db.update(transcriptCourses).set({ code: "CHEM 201", grade: "B", creditsAttempted: 4, creditsEarned: 4 }).run();
+      h.db.update(courses).set({ term: "Fall 2023", gradedCredits: 3 }).run();
+      for (const who of [A, B])
+        h.db
+          .insert(assignments)
+          .values({
+            courseId: who.courseId,
+            categoryId: who.categoryId,
+            title: "Final",
+            pointsPossible: 100,
+            score: 95,
+            status: "graded",
+          })
+          .run();
+      linkTranscriptToApp(h.db, A.studentId);
+      linkTranscriptToApp(h.db, B.studentId);
+    }
+    const form = (id: string, field: string, choice: string) => {
+      const f = new FormData();
+      f.set("transcriptCourseId", id);
+      f.set("field", field);
+      f.set("choice", choice);
+      return f;
+    };
+    const rowA = () =>
+      h.db.select().from(transcriptCourses).where(eq(transcriptCourses.id, A.transcriptCourseId)).get()!;
+
+    it("A can't decide about B's row, and a row with no matching course can't be decided", async () => {
+      lineUp();
+      expect(
+        await expectNoChange(() => resolveTranscriptMismatch(null, form(B.transcriptCourseId, "grade", "app"))),
+      ).toMatchObject({ ok: false });
+      h.db
+        .update(transcriptCourses)
+        .set({ matchedCourseId: null })
+        .where(eq(transcriptCourses.id, A.transcriptCourseId))
+        .run();
+      expect(
+        await expectNoChange(() => resolveTranscriptMismatch(null, form(A.transcriptCourseId, "grade", "app"))),
+      ).toMatchObject({ ok: false });
+    });
+
+    it("the owner keeps the app's value (saved with that value), keeps the transcript's, or takes it back", async () => {
+      lineUp();
+      expect(await resolveTranscriptMismatch(null, form(A.transcriptCourseId, "grade", "app"))).toMatchObject({
+        ok: true,
+      });
+      expect(rowA()).toMatchObject({ gradeChoice: "app", gradeOverride: "A", grade: "B" });
+      expect(await resolveTranscriptMismatch(null, form(A.transcriptCourseId, "credits", "transcript"))).toMatchObject({
+        ok: true,
+      });
+      expect(rowA()).toMatchObject({ creditsChoice: "transcript", creditsOverride: null });
+      expect((await getTranscriptHistory()).overridden).toBe(1);
+      expect((await getTranscriptHistory()).openMismatches).toBe(0);
+      expect(await resolveTranscriptMismatch(null, form(A.transcriptCourseId, "grade", "clear"))).toMatchObject({
+        ok: true,
+      });
+      expect(rowA()).toMatchObject({ gradeChoice: null, gradeOverride: null });
+      expect((await getTranscriptHistory()).openMismatches).toBe(1);
+      // Nonsense is refused.
+      expect(await resolveTranscriptMismatch(null, form(A.transcriptCourseId, "name", "app"))).toMatchObject({
+        ok: false,
+      });
+      expect(await resolveTranscriptMismatch(null, form(A.transcriptCourseId, "grade", "both"))).toMatchObject({
+        ok: false,
+      });
+    });
+
+    it("refuses a decision when the transcript and the app agree", async () => {
+      lineUp();
+      h.db
+        .update(transcriptCourses)
+        .set({ grade: "A", creditsAttempted: 3, creditsEarned: 3 })
+        .where(eq(transcriptCourses.id, A.transcriptCourseId))
+        .run();
+      expect(
+        await expectNoChange(() => resolveTranscriptMismatch(null, form(A.transcriptCourseId, "grade", "app"))),
+      ).toMatchObject({ ok: false });
+    });
   });
 
   it("readers only show the signed-in student's transcript", async () => {
