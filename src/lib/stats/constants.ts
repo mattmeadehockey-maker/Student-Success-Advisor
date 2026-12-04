@@ -106,3 +106,5 @@ export const PLAN_EARLY_MIN_GRADED = 5;
 export const PLAN_EARLY_WEEKS = 3;
 /** A syllabus comparison is worth a card when one class puts this many points more on its biggest category than the others. */
 export const PLAN_SYLLABUS_GAP = 10;
+/** The plan scorecard stays hidden until this many recommendations were followed (marked Done). */
+export const PLAN_SCORECARD_MIN = 10;

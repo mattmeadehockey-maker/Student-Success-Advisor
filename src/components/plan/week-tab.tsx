@@ -10,6 +10,7 @@ import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/plan/load";
 import { CheckIn } from "./check-in";
 import { LoadLabel } from "./load-label";
 import { RecommendationList } from "./recommendation-card";
+import { WeekRecap } from "./week-recap";
 
 /** This week: the one-line summary, the Monday to Sunday strip with each day's load, and today's tasks. */
 export async function WeekTab() {
@@ -70,6 +71,8 @@ export async function WeekTab() {
         </h3>
         <FocusList entries={today.entries} />
       </section>
+
+      <WeekRecap recap={plan.recap} />
 
       <AutoPlan />
     </div>

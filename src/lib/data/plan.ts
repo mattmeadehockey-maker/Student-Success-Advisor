@@ -16,7 +16,8 @@ import { buildPlan } from "@/lib/plan-advice/build";
 import { nextRefreshAt, stateKey, triggerStateOf } from "@/lib/plan-advice/refresh";
 import type { PlanInputs } from "@/lib/plan-advice/signals";
 import { isStale, loadSavedPlan } from "@/lib/plan-advice/snapshots";
-import { feedbackStates, recentNotUsefulKeys, type FeedbackState } from "@/lib/plan-advice/store";
+import { recapLines, scorecard, weekRecap, type Scorecard, type WeekRecap } from "@/lib/plan-advice/recap";
+import { feedbackStates, listFeedback, recentNotUsefulKeys, type FeedbackState } from "@/lib/plan-advice/store";
 import type { PlanResult } from "@/lib/plan-advice/types";
 
 /** The student and the engine's inputs for the current semester. */
@@ -55,6 +56,10 @@ export interface PlanView {
   plan: PlanResult;
   /** Why some advice is "Limited data" (early in the semester or few grades), or null. */
   earlyNote: string | null;
+  /** Last week in numbers, with sentences for the collapsed recap on This week. */
+  recap: { summary: WeekRecap; lines: string[] };
+  /** How many recommendations were followed; null until there are enough to mean something. */
+  scorecard: Scorecard | null;
   /** What the student did with each recommendation, by key. */
   marks: Record<string, FeedbackState>;
   /** "Dec 4, 2:15 PM", or null when no plan has been saved yet. */
@@ -95,6 +100,16 @@ export const getPlanView = cache(async (): Promise<PlanView> => {
     plan = template;
   }
 
+  const marks = feedbackStates(db, student.id);
+  const summary = weekRecap(inputs.courses, {
+    today: inputs.today,
+    timeZone: inputs.timeZone,
+    semesterStart: inputs.semesterStart,
+    followedAt: listFeedback(db, student.id)
+      .filter((f) => f.status === "done")
+      .map((f) => f.updatedAt),
+  });
+
   const wait = saved ? nextRefreshAt(saved.generatedAt, now) : null;
   return {
     today: inputs.today,
@@ -102,7 +117,9 @@ export const getPlanView = cache(async (): Promise<PlanView> => {
     courses: ctx.courses.map((c) => ({ id: c.id, code: c.code, color: c.color })),
     plan,
     earlyNote: earlyNote(earlyState(inputs)),
-    marks: Object.fromEntries(feedbackStates(db, student.id)),
+    recap: { summary, lines: recapLines(summary) },
+    scorecard: scorecard([...marks.values()]),
+    marks: Object.fromEntries(marks),
     updatedLabel: saved ? when(saved.generatedAt, ctx.timeZone) : null,
     stale: isStale(saved, inputs),
     staleKey: stateKey(triggerStateOf(inputs)),

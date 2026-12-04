@@ -3,6 +3,7 @@ import { getStatisticsContext } from "@/lib/data/statistics";
 import { getPlanView } from "@/lib/data/plan";
 import { ClassTargets } from "./class-targets";
 import { RecommendationList } from "./recommendation-card";
+import { Scorecard } from "./scorecard";
 
 /** This semester: where to push, protect and accept, the habit to change, and the path to a GPA goal. */
 export async function SemesterTab() {
@@ -37,6 +38,8 @@ export async function SemesterTab() {
           <GpaPath base={ctx.cumulative} top={top} />
         </div>
       </section>
+
+      {plan.scorecard && <Scorecard data={plan.scorecard} />}
     </div>
   );
 }

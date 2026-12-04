@@ -293,3 +293,17 @@ Plan's writing layer follows that pattern exactly.
   ranks with the lowest confidence weight. A line under "Focus of the week" says why and names the sources.
 - **With no earlier semester:** only the syllabus and calendar cards are added, as the spec says.
 - No schema change: `early` is stored inside the saved card, and the note is worked out when the page is read.
+
+## Plan, Phase 8: choices
+
+- **Last week's recap** (This week, closed by default, under the recommendations): what was due Monday to Sunday of
+  last week, how many have a score and their average, how many are marked missing or were handed in late, and how many
+  recommendations you marked Done that week. Averages use the same scored items as Statistics (dropped and excused work
+  are left out). It says "Nothing was due last week." when that is true.
+- **Plan scorecard** (This semester, last box): hidden until 10 recommendations are marked Done. It shows plain counts:
+  followed, became tasks, tasks finished, marked not useful, and the share of answered recommendations you followed.
+  It does **not** claim the plan raised your grades. Linking each followed recommendation to the score that came after
+  needs the recommendation's item stored with the mark (a schema change), so I left it out. Say if you want it.
+- **No new tables or columns.** Both read the existing feedback marks (their last-changed time for the recap).
+- **Polish checked** in the browser: light and dark themes and a phone-width window (no sideways scrolling).
+- `src/components/plan/empty-box.tsx` is still unused and still in place (you did not ask me to delete anything).
