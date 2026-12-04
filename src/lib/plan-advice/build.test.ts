@@ -238,6 +238,27 @@ describe("buildPlan", () => {
     expect(skipped.week.map((c) => c.key)).not.toContain(a.week[0].key);
   });
 
+  it("keeps a recommendation's key from one day to the next, even after its start date has passed", () => {
+    const course = busyWeekCourse();
+    const keysOn = (now: Date) => {
+      const plan = buildPlan(inputs([course], { now, today: ymdInTz(now, FIXTURE_TIME_ZONE) }));
+      return plan.week.filter((c) => c.type === "start-early").map((c) => c.key);
+    };
+    // The report is due Thursday of week 11; the ideal start (Monday) has passed on Tuesday and Wednesday.
+    const tue = keysOn(at(11, 1));
+    const wed = keysOn(at(11, 2));
+    expect(tue.length).toBeGreaterThan(0);
+    expect(wed).toEqual(tue);
+    expect(buildPlan(inputs([course], { now: at(11, 2), today: day(11, 2) })).week[0].targetDate).toBe(day(11, 2));
+  });
+
+  it("uses the right article for a letter grade", () => {
+    const plan = buildPlan(inputs(buildSemester()));
+    const text = [...plan.week, ...plan.month, ...plan.semester].flatMap((c) => [c.text, c.why, c.payoff.label]);
+    text.push(...plan.classTargets.map((t) => t.reason));
+    for (const t of text) expect(t).not.toMatch(/[aA] [AF][+-]?/);
+  });
+
   it("keeps at most one candidate per assignment across week and month", () => {
     const plan = buildPlan(inputs([busyWeekCourse()]));
     const ids = [...plan.week, ...plan.month].flatMap((c) => (c.itemId ? [c.itemId] : []));

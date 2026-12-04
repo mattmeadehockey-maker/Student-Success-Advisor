@@ -1,4 +1,4 @@
-import { confidenceFor, confidenceText } from "@/lib/stats/confidence";
+import { CONFIDENCE_LABEL, confidenceFor, confidenceText } from "@/lib/stats/confidence";
 import { cn } from "@/lib/utils";
 
 const STYLE = {
@@ -9,8 +9,18 @@ const STYLE = {
 } as const;
 
 /** "Limited / Some / Strong data · N grades", worked out from how many graded scores a statistic uses. */
-export function ConfidenceLabel({ sampleSize, className }: { sampleSize: number; className?: string }) {
-  const level = confidenceFor(sampleSize);
+export function ConfidenceLabel({
+  sampleSize,
+  className,
+  limitedFloor = false,
+}: {
+  sampleSize: number;
+  className?: string;
+  /** Show "Limited data" instead of "Not enough data yet" for a handful of scores (a recommendation is already built on them). */
+  limitedFloor?: boolean;
+}) {
+  const measured = confidenceFor(sampleSize);
+  const level = limitedFloor && measured === "hidden" ? "low" : measured;
   return (
     <span
       className={cn(
@@ -20,7 +30,9 @@ export function ConfidenceLabel({ sampleSize, className }: { sampleSize: number;
       )}
       title={`Based on ${sampleSize} graded score${sampleSize === 1 ? "" : "s"}`}
     >
-      {confidenceText(sampleSize)}
+      {measured === "hidden" && limitedFloor
+        ? `${CONFIDENCE_LABEL.low} · ${sampleSize} grade${sampleSize === 1 ? "" : "s"}`
+        : confidenceText(sampleSize)}
     </span>
   );
 }

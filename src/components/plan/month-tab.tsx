@@ -1,17 +1,19 @@
 import { Flame } from "lucide-react";
 import Link from "next/link";
 import { CourseDot } from "@/components/course-chip";
+import { getPlanView } from "@/lib/data/plan";
 import { getTimelineView } from "@/lib/data/timeline";
 import { addDays, formatDay, startOfWeek } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { EmptyBox } from "./empty-box";
+import { ExamPrepDates } from "./exam-prep-dates";
 import { LoadLabel } from "./load-label";
+import { RecommendationList } from "./recommendation-card";
 
 const WEEKS = 4;
 
 /** This month: the next four weeks, each with its load and exams, so busy weeks are easy to spot. */
 export async function MonthTab() {
-  const timeline = await getTimelineView();
+  const [timeline, plan] = await Promise.all([getTimelineView(), getPlanView()]);
   if (!timeline) return null;
   const first = startOfWeek(timeline.today);
   const weeks = Array.from({ length: WEEKS }, (_, i) => addDays(first, i * 7));
@@ -67,12 +69,20 @@ export async function MonthTab() {
         </ol>
       </section>
 
-      <EmptyBox id="exam-prep" title="Exam prep start dates">
-        When to start preparing for each exam will appear here.
-      </EmptyBox>
-      <EmptyBox id="recommendations" title="Recommendations">
-        Personal recommendations for this month will appear here.
-      </EmptyBox>
+      <ExamPrepDates dates={plan.plan.examPrep} today={plan.today} />
+
+      <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-2">
+        <h3 id="recommendations-title" className="text-sm font-bold">
+          Recommendations for this month
+        </h3>
+        <RecommendationList
+          cards={plan.plan.month}
+          marks={plan.marks}
+          courses={plan.courses}
+          today={plan.today}
+          empty="Nothing to recommend for the month yet. Exam dates, busy weeks and what you've logged will show up here."
+        />
+      </section>
     </div>
   );
 }

@@ -14,8 +14,8 @@ const START_TYPES: readonly RecipeType[] = ["start-early", "exam-prep", "front-l
 
 /** "Today", "Start Mon, Nov 2", "By Fri, Nov 6", "Due Wed, Nov 4"; null for advice with no date (the semester). */
 export function chipLabel(c: Pick<Candidate, "type" | "timeFrame" | "targetDate">, today: string): string | null {
-  if (!c.targetDate || c.timeFrame === "semester") return null;
-  if (c.targetDate === today) return "Today";
+  if (!c.targetDate || c.timeFrame === "semester" || c.type === "focus-class") return null;
+  if (c.targetDate <= today) return "Today";
   const day = formatDay(c.targetDate, { weekday: "short", month: "short", day: "numeric" });
   if (START_TYPES.includes(c.type)) return `Start ${day}`;
   if (c.type === "dropped-score") return `Due ${day}`;

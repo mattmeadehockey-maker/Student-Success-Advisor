@@ -35,6 +35,11 @@ import type { Candidate, ClassTarget, Evidence, ExamPrepDate, PlanConfidence, Re
 const r0 = (n: number) => Math.round(n);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const pts = (n: number) => `${r1(n)} pts`;
+/** "a B", "an A-": the article that goes with a letter grade. */
+const aOr = (letter: string | null, capital = false) => {
+  const word = /^[AF]/i.test(letter ?? "") ? "an" : "a";
+  return capital ? `${word[0].toUpperCase()}${word.slice(1)}` : word;
+};
 const later = (a: string, b: string) => (a > b ? a : b);
 export const fmtDay = (ymd: string) => formatDay(ymd, { weekday: "short", month: "short", day: "numeric" });
 const stat = (tab: string, id: string, label: string) => ({ href: `/statistics?tab=${tab}#${id}`, label });
@@ -77,6 +82,8 @@ interface Parts {
   timeFrame: TimeFrame;
   course?: StatsCourse | null;
   targetDate?: string | null;
+  /** What the key uses in place of the date: the ideal day before it was moved up to today, or another stable id. */
+  keyDate?: string | null;
   itemId?: string | null;
   group?: string | null;
   text: string;
@@ -101,7 +108,7 @@ function make(p: Parts): Candidate {
   const courseId = p.course?.id ?? null;
   const target = p.targetDate ?? null;
   return {
-    key: `${p.type}:${courseId ?? "all"}:${target ?? "-"}`,
+    key: `${p.type}:${courseId ?? "all"}:${p.keyDate ?? target ?? "-"}`,
     type: p.type,
     timeFrame: p.timeFrame,
     courseId,
@@ -153,13 +160,15 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
     for (const u of upcoming.filter((x) => x.day <= addDays(i.today, 13))) {
       const week = heavyWeeks.get(startOfWeek(u.day));
       if (!week) continue;
-      const target = later(i.today, addDays(u.day, -3));
+      const ideal = addDays(u.day, -3);
+      const target = later(i.today, ideal);
       out.push(
         make({
           type: "start-early",
           timeFrame: "week",
           course: u.course,
           targetDate: target,
+          keyDate: ideal,
           itemId: u.item.id,
           text: `Start ${u.item.title} (${u.course.code}) by ${fmtDay(target)}. It's due in a busy week.`,
           why: `The week it's due has about ${r0(week.hours)} hours of work, and busy weeks have cost you ${pts(-gap)} on average.`,
@@ -185,13 +194,15 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
       .slice()
       .sort((a, b) => b.share - a.share)
       .slice(0, 3)) {
-      const target = later(i.today, addDays(u.day, -1));
+      const ideal = addDays(u.day, -1);
+      const target = later(i.today, ideal);
       out.push(
         make({
           type: "submit-early",
           timeFrame: "week",
           course: u.course,
           targetDate: target,
+          keyDate: ideal,
           itemId: u.item.id,
           text: `Aim to submit ${u.item.title} (${u.course.code}) by ${fmtDay(target)}, a day before it's due.`,
           why: `Work you hand in 1 or more days early has scored ${pts(early.gap)} higher than your latest-submitted work.`,
@@ -223,7 +234,8 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
     const weekStart = startOfWeek(trigger.day);
     const near = upcoming.filter((u) => u.course.id === to.id && u.day >= weekStart && u.day <= addDays(weekStart, 6));
     if (near.length === 0) continue;
-    const target = later(i.today, addDays(weekStart, -1));
+    const ideal = addDays(weekStart, -1);
+    const target = later(i.today, ideal);
     const top = near.slice().sort((a, b) => b.share - a.share)[0];
     out.push(
       make({
@@ -231,6 +243,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "week",
         course: to,
         targetDate: target,
+        keyDate: ideal,
         itemId: top.item.id,
         text: `Finish ${top.item.title} (${to.code}) by ${fmtDay(target)}, before ${from.code}'s busy week.`,
         why: `Your ${to.code} scores run ${pts(-pair.gap)} lower in weeks when ${from.code} is loaded, and ${trigger.item.title} is due ${fmtDay(trigger.day)}.`,
@@ -259,7 +272,8 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
       .sort((a, b) => b.share - a.share);
     if (around.length === 0) continue;
     const insight = s.journal.tags.find((t) => t.tag === entry.tag && t.delta <= -PLAN_MIN_EFFECT);
-    const target = later(i.today, addDays(entry.day, -1));
+    const ideal = addDays(entry.day, -1);
+    const target = later(i.today, ideal);
     const top = around[0];
     const drop = insight ? -insight.delta : PLAN_FLAT_PAYOFF.noHistory;
     out.push(
@@ -268,6 +282,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "week",
         course: top.course,
         targetDate: target,
+        keyDate: ideal,
         itemId: top.item.id,
         text: `Finish ${top.item.title} (${top.course.code}) before ${entry.tag.toLowerCase()} starts on ${fmtDay(entry.day)}.`,
         why: insight
@@ -309,6 +324,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "week",
         course,
         targetDate: i.today,
+        keyDate: low.day,
         itemId: next.item.id,
         text: `${low.title} came in at ${r0(low.percent)}%. Before ${next.item.title}, check what cost you points on it.`,
         why: `That's ${r0(behind)} pts under your ${r0(avg)}% ${course.code} average${row ? `, and after a low score your next one has changed by ${r1(row.change)} pts` : ""}.`,
@@ -365,6 +381,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "week",
         course,
         targetDate: i.today,
+        keyDate: f.id,
         text: `Ask your ${course.code} professor about this: ${f.title}.`,
         why:
           f.severity === "high"
@@ -450,7 +467,8 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
     const due = upcoming.filter((u) => startOfWeek(u.day) === w.weekStart);
     const share = due.reduce((a, u) => a + u.share, 0);
     const effect = gapReal ? -gap : PLAN_FLAT_PAYOFF.noHistory;
-    const target = later(i.today, addDays(w.weekStart, -7));
+    const ideal = addDays(w.weekStart, -7);
+    const target = later(i.today, ideal);
     const biggest = due.slice().sort((a, b) => b.share - a.share)[0];
     out.push(
       make({
@@ -458,6 +476,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "month",
         course: biggest?.course ?? null,
         targetDate: target,
+        keyDate: ideal,
         text: `The week of ${fmtDay(w.weekStart)} is busy. Start ${biggest ? `${biggest.item.title} (${biggest.course.code})` : "its biggest work"} the week before.`,
         why: `It has about ${r0(w.hours)} hours of work${w.exams > 0 ? ` and ${w.exams} ${w.exams === 1 ? "exam" : "exams"}` : ""}${gapReal ? `, and busy weeks have cost you ${pts(-gap)}` : ""}.`,
         focus: `start work for the week of ${fmtDay(w.weekStart)} early`,
@@ -492,6 +511,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "month",
         course,
         targetDate: p.prepStart,
+        keyDate: addDays(p.examDate, -p.leadDays),
         itemId: exam?.id ?? null,
         text: `Start preparing for ${p.exam} (${course.code}) on ${fmtDay(p.prepStart)}, ${p.leadDays} days before it.`,
         why:
@@ -527,11 +547,12 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "month",
         course: i.courses.find((c) => c.id === within.courseId) ?? null,
         targetDate: thisMonday,
-        text: `Make ${within.code} your focus class this month: a ${within.nextLetter} is within reach.`,
-        why: `You're ${r1(within.gapToNext!)} pts from a ${within.nextLetter} and need ${r0(within.needed!)}% on what's left${within.recent !== null ? `; you've been averaging ${r0(within.recent)}%` : ""}.`,
+        text: `Make ${within.code} your focus class this month: ${aOr(within.nextLetter)} ${within.nextLetter} is within reach.`,
+        why: `You're ${r1(within.gapToNext!)} pts from ${aOr(within.nextLetter)} ${within.nextLetter} and need ${r0(within.needed!)}% on what's left${within.recent !== null ? `; you've been averaging ${r0(within.recent)}%` : ""}.`,
         focus: `put extra time into ${within.code}`,
         payoffPoints: gain * PLAN_GPA_TO_POINTS,
-        payoffLabel: gain > 0 ? gpaLabel(gain) : `A ${within.nextLetter} in ${within.code}`,
+        payoffLabel:
+          gain > 0 ? gpaLabel(gain) : `${aOr(within.nextLetter, true)} ${within.nextLetter} in ${within.code}`,
         evidence: [
           ev("next-letter", "Points to the next letter", r1(within.gapToNext!), "pts"),
           ev("next-letter", "Average needed", r0(within.needed!), "%"),
@@ -557,6 +578,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         type: "recurring-event",
         timeFrame: "month",
         targetDate: later(i.today, addDays(next.day, -3)),
+        keyDate: addDays(next.day, -3),
         text: `"${tag}" keeps coming up (${n} times). Build in buffer time before ${fmtDay(next.day)}.`,
         why: `It has come up ${n} times this semester, with another on ${fmtDay(next.day)}.`,
         focus: `plan buffer time around ${tag.toLowerCase()}`,
@@ -593,7 +615,7 @@ export function classTargets(i: PlanInputs, s: Signals): ClassTarget[] {
       return {
         ...base,
         stance: "push" as const,
-        reason: `A ${row.nextLetter} needs ${r0(row.needed ?? 0)}% on what's left; you've averaged ${recent} lately.`,
+        reason: `${aOr(row.nextLetter, true)} ${row.nextLetter} needs ${r0(row.needed ?? 0)}% on what's left; you've averaged ${recent} lately.`,
       };
     if (row.realism === "safe")
       return {
@@ -607,7 +629,7 @@ export function classTargets(i: PlanInputs, s: Signals): ClassTarget[] {
     return {
       ...base,
       stance: "accept" as const,
-      reason: `A ${row.nextLetter} needs ${r0(row.needed ?? 0)}% when you've averaged ${recent}; holding your ${row.letter} is the goal.`,
+      reason: `${aOr(row.nextLetter, true)} ${row.nextLetter} needs ${r0(row.needed ?? 0)}% when you've averaged ${recent}; holding your ${row.letter} is the goal.`,
     };
   });
 }
@@ -634,11 +656,13 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "semester",
         course: courseOf(push.courseId),
         targetDate: key,
-        text: `Push in ${push.code}: a ${push.nextLetter} is ${push.realism === "within" ? "within reach" : "a stretch, but possible"}.`,
+        text: `Push in ${push.code}: ${aOr(push.nextLetter)} ${push.nextLetter} is ${push.realism === "within" ? "within reach" : "a stretch, but possible"}.`,
         why: `It needs ${r0(push.needed!)}% on what's left, and you've been averaging ${push.recent !== null ? `${r0(push.recent)}%` : "less"} on that kind of work.`,
         focus: `push in ${push.code}`,
         payoffPoints: (push.gain ?? 0) * PLAN_GPA_TO_POINTS,
-        payoffLabel: push.gain ? gpaLabel(push.gain) : `A ${push.nextLetter} in ${push.code}`,
+        payoffLabel: push.gain
+          ? gpaLabel(push.gain)
+          : `${aOr(push.nextLetter, true)} ${push.nextLetter} in ${push.code}`,
         evidence: [
           ev("next-letter", "Average needed", r0(push.needed!), "%"),
           ev("next-letter", "Points to the next letter", r1(push.gapToNext!), "pts"),
@@ -685,7 +709,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "semester",
         course: courseOf(unlikely.courseId),
         targetDate: key,
-        text: `A ${unlikely.nextLetter} in ${unlikely.code} is unlikely. Aim to hold your ${unlikely.letter} and spend the extra time elsewhere.`,
+        text: `${aOr(unlikely.nextLetter, true)} ${unlikely.nextLetter} in ${unlikely.code} is unlikely. Aim to hold your ${unlikely.letter} and spend the extra time elsewhere.`,
         why: `It needs ${r0(unlikely.needed!)}% on what's left${unlikely.recent !== null ? `, and you've been averaging ${r0(unlikely.recent)}%` : ""}.`,
         focus: `hold your ${unlikely.letter} in ${unlikely.code}`,
         payoffPoints: 1,

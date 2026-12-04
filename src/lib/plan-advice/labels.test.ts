@@ -20,6 +20,10 @@ describe("chipLabel", () => {
     expect(chipLabel(c("submit-early", "2026-12-08"), "2026-12-04")).toBe("By Tue, Dec 8");
     expect(chipLabel(c("dropped-score", "2026-12-08"), "2026-12-04")).toBe("Due Tue, Dec 8");
   });
+  it("says Today for a date that has already passed, and has no chip for the focus class", () => {
+    expect(chipLabel(c("start-early", "2026-12-01"), "2026-12-04")).toBe("Today");
+    expect(chipLabel(c("focus-class", "2026-11-30", "month" as never), "2026-12-04")).toBeNull();
+  });
   it("has no chip for semester advice or a missing date", () => {
     expect(chipLabel(c("push", "2026-08-31", "semester" as never), "2026-12-04")).toBeNull();
     expect(chipLabel(c("follow-up", null), "2026-12-04")).toBeNull();

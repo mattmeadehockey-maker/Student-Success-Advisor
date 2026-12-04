@@ -233,3 +233,22 @@ Plan's writing layer follows that pattern exactly.
   "follow up on a possible grading error in COURSE" (or "ungraded work").
 - **Isolation**: the new store functions (`addRecommendationToTasks`, `feedbackStates`) are in the isolation test: a
   task can't be added to another student's course and other students' marks are never listed.
+
+## Plan, Phase 5: choices
+
+- **This month**: the four-week strip, then "Exam prep start dates" (every exam in the next six weeks from the course
+  key dates or exam-like assignments, with when to start and why it is earlier than 7 days), then up to 3 cards.
+- **This semester**: "Targets by class" (Push, Protect or Accept for each course, with the number), up to 3 cards (push,
+  protect, accept and one habit to change), and "Path to your GPA goal", which is the same calculator as on Statistics
+  and saves nothing. The plan scorecard waits for Phase 8 (it stays hidden until 10 recommendations were followed).
+- **"See your plan"**: the "Points needed for the next letter" box on Statistics now links to Plan, This semester.
+- **A recommendation's saved key no longer changes day to day.** If the ideal start date has already passed, the card
+  says "Today" but its key still uses the ideal date, so a "Done" or "Not useful" mark isn't lost overnight. Follow-up
+  and "after a low score" cards use the audit finding or the low score's day in their key for the same reason. A test
+  covers this.
+- **"Limited data · N grades" on cards**: a recommendation built on fewer than 5 scores shows "Limited data" instead of
+  "Not enough data yet" (it already exists, so "not enough" would contradict it). Its ranking weight is the lowest.
+- **Wording**: "an A-" / "a B" (article matches the letter).
+- The focus-class card has no date chip (it is about the whole month).
+- `src/components/plan/empty-box.tsx` (a Phase 1 placeholder) is no longer used. I left it in place because you didn't
+  ask me to delete anything; it can be removed later.

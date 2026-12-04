@@ -53,7 +53,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         emptyMessage="Nothing to rank yet"
         emptyHint="This needs graded work in at least one course that has a letter target."
         takeaway={focus.takeaway ?? undefined}
-        link={{ href: "/plan?tab=week", label: "See your weekly workload in Plan" }}
+        link={{ href: "/plan?tab=semester", label: "See your plan" }}
       >
         <Table>
           <TableHeader>
