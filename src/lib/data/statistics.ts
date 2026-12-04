@@ -15,10 +15,13 @@ import { db } from "@/lib/db/client";
 import { keyDates, syncState } from "@/lib/db/schema";
 import type { GradeScaleRow } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
+import { summarizeCourse } from "@/lib/db/mappers";
 import { listJournal } from "@/lib/journal/journal";
 import { listSemesters } from "@/lib/semesters/semesters";
-import { loadHistory } from "@/lib/transcript/history";
+import { loadHistory, loadHistoryTerms } from "@/lib/transcript/history";
 import { withoutReplaced } from "@/lib/gpa";
+import { careerSummary, careerTerms, type CareerSummary, type CareerTerm } from "@/lib/stats/history";
+import { isAllSemesters } from "@/lib/stats/scope";
 import { toStatsCourse } from "@/lib/stats/from-bundle";
 import { cumulativeBase, type CumulativeBase } from "@/lib/stats/next";
 import { numberEntries, type JournalEntryView } from "@/lib/stats/journal-view";
@@ -26,6 +29,10 @@ import { allScoredItems, semesterStart } from "@/lib/stats/shared";
 import type { StatsCourse } from "@/lib/stats/types";
 
 export interface StatisticsContext {
+  /** "all" when the student chose All semesters: `courses` then holds every semester's courses. */
+  scope: "this" | "all";
+  /** The whole career, term by term, and its totals; null in "this" scope or when there is nothing to show. */
+  career: { terms: CareerTerm[]; summary: CareerSummary; hasTranscript: boolean } | null;
   timeZone: string;
   /** Every semester, in the student's order. */
   semesters: { id: string; name: string; courseCount: number }[];
@@ -68,7 +75,12 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
   }));
   const picked =
     semesters.find((s) => s.id === semesterId) ?? semesters.find((s) => s.courseCount > 0) ?? semesters[0] ?? null;
-  const courses = picked ? bundles.filter((b) => b.semesterId === picked.id).map(toStatsCourse) : [];
+  const all = isAllSemesters(semesterId);
+  const courses = all
+    ? bundles.map(toStatsCourse)
+    : picked
+      ? bundles.filter((b) => b.semesterId === picked.id).map(toStatsCourse)
+      : [];
   const start = semesterStart(courses);
   const courseIds = courses.map((c) => c.id);
   // Only this student's courses (an empty list means no rows, not "all rows").
@@ -82,12 +94,14 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
         .map((k) => ({ courseId: k.courseId, title: k.title, date: k.date }))
     : [];
   const examDates = examKeyDates.map((k) => k.date);
-  const otherSemesters = semesters
-    .filter((s) => s.id !== picked?.id && s.courseCount > 0)
-    .map((s) => {
-      const other = bundles.filter((b) => b.semesterId === s.id).map(toStatsCourse);
-      return { id: s.id, name: s.name, courses: other, semesterStart: semesterStart(other) };
-    });
+  const otherSemesters = all
+    ? []
+    : semesters
+        .filter((s) => s.id !== picked?.id && s.courseCount > 0)
+        .map((s) => {
+          const other = bundles.filter((b) => b.semesterId === s.id).map(toStatsCourse);
+          return { id: s.id, name: s.name, courses: other, semesterStart: semesterStart(other) };
+        });
 
   const scaleRows = studentScale(db, student.id);
   const prior =
@@ -108,7 +122,37 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
     .map((s) => s.at?.getTime() ?? 0);
   const latest = Math.max(0, ...syncs);
 
+  let career: StatisticsContext["career"] = null;
+  if (all) {
+    const termRows = loadHistoryTerms(db, student.id);
+    const rows = termRows.flatMap((t) => t.rows);
+    const terms = careerTerms({
+      history: termRows,
+      app: semesters
+        .filter((s) => s.courseCount > 0)
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          courses: bundles
+            .filter((b) => b.semesterId === s.id)
+            .map((b) => ({
+              id: b.id,
+              code: b.code,
+              targetGrade: b.targetGrade,
+              gradedCredits: b.gradedCredits,
+              letter: summarizeCourse(b, new Date()).current.letter,
+              term: b.term,
+            })),
+        })),
+      scale: scaleRows,
+      summary: history,
+    });
+    career = { terms, summary: careerSummary(terms, rows, scaleRows), hasTranscript: rows.length > 0 };
+  }
+
   return {
+    scope: all ? "all" : "this",
+    career,
     timeZone: student.timezone,
     semesters,
     selected: picked ? { id: picked.id, name: picked.name } : null,

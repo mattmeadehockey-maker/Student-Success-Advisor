@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { getStatisticsContext } from "@/lib/data/statistics";
 import { formatDay, formatTime, ymdInTz } from "@/lib/dates";
 import { JournalButton } from "./journal-dialog";
+import { ScopePicker } from "./scope-picker";
 import { SemesterPicker } from "./semester-picker";
 
 export const STATISTICS_DESCRIPTION = "Where you stand, what moves your grades, and how to reach your targets.";
@@ -24,7 +25,8 @@ export async function StatsHeader({ semesterId }: { semesterId: string | undefin
       description={STATISTICS_DESCRIPTION}
       actions={
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} />
+          <ScopePicker scope={ctx.scope} />
+          {ctx.scope === "this" && <SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} />}
           <span className="text-xs text-muted-foreground">{syncLabel(ctx.lastSyncedAt, ctx.timeZone)}</span>
           <JournalButton
             courses={ctx.allCourses}

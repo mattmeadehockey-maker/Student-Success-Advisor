@@ -92,6 +92,7 @@ import { claudeStatus } from "@/lib/claude/config";
 import { getCourseBundles, getCourseDetail, getSemesterGroups } from "@/lib/data/courses";
 import { getCanvasSettings, getOpenReviews } from "@/lib/data/canvas";
 import { getStatisticsContext } from "@/lib/data/statistics";
+import { ALL_SEMESTERS } from "@/lib/stats/scope";
 import { getSyllabusReview, getUploadFormData } from "@/lib/data/syllabus";
 import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
@@ -698,6 +699,20 @@ describe("Statistics page loader", () => {
     const text = JSON.stringify(own);
     expect(text).toContain(A.title);
     expect(text).not.toContain(B.title);
+  });
+
+  it("All semesters shows only the signed-in student's own courses and career", async () => {
+    const all = await getStatisticsContext(ALL_SEMESTERS);
+    expect(all.scope).toBe("all");
+    expect(all.courses.map((c) => c.id)).toEqual([A.courseId]);
+    expect(all.career?.terms.map((t) => t.name)).toEqual(["Fall 2023", "Fall A"]);
+    expect(all.career?.summary.creditsEarned).toBe(4); // A's transcript only
+    const text = JSON.stringify(all);
+    expect(text).not.toContain(B.title);
+    expect(text).not.toContain("Fall B");
+    expect((await getStatisticsContext()).scope).toBe("this");
+    h.current = B.studentId;
+    expect(JSON.stringify(await getStatisticsContext(ALL_SEMESTERS))).not.toContain("Fall A");
   });
 
   it("counts only the signed-in student's own exam dates, and lists no other student's semesters", async () => {

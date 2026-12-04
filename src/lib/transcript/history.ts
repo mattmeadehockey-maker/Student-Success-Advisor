@@ -3,9 +3,10 @@
  * both use it; every read is scoped to the student.
  */
 
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/connection";
-import { transcriptCourses } from "@/lib/db/schema";
+import { transcriptCourses, transcriptTerms } from "@/lib/db/schema";
+import type { HistoryTermInput } from "@/lib/stats/history";
 import { summarizeHistory, type GradeScaleRow, type HistoryRow, type HistorySummary } from "@/lib/gpa";
 
 export function loadHistoryRows(db: Db, studentId: string): HistoryRow[] {
@@ -32,4 +33,22 @@ export function loadHistoryRows(db: Db, studentId: string): HistoryRow[] {
 export function loadHistory(db: Db, studentId: string, scale: readonly GradeScaleRow[]): HistorySummary | null {
   const rows = loadHistoryRows(db, studentId);
   return rows.length > 0 ? summarizeHistory(rows, scale) : null;
+}
+
+/** The saved terms with their rows, oldest first, for career statistics. */
+export function loadHistoryTerms(db: Db, studentId: string): HistoryTermInput[] {
+  const terms = db
+    .select()
+    .from(transcriptTerms)
+    .where(eq(transcriptTerms.studentId, studentId))
+    .orderBy(asc(transcriptTerms.sortKey), asc(transcriptTerms.name))
+    .all();
+  const rows = db.select().from(transcriptCourses).where(eq(transcriptCourses.studentId, studentId)).all();
+  return terms.map((t) => ({
+    id: t.id,
+    name: t.name,
+    termKey: t.termKey,
+    sortKey: t.sortKey,
+    rows: rows.filter((c) => c.termId === t.id),
+  }));
 }

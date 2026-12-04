@@ -15,6 +15,15 @@ import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
 import { StatsTabs } from "@/components/statistics/stats-tabs";
 import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
 import { tabFromParam } from "@/components/statistics/tabs";
+import {
+  AcrossSemestersNote,
+  CareerErrors,
+  CareerStanding,
+  CareerSummary,
+  CareerTargets,
+  CareerTrends,
+} from "@/components/statistics/career-section";
+import { ALL_SEMESTERS } from "@/lib/stats/scope";
 
 export const metadata: Metadata = { title: "Statistics" };
 
@@ -37,7 +46,9 @@ export default function StatisticsPage({ searchParams }: PageProps<"/statistics"
 
 async function StatisticsContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  const semesterId = typeof sp.semester === "string" ? sp.semester : undefined;
+  const picked = typeof sp.semester === "string" ? sp.semester : undefined;
+  // "All semesters" replaces the semester for every section; the tab bar still counts the picked semester's flags.
+  const semesterId = sp.scope === "all" ? ALL_SEMESTERS : picked;
   const tab = tabFromParam(sp.tab);
   return (
     <>
@@ -45,7 +56,7 @@ async function StatisticsContent({ searchParams }: { searchParams: SearchParams 
         <StatsHeader semesterId={semesterId} />
       </Suspense>
       <Suspense fallback={<StatsTabs active={tab.id} />}>
-        <StatsTabBar active={tab.id} semesterId={semesterId} />
+        <StatsTabBar active={tab.id} semesterId={picked} />
       </Suspense>
       <TabPanel tab={tab}>{bodyFor(tab.id, semesterId)}</TabPanel>
     </>
@@ -54,6 +65,7 @@ async function StatisticsContent({ searchParams }: { searchParams: SearchParams 
 
 /** Only the open tab's content is rendered, so only its data loads. */
 function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
+  if (semesterId === ALL_SEMESTERS) return allSemestersBody(tab);
   switch (tab) {
     case "standing":
       return (
@@ -107,6 +119,65 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
             <RecordsSection semesterId={semesterId} />
           </BoxGrid>
         </div>
+      );
+  }
+}
+
+/**
+ * The same tabs for "All semesters". Boxes that work across semesters use every semester's graded work; the rest
+ * say why they are shown for one semester, and the career boxes take their place where they fit.
+ */
+function allSemestersBody(tab: string): React.ReactNode {
+  switch (tab) {
+    case "standing":
+      return (
+        <BoxGrid>
+          <CareerStanding semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    case "trends":
+      return (
+        <BoxGrid>
+          <CareerTrends semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    case "patterns":
+      return (
+        <BoxGrid>
+          <AcrossSemestersNote what="Using the graded work from every semester you have in the app. Semesters that exist only on your transcript have no assignments, so they are not part of these patterns." />
+          <DriversSection semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    case "lost-points":
+      return (
+        <BoxGrid>
+          <AcrossSemestersNote what="Using every semester you have in the app, at its final or current grades." />
+          <LeaksSection semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    case "targets":
+      return (
+        <BoxGrid>
+          <CareerTargets />
+        </BoxGrid>
+      );
+    case "errors":
+      return (
+        <BoxGrid>
+          <CareerErrors />
+        </BoxGrid>
+      );
+    case "journal":
+      return (
+        <BoxGrid>
+          <JournalSection semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    default:
+      return (
+        <BoxGrid>
+          <CareerSummary semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
       );
   }
 }
