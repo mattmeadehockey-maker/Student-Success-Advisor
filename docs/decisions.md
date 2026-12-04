@@ -213,3 +213,23 @@ Plan's writing layer follows that pattern exactly.
 - **Check-in events**: an event with no scores behind it gets "Limited data" and a "calendar" source; with past
   entries of the same tag it uses their average effect.
 - **No database change in this phase.** The engine is pure, so there is nothing new for the isolation test.
+
+## Plan, Phase 4: choices
+
+- **Where the week cards come from**: for now the plan is built fresh on each visit from the template engine
+  (`getPlanView` in `src/lib/data/plan.ts`). Phase 6 adds saved snapshots, so the page will read a saved plan instead.
+- **Card order on This week**: strip, check-in, recommendations, today's tasks. The "Focus of the week" sentence sits
+  under the page header, above the tabs, and is the top card's focus phrase ("This week, follow up on a possible
+  grading error in OIM 2000."). With nothing to recommend it says to keep your normal routine.
+- **Done / Not useful**: "Done" keeps the card on the page, dimmed, with Undo. "Not useful" removes the card at once and
+  keeps that recommendation out of new plans for 21 days. There is no undo for it once it's gone, which is the intent.
+- **Add to my tasks** opens a preview (name, course, day, minutes, all editable). Nothing is created until Confirm.
+  The task is an ordinary task (no plan step), so the daily plan never moves it. Limits: name up to 120 characters,
+  5 to 480 minutes, today or later, only on your own courses.
+- **Adding a task counts as acting on the recommendation.** The saved mark is "done" with the task linked (I didn't add a
+  third status because that would be a database change you haven't approved). The card reads "In your tasks" until you
+  tick the task off, then "Done".
+- **Wording**: grading-error follow-ups say "Ask your COURSE professor about this: ..." and the focus phrase is
+  "follow up on a possible grading error in COURSE" (or "ungraded work").
+- **Isolation**: the new store functions (`addRecommendationToTasks`, `feedbackStates`) are in the isolation test: a
+  task can't be added to another student's course and other students' marks are never listed.

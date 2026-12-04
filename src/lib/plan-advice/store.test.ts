@@ -1,8 +1,12 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/lib/db/connection";
 import { courses, semesters, students, tasks } from "@/lib/db/schema";
 import {
+  addRecommendationToTasks,
+  checkNewTask,
   clearFeedback,
+  feedbackStates,
   latestSnapshot,
   listFeedback,
   NOT_USEFUL_DAYS,
@@ -120,5 +124,99 @@ describe("plan feedback", () => {
     setFeedback(db, a.studentId, "done-one", "done", null, now);
     setFeedback(db, b.studentId, "theirs", "not-useful", null, now);
     expect([...recentNotUsefulKeys(db, a.studentId, now)]).toEqual(["recent"]);
+  });
+});
+
+describe("add to my tasks", () => {
+  const courseOf = (studentId: string) => db.select().from(courses).where(eq(courses.studentId, studentId)).get()!.id;
+  const input = (courseId: string, extra: Record<string, unknown> = {}) => ({
+    title: "Start Problem Set 7",
+    courseId,
+    date: "2026-12-07",
+    minutes: 60,
+    ...extra,
+  });
+  const taskRows = (studentId: string) =>
+    db
+      .select()
+      .from(tasks)
+      .innerJoin(courses, eq(courses.id, tasks.courseId))
+      .where(eq(courses.studentId, studentId))
+      .all();
+
+  it("creates an ordinary task (no plan step) and marks the recommendation as acted on", () => {
+    const r = addRecommendationToTasks(
+      db,
+      a.studentId,
+      "start-early:c:2026-12-07",
+      input(courseOf(a.studentId)),
+      "2026-12-04",
+      day(1),
+    );
+    expect(r.ok).toBe(true);
+    const t = db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, (r as { taskId: string }).taskId))
+      .get()!;
+    expect(t).toMatchObject({
+      title: "Start Problem Set 7",
+      scheduledFor: "2026-12-07",
+      estimatedMinutes: 60,
+      planStep: null,
+      assignmentId: null,
+      done: false,
+    });
+    const state = feedbackStates(db, a.studentId).get("start-early:c:2026-12-07")!;
+    expect(state).toEqual({ status: "done", taskId: t.id, taskDone: false });
+    db.update(tasks).set({ done: true }).where(eq(tasks.id, t.id)).run();
+    expect(feedbackStates(db, a.studentId).get("start-early:c:2026-12-07")!.taskDone).toBe(true);
+  });
+
+  it("trims the title and rejects a bad name, day, length or course", () => {
+    expect(checkNewTask(input("c", { title: "  Ready  " }), "2026-12-04")).toMatchObject({
+      ok: true,
+      value: { title: "Ready" },
+    });
+    for (const bad of [
+      { title: "   " },
+      { title: "x".repeat(121) },
+      { date: "2026-02-30" },
+      { date: "12/07/2026" },
+      { date: "2026-12-03" }, // before today
+      { minutes: 4 },
+      { minutes: 481 },
+      { minutes: 30.5 },
+      { courseId: "" },
+    ])
+      expect(checkNewTask(input("c", bad), "2026-12-04")).toMatchObject({ ok: false });
+    expect(checkNewTask(null, "2026-12-04")).toMatchObject({ ok: false });
+  });
+
+  it("never creates a task on someone else's course", () => {
+    const before = taskRows(b.studentId).length;
+    const r = addRecommendationToTasks(db, a.studentId, "k", input(courseOf(b.studentId)), "2026-12-04");
+    expect(r).toMatchObject({ ok: false });
+    expect(taskRows(b.studentId)).toHaveLength(before);
+    expect(listFeedback(db, a.studentId)).toEqual([]);
+  });
+
+  it("creates nothing when the input is invalid or the key is empty", () => {
+    const n = taskRows(a.studentId).length;
+    expect(
+      addRecommendationToTasks(db, a.studentId, "k", input(courseOf(a.studentId), { minutes: 0 }), "2026-12-04"),
+    ).toMatchObject({ ok: false });
+    expect(addRecommendationToTasks(db, a.studentId, "", input(courseOf(a.studentId)), "2026-12-04")).toMatchObject({
+      ok: false,
+    });
+    expect(taskRows(a.studentId)).toHaveLength(n);
+  });
+});
+
+describe("feedbackStates", () => {
+  it("lists only the student's own marks", () => {
+    setFeedback(db, a.studentId, "mine", "not-useful");
+    setFeedback(db, b.studentId, "theirs", "done");
+    expect([...feedbackStates(db, a.studentId).keys()]).toEqual(["mine"]);
   });
 });

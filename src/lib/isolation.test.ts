@@ -114,6 +114,8 @@ import {
   latestSnapshot,
   listFeedback,
   recentNotUsefulKeys,
+  addRecommendationToTasks,
+  feedbackStates,
   saveSnapshot,
   setFeedback,
 } from "@/lib/plan-advice/store";
@@ -726,6 +728,16 @@ describe("src/lib/plan-advice/store.ts", () => {
     const before = snapshot(h.db);
     expect(setFeedback(h.db, A.studentId, "k", "done", B.taskId)).toMatchObject({ ok: false });
     expect(snapshot(h.db)).toBe(before);
+  });
+
+  it("a task made from a recommendation can't go on B's course, and B's marks stay hidden from A", () => {
+    const before = snapshot(h.db);
+    const input = { title: "Start it", courseId: B.courseId, date: ymd(dayPlus(2)), minutes: 30 };
+    expect(addRecommendationToTasks(h.db, A.studentId, "k", input, ymd(NOW))).toMatchObject({ ok: false });
+    expect(snapshot(h.db)).toBe(before);
+    expect(addRecommendationToTasks(h.db, A.studentId, "A-k", { ...input, courseId: A.courseId }, ymd(NOW))).toMatchObject({ ok: true });
+    expect([...feedbackStates(h.db, A.studentId).keys()]).toEqual(["A-k"]);
+    expect([...feedbackStates(h.db, B.studentId).keys()]).toEqual(["B-key"]);
   });
 
   it("deleting the account removes its snapshots and marks", () => {

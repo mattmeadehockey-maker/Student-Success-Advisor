@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/components/app-shell/no-data";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { FocusOfWeek } from "@/components/plan/focus-of-week";
 import { MonthTab } from "@/components/plan/month-tab";
 import { PlanTabBar } from "@/components/plan/plan-tab-bar";
 import { PLAN_TABS, planTabFromParam } from "@/components/plan/plan-tabs";
@@ -34,6 +35,11 @@ async function PlanContent({ searchParams }: { searchParams: Promise<Record<stri
   return (
     <>
       <PageHeader title="Plan" description={DESCRIPTION} />
+      <Suspense
+        fallback={<div className="mb-4 h-20 animate-pulse rounded-md bg-muted" role="status" aria-label="Loading" />}
+      >
+        <FocusOfWeek />
+      </Suspense>
       <PlanTabBar active={tab.id} />
       <div
         id="plan-tab-panel"

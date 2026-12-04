@@ -29,6 +29,7 @@ import {
 import { mean, scoredItems } from "@/lib/stats/shared";
 import type { StatsCourse, StatsItem } from "@/lib/stats/types";
 import type { PlanInputs, Signals } from "./signals";
+import { TASK_TITLE_MAX } from "./task-limits";
 import type { Candidate, ClassTarget, Evidence, ExamPrepDate, PlanConfidence, RecipeType, TimeFrame } from "./types";
 
 const r0 = (n: number) => Math.round(n);
@@ -43,6 +44,9 @@ const ev = (signal: string, label: string, value: number, unit: Evidence["unit"]
   value,
   unit,
 });
+/** A task name the Add-to-tasks form accepts. */
+const clip = (title: string) =>
+  title.length <= TASK_TITLE_MAX ? title : `${title.slice(0, TASK_TITLE_MAX - 1).trimEnd()}…`;
 const gpaLabel = (gain: number) => `+${(Math.round(gain * 100) / 100).toFixed(2)} GPA`;
 
 export interface Upcoming {
@@ -90,8 +94,10 @@ interface Parts {
 }
 
 function make(p: Parts): Candidate {
+  // Fewer than 5 scores is "hidden" on the Statistics page; here it counts as limited.
+  const measured = confidenceFor(p.sample);
   const confidence: PlanConfidence =
-    p.confidence ?? (p.sample === 0 ? "high" : (confidenceFor(p.sample) as PlanConfidence));
+    p.confidence ?? (p.sample === 0 ? "high" : measured === "hidden" ? "low" : measured);
   const courseId = p.course?.id ?? null;
   const target = p.targetDate ?? null;
   return {
@@ -114,7 +120,7 @@ function make(p: Parts): Candidate {
     link: p.link,
     task:
       p.task && p.course && target
-        ? { title: p.task.title, courseId: p.course.id, date: target, minutes: p.task.minutes }
+        ? { title: clip(p.task.title), courseId: p.course.id, date: target, minutes: p.task.minutes }
         : null,
     score: { payoff: 0, urgency: 0, confidence: 0, total: 0 },
   };
@@ -359,12 +365,12 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "week",
         course,
         targetDate: i.today,
-        text: `Ask your ${course.code} professor to check this: ${f.title}.`,
+        text: `Ask your ${course.code} professor about this: ${f.title}.`,
         why:
           f.severity === "high"
             ? "It looks like a clear mistake or a long wait for a grade."
             : "It's worth a quick check.",
-        focus: `ask about ${f.title}`,
+        focus: `follow up on ${f.check === "ungraded" ? "ungraded work" : "a possible grading error"} in ${course.code}`,
         payoffPoints: f.severity === "high" ? PLAN_FLAT_PAYOFF.auditHigh : PLAN_FLAT_PAYOFF.auditMedium,
         payoffLabel: "A possible grade correction",
         evidence: [ev("grading-errors", "Open flags", s.audit.findings.length, "count")],

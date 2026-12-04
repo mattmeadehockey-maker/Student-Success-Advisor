@@ -2,17 +2,18 @@ import { AutoPlan } from "@/components/today/auto-plan";
 import { FocusList } from "@/components/today/focus-list";
 import { WeekStrip } from "@/components/today/week-strip";
 import { calendarLine } from "@/lib/calendar-line";
+import { getPlanView } from "@/lib/data/plan";
 import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
 import { startOfWeek } from "@/lib/dates";
 import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/plan/load";
 import { CheckIn } from "./check-in";
-import { EmptyBox } from "./empty-box";
 import { LoadLabel } from "./load-label";
+import { RecommendationList } from "./recommendation-card";
 
 /** This week: the one-line summary, the Monday to Sunday strip with each day's load, and today's tasks. */
 export async function WeekTab() {
-  const [today, timeline] = await Promise.all([getTodayView(), getTimelineView()]);
+  const [today, timeline, plan] = await Promise.all([getTodayView(), getTimelineView(), getPlanView()]);
   if (!today || !timeline) return null;
 
   const line = calendarLine(
@@ -48,6 +49,21 @@ export async function WeekTab() {
         <WeekStrip days={today.week} />
       </section>
 
+      <CheckIn courses={timeline.courses} today={timeline.today} />
+
+      <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-2">
+        <h3 id="recommendations-title" className="text-sm font-bold">
+          Recommendations for this week
+        </h3>
+        <RecommendationList
+          cards={plan.plan.week}
+          marks={plan.marks}
+          courses={plan.courses}
+          today={plan.today}
+          empty="Nothing to recommend yet. As you add grades, dates and check-ins, suggestions will appear here."
+        />
+      </section>
+
       <section aria-labelledby="today-tasks-title" className="space-y-2">
         <h3 id="today-tasks-title" className="text-sm font-bold">
           Today&apos;s tasks
@@ -55,11 +71,6 @@ export async function WeekTab() {
         <FocusList entries={today.entries} />
       </section>
 
-      <CheckIn courses={timeline.courses} today={timeline.today} />
-
-      <EmptyBox id="recommendations" title="Recommendations">
-        Personal recommendations for this week will appear here.
-      </EmptyBox>
       <AutoPlan />
     </div>
   );

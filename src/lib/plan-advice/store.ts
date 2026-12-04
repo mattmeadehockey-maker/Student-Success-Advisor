@@ -6,6 +6,7 @@
  */
 
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import { z } from "zod";
 import {
   courses,
   planFeedback,
@@ -16,6 +17,7 @@ import {
   type PlanSnapshot,
 } from "@/lib/db/schema";
 import type { Conn } from "@/lib/semesters/semesters";
+import { TASK_MINUTES_MAX, TASK_MINUTES_MIN, TASK_TITLE_MAX } from "./task-limits";
 
 export type TimeFrame = PlanSnapshot["timeFrame"];
 export type FeedbackStatus = (typeof PLAN_FEEDBACK_STATUSES)[number];
@@ -150,4 +152,105 @@ function ownTask(db: Conn, studentId: string, taskId: string): boolean {
     .where(and(eq(tasks.id, taskId), eq(courses.studentId, studentId)))
     .get();
   return !!row;
+}
+
+// ---------------------------------------------------------------------------
+// Add to my tasks
+
+export interface NewTaskInput {
+  title: string;
+  courseId: string;
+  /** "YYYY-MM-DD" in the student's time zone. */
+  date: string;
+  minutes: number;
+}
+
+const taskSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Give the task a name.")
+    .max(TASK_TITLE_MAX, `Keep the name under ${TASK_TITLE_MAX} characters.`),
+  courseId: z.string().min(1, "Pick a course.").max(64),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a day."),
+  minutes: z
+    .number()
+    .int("Use whole minutes.")
+    .min(TASK_MINUTES_MIN, `At least ${TASK_MINUTES_MIN} minutes.`)
+    .max(TASK_MINUTES_MAX, `At most ${TASK_MINUTES_MAX} minutes.`),
+});
+
+/** A real calendar day, not earlier than `today` ("YYYY-MM-DD"). */
+function realDay(ymd: string): boolean {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === ymd;
+}
+
+export function checkNewTask(
+  raw: unknown,
+  today: string,
+): { ok: true; value: NewTaskInput } | { ok: false; message: string } {
+  const parsed = taskSchema.safeParse(raw);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the task and try again." };
+  if (!realDay(parsed.data.date)) return { ok: false, message: "Pick a day." };
+  if (parsed.data.date < today) return { ok: false, message: "Pick today or a later day." };
+  return { ok: true, value: parsed.data };
+}
+
+/**
+ * Creates a task from a recommendation, after the student confirmed it, and marks the recommendation as acted on.
+ * The task is an ordinary one (no plan step), so the daily plan never moves or deletes it.
+ */
+export function addRecommendationToTasks(
+  db: Conn,
+  studentId: string,
+  recommendationKey: string,
+  raw: unknown,
+  today: string,
+  now: Date = new Date(),
+): { ok: true; taskId: string } | { ok: false; message: string } {
+  const check = checkNewTask(raw, today);
+  if (!check.ok) return check;
+  const { title, courseId, date, minutes } = check.value;
+  const course = db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(and(eq(courses.id, courseId), eq(courses.studentId, studentId)))
+    .get();
+  if (!course) return { ok: false, message: "Course not found." };
+  if (!recommendationKey || recommendationKey.length > 200) return { ok: false, message: "Recommendation not found." };
+  const task = db
+    .insert(tasks)
+    .values({ courseId, title, scheduledFor: date, estimatedMinutes: minutes })
+    .returning({ id: tasks.id })
+    .get();
+  const marked = setFeedback(db, studentId, recommendationKey, "done", task.id, now);
+  if (!marked.ok) throw new Error(marked.message); // rolls the transaction back
+  return { ok: true, taskId: task.id };
+}
+
+export interface FeedbackState {
+  status: FeedbackStatus;
+  taskId: string | null;
+  /** Whether the task it became is finished; null when there is no task. */
+  taskDone: boolean | null;
+}
+
+/** Every mark the student made, by recommendation key, with whether the task it became is done. */
+export function feedbackStates(db: Conn, studentId: string): Map<string, FeedbackState> {
+  const rows = db
+    .select({
+      key: planFeedback.recommendationKey,
+      status: planFeedback.status,
+      taskId: planFeedback.taskId,
+      taskDone: tasks.done,
+    })
+    .from(planFeedback)
+    .leftJoin(tasks, eq(tasks.id, planFeedback.taskId))
+    .where(eq(planFeedback.studentId, studentId))
+    .all();
+  return new Map(
+    rows.map((r) => [r.key, { status: r.status, taskId: r.taskId, taskDone: r.taskId ? (r.taskDone ?? null) : null }]),
+  );
 }
