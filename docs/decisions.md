@@ -252,3 +252,25 @@ Plan's writing layer follows that pattern exactly.
 - The focus-class card has no date chip (it is about the whole month).
 - `src/components/plan/empty-box.tsx` (a Phase 1 placeholder) is no longer used. I left it in place because you didn't
   ask me to delete anything; it can be removed later.
+
+## Plan, Phase 6: choices
+
+- **The plan is saved, not rebuilt on every visit.** Each rebuild saves three snapshots (week, month, semester) in the
+  existing `plan_snapshots` table (no schema change). The Plan page only reads the newest ones. If nothing is saved
+  yet, it shows the standard-wording plan built in memory and starts an update.
+- **Claude only rewords.** The numbers, dates, ranking and "why" evidence come from the plan engine. Claude gets
+  structured card facts only (no names, ids, keys or free-text notes), returns JSON in a fixed shape, and every
+  sentence is checked: no number that is not in that card's evidence, no more than 40 words, no formatting, no
+  medical advice. A sentence that fails keeps the standard wording; if the whole call fails or there is no API key,
+  the whole plan keeps the standard wording. Partial rejections are not logged (the app never logs) and not shown.
+- **Sample size counts as evidence.** The "Strong data · 41 grades" line is something Claude is told, so it may
+  mention the 41. (Found while testing against the real Claude: those were being rejected.)
+- **Updates start from the page, once.** A small client component asks the server to update when the saved plan is
+  stale (first visit of a new week, a grade moved by 1 point or more, a new grade worth 5% or more of the final, a
+  new check-in, or a newly approved syllabus). The old plan stays visible with "Updating…". Only one update per
+  student runs at a time.
+- **Refresh button:** once an hour. Any rebuild counts toward that hour, and the message says when it can be used
+  again. The model name is recorded on a snapshot only when Claude's wording was actually used.
+- **Not-useful cards stay hidden** when reading a saved plan, and the focus line is recomputed if its top card was hidden.
+- **Real-Claude check:** while verifying in the browser on a throwaway copy of the database, the plan really called
+  Claude (two requests, card facts only, no names or notes).

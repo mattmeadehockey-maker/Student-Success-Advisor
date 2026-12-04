@@ -1,21 +1,43 @@
 /**
- * Server-side loader for Plan. It reads through the Statistics loader (same student scoping, same semester) and
- * hands the data to the pure engine in src/lib/plan-advice. `cache` lets the Focus line and the tabs share one
- * plan per request.
+ * Server-side loaders for Plan. They read through the Statistics loader (same student scoping, same semester) and
+ * hand the data to the pure engine in src/lib/plan-advice. The page shows the saved snapshot; when it is out of
+ * date, the old plan stays on screen while the page asks for an update (see PlanStatus). `cache` lets the status
+ * line, the Focus line and the tabs share one load per request.
  */
 
 import "server-only";
 import { cache } from "react";
 import { getCurrentStudent } from "@/lib/data/courses";
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { ymdInTz } from "@/lib/dates";
+import { formatTime, ymdInTz } from "@/lib/dates";
 import { db } from "@/lib/db/client";
 import { buildPlan } from "@/lib/plan-advice/build";
-import type { PlanResult } from "@/lib/plan-advice/types";
+import { nextRefreshAt, stateKey, triggerStateOf } from "@/lib/plan-advice/refresh";
+import type { PlanInputs } from "@/lib/plan-advice/signals";
+import { isStale, loadSavedPlan } from "@/lib/plan-advice/snapshots";
 import { feedbackStates, recentNotUsefulKeys, type FeedbackState } from "@/lib/plan-advice/store";
+import type { PlanResult } from "@/lib/plan-advice/types";
+
+/** The student and the engine's inputs for the current semester. */
+export const getPlanInputs = cache(async () => {
+  const student = await getCurrentStudent();
+  const ctx = await getStatisticsContext(undefined);
+  const now = new Date();
+  const inputs: PlanInputs = {
+    now,
+    today: ymdInTz(now, ctx.timeZone),
+    timeZone: ctx.timeZone,
+    courses: ctx.courses,
+    semesterStart: ctx.semesterStart,
+    scaleRows: ctx.scaleRows,
+    examDates: ctx.examDates,
+    examKeyDates: ctx.examKeyDates,
+    journal: ctx.journal,
+  };
+  return { student, ctx, inputs };
+});
 
 export interface PlanView {
-  now: Date;
   /** "YYYY-MM-DD" in the student's time zone. */
   today: string;
   timeZone: string;
@@ -24,41 +46,54 @@ export interface PlanView {
   plan: PlanResult;
   /** What the student did with each recommendation, by key. */
   marks: Record<string, FeedbackState>;
+  /** "Dec 4, 2:15 PM", or null when no plan has been saved yet. */
+  updatedLabel: string | null;
+  /** The saved plan is out of date (or there is none): the page should ask for an update. */
+  stale: boolean;
+  /** Changes whenever the data the plan depends on changes; the page tries once per value. */
+  staleKey: string;
+  /** When the Refresh button can be used again ("3:15 PM"), or null when it can be used now. */
+  refreshAvailable: string | null;
 }
 
+const when = (d: Date, tz: string) =>
+  `${new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(d)}, ${formatTime(d, tz)}`;
+
 export const getPlanView = cache(async (): Promise<PlanView> => {
-  const student = await getCurrentStudent();
-  const ctx = await getStatisticsContext(undefined);
-  const now = new Date();
-  const today = ymdInTz(now, ctx.timeZone);
-  const built = buildPlan(
-    {
-      now,
-      today,
-      timeZone: ctx.timeZone,
-      courses: ctx.courses,
-      semesterStart: ctx.semesterStart,
-      scaleRows: ctx.scaleRows,
-      examDates: ctx.examDates,
-      examKeyDates: ctx.examKeyDates,
-      journal: ctx.journal,
-    },
-    recentNotUsefulKeys(db, student.id, now),
-  );
-  const plan: PlanView["plan"] = {
-    week: built.week,
-    month: built.month,
-    semester: built.semester,
-    examPrep: built.examPrep,
-    classTargets: built.classTargets,
-    focus: built.focus,
-  };
+  const { student, ctx, inputs } = await getPlanInputs();
+  const { now } = inputs;
+  const saved = loadSavedPlan(db, student.id);
+  const skip = recentNotUsefulKeys(db, student.id, now);
+
+  let plan: PlanResult;
+  if (saved) {
+    const keep = (cards: PlanResult["week"]) => cards.filter((c) => !skip.has(c.key));
+    const week = keep(saved.plan.week);
+    plan = {
+      ...saved.plan,
+      week,
+      month: keep(saved.plan.month),
+      semester: keep(saved.plan.semester),
+      // The saved focus is about the first card; if that card was hidden since, base it on the new first one.
+      focus:
+        week[0]?.key === saved.plan.week[0]?.key ? saved.plan.focus : week[0] ? `This week, ${week[0].focus}.` : null,
+    };
+  } else {
+    const { signals: _signals, ...template } = buildPlan(inputs, skip);
+    void _signals;
+    plan = template;
+  }
+
+  const wait = saved ? nextRefreshAt(saved.generatedAt, now) : null;
   return {
-    now,
-    today,
+    today: inputs.today,
     timeZone: ctx.timeZone,
     courses: ctx.courses.map((c) => ({ id: c.id, code: c.code, color: c.color })),
     plan,
     marks: Object.fromEntries(feedbackStates(db, student.id)),
+    updatedLabel: saved ? when(saved.generatedAt, ctx.timeZone) : null,
+    stale: isStale(saved, inputs),
+    staleKey: stateKey(triggerStateOf(inputs)),
+    refreshAvailable: wait ? formatTime(wait, ctx.timeZone) : null,
   };
 });
