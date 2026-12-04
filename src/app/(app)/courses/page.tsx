@@ -10,7 +10,6 @@ import { GpaCards } from "@/components/courses/gpa-cards";
 import { SemesterList, type SemesterItem } from "@/components/courses/semester-list";
 import { UploadForm } from "@/components/syllabus/upload-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSemesterGroups, type CourseCard } from "@/lib/data/courses";
 import { getSyllabusList } from "@/lib/data/syllabus";
 import { dueLabel } from "@/lib/dates";
@@ -89,50 +88,46 @@ async function Syllabi() {
 /** A course's preview card: where it stands, its target, and what's next. */
 function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezone: string }) {
   return (
-    <Link href={`/courses/${c.id}`} className="group rounded-md focus-visible:outline-2 focus-visible:outline-ring">
-      <Card size="sm" className="h-full transition-colors group-hover:border-rule-strong group-hover:bg-muted/30">
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <CardTitle className="flex items-center gap-2">
-                <CourseDot color={c.color} className="size-2.5" />
-                {c.code}
-              </CardTitle>
-              <p className="mt-0.5 truncate text-sm text-muted-foreground">{c.name}</p>
-            </div>
-            <StandingBadge standing={c.standing} />
+    <Link
+      href={`/courses/${c.id}`}
+      className="group flex flex-col overflow-hidden rounded-md border bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {/* The banner is the course's color, the same one used for it on the calendar. */}
+      <div className="h-20 shrink-0" style={{ backgroundColor: c.color }} aria-hidden />
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-bold text-primary group-hover:underline">{c.code}</h3>
+            <p className="truncate text-sm text-muted-foreground">{c.name}</p>
           </div>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col justify-between gap-2">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <div className="label-caps">Current</div>
-              <div className="figure text-[28px] leading-8">
-                {formatPercent(c.current.percent)}
-                <span className="ml-2 text-xl font-medium text-muted-foreground [font-variant-caps:all-small-caps]">
-                  {c.current.letter ?? ""}
-                </span>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="label-caps">Target</div>
-              <div className="figure text-[28px] leading-8">{c.targetGrade}</div>
+          <StandingBadge standing={c.standing} className="shrink-0" />
+        </div>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <div className="label-caps">Current</div>
+            <div className="figure text-2xl leading-8">
+              {formatPercent(c.current.percent)}
+              <span className="ml-2 text-lg font-medium text-muted-foreground">{c.current.letter ?? ""}</span>
             </div>
           </div>
-          <p className="text-sm">{c.path.short}</p>
-          <div className="truncate border-t border-dotted border-rule-strong pt-2 text-sm">
-            <span className="text-muted-foreground">Next: </span>
-            {c.nextDeadline ? (
-              <>
-                <span className="font-medium">{c.nextDeadline.title}</span>
-                <span className="text-muted-foreground"> · {dueLabel(c.nextDeadline.dueAt, now, timezone)}</span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">nothing scheduled</span>
-            )}
+          <div className="text-right">
+            <div className="label-caps">Target</div>
+            <div className="figure text-2xl leading-8">{c.targetGrade}</div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <p className="text-sm">{c.path.short}</p>
+        <div className="mt-auto truncate border-t pt-2 text-sm">
+          <span className="text-muted-foreground">Next: </span>
+          {c.nextDeadline ? (
+            <>
+              <span className="font-bold">{c.nextDeadline.title}</span>
+              <span className="text-muted-foreground"> · {dueLabel(c.nextDeadline.dueAt, now, timezone)}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">nothing scheduled</span>
+          )}
+        </div>
+      </div>
     </Link>
   );
 }
@@ -143,7 +138,7 @@ async function Semesters() {
   const configured = anthropicConfigured(student.id);
 
   const gridFor = (cards: CourseCard[]) => (
-    <ScrollArea label="Courses" innerClassName={`grid gap-3 ${cards.length <= 4 ? "grid-cols-2" : "grid-cols-3"}`}>
+    <ScrollArea label="Courses" innerClassName="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
       {cards.map((c) => (
         <CourseCardLink key={c.id} c={c} now={now} timezone={student.timezone} />
       ))}

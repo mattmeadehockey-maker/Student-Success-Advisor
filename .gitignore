@@ -42,3 +42,11 @@ next-env.d.ts
 
 # local database + uploads
 /data/
+
+# local database copies and backups
+/backups/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.key

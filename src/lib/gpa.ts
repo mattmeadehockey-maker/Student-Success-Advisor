@@ -141,6 +141,8 @@ export interface GpaResult {
   gpa: number | null;
   /** Credits that went into the GPA. */
   credits: number;
+  /** Credits times GPA points, before rounding: the numerator of the GPA. */
+  qualityPoints: number;
   counted: number;
   /** Credits from the hand-entered earlier GPA, already included in `credits` (cumulative only). */
   priorCredits: number;
@@ -174,6 +176,7 @@ export function computeGpa(
   return {
     gpa: credits > 0 ? Math.round((weighted / credits) * 100) / 100 : null,
     credits,
+    qualityPoints: weighted,
     counted,
     priorCredits: prior?.credits ?? 0,
     skipped,

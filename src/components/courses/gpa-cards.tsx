@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { GpaResult, GpaSkipReason, SemesterGpa } from "@/lib/gpa";
 
 const REASON: Record<GpaSkipReason, string> = {
@@ -20,14 +19,10 @@ function GpaCard({ title, subtitle, result }: { title: string; subtitle: string;
   const note = result ? skippedNote(result) : null;
   const needsCredits = result?.skipped.some((s) => s.reason === "no-credits");
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle className="label-caps">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1">
-        <div className="figure text-[34px] leading-10">
-          {result?.gpa !== null && result ? result.gpa.toFixed(2) : "—"}
-        </div>
+    <div className="space-y-1 p-4">
+      <h2 className="text-sm font-bold text-muted-foreground">{title}</h2>
+      <div>
+        <div className="figure text-3xl leading-9">{result?.gpa !== null && result ? result.gpa.toFixed(2) : "—"}</div>
         <p className="text-xs text-muted-foreground">
           {result && result.credits > 0
             ? `${result.counted} course${result.counted === 1 ? "" : "s"}, ${result.credits} credit${result.credits === 1 ? "" : "s"} · ${subtitle}`
@@ -43,8 +38,8 @@ function GpaCard({ title, subtitle, result }: { title: string; subtitle: string;
             .
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -52,7 +47,7 @@ function GpaCard({ title, subtitle, result }: { title: string; subtitle: string;
 export function GpaCards({ latest, cumulative }: { latest: SemesterGpa | null; cumulative: GpaResult }) {
   return (
     <section aria-label="GPA" className="mb-4 shrink-0">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 divide-y rounded-md border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
         <GpaCard
           title={latest ? `${latest.name} GPA` : "Semester GPA"}
           subtitle={latest ? "as of today" : "Add a course to see it"}

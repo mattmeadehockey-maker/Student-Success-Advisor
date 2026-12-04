@@ -1,0 +1,54 @@
+/**
+ * Numbers the statistics share. Keep them here so a threshold changes in one place.
+ */
+
+/**
+ * How many graded scores a statistic needs before it is shown, and how sure we sound about it:
+ * under `low` the statistic is hidden ("Not enough data yet"), then Low, Medium, High.
+ */
+export const CONFIDENCE_THRESHOLDS = { low: 5, medium: 15, high: 30 } as const;
+
+/** Where "good" starts for streaks and personal records. */
+export const STRONG_SCORE_PERCENT = 90;
+
+/** Momentum: the average of this many most recent scores is compared with the course's average. */
+export const MOMENTUM_WINDOW = 3;
+/** Percentage points the recent average must differ by to count as Rising or Slipping. */
+export const MOMENTUM_MARGIN = 3;
+/** Consistency: a course's scores spread wider than this (standard deviation, in points) are "Up-and-down". */
+export const CONSISTENCY_CUTOFF = 8;
+
+// ---------------------------------------------------------------------------
+// Section 3, "What drives your grades"
+
+/** A comparison (heavy vs light weeks, before vs after) needs at least this many scores on each side. */
+export const DRIVER_MIN_GROUP = 3;
+/** Exam vs homework, per course: how many of each a course needs before its gap is shown. */
+export const EXAM_HOMEWORK_MIN_EXAMS = 1;
+export const EXAM_HOMEWORK_MIN_HOMEWORK = 2;
+/** Early warning: quiz and homework work before an exam "predicted" it when the two are this close (points). */
+export const EARLY_WARNING_BAND = 4;
+/** Early warning: the last 3 quizzes have to fall by at least this many points to raise a flag. */
+export const EARLY_WARNING_DROP = 3;
+/** Early warning: how many quiz or homework scores must come before an exam for it to be compared. */
+export const EARLY_WARNING_MIN_BEFORE = 2;
+/** Journal insights: work due within this many days after an entry counts as "after" it. */
+export const JOURNAL_WINDOW_DAYS = 7;
+/** Spillover: a gap smaller than this (points) is described as no clear effect. */
+export const SPILLOVER_CLEAR_GAP = 2;
+
+// ---------------------------------------------------------------------------
+// Section 3 and 2, the statistics that use what Canvas says about the class and about submissions
+
+/** Real strengths: a course needs this many graded assignments with class statistics before it is compared. */
+export const CLASS_MIN_ITEMS = 3;
+/** Real strengths: a gap smaller than this (points) is described as in line with the class. */
+export const CLASS_CLEAR_GAP = 2;
+/** Submission timing, in hours before the deadline: the edges of the buckets. */
+export const TIMING_LAST_MINUTE_HOURS = 2;
+export const TIMING_SAME_DAY_HOURS = 24;
+export const TIMING_FEW_DAYS_HOURS = 72;
+/** Audit: submitted work still without a grade after this many days is flagged. */
+export const UNGRADED_AFTER_DAYS = 14;
+export const UNGRADED_MEDIUM_DAYS = 21;
+export const UNGRADED_HIGH_DAYS = 28;

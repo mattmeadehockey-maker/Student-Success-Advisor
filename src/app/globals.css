@@ -9,10 +9,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plex);
-  --font-serif: var(--font-source-serif);
+  --font-sans: var(--font-lato);
+  --font-serif: var(--font-lato);
   --font-mono: var(--font-plex-mono);
-  --font-heading: var(--font-source-serif);
+  --font-heading: var(--font-lato);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -21,6 +21,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -53,106 +55,111 @@
 }
 
 /*
- * "The gradebook": paper, ink, hairline rules and one oxford-blue accent.
- * Status colours are a muted ochre (warning) and brick (at risk); the amber
- * and emerald ramps below are re-tuned so existing status classes follow.
+ * A learning-management-system look: white pages, light-gray panels, slate text,
+ * one clear blue for links and buttons, and flat, thin-bordered boxes with small corners.
+ * Only the general layout conventions are borrowed; no one's logo or name.
  */
 :root {
-  --background: #f8f6f1;
-  --foreground: #1e1c19;
-  --card: #f8f6f1;
-  --card-foreground: #1e1c19;
-  --popover: #fdfcf9;
-  --popover-foreground: #1e1c19;
-  --primary: #1f3a5f;
-  --primary-foreground: #f8f6f1;
-  --secondary: #eeebe3;
-  --secondary-foreground: #1e1c19;
-  --muted: #eeebe3;
-  --muted-foreground: #5e5a53;
-  --accent: #e8e4da;
-  --accent-foreground: #1e1c19;
-  --destructive: #9b2c22;
-  --border: #dcd6ca;
-  --rule-strong: #b9b2a3;
-  --input: #cbc4b5;
-  --ring: #1f3a5f;
-  --chart-1: #1f3a5f;
-  --chart-2: #5e5a53;
-  --chart-3: #8a8478;
-  --chart-4: #b9b2a3;
-  --chart-5: #dcd6ca;
+  --background: #ffffff;
+  --foreground: #2d3b45;
+  --card: #ffffff;
+  --card-foreground: #2d3b45;
+  --popover: #ffffff;
+  --popover-foreground: #2d3b45;
+  --primary: #0374b5;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #2d3b45;
+  --muted: #f5f5f5;
+  --muted-foreground: #5b6770;
+  --accent: #e9f1f6;
+  --accent-foreground: #2d3b45;
+  --destructive: #c7122b;
+  --border: #d7dbde;
+  --rule-strong: #c0c7cc;
+  --input: #8d959b;
+  --ring: #0374b5;
+  --chart-1: #0374b5;
+  --chart-2: #5b6770;
+  --chart-3: #8d959b;
+  --chart-4: #c0c7cc;
+  --chart-5: #d7dbde;
   --radius: 0.25rem;
-  --sidebar: #f3f0e9;
-  --sidebar-foreground: #1e1c19;
-  --sidebar-primary: #1f3a5f;
-  --sidebar-primary-foreground: #f8f6f1;
-  --sidebar-accent: #e8e4da;
-  --sidebar-accent-foreground: #1e1c19;
-  --sidebar-border: #dcd6ca;
-  --sidebar-ring: #1f3a5f;
+  --sidebar: #f5f5f5;
+  --sidebar-foreground: #2d3b45;
+  --sidebar-primary: #0374b5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9f1f6;
+  --sidebar-accent-foreground: #2d3b45;
+  --sidebar-border: #d7dbde;
+  --sidebar-ring: #0374b5;
+  /* The dark navigation column down the left edge. */
+  --rail: #2d3b45;
+  --rail-foreground: #ffffff;
 }
 
-/* Ink on slate: chosen for dark, not an inversion of the paper theme. */
+/* Dark theme: cool slate with the same blue, lightened to stay readable. */
 .dark {
-  --background: #1a1c1f;
-  --foreground: #ece8df;
-  --card: #1a1c1f;
-  --card-foreground: #ece8df;
-  --popover: #22252a;
-  --popover-foreground: #ece8df;
-  --primary: #a9bedb;
-  --primary-foreground: #14171b;
-  --secondary: #26292e;
-  --secondary-foreground: #ece8df;
-  --muted: #26292e;
-  --muted-foreground: #a8a399;
-  --accent: #2c3036;
-  --accent-foreground: #ece8df;
-  --destructive: #e07a6e;
-  --border: #33373d;
-  --rule-strong: #4a4f57;
-  --input: #3d4148;
-  --ring: #a9bedb;
-  --chart-1: #a9bedb;
-  --chart-2: #a8a399;
-  --chart-3: #7d796f;
-  --chart-4: #4a4f57;
-  --chart-5: #33373d;
-  --sidebar: #1e2024;
-  --sidebar-foreground: #ece8df;
-  --sidebar-primary: #a9bedb;
-  --sidebar-primary-foreground: #14171b;
-  --sidebar-accent: #2c3036;
-  --sidebar-accent-foreground: #ece8df;
-  --sidebar-border: #33373d;
-  --sidebar-ring: #a9bedb;
+  --background: #171c20;
+  --foreground: #e6e9eb;
+  --card: #171c20;
+  --card-foreground: #e6e9eb;
+  --popover: #20262b;
+  --popover-foreground: #e6e9eb;
+  --primary: #6bb4e0;
+  --primary-foreground: #10171c;
+  --secondary: #232a30;
+  --secondary-foreground: #e6e9eb;
+  --muted: #232a30;
+  --muted-foreground: #9ba7af;
+  --accent: #2a333a;
+  --accent-foreground: #e6e9eb;
+  --destructive: #ef7d87;
+  --border: #343d45;
+  --rule-strong: #4a545d;
+  --input: #56616a;
+  --ring: #6bb4e0;
+  --chart-1: #6bb4e0;
+  --chart-2: #9ba7af;
+  --chart-3: #75818a;
+  --chart-4: #4a545d;
+  --chart-5: #343d45;
+  --sidebar: #1c2227;
+  --sidebar-foreground: #e6e9eb;
+  --sidebar-primary: #6bb4e0;
+  --sidebar-primary-foreground: #10171c;
+  --sidebar-accent: #2a333a;
+  --sidebar-accent-foreground: #e6e9eb;
+  --sidebar-border: #343d45;
+  --sidebar-ring: #6bb4e0;
+  --rail: #0e1317;
+  --rail-foreground: #e6e9eb;
 }
 
-/* Muted status ramps: ochre for warnings, a quiet green for on-track. */
+/* Status ramps: a clear green for on-track, an orange for warnings. */
 @theme {
-  --color-amber-50: #faf4e6;
-  --color-amber-100: #f3e6c6;
-  --color-amber-200: #e8d29e;
-  --color-amber-300: #d9b872;
-  --color-amber-400: #c99c4d;
-  --color-amber-500: #b07f2e;
-  --color-amber-600: #946626;
-  --color-amber-700: #7a5220;
-  --color-amber-800: #62411c;
-  --color-amber-900: #4f3518;
-  --color-amber-950: #2c1d0c;
-  --color-emerald-50: #eef5f0;
-  --color-emerald-100: #d6e8dc;
-  --color-emerald-200: #b0d3bc;
-  --color-emerald-300: #85b99a;
-  --color-emerald-400: #6aa784;
-  --color-emerald-500: #43805e;
-  --color-emerald-600: #35694c;
-  --color-emerald-700: #2b573f;
-  --color-emerald-800: #234633;
-  --color-emerald-900: #1c3829;
-  --color-emerald-950: #0f1f17;
+  --color-amber-50: #fdf3e4;
+  --color-amber-100: #fbe5c2;
+  --color-amber-200: #f6cd8a;
+  --color-amber-300: #efb054;
+  --color-amber-400: #e69324;
+  --color-amber-500: #cf7a0b;
+  --color-amber-600: #b06100;
+  --color-amber-700: #8f4d00;
+  --color-amber-800: #733e03;
+  --color-amber-900: #5f3408;
+  --color-amber-950: #331a02;
+  --color-emerald-50: #e8f5ed;
+  --color-emerald-100: #cbe8d6;
+  --color-emerald-200: #a1d4b5;
+  --color-emerald-300: #6fbb90;
+  --color-emerald-400: #3ea06c;
+  --color-emerald-500: #1d8a53;
+  --color-emerald-600: #037a3b;
+  --color-emerald-700: #046232;
+  --color-emerald-800: #054d2a;
+  --color-emerald-900: #063d23;
+  --color-emerald-950: #03200f;
 }
 
 /* Menu hidden with the hamburger button (see NavToggle). */
@@ -172,7 +179,7 @@ html[data-nav="closed"] [data-slot="app-nav"] {
   h2,
   h3 {
     font-family: var(--font-heading);
-    font-weight: 600;
+    font-weight: 700;
   }
   html {
     @apply font-sans;
@@ -180,34 +187,24 @@ html[data-nav="closed"] [data-slot="app-nav"] {
 }
 /* Small labels: column headers, section captions, stat names. */
 @utility label-caps {
-  font-family: var(--font-plex);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--muted-foreground);
 }
 
-/* Margin notes: secondary explanations set as small italic serif. */
+/* Secondary explanations: small muted text. */
 @utility marginalia {
-  font-family: var(--font-source-serif);
-  font-style: italic;
   color: var(--muted-foreground);
 }
 
-/* Grade figures: serif, lining, tabular. */
+/* Grade figures: bold, lining, tabular. */
 @utility figure {
-  font-family: var(--font-source-serif);
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
-/* Dotted leader between a label and its number, as in a printed ledger. */
+/* Spacer between a label and its number (the dotted ledger line is gone). */
 @utility leader {
   flex: 1 1 0%;
   min-width: 1rem;
-  align-self: baseline;
-  border-bottom: 1px dotted var(--rule-strong);
-  transform: translateY(-0.25em);
 }

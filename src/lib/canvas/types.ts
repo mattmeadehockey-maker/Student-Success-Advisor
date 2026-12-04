@@ -64,6 +64,19 @@ export const CanvasSubmissionSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => v ?? false),
+  /** 0 when on time; the late penalty (in points) is set only when the course has a late policy. */
+  seconds_late: nullableNumber,
+  points_deducted: nullableNumber,
+});
+
+/** Class score statistics, in the assignment's points. Canvas sends them only when the instructor allows. */
+export const CanvasScoreStatisticsSchema = z.object({
+  min: nullableNumber,
+  max: nullableNumber,
+  mean: nullableNumber,
+  median: nullableNumber,
+  lower_q: nullableNumber,
+  upper_q: nullableNumber,
 });
 
 export const CanvasAssignmentSchema = z.object({
@@ -85,6 +98,9 @@ export const CanvasAssignmentSchema = z.object({
     .optional()
     .transform((v) => v ?? true),
   submission: CanvasSubmissionSchema.nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  score_statistics: CanvasScoreStatisticsSchema.nullable()
     .optional()
     .transform((v) => v ?? null),
 });

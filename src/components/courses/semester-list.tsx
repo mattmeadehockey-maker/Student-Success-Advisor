@@ -145,7 +145,10 @@ export function SemesterList({ items }: { items: SemesterItem[] }) {
               key={item.id}
               onDragOver={(e) => onDragOverRow(e, item.id)}
               onDrop={(e) => e.preventDefault()}
-              className={cn("rounded-lg border", dragId === item.id && "border-primary bg-primary/5 opacity-70")}
+              className={cn(
+                "overflow-hidden rounded-md border",
+                dragId === item.id && "border-primary bg-primary/5 opacity-70",
+              )}
             >
               <SemesterHeader
                 item={item}
@@ -226,7 +229,7 @@ function SemesterHeader({
 
   return (
     <div
-      className="flex items-center gap-1.5 px-2 py-1.5"
+      className="flex items-center gap-1.5 bg-muted px-2 py-1.5"
       draggable={!editing}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
@@ -286,7 +289,7 @@ function SemesterHeader({
           type="button"
           onClick={start}
           title="Click to rename"
-          className="min-w-0 truncate rounded-sm px-1.5 py-0.5 text-left text-base font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          className="min-w-0 truncate rounded-sm px-1.5 py-0.5 text-left text-base font-bold hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
           {item.name}
         </button>

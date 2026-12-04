@@ -11,7 +11,7 @@
  */
 
 import { relations, sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
   text("id")
@@ -34,6 +34,7 @@ export const ASSIGNMENT_STATUSES = ["upcoming", "submitted", "graded", "missing"
 export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as const;
 export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
 export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
+export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
 
 /**
  * What Canvas last reported for an assignment. Sync compares Canvas's new
@@ -257,6 +258,21 @@ export const assignments = sqliteTable(
     estimatedHours: real("estimated_hours"),
     /** When the score was posted; drives the grade-over-time chart. */
     gradedAt: integer("graded_at", { mode: "timestamp_ms" }),
+    /**
+     * What Canvas reports about the submission and the class. Canvas owns these: they are overwritten on
+     * every sync and never go through review. All are null when Canvas hasn't said (or there is no Canvas link).
+     * secondsLate is 0 for on-time work; pointsDeducted is the late penalty in points.
+     */
+    submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
+    secondsLate: integer("seconds_late"),
+    pointsDeducted: real("points_deducted"),
+    /** Class score statistics, in the assignment's own points; only some instructors let Canvas show them. */
+    classMin: real("class_min"),
+    classQ1: real("class_q1"),
+    classMedian: real("class_median"),
+    classQ3: real("class_q3"),
+    classMax: real("class_max"),
+    classMean: real("class_mean"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -346,6 +362,40 @@ export const keyDates = sqliteTable("key_dates", {
   date: text("date").notNull(),
   type: text("type", { enum: KEY_DATE_TYPES }).notNull().default("other"),
 });
+
+/**
+ * A short note a student writes about how a stretch of the semester went ("Busy week", "Sick"). The
+ * Statistics page marks entries on its charts and, later, compares grades after entries with the same tag.
+ */
+export const journalEntries = sqliteTable(
+  "journal_entries",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    /** When the entry was written (an instant); shown in the student's own time zone. */
+    createdAt: createdAt(),
+    note: text("note").notNull(),
+    tag: text("tag").notNull(),
+    impact: text("impact", { enum: JOURNAL_IMPACTS }),
+  },
+  (t) => [index("journal_entries_student_idx").on(t.studentId, t.createdAt)],
+);
+
+/** Which courses a journal entry is about (none, one or several). */
+export const journalEntryCourses = sqliteTable(
+  "journal_entry_courses",
+  {
+    entryId: text("entry_id")
+      .notNull()
+      .references(() => journalEntries.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.entryId, t.courseId] })],
+);
 
 /** Grading rules the engine can't model, shown as "Not modeled — check manually". */
 export const gradeRules = sqliteTable("grade_rules", {

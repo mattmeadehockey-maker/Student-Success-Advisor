@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, LayoutDashboard, Menu, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, LayoutDashboard, Menu, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -10,6 +10,7 @@ import { NAV_STORAGE_KEY } from "./nav-state";
 const LINKS = [
   { href: "/courses", label: "Dashboard", icon: LayoutDashboard },
   { href: "/", label: "Calendar", icon: CalendarDays },
+  { href: "/statistics", label: "Statistics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -18,10 +19,13 @@ function isActive(pathname: string | null, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Pure render; `pathname` null = no active link (used as the static fallback). */
+/**
+ * The links in the dark navigation column: an icon with its name underneath. Pure render;
+ * `pathname` null = no active link (used as the static fallback).
+ */
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav className="flex flex-col gap-0.5" aria-label="Main">
+    <nav className="flex flex-col gap-1" aria-label="Main">
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
@@ -31,12 +35,12 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
             aria-current={active ? "page" : undefined}
             title={label}
             className={cn(
-              "flex items-center gap-2 rounded-r-sm border-l-2 narrow:justify-center narrow:px-0 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-              active && "border-primary bg-accent text-primary",
+              "flex flex-col items-center gap-1 rounded-md px-1 py-2.5 text-[11px] leading-none font-bold text-rail-foreground/85 transition-colors hover:bg-rail-foreground/15 hover:text-rail-foreground focus-visible:outline-2 focus-visible:outline-rail-foreground",
+              active && "bg-rail-foreground text-rail hover:bg-rail-foreground hover:text-rail",
             )}
           >
-            <Icon className="size-4" aria-hidden />
-            <span className="narrow:sr-only">{label}</span>
+            <Icon className="size-6" aria-hidden />
+            <span className="max-md:sr-only">{label}</span>
           </Link>
         );
       })}

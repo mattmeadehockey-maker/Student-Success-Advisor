@@ -52,6 +52,12 @@ const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missin
 
 const selectClass = nativeSelectClass;
 
+const COURSE_MENU = [
+  { value: "plan", label: "Summary & plan" },
+  { value: "breakdown", label: "Grade breakdown" },
+  { value: "assignments", label: "Assignments" },
+] as const;
+
 interface Props {
   input: CourseGradeInput;
   assignments: AssignmentRow[];
@@ -70,6 +76,8 @@ interface Props {
   /** Grade over time and the course color, for the path chart. */
   history: ChartPoint[];
   color: string;
+  /** Which view opens first: "plan", "breakdown" or "assignments"; anything else opens "plan". */
+  initialTab?: string;
 }
 
 type RowState = { score: number | null; status: AssignmentStatus };
@@ -99,6 +107,7 @@ export function CourseWorkbench({
   canvasCurrentScore,
   history,
   color,
+  initialTab,
 }: Props) {
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
@@ -203,7 +212,7 @@ export function CourseWorkbench({
   const lastDue = remaining.reduce((t, i) => Math.max(t, byId.get(i.id)?.dueAt?.getTime() ?? 0), 0);
   const forecast = lastDue > 0 ? { endT: lastDue, plan: planFinal, pace: pace.percent } : undefined;
 
-  const [tab, setTab] = useState("plan");
+  const [tab, setTab] = useState<string>(COURSE_MENU.some((m) => m.value === initialTab) ? initialTab! : "plan");
 
   // Only what is still to come can change the grade, so the plan lists exactly that, biggest effect first.
   const shareOf = (itemId: string) => leverList.find((l) => l.itemId === itemId)?.shareOfFinal ?? 0;
@@ -226,11 +235,26 @@ export function CourseWorkbench({
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="flex-1">
-        <TabsList>
-          <TabsTrigger value="plan">Summary &amp; plan</TabsTrigger>
-          <TabsTrigger value="breakdown">Grade breakdown</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments ({assignments.length})</TabsTrigger>
+      {/* The course menu runs down the left; the chosen page is on the right. */}
+      <Tabs
+        value={tab}
+        onValueChange={(v) => setTab(String(v))}
+        orientation="vertical"
+        className="min-h-0 flex-1 gap-6 max-md:flex-col max-md:gap-3"
+      >
+        <TabsList
+          aria-label="Course menu"
+          className="w-44 shrink-0 items-stretch justify-start gap-0.5 border-r p-0 pr-3 max-md:w-full max-md:border-r-0 max-md:pr-0"
+        >
+          {COURSE_MENU.map(({ value, label }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="h-auto flex-none justify-start rounded-sm px-2 py-1.5 text-sm font-normal text-primary hover:bg-accent hover:text-primary data-active:font-bold data-active:text-foreground data-active:hover:text-foreground group-data-[variant=line]/tabs-list:data-active:after:opacity-0"
+            >
+              {value === "assignments" ? `${label} (${assignments.length})` : label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         {/* Summary & plan: where you stand, then what you can still change ------- */}
@@ -415,7 +439,7 @@ export function CourseWorkbench({
                 innerClassName="[&_[data-slot=table-container]]:overflow-visible"
               >
                 <Table>
-                  <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
+                  <TableHeader className="sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]">
                     <TableRow>
                       <TableHead>Category</TableHead>
                       <TableHead className="text-right">{input.mode === "weighted" ? "Weight" : "Points"}</TableHead>
@@ -471,7 +495,7 @@ export function CourseWorkbench({
                                   role="img"
                                   aria-label={`${graded} of ${total} graded`}
                                 >
-                                  <div className="h-full bg-foreground/70" style={{ width: `${share}%` }} />
+                                  <div className="h-full bg-primary" style={{ width: `${share}%` }} />
                                 </div>
                                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                                   {graded} of {total} · {Math.round(share)}%
@@ -506,7 +530,7 @@ export function CourseWorkbench({
             innerClassName="[&_[data-slot=table-container]]:overflow-visible"
           >
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
+              <TableHeader className="sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]">
                 <TableRow>
                   <TableHead>Assignment</TableHead>
                   <TableHead>Category</TableHead>

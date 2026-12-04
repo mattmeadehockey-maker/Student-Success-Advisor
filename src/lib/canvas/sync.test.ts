@@ -24,6 +24,9 @@ function fakeCanvas() {
   const state = {
     dueAt: "2026-12-10T04:59:00Z",
     labScore: 18 as number | null,
+    secondsLate: 0,
+    pointsDeducted: null as number | null,
+    stats: null as { min: number; lower_q: number; median: number; upper_q: number; max: number; mean: number } | null,
     status: 200,
   };
   const json = (data: unknown, status = 200) =>
@@ -60,10 +63,14 @@ function fakeCanvas() {
               points_possible: 20,
               assignment_group_id: 11,
               published: true,
+              score_statistics: state.stats,
               submission: {
                 score: state.labScore,
                 workflow_state: state.labScore == null ? "unsubmitted" : "graded",
                 graded_at: "2026-09-06T12:00:00Z",
+                submitted_at: "2026-09-03T12:00:00Z",
+                seconds_late: state.secondsLate,
+                points_deducted: state.pointsDeducted,
               },
             },
           ],
@@ -182,6 +189,38 @@ describe("syncCanvas", () => {
     canvas.state.labScore = 19;
     await sync(canvas);
     expect(db.select().from(assignments).where(eq(assignments.id, lab.id)).get()!.score).toBe(19);
+  });
+
+  it("stores Canvas's submission time, lateness and class statistics, and refreshes them without review", async () => {
+    const canvas = fakeCanvas();
+    canvas.state.stats = { min: 10, lower_q: 15, median: 17, upper_q: 19, max: 20, mean: 16.5 };
+    await sync(canvas);
+    setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "new" }, now: NOW });
+    await sync(canvas);
+    const lab = () => db.select().from(assignments).where(eq(assignments.canvasAssignmentId, "9001")).get()!;
+    expect(lab()).toMatchObject({
+      secondsLate: 0,
+      pointsDeducted: null,
+      classMin: 10,
+      classQ1: 15,
+      classMedian: 17,
+      classQ3: 19,
+      classMax: 20,
+      classMean: 16.5,
+    });
+    expect(lab().submittedAt?.toISOString()).toBe("2026-09-03T12:00:00.000Z");
+    // No class statistics and no submission yet on the exam.
+    const exam = db.select().from(assignments).where(eq(assignments.canvasAssignmentId, "9002")).get()!;
+    expect(exam).toMatchObject({ submittedAt: null, classMedian: null, secondsLate: null });
+
+    // Canvas changes these: copied, with nothing for the student to review.
+    canvas.state.secondsLate = 7200;
+    canvas.state.pointsDeducted = 2;
+    canvas.state.stats = { min: 10, lower_q: 15, median: 18, upper_q: 19, max: 20, mean: 16.9 };
+    const again = await sync(canvas);
+    expect(again.conflicts).toBe(0);
+    expect(lab()).toMatchObject({ secondsLate: 7200, pointsDeducted: 2, classMedian: 18, classMean: 16.9 });
+    expect(db.select().from(reviewItems).where(isNull(reviewItems.resolvedAt)).all()).toHaveLength(0);
   });
 
   it("keeps the student's value when they choose theirs", async () => {

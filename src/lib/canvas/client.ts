@@ -127,7 +127,7 @@ export function createCanvasClient(opts: CanvasClientOptions) {
   async function listAssignmentGroups(courseId: string): Promise<CanvasAssignmentGroup[]> {
     if (!/^\d+$/.test(courseId)) throw new CanvasError("Invalid Canvas course id.");
     return getAll(
-      `/api/v1/courses/${courseId}/assignment_groups?include[]=assignments&include[]=submission&exclude_response_fields[]=description`,
+      `/api/v1/courses/${courseId}/assignment_groups?include[]=assignments&include[]=submission&include[]=score_statistics&exclude_response_fields[]=description`,
       CanvasAssignmentGroupSchema,
     );
   }

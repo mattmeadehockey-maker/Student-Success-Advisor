@@ -88,6 +88,17 @@ function loadLocalCourse(db: Db, courseId: string): LocalCourse | null {
       neverDrop: a.neverDrop,
       canvasAssignmentId: a.canvasAssignmentId,
       canvasSnapshot: a.canvasSnapshot,
+      detail: {
+        submittedAt: a.submittedAt,
+        secondsLate: a.secondsLate,
+        pointsDeducted: a.pointsDeducted,
+        classMin: a.classMin,
+        classQ1: a.classQ1,
+        classMedian: a.classMedian,
+        classQ3: a.classQ3,
+        classMax: a.classMax,
+        classMean: a.classMean,
+      },
     })),
     ruleDescriptions: c.gradeRules.map((r) => r.description),
     // A confirmed syllabus, or categories the student made by hand, decide the breakdown; Canvas only supplies scores.
@@ -144,6 +155,15 @@ export function applyPlan(db: Db, studentId: string, courseId: string, plan: Syn
             source: a.source,
             canvasAssignmentId: a.canvasAssignmentId,
             canvasSnapshot: a.canvasSnapshot,
+            submittedAt: a.submittedAt ?? null,
+            secondsLate: a.secondsLate ?? null,
+            pointsDeducted: a.pointsDeducted ?? null,
+            classMin: a.classMin ?? null,
+            classQ1: a.classQ1 ?? null,
+            classMedian: a.classMedian ?? null,
+            classQ3: a.classQ3 ?? null,
+            classMax: a.classMax ?? null,
+            classMean: a.classMean ?? null,
           })),
         )
         .run();

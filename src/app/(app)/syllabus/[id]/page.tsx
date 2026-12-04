@@ -1,8 +1,9 @@
-import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Breadcrumb } from "@/components/app-shell/breadcrumb";
 import { Loading } from "@/components/app-shell/no-data";
 import { CourseDot } from "@/components/course-chip";
 import { DocActions } from "@/components/syllabus/doc-actions";
@@ -14,12 +15,7 @@ export const metadata: Metadata = { title: "Review syllabus" };
 export default function ReviewSyllabusPage({ params }: PageProps<"/syllabus/[id]">) {
   return (
     <>
-      <Link
-        href="/courses"
-        className="inline-flex w-fit shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-3.5" aria-hidden /> Dashboard
-      </Link>
+      <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: "Review syllabus" }]} />
       <Suspense fallback={<Loading label="syllabus" />}>
         <ReviewContent params={params} />
       </Suspense>

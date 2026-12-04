@@ -99,6 +99,20 @@
       "when": 1796331094329,
       "tag": "0013_sign_up_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796365707111,
+      "tag": "0014_journal",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796410178866,
+      "tag": "0015_canvas_submission_detail",
+      "breakpoints": true
     }
   ]
 }

@@ -40,6 +40,53 @@ export interface LocalCategory {
   canvasSnapshot: CategoryCanvasSnapshot | null;
 }
 
+/**
+ * What Canvas says about the submission and the class, as the assignment columns store it. Canvas owns these
+ * fields: they are overwritten every sync, with no snapshot and no review.
+ */
+export interface SubmissionDetail {
+  submittedAt: Date | null;
+  secondsLate: number | null;
+  pointsDeducted: number | null;
+  classMin: number | null;
+  classQ1: number | null;
+  classMedian: number | null;
+  classQ3: number | null;
+  classMax: number | null;
+  classMean: number | null;
+}
+
+const DETAIL_KEYS = [
+  "submittedAt",
+  "secondsLate",
+  "pointsDeducted",
+  "classMin",
+  "classQ1",
+  "classMedian",
+  "classQ3",
+  "classMax",
+  "classMean",
+] as const satisfies readonly (keyof SubmissionDetail)[];
+
+const EMPTY_DETAIL: SubmissionDetail = {
+  submittedAt: null,
+  secondsLate: null,
+  pointsDeducted: null,
+  classMin: null,
+  classQ1: null,
+  classMedian: null,
+  classQ3: null,
+  classMax: null,
+  classMean: null,
+};
+
+const sameDetail = (a: SubmissionDetail, b: SubmissionDetail) =>
+  DETAIL_KEYS.every((k) => {
+    const x = a[k] instanceof Date ? (a[k] as Date).getTime() : a[k];
+    const y = b[k] instanceof Date ? (b[k] as Date).getTime() : b[k];
+    return x === y;
+  });
+
 export interface LocalAssignment {
   id: string;
   title: string;
@@ -51,6 +98,8 @@ export interface LocalAssignment {
   neverDrop: boolean;
   canvasAssignmentId: string | null;
   canvasSnapshot: AssignmentCanvasSnapshot | null;
+  /** What is stored now; missing means none (older callers and tests). */
+  detail?: SubmissionDetail;
 }
 
 export interface LocalCourse {
@@ -87,6 +136,8 @@ export interface RemoteAssignment {
   pointsPossible: number | null;
   /** Grade fields are absent from the calendar feed. */
   grade: { score: number | null; status: AssignmentStatus; gradedAt: Date | null } | null;
+  /** API only: submission time, lateness and class statistics. Absent from the calendar feed. */
+  detail?: SubmissionDetail;
   neverDrop: boolean;
 }
 
@@ -105,6 +156,24 @@ export interface RemoteCourse {
 // ---------------------------------------------------------------------------
 // Normalizing Canvas data
 // ---------------------------------------------------------------------------
+
+export function submissionDetail(a: CanvasAssignment): SubmissionDetail {
+  const s = a.submission;
+  const c = a.score_statistics;
+  return {
+    submittedAt: s?.submitted_at ? new Date(s.submitted_at) : null,
+    // Without a submission Canvas counts the seconds since the deadline (or sends nonsense for instructor-entered
+    // grades), so lateness only means something for work that was handed in.
+    secondsLate: s?.submitted_at && s.seconds_late != null ? Math.max(0, Math.round(s.seconds_late)) : null,
+    pointsDeducted: s?.points_deducted ?? null,
+    classMin: c?.min ?? null,
+    classQ1: c?.lower_q ?? null,
+    classMedian: c?.median ?? null,
+    classQ3: c?.upper_q ?? null,
+    classMax: c?.max ?? null,
+    classMean: c?.mean ?? null,
+  };
+}
 
 export function submissionStatus(a: CanvasAssignment): RemoteAssignment["grade"] {
   const s = a.submission;
@@ -136,6 +205,7 @@ export function remoteFromApi(data: CanvasCourseData): RemoteCourse {
         dueAt: a.due_at ? new Date(a.due_at) : null,
         pointsPossible: a.points_possible ?? 0,
         grade: submissionStatus(a),
+        detail: submissionDetail(a),
         neverDrop: neverDrop.has(a.id),
       });
     }
@@ -203,7 +273,7 @@ export type ReviewPayload =
   | { kind: "category"; categoryId: string; local: CategoryCanvasSnapshot; canvas: CategoryCanvasSnapshot }
   | { kind: "removed"; assignmentId: string };
 
-export interface AssignmentPatch {
+export type AssignmentPatch = Partial<SubmissionDetail> & {
   categoryId?: string | null;
   /** Category inserted in this sync, by Canvas group id. */
   categoryCanvasGroupId?: string;
@@ -215,9 +285,9 @@ export interface AssignmentPatch {
   neverDrop?: boolean;
   canvasAssignmentId?: string;
   canvasSnapshot?: AssignmentCanvasSnapshot;
-}
+};
 
-export interface AssignmentInsert {
+export type AssignmentInsert = Partial<SubmissionDetail> & {
   canvasAssignmentId: string;
   title: string;
   categoryId: string | null;
@@ -230,7 +300,7 @@ export interface AssignmentInsert {
   neverDrop: boolean;
   source: "canvas" | "ics";
   canvasSnapshot: AssignmentCanvasSnapshot;
-}
+};
 
 export interface CategoryInsert {
   canvasGroupId: string;
@@ -426,6 +496,7 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
         neverDrop: r.neverDrop,
         source: remote.source === "api" ? "canvas" : "ics",
         canvasSnapshot: snapOf(),
+        ...r.detail,
       });
       plan.stats.added++;
       continue;
@@ -546,6 +617,9 @@ export function reconcileCourse(local: LocalCourse, remote: RemoteCourse, opts: 
       set.neverDrop = r.neverDrop;
       changed = true;
     }
+
+    // Submission and class details: Canvas's word, copied whenever it differs. Not a "change" for the sync summary.
+    if (r.detail && !sameDetail(a.detail ?? EMPTY_DETAIL, r.detail)) Object.assign(set, r.detail);
 
     const snapChanged = JSON.stringify(snap) !== JSON.stringify(base ?? null);
     if (snapChanged) set.canvasSnapshot = snap;

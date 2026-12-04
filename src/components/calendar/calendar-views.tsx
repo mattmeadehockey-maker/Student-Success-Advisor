@@ -107,9 +107,9 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
   return (
     <section
       aria-label={`Calendar for ${monthLabel}`}
-      className="flex flex-1 flex-col overflow-hidden rounded-lg border"
+      className="flex flex-1 flex-col overflow-hidden rounded-md border"
     >
-      <div className="grid shrink-0 grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b bg-muted/40 text-xs font-medium text-muted-foreground">
+      <div className="grid shrink-0 grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b bg-muted text-xs font-bold text-muted-foreground">
         <div className="px-2 py-1">Load</div>
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
           <div key={d} className="px-2 py-1">

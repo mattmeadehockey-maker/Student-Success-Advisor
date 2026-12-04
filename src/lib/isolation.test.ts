@@ -85,6 +85,7 @@ import { removeClaudeApiKey, saveClaudeApiKey } from "@/lib/claude/actions";
 import { claudeStatus } from "@/lib/claude/config";
 import { getCourseBundles, getCourseDetail, getSemesterGroups } from "@/lib/data/courses";
 import { getCanvasSettings, getOpenReviews } from "@/lib/data/canvas";
+import { getStatisticsContext } from "@/lib/data/statistics";
 import { getSyllabusReview, getUploadFormData } from "@/lib/data/syllabus";
 import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
@@ -106,6 +107,8 @@ import { saveCanvasConnection as storeCanvas } from "@/lib/integrations/canvas-s
 import { saveClaudeKey } from "@/lib/integrations/claude-store";
 import { replan } from "@/lib/plan/replan";
 import { refinePlan } from "@/lib/plan/actions";
+import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/lib/journal/actions";
+import { addJournalEntry, listJournal } from "@/lib/journal/journal";
 import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/lib/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/lib/syllabus/actions";
@@ -565,6 +568,113 @@ describe("grade scale and credits", () => {
     const { gpa } = await getSemesterGroups();
     expect(gpa.latest).toMatchObject({ name: "Fall A", result: { gpa: 4, credits: 3, counted: 1 } });
     expect(gpa.cumulative).toMatchObject({ gpa: 4, credits: 3 });
+  });
+});
+
+describe("Statistics page loader", () => {
+  it("shows only the signed-in student's semester and courses", async () => {
+    const own = await getStatisticsContext();
+    expect(own.semesters.map((x) => x.id)).toEqual([A.semesterId]);
+    expect(own.selected?.id).toBe(A.semesterId);
+    expect(own.courses.map((c) => c.id)).toEqual([A.courseId]);
+    const text = JSON.stringify(own);
+    expect(text).toContain(A.title);
+    expect(text).not.toContain(B.title);
+  });
+
+  it("counts only the signed-in student's own exam dates, and lists no other student's semesters", async () => {
+    const own = await getStatisticsContext();
+    expect(own.examDates).toHaveLength(1); // A's exam; B has one too, on the same day
+    expect(own.examKeyDates).toHaveLength(1);
+    expect(own.examKeyDates.every((k) => k.courseId === A.courseId)).toBe(true);
+    expect(own.otherSemesters).toEqual([]);
+    expect(JSON.stringify(own.otherSemesters)).not.toContain(B.title);
+    h.current = B.studentId;
+    expect((await getStatisticsContext()).examDates).toHaveLength(1);
+  });
+
+  it("starts the GPA path from the signed-in student's own courses and earlier GPA only", async () => {
+    // B's course is graded and has credits too; none of it may reach A's numbers.
+    h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, B.courseId)).run();
+    h.db.update(courses).set({ gradedCredits: 3 }).where(eq(courses.id, A.courseId)).run();
+    h.db.update(assignments).set({ score: 100, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
+    await savePriorGpa(null, fd({ priorGpa: "3", priorCredits: "36" })); // saved for A only
+    const own = await getStatisticsContext();
+    expect(own.cumulative).toMatchObject({ gpa: 3.08, credits: 39 }); // (3*36 + 4*3) / 39
+    expect(own.cumulative.qualityPoints).toBeCloseTo(120);
+    h.current = B.studentId;
+    const other = await getStatisticsContext();
+    expect(other.cumulative.credits).not.toBe(39);
+    expect(other.cumulative.credits).toBe(0); // B has no grade yet, and no earlier GPA
+  });
+
+  it("ignores another student's semester id and falls back to the signed-in student's own", async () => {
+    const asked = await getStatisticsContext(B.semesterId);
+    expect(asked.selected?.id).toBe(A.semesterId);
+    expect(asked.courses.map((c) => c.id)).toEqual([A.courseId]);
+    expect(JSON.stringify(asked)).not.toContain(B.title);
+  });
+
+  it("reads B the same way when B is signed in", async () => {
+    h.current = B.studentId;
+    const own = await getStatisticsContext();
+    expect(own.courses.map((c) => c.id)).toEqual([B.courseId]);
+    expect(JSON.stringify(own)).not.toContain(A.title);
+  });
+});
+
+describe("src/lib/journal/actions.ts", () => {
+  const entry = (note: string, courseIds: string[] = []) => ({ note, tag: "Busy week", impact: null, courseIds });
+  let bEntryId: string;
+  beforeEach(() => {
+    const made = addJournalEntry(h.db, B.studentId, { ...entry("B private note"), impact: null });
+    if (!made.ok) throw new Error("fixture");
+    bEntryId = made.id;
+  });
+
+  it("createJournalEntry writes only to the signed-in student, and can't attach B's course", async () => {
+    expect(await expectNoChange(() => createJournalEntry(entry("sneaky", [B.courseId])))).toMatchObject({ ok: false });
+    expect(await createJournalEntry(entry("mine", [A.courseId]))).toMatchObject({ ok: true });
+    expect(listJournal(h.db, A.studentId).map((e) => e.note)).toEqual(["mine"]);
+    expect(listJournal(h.db, B.studentId).map((e) => e.note)).toEqual(["B private note"]);
+  });
+
+  it("updateJournalEntry and deleteJournalEntry: B's entry is not found for A", async () => {
+    expect(await expectNoChange(() => updateJournalEntry(bEntryId, entry("hacked")))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => deleteJournalEntry(bEntryId))).toMatchObject({ ok: false });
+  });
+
+  it("A can't point their own entry at B's course", async () => {
+    await createJournalEntry(entry("mine"));
+    const [mine] = listJournal(h.db, A.studentId);
+    expect(await expectNoChange(() => updateJournalEntry(mine.id, entry("mine", [B.courseId])))).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("control: the owner edits and deletes their own entry", async () => {
+    await createJournalEntry(entry("mine"));
+    const [mine] = listJournal(h.db, A.studentId);
+    expect(await updateJournalEntry(mine.id, entry("edited"))).toMatchObject({ ok: true });
+    expect(listJournal(h.db, A.studentId)[0].note).toBe("edited");
+    expect(await deleteJournalEntry(mine.id)).toMatchObject({ ok: true });
+    expect(listJournal(h.db, A.studentId)).toEqual([]);
+  });
+
+  it("the Statistics page loads only the signed-in student's journal", async () => {
+    await createJournalEntry(entry("A's own"));
+    const ctx = await getStatisticsContext();
+    expect(ctx.journal.map((e) => e.note)).toEqual(["A's own"]);
+    expect(JSON.stringify(ctx)).not.toContain("B private note");
+    h.current = B.studentId;
+    expect((await getStatisticsContext()).journal.map((e) => e.note)).toEqual(["B private note"]);
+  });
+
+  it("signed out, every journal action redirects to sign-in", async () => {
+    h.current = "";
+    await expect(createJournalEntry(entry("x"))).rejects.toThrow("NEXT_REDIRECT");
+    await expect(updateJournalEntry(bEntryId, entry("x"))).rejects.toThrow("NEXT_REDIRECT");
+    await expect(deleteJournalEntry(bEntryId)).rejects.toThrow("NEXT_REDIRECT");
   });
 });
 

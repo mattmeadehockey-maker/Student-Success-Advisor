@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowLeft, FileText, Upload } from "lucide-react";
+import { AlertTriangle, FileText, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Breadcrumb } from "@/components/app-shell/breadcrumb";
 import { Loading } from "@/components/app-shell/no-data";
 import { CourseDot } from "@/components/course-chip";
 import { CourseWorkbench } from "@/components/courses/course-workbench";
@@ -9,10 +10,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { getCourseDetail } from "@/lib/data/courses";
 import { getCourseSyllabi } from "@/lib/data/syllabus";
 
-export default function CoursePage({ params }: PageProps<"/courses/[id]">) {
+export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
   return (
     <Suspense fallback={<Loading label="course" />}>
-      <CourseDetailContent params={params} />
+      <CourseDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -39,8 +40,16 @@ async function SyllabusNote({ courseId }: { courseId: string }) {
   );
 }
 
-async function CourseDetailContent({ params }: { params: Promise<{ id: string }> }) {
+async function CourseDetailContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  // ?tab=assignments opens that view first (the Statistics page links to it).
+  const { tab } = await searchParams;
   const d = await getCourseDetail(id);
   if (!d) notFound();
   const s = d.summary;
@@ -49,12 +58,7 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
     <div className="flex flex-1 flex-col gap-3">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Link
-            href="/courses"
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden /> Dashboard
-          </Link>
+          <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: s.code }]} />
           <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
             <CourseDot color={s.color} className="size-3 self-center" />
             {s.code} <span className="truncate font-normal text-muted-foreground">{s.name}</span>
@@ -121,6 +125,7 @@ async function CourseDetailContent({ params }: { params: Promise<{ id: string }>
         canvasCurrentScore={d.canvasCurrentScore}
         history={d.history}
         color={s.color}
+        initialTab={typeof tab === "string" ? tab : undefined}
       />
     </div>
   );
