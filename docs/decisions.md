@@ -39,3 +39,58 @@ You asked me to work without waiting for approval and to write down every choice
 
 - No deploy, no `git push`, no production data touched, nothing deleted, no schema or Canvas change. The only
   database use this session was reading `data/app.db` into throwaway copies for browser checks (deleted after).
+
+---
+
+# Round 2 (Statistics tabs and the Plan section)
+
+## Phase S1: what is on the Statistics page today, and where it goes
+
+Every stat box, label and section name found in the code, with its new name, tab and stable link id. A link looks like
+`/statistics?tab=patterns#busy-weeks`.
+
+| Tab (`?tab=`) | Old name | New name | Link id |
+|---|---|---|---|
+| Summary (`summary`, the default) | Win | Biggest win | `biggest-win` |
+| | Heads up | Biggest risk | `biggest-risk` |
+| | Do this | Top priority | `top-priority` |
+| | What's working | When you do your best work | `best-work` |
+| | Personal records (section 8) | Personal bests | `personal-bests` |
+| Current standing (`standing`) | Where each course stands (section 1) | Grade status by class | `grade-status` |
+| Trends (`trends`) | Running grade by course | Grade by class over time | `grade-over-time` |
+| | Semester arc | Average score by week | `weekly-average` |
+| | GPA trajectory | GPA over time | `gpa-over-time` |
+| | Class got harder, or you slipped? | Class difficulty vs your performance | `difficulty` |
+| Patterns (`patterns`) | Exams vs homework | Exams vs homework | `exams-vs-homework` |
+| | Crunch penalty | Busy weeks vs light weeks | `busy-weeks` |
+| | Submission timing | Scores by how early you submit | `early-submission` |
+| | Bounce-back | Recovery after a low score | `recovery` |
+| | Spillover between courses | How one class affects another | `class-spillover` |
+| | Early warning before exams | Do your quizzes predict your exams? | `quiz-vs-exam` |
+| | Your real strengths | You vs the class average | `vs-class` |
+| | Journal insights | How life events affect your scores | `life-events` |
+| Lost points (`lost-points`) | GPA waterfall | GPA lost by class | `gpa-lost` |
+| | Points lost leaderboard | Assignments that cost you the most | `costliest-assignments` |
+| | Performance by type of work | Scores by assignment type | `assignment-types` |
+| | Rubric weak spots | Where you lose rubric points | not built (rubrics were not approved), so no box and no id |
+| Grade targets (`targets`) | Where to focus | Points needed for the next letter | `next-letter` |
+| | Safety nets | Dropped scores | `dropped-scores` |
+| | GPA sensitivity | GPA if a grade changes | `gpa-what-if` |
+| | Cumulative GPA path | Path to your GPA goal | `gpa-goal` |
+| Error check (`errors`) | Possible gradebook errors | Possible grading errors | `grading-errors` |
+| Journal (`journal`) | (header button) + Your entries | New entry + Your entries | `new-entry`, `entries` |
+
+Choices:
+
+- **Tab ids are short and stable** (`summary`, `standing`, `trends`, `patterns`, `lost-points`, `targets`, `errors`,
+  `journal`). An unknown or missing `?tab=` shows Summary.
+- **The "+ Journal entry" button stays in the page header** (you listed it there), and the Journal tab also has a
+  "New entry" button that opens the same dialog.
+- **"Where you lose rubric points" is not built**, because rubrics were not approved in Phase 0. The tab simply has
+  three boxes. It will appear when rubrics are approved.
+- **Table column renames** in Grade status by class: Graded so far, Not posted yet, Waiting to be graded, Points to
+  next letter, Points before dropping a letter, Recent direction, Score consistency.
+- **Confidence labels** become "Strong data · 38 grades", "Some data · 14 grades", "Limited data · 6 grades".
+  The thresholds (5 / 15 / 30) don't change.
+- **Code identifiers** (function names such as `crunchPenalty`) stay as they are, so the tests and older notes keep
+  working. Only display text and navigation change.
