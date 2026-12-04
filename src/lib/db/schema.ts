@@ -11,6 +11,13 @@
  */
 
 import { relations, sql } from "drizzle-orm";
+import {
+  TRANSCRIPT_CHOICES,
+  TRANSCRIPT_GRADE_TYPES,
+  type TranscriptChoice,
+  type TranscriptGradeType,
+  type TranscriptTotals,
+} from "@/lib/transcript/types";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
@@ -39,27 +46,7 @@ export const PLAN_TIME_FRAMES = ["week", "month", "semester"] as const;
 export const PLAN_FEEDBACK_STATUSES = ["done", "not-useful"] as const;
 export const PLAN_WRITERS = ["template", "claude"] as const;
 export const TRANSCRIPT_STATUSES = ["extracting", "ready", "failed", "applied"] as const;
-/** How a transcript row is treated by GPA and credit totals; the rules live in src/lib/gpa.ts. */
-export const TRANSCRIPT_GRADE_TYPES = [
-  "letter",
-  "pass-fail",
-  "withdrawal",
-  "incomplete",
-  "in-progress",
-  "transfer",
-  "ap-test",
-  "repeated",
-] as const;
-/** Which value the student kept when the transcript and the app disagreed. */
-export const TRANSCRIPT_CHOICES = ["transcript", "app"] as const;
-
-/** The totals a transcript prints under a term ("Period Totals" or "Cumulative Totals"). */
-export interface TranscriptTotals {
-  creditsEarned: number | null;
-  gradePoints: number | null;
-  gpaCredits: number | null;
-  gpa: number | null;
-}
+export { TRANSCRIPT_CHOICES, TRANSCRIPT_GRADE_TYPES, type TranscriptChoice, type TranscriptTotals };
 
 /**
  * What Canvas last reported for an assignment. Sync compares Canvas's new
@@ -743,7 +730,7 @@ export type SyllabusDoc = typeof syllabusDocs.$inferSelect;
 export type TranscriptImport = typeof transcriptImports.$inferSelect;
 export type TranscriptTerm = typeof transcriptTerms.$inferSelect;
 export type TranscriptCourse = typeof transcriptCourses.$inferSelect;
-export type TranscriptGradeType = (typeof TRANSCRIPT_GRADE_TYPES)[number];
+export type { TranscriptGradeType };
 export type Task = typeof tasks.$inferSelect;
 export type KeyDate = typeof keyDates.$inferSelect;
 export type GradeRule = typeof gradeRules.$inferSelect;

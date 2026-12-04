@@ -78,6 +78,11 @@ async function SettingsList() {
           value={claude.keySet ? undefined : "API key needed"}
         />
         <SettingsRow
+          href="/settings/transcript"
+          title="Transcript"
+          description="Upload your Workday transcript for your full college history."
+        />
+        <SettingsRow
           href="/settings/canvas"
           title="Canvas"
           description="Connection, syncing, and which Canvas course is which."

@@ -50,6 +50,11 @@ vi.mock("@/lib/auth/session", async () => {
 });
 // Never hit Anthropic: a key that looks right "works".
 vi.mock("@/lib/claude/verify", () => ({ verifyClaudeKey: async () => ({ ok: true }) }));
+// Never read a real transcript: the reading is a fixed fake one.
+vi.mock("@/lib/transcript/service", async () => {
+  const fixtures = await import("@/lib/transcript/test-fixtures");
+  return { runTranscriptExtraction: async () => ({ extraction: fixtures.fakeExtraction(), model: "test-model" }) };
+});
 // Keep uploads in a temp folder instead of the project's data/.
 vi.mock("@/lib/syllabus/uploads", async (orig) => {
   const m = await orig<typeof import("@/lib/syllabus/uploads")>();
@@ -123,6 +128,16 @@ import {
   saveSnapshot,
   setFeedback,
 } from "@/lib/plan-advice/store";
+import { getTranscriptHistory, getTranscriptReview, getTranscriptSettings } from "@/lib/data/transcript";
+import {
+  applyTranscript,
+  discardTranscript,
+  startManualTranscript,
+  updateTranscriptCourseName,
+  uploadTranscript,
+} from "@/lib/transcript/actions";
+import { extractionToDraft } from "@/lib/transcript/draft";
+import { fakeExtraction, fakeTranscriptPdf } from "@/lib/transcript/test-fixtures";
 import { createSemester, renameSemester, setSemesterOrder } from "@/lib/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/lib/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/lib/syllabus/actions";
@@ -899,6 +914,101 @@ describe("src/lib/syllabus/actions.ts", () => {
     await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");
     expect(h.db.select().from(syllabusDocs).where(eq(syllabusDocs.id, A.docId)).get()).toBeUndefined();
     expect(fs.existsSync(path.join(h.uploadRoot, rel))).toBe(false);
+  });
+});
+
+describe("src/lib/transcript/actions.ts", () => {
+  beforeEach(() => {
+    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+  const upload = () => {
+    const f = new FormData();
+    f.set("file", new File([fakeTranscriptPdf() as BlobPart], "t.pdf", { type: "application/pdf" }));
+    return f;
+  };
+  const importsOf = (who: Who) =>
+    h.db.select().from(transcriptImports).where(eq(transcriptImports.studentId, who.studentId)).all();
+
+  it("discardTranscript / applyTranscript: B's import is not found", async () => {
+    expect(await expectNoChange(() => discardTranscript(B.transcriptImportId))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => applyTranscript(B.transcriptImportId, {}))).toMatchObject({ ok: false });
+  });
+  it("updateTranscriptCourseName: A can't rename B's past course", async () => {
+    const fdata = new FormData();
+    fdata.set("transcriptCourseId", B.transcriptCourseId);
+    fdata.set("displayName", "Mine now");
+    expect(await expectNoChange(() => updateTranscriptCourseName(null, fdata))).toMatchObject({ ok: false });
+    const reset = new FormData();
+    reset.set("transcriptCourseId", B.transcriptCourseId);
+    reset.set("reset", "1");
+    expect(await expectNoChange(() => updateTranscriptCourseName(null, reset))).toMatchObject({ ok: false });
+  });
+  it("updateTranscriptCourseName control: the owner sets and resets a name", async () => {
+    const name = () =>
+      h.db.select().from(transcriptCourses).where(eq(transcriptCourses.id, A.transcriptCourseId)).get()!.displayName;
+    const set = new FormData();
+    set.set("transcriptCourseId", A.transcriptCourseId);
+    set.set("displayName", "  Accounting ");
+    expect(await updateTranscriptCourseName(null, set)).toMatchObject({ ok: true });
+    expect(name()).toBe("Accounting");
+    const tooLong = new FormData();
+    tooLong.set("transcriptCourseId", A.transcriptCourseId);
+    tooLong.set("displayName", "x".repeat(61));
+    expect(await updateTranscriptCourseName(null, tooLong)).toMatchObject({ ok: false });
+    expect(name()).toBe("Accounting");
+    const reset = new FormData();
+    reset.set("transcriptCourseId", A.transcriptCourseId);
+    reset.set("reset", "1");
+    expect(await updateTranscriptCourseName(null, reset)).toMatchObject({ ok: true });
+    expect(name()).toBeNull();
+  });
+
+  it("readers only show the signed-in student's transcript", async () => {
+    expect(await getTranscriptReview(B.transcriptImportId)).toBeNull();
+    const history = await getTranscriptHistory();
+    expect(history.terms.map((t) => t.id)).toEqual([A.transcriptTermId]);
+    expect(JSON.stringify(history)).not.toContain("Secret Transcript Course B");
+    expect(JSON.stringify(history)).toContain("Secret Transcript Course A");
+    expect((await getTranscriptSettings()).applied?.id).toBe(A.transcriptImportId);
+  });
+
+  it("upload, review and apply touch only A's rows, and never save the PDF", async () => {
+    const before = snapshotOf(B);
+    const bobsFiles = fs.existsSync(path.join(h.uploadRoot, "data", "uploads", B.studentId));
+    await expect(uploadTranscript(null, upload())).rejects.toThrow("NEXT_REDIRECT /transcript/");
+    const draftRow = importsOf(A).find((i) => i.status === "ready")!;
+    expect(draftRow.model).toBe("test-model");
+    expect(JSON.stringify(draftRow.rawExtractionJson)).not.toContain("00123456");
+    expect(await getTranscriptReview(draftRow.id)).toMatchObject({ status: "ready" });
+
+    await expect(applyTranscript(draftRow.id, extractionToDraft(fakeExtraction()))).rejects.toThrow(
+      "NEXT_REDIRECT /settings/transcript",
+    );
+    // The new transcript replaced A's old one; B's is untouched.
+    expect(importsOf(A).filter((i) => i.status === "applied")).toHaveLength(1);
+    expect(
+      h.db.select().from(transcriptCourses).where(eq(transcriptCourses.studentId, A.studentId)).all(),
+    ).toHaveLength(16);
+    expect(snapshotOf(B)).toBe(before);
+    expect(fs.existsSync(path.join(h.uploadRoot, "data", "uploads", A.studentId))).toBe(false);
+    expect(fs.existsSync(path.join(h.uploadRoot, "data", "uploads", B.studentId))).toBe(bobsFiles);
+  });
+
+  it("applyTranscript refuses a draft with problems and leaves everything as it was", async () => {
+    await expect(uploadTranscript(null, upload())).rejects.toThrow("NEXT_REDIRECT");
+    const draftRow = importsOf(A).find((i) => i.status === "ready")!;
+    const bad = extractionToDraft(fakeExtraction());
+    bad.terms[0].courses[0].grade = "Z";
+    expect(await expectNoChange(() => applyTranscript(draftRow.id, bad))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => applyTranscript(draftRow.id, { nonsense: true }))).toMatchObject({ ok: false });
+  });
+
+  it("uploadTranscript needs the student's own Claude key; start-by-hand works without one", async () => {
+    h.current = B.studentId; // B has no key
+    expect(await expectNoChange(() => uploadTranscript(null, upload()))).toMatchObject({ ok: false });
+    await expect(startManualTranscript()).rejects.toThrow("NEXT_REDIRECT /transcript/");
+    expect(importsOf(B).filter((i) => i.fileName === "Entered by hand")).toHaveLength(1);
+    expect(importsOf(A).filter((i) => i.fileName === "Entered by hand")).toHaveLength(0);
   });
 });
 
