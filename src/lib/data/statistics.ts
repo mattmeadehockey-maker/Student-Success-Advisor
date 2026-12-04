@@ -17,6 +17,8 @@ import type { GradeScaleRow } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
 import { listJournal } from "@/lib/journal/journal";
 import { listSemesters } from "@/lib/semesters/semesters";
+import { loadHistory } from "@/lib/transcript/history";
+import { withoutReplaced } from "@/lib/gpa";
 import { toStatsCourse } from "@/lib/stats/from-bundle";
 import { cumulativeBase, type CumulativeBase } from "@/lib/stats/next";
 import { numberEntries, type JournalEntryView } from "@/lib/stats/journal-view";
@@ -92,7 +94,11 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
     student.priorGpa !== null && student.priorCredits !== null
       ? { gpa: student.priorGpa, credits: student.priorCredits }
       : null;
-  const cumulative = cumulativeBase(bundles.map(toStatsCourse), scaleRows, prior);
+  // With a transcript, its history is the "earlier GPA" and the app courses it already counts are left out.
+  const history = loadHistory(db, student.id, scaleRows);
+  const cumulative = history
+    ? cumulativeBase(withoutReplaced(bundles.map(toStatsCourse), history), scaleRows, history.prior)
+    : cumulativeBase(bundles.map(toStatsCourse), scaleRows, prior);
 
   const syncs = db
     .select({ at: syncState.lastSyncedAt })

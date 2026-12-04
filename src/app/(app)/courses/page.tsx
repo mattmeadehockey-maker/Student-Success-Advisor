@@ -9,6 +9,7 @@ import { CourseDot } from "@/components/course-chip";
 import { StandingBadge } from "@/components/grades/standing-badge";
 import { GpaCards } from "@/components/courses/gpa-cards";
 import { SemesterList, type SemesterItem } from "@/components/courses/semester-list";
+import { EarlierSemesters } from "@/components/transcript/earlier-semesters";
 import { UploadForm } from "@/components/syllabus/upload-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getSemesterGroups, type CourseCard } from "@/lib/data/courses";
@@ -180,9 +181,12 @@ async function Semesters() {
 
   return (
     <>
-      <GpaCards latest={gpa.latest} cumulative={gpa.cumulative} />
+      <GpaCards latest={gpa.latest} cumulative={gpa.cumulative} creditsEarned={gpa.creditsEarned} />
       <Syllabi />
       <SemesterList items={items} />
+      <Suspense fallback={null}>
+        <EarlierSemesters />
+      </Suspense>
       {unsorted.length > 0 && (
         <section className="mt-4">
           <h2 className="label-caps mb-2">Not in a semester</h2>

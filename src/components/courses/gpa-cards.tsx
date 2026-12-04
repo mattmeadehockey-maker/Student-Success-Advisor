@@ -44,7 +44,16 @@ function GpaCard({ title, subtitle, result }: { title: string; subtitle: string;
 }
 
 /** The newest semester's GPA and the cumulative GPA, as of today, from the grades entered so far. */
-export function GpaCards({ latest, cumulative }: { latest: SemesterGpa | null; cumulative: GpaResult }) {
+export function GpaCards({
+  latest,
+  cumulative,
+  creditsEarned = null,
+}: {
+  latest: SemesterGpa | null;
+  cumulative: GpaResult;
+  /** Total credits earned, from the transcript; null without one. */
+  creditsEarned?: number | null;
+}) {
   return (
     <section aria-label="GPA" className="mb-4 shrink-0">
       <div className="grid grid-cols-1 divide-y rounded-md border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
@@ -56,9 +65,11 @@ export function GpaCards({ latest, cumulative }: { latest: SemesterGpa | null; c
         <GpaCard
           title="Cumulative GPA"
           subtitle={
-            cumulative.priorCredits > 0
-              ? `includes ${cumulative.priorCredits} earlier credits, as of today`
-              : "all courses, as of today"
+            creditsEarned !== null
+              ? `with your transcript · ${creditsEarned} credits earned, as of today`
+              : cumulative.priorCredits > 0
+                ? `includes ${cumulative.priorCredits} earlier credits, as of today`
+                : "all courses, as of today"
           }
           result={cumulative}
         />

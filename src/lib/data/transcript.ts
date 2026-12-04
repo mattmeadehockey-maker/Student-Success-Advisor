@@ -16,9 +16,10 @@ import {
   type TranscriptCourse,
   type TranscriptImport,
 } from "@/lib/db/schema";
-import type { GradeScaleRow } from "@/lib/gpa";
+import { effectiveRow, summarizeHistory, transcriptTotals, type GradeScaleRow } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
 import { TranscriptDraftSchema, type TranscriptDraft } from "@/lib/transcript/draft";
+import { loadHistoryRows } from "@/lib/transcript/history";
 import { linkTranscriptToApp } from "@/lib/transcript/match";
 import { crossCheckRow, type AppValues, type RowCheck } from "@/lib/transcript/crosscheck";
 import { getCourseBundles, getCurrentStudent } from "./courses";
@@ -131,6 +132,9 @@ export async function getAppValues(studentId: string): Promise<Map<string, AppVa
 export interface PastTermView {
   id: string;
   name: string;
+  /** The term's GPA and credits earned, from its rows (with the student's choices applied). */
+  gpa: number | null;
+  creditsEarned: number;
   courses: PastCourseView[];
 }
 
@@ -139,6 +143,8 @@ export async function getTranscriptHistory(): Promise<{
   terms: PastTermView[];
   /** Differences between the transcript and the app that nobody has decided yet. */
   openMismatches: number;
+  /** The whole transcript added up (completed terms only), beside the cumulative GPA the transcript printed. */
+  summary: { gpa: number | null; creditsEarned: number; gpaCredits: number; printedGpa: number | null } | null;
   /** Differences where the student kept the app's value instead of the transcript's. */
   overridden: number;
 }> {
@@ -162,9 +168,16 @@ export async function getTranscriptHistory(): Promise<{
   let openMismatches = 0;
   let overridden = 0;
   const view = terms
-    .map((t) => ({
+    .map((t) => {
+      const mine = rows.filter((c) => c.termId === t.id);
+      const totals = transcriptTotals(mine.map(effectiveRow), scale);
+      return { t, gpa: totals.gpa, creditsEarned: totals.creditsEarned };
+    })
+    .map(({ t, gpa, creditsEarned }) => ({
       id: t.id,
       name: t.name,
+      gpa,
+      creditsEarned,
       courses: rows
         // A row still in progress that matches a current course is that course: it shows on the Dashboard, not here twice.
         .filter(
@@ -196,5 +209,20 @@ export async function getTranscriptHistory(): Promise<{
         }),
     }))
     .filter((t) => t.courses.length > 0);
-  return { terms: view, openMismatches, overridden };
+  const all = summarizeHistory(loadHistoryRows(db, student.id), scale);
+  const printed = [...terms].reverse().find((t) => t.statedCumulative?.gpa != null)?.statedCumulative?.gpa ?? null;
+  return {
+    terms: view,
+    openMismatches,
+    overridden,
+    summary:
+      all.rowCount > 0
+        ? {
+            gpa: all.totals.gpa,
+            creditsEarned: all.totals.creditsEarned,
+            gpaCredits: all.totals.gpaCredits,
+            printedGpa: printed,
+          }
+        : null,
+  };
 }

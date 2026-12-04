@@ -10,6 +10,7 @@ import { getCurrentStudent } from "@/lib/data/courses";
 import { db } from "@/lib/db/client";
 import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
+import { loadHistory } from "@/lib/transcript/history";
 
 export const metadata: Metadata = { title: "Grade scale & GPA" };
 
@@ -30,6 +31,7 @@ async function GradingDetails() {
   const student = await getCurrentStudent();
   const rows = studentScale(db, student.id);
   const isDefault = JSON.stringify(rows) === JSON.stringify(DEFAULT_SCALE_ROWS);
+  const hasTranscript = loadHistory(db, student.id, rows) !== null;
 
   return (
     <>
@@ -58,6 +60,12 @@ async function GradingDetails() {
             blended into your cumulative GPA, weighted by those credits. Only count credits that are not already in a
             course here, and leave both empty if you have none.
           </CardDescription>
+          {hasTranscript && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              You imported a transcript, so it replaces these numbers in your cumulative GPA (they are kept here but not
+              counted, so nothing is counted twice).
+            </p>
+          )}
         </CardHeader>
         <CardContent>
           <PriorGpaForm gpa={student.priorGpa} credits={student.priorCredits} />

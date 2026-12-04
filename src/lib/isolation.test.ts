@@ -325,6 +325,9 @@ function snapshot(db: Db): string {
   );
 }
 
+/** The students made by makeStudent have a one-course transcript; GPA tests that are not about it remove it first. */
+const withoutTranscripts = () => h.db.delete(transcriptImports).run();
+
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries(o)) f.set(k, v);
@@ -666,6 +669,7 @@ describe("grade scale and credits", () => {
   });
 
   it("the Dashboard's cumulative GPA includes the earlier GPA, the semester GPA doesn't", async () => {
+    withoutTranscripts();
     h.db.update(assignments).set({ score: 100, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
     h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, A.courseId)).run();
     await savePriorGpa(null, fd({ priorGpa: "3", priorCredits: "36" }));
@@ -675,6 +679,7 @@ describe("grade scale and credits", () => {
   });
 
   it("the Dashboard's GPA counts only the signed-in student's courses", async () => {
+    withoutTranscripts();
     h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, B.courseId)).run();
     h.db.update(assignments).set({ score: 100, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
     h.db.update(courses).set({ gradedCredits: 3 }).where(eq(courses.id, A.courseId)).run();
@@ -706,7 +711,28 @@ describe("Statistics page loader", () => {
     expect((await getStatisticsContext()).examDates).toHaveLength(1);
   });
 
+  it("a transcript replaces the hand-entered earlier GPA and lifts the cumulative numbers, for its owner only", async () => {
+    // A: the seeded transcript has ACC 1000, an A for 4 credits. A's current course is a 3-credit B (85%).
+    h.db.update(courses).set({ gradedCredits: 3 }).where(eq(courses.id, A.courseId)).run();
+    h.db.update(assignments).set({ score: 85, status: "graded" }).where(eq(assignments.id, A.assignmentId)).run();
+    await savePriorGpa(null, fd({ priorGpa: "2", priorCredits: "36" })); // ignored once a transcript exists
+    const dash = await getSemesterGroups();
+    expect(dash.gpa.cumulative).toMatchObject({ credits: 7 }); // 4 transcript + 3 current, no hand-entered 36
+    expect(dash.gpa.cumulative.gpa).toBeCloseTo((16 + 3 * 3) / 7, 2);
+    expect(dash.gpa.creditsEarned).toBe(4);
+    expect(dash.gpa.latest?.result.credits).toBe(3); // the semester GPA is the app's own
+    const stats = await getStatisticsContext();
+    expect(stats.cumulative).toMatchObject({ credits: 7 });
+    // B has no part in it, and without a transcript the old numbers return.
+    h.current = B.studentId;
+    expect((await getSemesterGroups()).gpa.creditsEarned).toBe(4); // B's own seeded transcript, not A's
+    withoutTranscripts();
+    h.current = A.studentId;
+    expect((await getSemesterGroups()).gpa).toMatchObject({ creditsEarned: null, cumulative: { credits: 39 } });
+  });
+
   it("starts the GPA path from the signed-in student's own courses and earlier GPA only", async () => {
+    withoutTranscripts();
     // B's course is graded and has credits too; none of it may reach A's numbers.
     h.db.update(courses).set({ gradedCredits: 4 }).where(eq(courses.id, B.courseId)).run();
     h.db.update(courses).set({ gradedCredits: 3 }).where(eq(courses.id, A.courseId)).run();

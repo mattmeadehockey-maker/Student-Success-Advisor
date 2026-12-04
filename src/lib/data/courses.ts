@@ -19,6 +19,7 @@ import { courses, students, type Assignment, type Semester, type Student } from 
 import { gpaSummary, type GpaCourse } from "@/lib/gpa";
 import { studentScale, withDefaultScale } from "@/lib/gpa-store";
 import { listSemesters } from "@/lib/semesters/semesters";
+import { loadHistory } from "@/lib/transcript/history";
 import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, type GradeResult } from "@/lib/grades";
 
 /**
@@ -142,13 +143,15 @@ export async function getSemesterGroups(): Promise<{
     gradedCredits: c.gradedCredits,
     letter: c.current.letter,
   });
+  const scaleRows = studentScale(db, student.id);
   const gpa = gpaSummary(
     groups.map((g) => ({ id: g.semester.id, name: g.semester.name, courses: g.cards.map(forGpa) })),
     unsorted.map(forGpa),
-    studentScale(db, student.id),
+    scaleRows,
     student.priorGpa !== null && student.priorCredits !== null
       ? { gpa: student.priorGpa, credits: student.priorCredits }
       : null,
+    loadHistory(db, student.id, scaleRows),
   );
   return { student, groups, unsorted, gpa };
 }

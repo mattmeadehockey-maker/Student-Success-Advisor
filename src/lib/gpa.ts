@@ -199,11 +199,13 @@ export function gpaSummary(
   loose: readonly GpaCourse[],
   rows: readonly GradeScaleRow[],
   prior: PriorGpa | null = null,
-): { latest: SemesterGpa | null; cumulative: GpaResult } {
+  history: HistorySummary | null = null,
+): { latest: SemesterGpa | null; cumulative: GpaResult; creditsEarned: number | null } {
   const newest = semesters.find((s) => s.courses.length > 0);
   return {
     latest: newest ? { semesterId: newest.id, name: newest.name, result: computeGpa(newest.courses, rows) } : null,
-    cumulative: computeGpa([...semesters.flatMap((s) => s.courses), ...loose], rows, prior),
+    cumulative: cumulativeGpa([...semesters.flatMap((s) => s.courses), ...loose], rows, prior, history),
+    creditsEarned: history && history.rowCount > 0 ? history.totals.creditsEarned : null,
   };
 }
 
@@ -395,4 +397,78 @@ export function checkTranscriptTotals(
     ];
     return { name: t.name, period, cumulative, differences, compared: !!(t.statedPeriod || t.statedCumulative) };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Cumulative GPA and credits with transcript history
+// ---------------------------------------------------------------------------
+
+/** A saved transcript row with the student's decisions about it (see src/lib/transcript/crosscheck.ts). */
+export interface HistoryRow extends TranscriptRow {
+  /** The app course this row matched; that course is then counted once, through this row. */
+  matchedCourseId: string | null;
+  gradeChoice: "transcript" | "app" | null;
+  gradeOverride: string | null;
+  creditsChoice: "transcript" | "app" | null;
+  creditsOverride: number | null;
+}
+
+/** The row as it counts: the app's grade or credits where the student chose to keep those instead of the transcript's. */
+export function effectiveRow(row: HistoryRow): TranscriptRow {
+  const gradeKept = row.gradeChoice === "app" && row.gradeOverride !== null;
+  const creditsKept = row.creditsChoice === "app" && row.creditsOverride !== null;
+  if (!gradeKept && !creditsKept) return row;
+  const grade = gradeKept ? row.gradeOverride : row.grade;
+  const creditsAttempted = creditsKept ? (row.creditsOverride as number) : row.creditsAttempted;
+  return {
+    code: row.code,
+    grade,
+    gradeType: row.gradeType,
+    creditsAttempted,
+    creditsEarned: defaultCreditsEarned(row.gradeType, grade, creditsAttempted),
+  };
+}
+
+export interface HistorySummary {
+  rowCount: number;
+  /** What the history adds up to, using the student's scale. */
+  totals: TranscriptTotalsResult;
+  /** The history as an "earlier GPA" the rest of the GPA maths already knows how to blend in; null with no GPA credits. */
+  prior: PriorGpa | null;
+  /** App courses the history already counts, so the cumulative GPA must not count them again. */
+  replacedCourseIds: ReadonlySet<string>;
+}
+
+export function summarizeHistory(rows: readonly HistoryRow[], scale: readonly GradeScaleRow[]): HistorySummary {
+  const counted = rows.map(effectiveRow);
+  const totals = transcriptTotals(counted, scale);
+  return {
+    rowCount: rows.length,
+    totals,
+    // Unrounded, so blending it back in gives exactly the registrar's quality points.
+    prior: totals.gpaCredits > 0 ? { gpa: totals.gradePoints / totals.gpaCredits, credits: totals.gpaCredits } : null,
+    // A row still in progress counts for nothing, so the app course it matches keeps counting on its own.
+    replacedCourseIds: new Set(
+      rows.filter((r) => r.matchedCourseId && r.gradeType !== "in-progress").map((r) => r.matchedCourseId as string),
+    ),
+  };
+}
+
+/** Courses without the ones the history already counts. */
+export function withoutReplaced<T extends { id: string }>(courses: readonly T[], history: HistorySummary | null): T[] {
+  return history ? courses.filter((c) => !history.replacedCourseIds.has(c.id)) : [...courses];
+}
+
+/**
+ * The cumulative GPA over the transcript's history plus the app's own courses at today's standings. With a
+ * transcript, the hand-entered earlier GPA is left out (the transcript replaces it, so nothing counts twice).
+ */
+export function cumulativeGpa(
+  courses: readonly GpaCourse[],
+  scale: readonly GradeScaleRow[],
+  prior: PriorGpa | null,
+  history: HistorySummary | null,
+): GpaResult {
+  if (!history || history.rowCount === 0) return computeGpa(courses, scale, prior);
+  return computeGpa(withoutReplaced(courses, history), scale, history.prior);
 }

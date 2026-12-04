@@ -2,13 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
   checkGradeScale,
   computeGpa,
+  cumulativeGpa,
   DEFAULT_SCALE_ROWS,
+  defaultCreditsEarned,
+  effectiveRow,
   gpaSummary,
+  gradeTypeFor,
   parseCredits,
   parsePriorGpa,
   pointsFor,
+  summarizeHistory,
+  transcriptRowEffect,
+  transcriptTotals,
   type GpaCourse,
+  type HistoryRow,
+  type TranscriptRow,
 } from "./gpa";
+import { extractionToDraft } from "./transcript/draft";
+import { fakeExtraction } from "./transcript/test-fixtures";
 
 const course = (o: Partial<GpaCourse> & { id: string }): GpaCourse => ({
   code: o.id.toUpperCase(),
@@ -192,5 +203,226 @@ describe("parsePriorGpa", () => {
     ["too many credits", "3.4", "401"],
   ])("refuses %s", (_n, g, c) => {
     expect(parsePriorGpa(g, c)).toMatchObject({ ok: false });
+  });
+});
+
+describe("transcript rows in the GPA", () => {
+  const rows = DEFAULT_SCALE_ROWS;
+  const r = (over: Partial<TranscriptRow>): TranscriptRow => ({
+    code: "X 100",
+    grade: "A",
+    gradeType: "letter",
+    creditsAttempted: 4,
+    creditsEarned: 4,
+    ...over,
+  });
+
+  it("counts a letter grade in the GPA and the credits, and an F only as attempted", () => {
+    expect(transcriptRowEffect(r({ grade: "B+" }), rows)).toEqual({
+      attempted: 4,
+      earned: 4,
+      gpaCredits: 4,
+      qualityPoints: 13.32,
+    });
+    expect(transcriptRowEffect(r({ grade: "F", creditsEarned: 0 }), rows)).toMatchObject({
+      attempted: 4,
+      earned: 0,
+      gpaCredits: 4,
+      qualityPoints: 0,
+    });
+    expect(transcriptRowEffect(r({ grade: "A+" }), rows).qualityPoints).toBe(16); // an A+ counts as an A
+  });
+
+  it("credits pass/fail, transfer and AP toward credits but never the GPA", () => {
+    expect(transcriptRowEffect(r({ grade: "P", gradeType: "pass-fail" }), rows)).toEqual({
+      attempted: 4,
+      earned: 4,
+      gpaCredits: 0,
+      qualityPoints: 0,
+    });
+    expect(transcriptRowEffect(r({ grade: "TR", gradeType: "transfer" }), rows)).toEqual({
+      attempted: 0,
+      earned: 4,
+      gpaCredits: 0,
+      qualityPoints: 0,
+    });
+    expect(transcriptRowEffect(r({ grade: "5", gradeType: "ap-test" }), rows)).toEqual({
+      attempted: 0,
+      earned: 4,
+      gpaCredits: 0,
+      qualityPoints: 0,
+    });
+  });
+
+  it("counts a withdrawal and an incomplete as attempted, earning nothing and out of the GPA", () => {
+    for (const gradeType of ["withdrawal", "incomplete"] as const)
+      expect(transcriptRowEffect(r({ grade: "W", gradeType, creditsEarned: 4 }), rows)).toEqual({
+        attempted: 4,
+        earned: 0,
+        gpaCredits: 0,
+        qualityPoints: 0,
+      });
+  });
+
+  it("counts a course in progress, and a repeated earlier try, toward nothing", () => {
+    for (const gradeType of ["in-progress", "repeated"] as const)
+      expect(transcriptRowEffect(r({ grade: null, gradeType }), rows)).toEqual({
+        attempted: 0,
+        earned: 0,
+        gpaCredits: 0,
+        qualityPoints: 0,
+      });
+  });
+
+  it("leaves a letter that is not on the scale out and says so", () => {
+    expect(transcriptRowEffect(r({ grade: "Z" }), rows)).toMatchObject({ gpaCredits: 0, noPoints: true });
+    expect(transcriptTotals([r({ code: "Q 1", grade: "Z" })], rows).noPoints).toEqual(["Q 1"]);
+  });
+
+  it("adds up every kind of row the way a registrar does, with fractional credits", () => {
+    const t = transcriptTotals(
+      [
+        r({ grade: "A" }),
+        r({ grade: "B", creditsAttempted: 2.5, creditsEarned: 2.5 }),
+        r({ grade: "P", gradeType: "pass-fail", creditsAttempted: 2, creditsEarned: 2 }),
+        r({ grade: "W", gradeType: "withdrawal", creditsEarned: 0 }),
+        r({ grade: null, gradeType: "in-progress", creditsEarned: 0 }),
+        r({ grade: "TR", gradeType: "transfer", creditsAttempted: 3, creditsEarned: 3 }),
+        r({ grade: "A", gradeType: "repeated", creditsEarned: 0 }),
+      ],
+      rows,
+    );
+    expect(t).toMatchObject({ creditsAttempted: 12.5, creditsEarned: 11.5, gpaCredits: 6.5, gradePoints: 23.5 });
+    expect(t.gpa).toBe(3.62); // 23.5 / 6.5
+    expect(transcriptTotals([], rows).gpa).toBeNull();
+  });
+
+  it("guesses the grade type from what is printed, and what a pass or a fail earns", () => {
+    expect(["A-", "In Progress", "W", "I", "P", "NP", "TR", "AP", "Repeat"].map(gradeTypeFor)).toEqual([
+      "letter",
+      "in-progress",
+      "withdrawal",
+      "incomplete",
+      "pass-fail",
+      "pass-fail",
+      "transfer",
+      "ap-test",
+      "repeated",
+    ]);
+    expect(defaultCreditsEarned("letter", "F", 4)).toBe(0);
+    expect(defaultCreditsEarned("letter", "D", 4)).toBe(4);
+    expect(defaultCreditsEarned("pass-fail", "NP", 2)).toBe(0);
+    expect(defaultCreditsEarned("withdrawal", "W", 4)).toBe(0);
+    expect(defaultCreditsEarned("transfer", "TR", 3)).toBe(3);
+  });
+
+  it("uses the student's own scale for the points", () => {
+    const custom = rows.map((x) => (x.letter === "A-" ? { ...x, points: 3.7 } : x));
+    expect(transcriptRowEffect(r({ grade: "A-" }), custom).qualityPoints).toBeCloseTo(14.8);
+  });
+});
+
+describe("cumulative GPA with a transcript", () => {
+  const hist = (over: Partial<HistoryRow>): HistoryRow => ({
+    code: "X 100",
+    grade: "A",
+    gradeType: "letter",
+    creditsAttempted: 4,
+    creditsEarned: 4,
+    matchedCourseId: null,
+    gradeChoice: null,
+    gradeOverride: null,
+    creditsChoice: null,
+    creditsOverride: null,
+    ...over,
+  });
+
+  it("reproduces the sample transcript's official 3.76 from its extracted rows", () => {
+    const rowsOf = extractionToDraft(fakeExtraction()).terms.flatMap((t) => t.courses);
+    expect(transcriptTotals(rowsOf, DEFAULT_SCALE_ROWS)).toMatchObject({
+      gpa: 3.76,
+      creditsEarned: 50,
+      gpaCredits: 48,
+    });
+    const h = summarizeHistory(
+      rowsOf.map((c) => hist(c)),
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(h.totals.gpa).toBe(3.76);
+    expect(h.prior?.credits).toBe(48);
+  });
+
+  it("blends the history with today's courses, and drops the hand-entered earlier GPA", () => {
+    const h = summarizeHistory([hist({ grade: "A" })], DEFAULT_SCALE_ROWS); // 4.00 over 4 credits
+    const now = [course({ id: "a", letter: "B", gradedCredits: 4 })]; // 3.00 over 4 credits
+    expect(cumulativeGpa(now, DEFAULT_SCALE_ROWS, { gpa: 2, credits: 100 }, h)).toMatchObject({
+      gpa: 3.5,
+      credits: 8,
+      priorCredits: 4,
+    });
+    // No transcript: the hand-entered GPA is used as before.
+    expect(cumulativeGpa(now, DEFAULT_SCALE_ROWS, { gpa: 2, credits: 4 }, null).gpa).toBe(2.5);
+  });
+
+  it("counts a course the transcript already has once, through the transcript", () => {
+    const h = summarizeHistory([hist({ grade: "A", matchedCourseId: "a" })], DEFAULT_SCALE_ROWS);
+    const same = [course({ id: "a", letter: "B", gradedCredits: 4 })]; // the app's own (different) grade is not added
+    expect(cumulativeGpa(same, DEFAULT_SCALE_ROWS, null, h)).toMatchObject({ gpa: 4, credits: 4 });
+    expect(h.replacedCourseIds.has("a")).toBe(true);
+  });
+
+  it("leaves a course in progress to the app, which keeps counting it", () => {
+    const h = summarizeHistory(
+      [hist({ grade: null, gradeType: "in-progress", matchedCourseId: "a" })],
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(h.replacedCourseIds.size).toBe(0);
+    expect(h.prior).toBeNull();
+    const now = [course({ id: "a", letter: "B", gradedCredits: 4 })];
+    expect(cumulativeGpa(now, DEFAULT_SCALE_ROWS, null, h).gpa).toBe(3);
+  });
+
+  it("follows the student's choice to keep the app's grade or credits", () => {
+    const kept = hist({
+      grade: "B",
+      gradeChoice: "app",
+      gradeOverride: "A",
+      creditsChoice: "app",
+      creditsOverride: 3,
+      matchedCourseId: "a",
+    });
+    expect(effectiveRow(kept)).toMatchObject({ grade: "A", creditsAttempted: 3, creditsEarned: 3 });
+    expect(summarizeHistory([kept], DEFAULT_SCALE_ROWS).totals).toMatchObject({
+      gpa: 4,
+      gpaCredits: 3,
+      creditsEarned: 3,
+    });
+    // Keeping the transcript's value changes nothing.
+    const same = hist({ grade: "B", gradeChoice: "transcript" });
+    expect(effectiveRow(same)).toBe(same);
+    // An overridden F earns no credits.
+    expect(effectiveRow(hist({ gradeChoice: "app", gradeOverride: "F" })).creditsEarned).toBe(0);
+  });
+
+  it("repeats: the earlier try is marked repeated and counts for nothing, so the retake stands alone", () => {
+    const h = summarizeHistory(
+      [
+        hist({ code: "ACC 1000", grade: "D", gradeType: "repeated", creditsEarned: 0 }),
+        hist({ code: "ACC 1000", grade: "B" }),
+      ],
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(h.totals).toMatchObject({ gpa: 3, gpaCredits: 4, creditsEarned: 4, creditsAttempted: 4 });
+  });
+
+  it("gpaSummary returns the transcript's credits earned, and null without one", () => {
+    const h = summarizeHistory(
+      [hist({}), hist({ grade: "TR", gradeType: "transfer", creditsEarned: 3 })],
+      DEFAULT_SCALE_ROWS,
+    );
+    const s = gpaSummary([{ id: "s", name: "Fall", courses: [] }], [], DEFAULT_SCALE_ROWS, null, h);
+    expect(s.creditsEarned).toBe(7);
+    expect(s.cumulative.gpa).toBe(4);
+    expect(gpaSummary([], [], DEFAULT_SCALE_ROWS).creditsEarned).toBeNull();
   });
 });
