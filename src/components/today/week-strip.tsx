@@ -21,6 +21,9 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
             <span className="font-serif text-[13px] font-semibold">{d.label}</span>
             {d.items.length > 0 && <span className="text-xs text-muted-foreground">{d.items.length}</span>}
           </div>
+          {d.dueHours > 0 && (
+            <p className="mb-1 truncate text-xs text-muted-foreground">{Math.round(d.dueHours)}h due</p>
+          )}
           {d.plannedMinutes > 0 && (
             <p
               className={cn(

@@ -154,3 +154,16 @@ Plan's writing layer follows that pattern exactly.
   `src/lib/plan/` study-load code, which stays as is.
 - The Setup checklist and review panel stay on the Calendar (see table).
 - Claude gets structured facts only, never journal notes.
+
+## Plan, Phase 1: choices
+
+- **Calendar now holds** the month and list views, month navigation, the course legend, the setup checklist and the
+  Canvas "needs review" panel. The load column, row tint, heavy-week legend, one-line summary and the background
+  sub-task step (`AutoPlan`) moved to Plan. The list view lost its per-week load label and "Heavy week" tint.
+- **The Plan week strip is now Monday to Sunday** (it used to be today plus six days), as the spec says. Each day shows
+  the hours due and the planned study time. The one-line summary only lists work due from today on.
+- **Shared tab bar**: `UrlTabs` (`src/components/app-shell/url-tabs.tsx`) now drives both Statistics and Plan, so the
+  two look and behave the same. Plan's tab ids are `week` (default), `month`, `semester`.
+- **Placeholders**: recommendations, exam prep dates and the semester targets show "will appear here" boxes until
+  their phases.
+- **Nav**: Dashboard, Plan, Calendar, Statistics, Settings (the Plan icon is a compass).

@@ -233,6 +233,8 @@ number of open flags in its label.
 | Columns: Not posted / Waiting on grade / Distance to a letter / Momentum / Consistency | Not posted yet / Waiting to be graded / Points to next letter and Points before dropping a letter (two columns) / Recent direction / Score consistency |
 | Confidence: High / Medium / Low | Strong data · N grades / Some data · N grades / Limited data · N grades |
 
+Links that used to point at the Calendar ("See your heavy weeks on the Calendar", and the other week and exam links) now point at Plan (`/plan?tab=month` or `/plan?tab=week`), because the weekly load moved there.
+
 Code names (`crunchPenalty`, `earlyWarning`, …) are unchanged, so tests and older notes still match.
 
 ## Phase 0 findings (2026-12-03)

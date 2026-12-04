@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarDays, LayoutDashboard, Menu, Settings } from "lucide-react";
+import { BarChart3, CalendarDays, Compass, LayoutDashboard, Menu, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -9,6 +9,7 @@ import { NAV_STORAGE_KEY } from "./nav-state";
 
 const LINKS = [
   { href: "/courses", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/plan", label: "Plan", icon: Compass },
   { href: "/", label: "Calendar", icon: CalendarDays },
   { href: "/statistics", label: "Statistics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },

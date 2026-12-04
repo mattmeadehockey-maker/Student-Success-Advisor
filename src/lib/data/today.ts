@@ -2,9 +2,10 @@ import "server-only";
 import { and, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
-import { addDays, formatDay, formatTime, ymdInTz } from "@/lib/dates";
+import { addDays, formatDay, formatTime, startOfWeek, ymdInTz } from "@/lib/dates";
 import { isPassTarget, lastChange, scoreGoal } from "@/lib/grades";
 import { courseContexts, priorityInputFor } from "@/lib/plan/context";
+import { DEFAULT_ITEM_HOURS } from "@/lib/plan/load";
 import { priorityReasons, priorityScore } from "@/lib/plan/priority";
 import { replanFor } from "@/lib/plan/service";
 import { getOpenReviews, type ReviewView } from "./canvas";
@@ -66,6 +67,8 @@ export interface StripDay {
   label: string;
   isToday: boolean;
   items: StripItem[];
+  /** Estimated hours of work due that day (the Calendar's load rule: 1 hour when an item has no estimate). */
+  dueHours: number;
   /** Study time planned that day (tasks, done or not). */
   plannedMinutes: number;
   overCap: boolean;
@@ -182,14 +185,19 @@ export async function getTodayView(): Promise<TodayView | null> {
 
   entries.sort((x, y) => Number(x.done) - Number(y.done) || y.score - x.score);
 
-  // This-week strip: today + next 6 days.
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  // This-week strip: Monday to Sunday of the current week.
+  const monday = startOfWeek(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const byDay = new Map<string, StripItem[]>(days.map((d) => [d, []]));
+  const dueHoursByDay = new Map<string, number>();
   for (const b of bundles) {
     const ref = ctx.get(b.id)!.ref;
     for (const a of b.assignments) {
       if (!a.dueAt || a.status === "excused") continue;
-      byDay.get(ymdInTz(a.dueAt, tz))?.push({
+      const dueDay = ymdInTz(a.dueAt, tz);
+      if (byDay.has(dueDay))
+        dueHoursByDay.set(dueDay, (dueHoursByDay.get(dueDay) ?? 0) + (a.estimatedHours ?? DEFAULT_ITEM_HOURS));
+      byDay.get(dueDay)?.push({
         id: a.id,
         title: a.title,
         kind: "due",
@@ -261,11 +269,12 @@ export async function getTodayView(): Promise<TodayView | null> {
       day: "numeric",
     }),
     entries,
-    week: days.map((d, i) => ({
+    week: days.map((d) => ({
       ymd: d,
       label: dayLabel(today, d),
-      isToday: i === 0,
+      isToday: d === today,
       items: byDay.get(d)!,
+      dueHours: dueHoursByDay.get(d) ?? 0,
       plannedMinutes: plannedByDay.get(d) ?? 0,
       overCap: (plannedByDay.get(d) ?? 0) > capMinutes,
     })),

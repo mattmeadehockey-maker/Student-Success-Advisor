@@ -1,0 +1,63 @@
+import { AutoPlan } from "@/components/today/auto-plan";
+import { FocusList } from "@/components/today/focus-list";
+import { WeekStrip } from "@/components/today/week-strip";
+import { calendarLine } from "@/lib/calendar-line";
+import { getTimelineView } from "@/lib/data/timeline";
+import { getTodayView } from "@/lib/data/today";
+import { startOfWeek } from "@/lib/dates";
+import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/plan/load";
+import { EmptyBox } from "./empty-box";
+import { LoadLabel } from "./load-label";
+
+/** This week: the one-line summary, the Monday to Sunday strip with each day's load, and today's tasks. */
+export async function WeekTab() {
+  const [today, timeline] = await Promise.all([getTodayView(), getTimelineView()]);
+  if (!today || !timeline) return null;
+
+  const line = calendarLine(
+    today.entries.filter((e) => !e.done).map((e) => e.title),
+    today.week
+      .filter((d) => d.ymd >= timeline.today)
+      .flatMap((d) =>
+        d.items
+          .filter((i) => i.kind === "due" && i.status !== "graded" && i.status !== "submitted")
+          .map((i) => ({ title: i.title, dayLabel: d.label })),
+      ),
+  );
+  const load = timeline.weeks[startOfWeek(timeline.today)];
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm leading-snug" title={line}>
+        <span className="font-medium">{today.todayLabel}.</span> <span className="text-muted-foreground">{line}</span>
+      </p>
+
+      <section aria-labelledby="week-strip-title" className="space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="week-strip-title" className="text-sm font-bold">
+            This week
+          </h3>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            Week load: <LoadLabel load={load} />
+            <span>
+              · Heavy: {HEAVY_WEEK_HOURS}+ hours due or {HEAVY_WEEK_EXAMS}+ exams
+            </span>
+          </p>
+        </div>
+        <WeekStrip days={today.week} />
+      </section>
+
+      <section aria-labelledby="today-tasks-title" className="space-y-2">
+        <h3 id="today-tasks-title" className="text-sm font-bold">
+          Today&apos;s tasks
+        </h3>
+        <FocusList entries={today.entries} />
+      </section>
+
+      <EmptyBox id="recommendations" title="Recommendations">
+        Personal recommendations for this week will appear here.
+      </EmptyBox>
+      <AutoPlan />
+    </div>
+  );
+}

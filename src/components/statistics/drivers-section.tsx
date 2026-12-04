@@ -114,9 +114,9 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
         subtitle="Work due in heavy weeks vs light weeks"
         sampleSize={crunch.sample}
         emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
-        emptyHint="This needs at least 3 graded scores due in heavy weeks and 3 in light weeks, as the Calendar marks them."
+        emptyHint="This needs at least 3 graded scores due in busy weeks and 3 in light weeks, as Plan marks them."
         takeaway={crunch.takeaway ?? undefined}
-        link={{ href: "/", label: "See your heavy weeks on the Calendar" }}
+        link={{ href: "/plan?tab=month", label: "See your busy weeks in Plan" }}
       >
         {crunch.heavy && crunch.light ? (
           <div className="space-y-3">
@@ -125,7 +125,7 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A busy week is one the Calendar marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
+              A busy week is one Plan marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
               of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
@@ -179,7 +179,7 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
         emptyMessage="No early-warning data yet"
         emptyHint="This needs a graded exam with at least 2 quizzes or homework scores before it."
         takeaway={early.takeaway ?? undefined}
-        link={{ href: "/", label: "See upcoming exams on the Calendar" }}
+        link={{ href: "/plan?tab=month", label: "See upcoming exams in Plan" }}
       >
         {early.rows.length === 0 ? (
           <p className="text-muted-foreground">
@@ -269,7 +269,7 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
         emptyMessage="No class-to-class pattern yet"
         emptyHint="Two courses need at least 3 graded scores in the other's busy weeks and 3 in its other weeks."
         takeaway={spill.takeaway ?? undefined}
-        link={{ href: "/", label: "See your weeks on the Calendar" }}
+        link={{ href: "/plan?tab=month", label: "See your weeks in Plan" }}
       >
         {spill.pairs.length === 0 ? (
           <p className="text-muted-foreground">

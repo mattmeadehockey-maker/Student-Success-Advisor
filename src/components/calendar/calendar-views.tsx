@@ -1,11 +1,10 @@
-import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { CourseDot } from "@/components/course-chip";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { TimelineItem, TimelineView } from "@/lib/data/timeline";
 import { addDays, addMonths, formatDay, monthGrid, monthOf, startOfWeek } from "@/lib/dates";
-import type { WeekLoad } from "@/lib/plan/load";
 import { cn } from "@/lib/utils";
 
 /** Items shown per calendar day before the rest fold into "+N more". */
@@ -48,21 +47,6 @@ export function Legend({ view }: { view: TimelineView }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function LoadLabel({ load, compact = false }: { load: WeekLoad | undefined; compact?: boolean }) {
-  if (!load) return <span className="text-xs text-muted-foreground">—</span>;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-xs tabular-nums",
-        load.heavy ? "font-medium text-amber-800 dark:text-amber-300" : "text-muted-foreground",
-      )}
-    >
-      {load.heavy && <Flame className="size-3.5 text-amber-600" aria-label="Heavy week" />}
-      {Math.round(load.hours)}h{!compact && load.exams > 0 && ` · ${load.exams} exam${load.exams > 1 ? "s" : ""}`}
-    </span>
   );
 }
 
@@ -109,8 +93,7 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
       aria-label={`Calendar for ${monthLabel}`}
       className="flex flex-1 flex-col overflow-hidden rounded-md border"
     >
-      <div className="grid shrink-0 grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b bg-muted text-xs font-bold text-muted-foreground">
-        <div className="px-2 py-1">Load</div>
+      <div className="grid shrink-0 grid-cols-7 border-b bg-muted text-xs font-bold text-muted-foreground">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
           <div key={d} className="px-2 py-1">
             {d}
@@ -119,18 +102,8 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
       </div>
       <div className="grid flex-1" style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(5.5rem, auto))` }}>
         {weeks.map((week) => {
-          const load = view.weeks[week[0]];
           return (
-            <div
-              key={week[0]}
-              className={cn(
-                "grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b last:border-b-0",
-                load?.heavy && "bg-amber-500/[0.07]",
-              )}
-            >
-              <div className="border-r px-2 py-1">
-                <LoadLabel load={load} compact />
-              </div>
+            <div key={week[0]} className="grid grid-cols-7 border-b last:border-b-0">
               {week.map((day) => {
                 const items = byDay.get(day) ?? [];
                 const inMonth = monthOf(day) === month;
@@ -202,22 +175,9 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
       )}
       {weeks.length === 0 && <p className="text-sm text-muted-foreground">Nothing coming up.</p>}
       {weeks.map((w) => {
-        const load = view.weeks[w];
         return (
-          <div
-            key={w}
-            className={cn(
-              "overflow-hidden rounded-lg border",
-              load?.heavy && "border-amber-500/50",
-              w < thisWeek && "opacity-70",
-            )}
-          >
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5",
-                load?.heavy ? "bg-amber-500/10" : "bg-muted/40",
-              )}
-            >
+          <div key={w} className={cn("overflow-hidden rounded-lg border", w < thisWeek && "opacity-70")}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5">
               <h3 className="text-sm font-semibold">
                 {formatDay(w, { month: "short", day: "numeric" })} –{" "}
                 {formatDay(addDays(w, 6), { month: "short", day: "numeric" })}
@@ -226,9 +186,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                     This week
                   </Badge>
                 )}
-                {load?.heavy && <span className="ml-2 text-amber-800 dark:text-amber-300">Heavy week</span>}
               </h3>
-              <LoadLabel load={load} />
             </div>
             <ul className="divide-y">
               {groups.get(w)!.map((i) => (

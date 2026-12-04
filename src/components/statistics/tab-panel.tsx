@@ -6,7 +6,7 @@ import type { StatsTab } from "./tabs";
 export function TabPanel({ tab, children }: { tab: StatsTab; children: React.ReactNode }) {
   return (
     <div
-      id="stats-panel"
+      id="stats-tab-panel"
       role="tabpanel"
       aria-labelledby={`stats-tab-${tab.id}`}
       tabIndex={-1}
