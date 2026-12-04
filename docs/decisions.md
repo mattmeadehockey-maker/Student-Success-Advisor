@@ -107,3 +107,50 @@ Choices:
   two lines). The numbers are the same.
 - **The old headline "Do this" link** now points at `/statistics?tab=targets#next-letter`.
 - **Journal tab has two boxes**: New entry (a button that opens the same dialog as the header button) and Your entries.
+
+## Plan, Phase 0: discovery
+
+**Statistics that already exist** (all with tests; Plan reads these, it does not copy their math): Busy weeks vs light
+weeks (`crunchPenalty`), Scores by how early you submit (`submissionTiming`), Exams vs homework (`examVsHomework`),
+How one class affects another (`spillover`), Recovery after a low score (`bounceBack`), Do your quizzes predict your
+exams? (`earlyWarning`), Average score by week (`semesterArc`), You vs the class average (`realStrengths`), Points
+needed for the next letter with realism labels (`focusRanking`), Dropped scores (`safetyNets`), Path to your GPA goal
+(`gpaPath`), Possible grading errors (`gradebookAudit`), journal insights by tag (`journalInsights`). **Not available**:
+"Where you lose rubric points" (rubrics were not approved), so the "recent low score" recipe uses Recovery after a
+low score only. All of them work per semester, so last semester's signals come from the same functions.
+
+**What the Calendar page (`src/app/(app)/page.tsx`) holds today, and where each piece goes**
+
+| Piece | Where it goes |
+|---|---|
+| Month view and List view, month navigation, course legend | Stay on the Calendar |
+| Weekly "Load" column (`LoadLabel`, amber row tint) and the "Heavy week" legend | Plan (day strip and 4-week strip) |
+| One-line due summary (`calendarLine`) | Plan, under the header |
+| `AutoPlan` (asks Claude for sub-task steps on big items) | Plan (daily-plan feature) |
+| Daily task list (`FocusList`, `getTodayView().entries`) and the 7-day `WeekStrip` with planned minutes | Plan, This week (they exist as components but the Calendar no longer shows them) |
+| Setup checklist and the Canvas "needs review" panel | Stay on the Calendar: they are app setup and sync items, not advice |
+
+The load rule itself (`src/lib/plan/load.ts`, `weekLoad`) is untouched; the Calendar's heavy-week tint is removed
+with the column. The Statistics "Busy weeks vs light weeks" link changes from the Calendar to Plan.
+
+**Tasks and sub-tasks**: `tasks` (course, optional assignment, title, scheduledFor, estimatedMinutes, done,
+planStep) and `subtask_plans` (Claude's steps per assignment). Tasks with a `planStep` are made and moved by the plan
+engine. A task created from a Plan card has `planStep` null, so the engine never moves it.
+
+**Syllabus details we actually capture** (`SyllabusExtractionSchema`): categories with weights and drop-lowest counts,
+the grade scale, assignments, key dates (exam / no-class / other), free-text `rules` with a source quote (these hold late
+policies, cumulative finals, regrade windows and so on, but as sentences, not numbers), and warnings. Not captured as
+numbers: late-penalty size, extra-credit amount, curve, attendance. Early-semester mode therefore compares what is
+structured (participation or attendance weight from category names, drop-lowest counts, exam weights) and quotes
+the free-text rules (late policy, cumulative final) as written rather than inventing a figure like "10% per day".
+
+**Claude client**: `resolveClaude(studentId)` (`src/lib/claude/config.ts`) gives the saved key or `.env.local` key and
+the one app-wide model; calls use `@anthropic-ai/sdk` with `zodOutputFormat`, as `src/lib/plan/suggest.ts` does.
+Plan's writing layer follows that pattern exactly.
+
+**Choices**
+
+- Plan's pure logic goes in `src/lib/plan-advice/` (signals, recipes, ranking, text), separate from the existing
+  `src/lib/plan/` study-load code, which stays as is.
+- The Setup checklist and review panel stay on the Calendar (see table).
+- Claude gets structured facts only, never journal notes.
