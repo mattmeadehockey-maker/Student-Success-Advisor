@@ -40,7 +40,7 @@ function Card({
     >
       <header className="flex items-start justify-between gap-3">
         <h3 className="label-caps">{TONE[tone].label}</h3>
-        {card && <ConfidenceLabel sampleSize={card.sample} />}
+        {card && <ConfidenceLabel sampleSize={card.sample} quietWhenStrong />}
       </header>
       {card ? (
         <>
@@ -104,7 +104,7 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
       <article id="best-work" className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
         <header className="flex items-start justify-between gap-3">
           <h3 className="text-sm font-bold">When you do your best work</h3>
-          {working && <ConfidenceLabel sampleSize={working.sample} />}
+          {working && <ConfidenceLabel sampleSize={working.sample} quietWhenStrong />}
         </header>
         {working ? (
           <>

@@ -144,3 +144,20 @@ screens a quick look on your side.
 2. Keyboard: focus a link and press Alt with the up or down arrow.
 3. The order is remembered in this browser only (not in your account or database), so another browser or device keeps
    the default order unless you move the links there too. Clearing the browser's site data resets it.
+
+### Statistics clean-up and the journal button
+1. **Journal button:** a round button sits in the bottom-right corner of every page. Click it, tap a tag (or write a
+   note), press Save. "Saved to your journal" appears with **Undo**, **Add another** and **Done**. Open **More** for how
+   it affected you, the courses it was about and dates. On a course page, that course starts selected. **Entries** shows
+   every entry, with edit and delete.
+2. **Plan:** "Anything unusual coming up?" now has an **Add to journal** button that opens the same panel with today's
+   date filled in.
+3. **Statistics tabs:** Overview, Trends, What's costing you, Targets, Checks (the number on Checks counts possible
+   grading errors). Old addresses such as `?tab=patterns` still open the right tab. There is no Journal tab any more.
+4. **One dropdown** at the top picks the semester, with **All semesters** as the last choice.
+5. **Each box** leads with its one-sentence takeaway; the title is small above it and the (i) icon shows what the box
+   measures. "Some data" or "Limited data" appears only when the numbers rest on few scores. A box without enough data
+   becomes one dotted line at the bottom of its tab saying what it is waiting for.
+6. **Canvas sync** is no longer on Statistics. Settings → Canvas lists "Grades (Canvas token)" and "Due dates (calendar
+   feed)" with their own last-synced times. Statistics shows one amber line only when a Canvas token is saved and the
+   grades are over a day old or the last sync failed.

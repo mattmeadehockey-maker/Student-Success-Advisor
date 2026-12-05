@@ -13,13 +13,17 @@ export function ConfidenceLabel({
   sampleSize,
   className,
   limitedFloor = false,
+  quietWhenStrong = false,
 }: {
   sampleSize: number;
   className?: string;
   /** Show "Limited data" instead of "Not enough data yet" for a handful of scores (a recommendation is already built on them). */
   limitedFloor?: boolean;
+  /** Show nothing when there is plenty of data: the label is only worth reading when the data is thin. */
+  quietWhenStrong?: boolean;
 }) {
   const measured = confidenceFor(sampleSize);
+  if (quietWhenStrong && measured === "high") return null;
   const level = limitedFloor && measured === "hidden" ? "low" : measured;
   return (
     <span

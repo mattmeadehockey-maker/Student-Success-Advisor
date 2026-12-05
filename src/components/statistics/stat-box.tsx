@@ -1,14 +1,17 @@
+import { Info } from "lucide-react";
 import Link from "next/link";
+import { Hint } from "@/components/ui/hint";
 import { confidenceFor } from "@/lib/stats/confidence";
 import { CONFIDENCE_THRESHOLDS } from "@/lib/stats/constants";
 import { cn } from "@/lib/utils";
 import { ConfidenceLabel } from "./confidence-label";
 
 /**
- * The one box every statistic sits in: a title, a one-line subtitle, a confidence label in the top
- * right, the chart or number, a bold plain-English takeaway, and an optional link to the page where
- * you can act on it. With too few graded scores it shows "Not enough data yet" instead of the
- * statistic, so a thin sample never looks like a finding.
+ * The one box every statistic sits in: a small title (its subtitle is one hover away on the info icon), the bold
+ * plain-English takeaway as the headline, the chart or number as the evidence, and an optional link to the page where
+ * you can act on it. A confidence label appears only when the data is thin. With too few graded scores the box
+ * shrinks to one muted line saying what it is waiting for, and moves below the real insights, so a thin sample never
+ * looks like a finding and never takes up a box's worth of space.
  */
 export function StatBox({
   id,
@@ -42,6 +45,26 @@ export function StatBox({
   children?: React.ReactNode;
 }) {
   const hidden = confidenceFor(sampleSize) === "hidden";
+  if (hidden) {
+    return (
+      <div
+        id={id}
+        className="order-last col-span-full flex min-w-0 scroll-mt-16 flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground"
+      >
+        <span className="font-bold text-foreground">{title}</span>
+        <span>
+          {emptyMessage ?? "Not enough data yet"}.{" "}
+          {emptyHint ??
+            `Needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores; there ${sampleSize === 1 ? "is" : "are"} ${sampleSize} so far.`}
+        </span>
+        {link && (
+          <Link href={link.href} className="text-primary hover:underline">
+            {link.label} →
+          </Link>
+        )}
+      </div>
+    );
+  }
   return (
     <article
       id={id}
@@ -52,27 +75,19 @@ export function StatBox({
       )}
     >
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1 basis-40">
-          <h3 className="text-sm font-bold">{title}</h3>
-          {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
-        </div>
-        <ConfidenceLabel sampleSize={sampleSize} />
+        <h3 className="flex min-w-0 flex-1 basis-40 items-center gap-1.5 text-xs font-bold text-muted-foreground">
+          {title}
+          {subtitle && (
+            <Hint note={subtitle} className="no-underline">
+              <Info className="size-3.5" aria-label={subtitle} />
+            </Hint>
+          )}
+        </h3>
+        <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
       </header>
-      {hidden ? (
-        <div className="text-sm text-muted-foreground">
-          <p className="font-bold text-foreground">{emptyMessage ?? "Not enough data yet"}</p>
-          <p className="text-xs">
-            {emptyHint ??
-              `This needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores; there ${sampleSize === 1 ? "is" : "are"} ${sampleSize} so far.`}
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Wide tables and charts scroll sideways inside the box instead of widening the page. */}
-          <div className="min-w-0 overflow-x-auto text-sm">{children}</div>
-          {takeaway && <p className="text-sm font-bold">{takeaway}</p>}
-        </>
-      )}
+      {takeaway && <p className="text-base font-bold">{takeaway}</p>}
+      {/* Wide tables and charts scroll sideways inside the box instead of widening the page. */}
+      <div className="min-w-0 overflow-x-auto text-sm">{children}</div>
       {link && (
         <Link href={link.href} className="text-xs text-primary hover:underline">
           {link.label} →
