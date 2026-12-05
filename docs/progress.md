@@ -137,3 +137,10 @@ the tests, no Canvas or Claude key), never on `data/app.db`.
 and none of the Statistics tabs failed in All semesters. I did not look at phone width or dark mode for the new screens,
 and the styling couldn't be judged (the throwaway server ran without the project's CSS pipeline), so give the new
 screens a quick look on your side.
+
+### Reorder the menu
+1. Drag any link in the left menu (Dashboard, Plan, Calendar, Statistics, Settings) up or down; the others make room
+   as you go, and the new order is saved when you let go.
+2. Keyboard: focus a link and press Alt with the up or down arrow.
+3. The order is remembered in this browser only (not in your account or database), so another browser or device keeps
+   the default order unless you move the links there too. Clearing the browser's site data resets it.
