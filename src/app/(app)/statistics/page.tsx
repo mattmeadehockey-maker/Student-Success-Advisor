@@ -8,13 +8,11 @@ import { HeadlineSection, HeadlineSkeleton } from "@/components/statistics/headl
 import { HowYouGotHere } from "@/components/statistics/how-you-got-here";
 import { LeaksSection } from "@/components/statistics/leaks-section";
 import { NextSection } from "@/components/statistics/next-section";
-import { StandingSection } from "@/components/statistics/standing-section";
 import { StatsHeader } from "@/components/statistics/stats-header";
 import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
 import { StatsTabs } from "@/components/statistics/stats-tabs";
 import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
 import { tabFromParam } from "@/components/statistics/tabs";
-import { VsClassSection } from "@/components/statistics/vs-class-section";
 import {
   AcrossSemestersNote,
   CareerErrors,
@@ -69,9 +67,8 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
   switch (tab) {
     case "trends":
       return (
-        <BoxGrid>
+        <BoxGrid twoColumns>
           <HowYouGotHere semesterId={semesterId} />
-          <VsClassSection semesterId={semesterId} />
         </BoxGrid>
       );
     case "costs":
@@ -102,14 +99,9 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
       );
     default:
       return (
-        <div className="space-y-4">
-          <Suspense fallback={<HeadlineSkeleton />}>
-            <HeadlineSection semesterId={semesterId} />
-          </Suspense>
-          <BoxGrid>
-            <StandingSection semesterId={semesterId} />
-          </BoxGrid>
-        </div>
+        <Suspense fallback={<HeadlineSkeleton />}>
+          <HeadlineSection semesterId={semesterId} />
+        </Suspense>
       );
   }
 }
@@ -124,7 +116,6 @@ function allSemestersBody(tab: string): React.ReactNode {
       return (
         <BoxGrid>
           <CareerTrends semesterId={ALL_SEMESTERS} />
-          <VsClassSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
     case "costs":

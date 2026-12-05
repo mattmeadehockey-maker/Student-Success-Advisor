@@ -5,7 +5,7 @@
 
 import type { GradeScaleRow } from "@/lib/gpa";
 import { gradebookAudit, type Audit } from "@/lib/stats/audit";
-import { realStrengths, submissionTiming, type RealStrengths, type SubmissionTiming } from "@/lib/stats/canvas-data";
+import { submissionTiming, type SubmissionTiming } from "@/lib/stats/canvas-data";
 import {
   crunchPenalty,
   earlyWarning,
@@ -20,7 +20,7 @@ import {
   type Spillover,
 } from "@/lib/stats/drivers";
 import type { JournalEntryView } from "@/lib/stats/journal-view";
-import { focusRanking, safetyNets, type FocusRanking, type SafetyNets } from "@/lib/stats/next";
+import { focusRanking, lettersOnly, safetyNets, type FocusRanking, type SafetyNets } from "@/lib/stats/next";
 import { computeStanding, type StandingResult } from "@/lib/stats/standing";
 import type { StatsCourse } from "@/lib/stats/types";
 import { semesterArc, type SemesterArc } from "@/lib/stats/trajectory";
@@ -49,7 +49,6 @@ export interface Signals {
   spillover: Spillover;
   early: EarlyWarning;
   arc: SemesterArc;
-  strengths: RealStrengths;
   focus: FocusRanking;
   safety: SafetyNets;
   audit: Audit;
@@ -66,8 +65,7 @@ export function computeSignals(i: PlanInputs): Signals {
     spillover: spillover(i.courses, ctx),
     early: earlyWarning(i.courses, i.examKeyDates, ctx, i.now),
     arc: semesterArc(i.courses, i.examDates, ctx),
-    strengths: realStrengths(i.courses, ctx),
-    focus: focusRanking(i.courses, i.scaleRows, ctx),
+    focus: lettersOnly(focusRanking(i.courses, i.scaleRows, ctx)),
     safety: safetyNets(i.courses, ctx),
     audit: gradebookAudit(i.courses, { ...ctx, now: i.now }),
     journal: journalInsights(i.courses, i.journal, ctx),

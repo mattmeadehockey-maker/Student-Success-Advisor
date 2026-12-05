@@ -19,7 +19,7 @@ import { isStale, loadSavedPlan } from "./snapshots";
 import { addRecommendationToTasks, clearFeedback, setFeedback } from "./store";
 
 function refreshPlan() {
-  revalidatePath("/plan");
+  revalidatePath("/courses");
   revalidatePath("/", "layout");
   refresh();
 }

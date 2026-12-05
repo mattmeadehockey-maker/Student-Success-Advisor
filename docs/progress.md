@@ -230,3 +230,34 @@ to no next step. Trends is now Grade by class over time, GPA over time, You vs t
 harder. Targets is Points needed for the next letter, Path to your GPA goal and Dropped scores. The "3 strong scores in
 a row" card on Overview no longer has a "See your records" button, and the Plan tip about a fading weekly average now
 links to Grade by class over time. Not looked at in a browser; the change only takes boxes out.
+
+### Statistics rework, and Plan moves into the Dashboard
+1. **Class averages are gone from the app's pages.** "You vs the class average" and "Did the work get harder, or did
+   you change?" are removed everywhere, along with the "beating the class" and "behind the class" cards on Overview
+   and the matching advice in Plan. The class-average numbers Canvas sends are still stored (nothing reads them).
+2. **Targets:** the first table's last column is now **Possible GPA Gain / Loss** (one letter up in green, one letter
+   down in red). New columns: **Next letter up** (letter, points away, what the rest of the work must average, your
+   recent average) and **To keep what you have** (the lowest average on the rest that holds your current letter, the
+   letter you would drop to, and Safe / Keep an eye on it / At risk against your recent scores). "% of the grade is in"
+   sits under Grade now. **Pass / Fail classes** are in the table (after the letter classes): the passing line, what
+   the rest must average to stay passing, the same Safe / At risk label, and an Outlook; they show "Not in your GPA".
+   **Path to your GPA goal** is no longer on Statistics; it lives in Dashboard → This semester. Dropped scores is now a
+   full-width box.
+3. **Overview:** the "Grade status by class" table is removed (Targets has the same information). Beside "When you do
+   your best work" are two new boxes: **What's still worth the most** (the six biggest pieces of work left across your
+   classes by share of that class's grade, with due dates; work past due and still ungraded says "Was due") and
+   **Where you're headed** (each class's letter and percent now, an arrow, and the letter it finishes at if the rest of
+   the work scores like your recent work on that kind of assignment, plus the semester GPA that gives).
+4. **Trends** is two columns: Grade by class over time (full width), then GPA over time beside **Improving or slipping,
+   by class** (the average of your older half of scores in a class against your newer half, with a bar for the change;
+   a class needs 4 scores; under 2 points is Steady).
+5. **What affects your scores** gains **Scores by day of the week** (your average on work due each weekday, best and
+   worst day marked; a day needs 3 scores and two days are needed to say anything).
+6. **Dashboard now has four tabs: Classes, This week, This month, This semester.** The old Plan page is gone from the
+   menu. `/plan` still works: it opens This week, and `/plan?tab=month` opens This month (and so on). Plan's status
+   line and "Focus of the week" show on the three plan tabs. The Dashboard's class cards no longer repeat the
+   one-line path to the target (it is in This semester's class table), and the GPA goal path only exists in This
+   semester. Statistics links that pointed at Plan now point at the Dashboard tab.
+7. `npx tsc --noEmit`, `npx vitest run` (870 tests) and `npm run lint` pass. Tried on a throwaway copy with the real
+   styling (demo student): all six Statistics tabs, the four Dashboard tabs and the `/plan` redirects. The demo data has
+   no Pass / Fail class, no Canvas submission times and no journal entries, so those boxes were only checked in tests.

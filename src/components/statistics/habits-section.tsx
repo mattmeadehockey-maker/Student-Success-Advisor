@@ -2,7 +2,8 @@ import { getStatisticsContext } from "@/lib/data/statistics";
 import { JOURNAL_WINDOW_DAYS } from "@/lib/stats/constants";
 import { crunchPenalty, journalInsights, spillover } from "@/lib/stats/drivers";
 import { submissionTiming } from "@/lib/stats/canvas-data";
-import { TimingBox } from "./canvas-boxes";
+import { scoresByWeekday } from "@/lib/stats/weekday";
+import { TimingBox, WeekdayBox } from "./canvas-boxes";
 import { CourseLink, Figure, GapBar, pct, signed } from "./driver-parts";
 import { StatBox } from "./stat-box";
 
@@ -14,12 +15,14 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
 
   const timing = submissionTiming(ctx.courses, scored);
+  const weekday = scoresByWeekday(ctx.courses, scored);
   const crunch = crunchPenalty(ctx.courses, ctx.examDates, scored);
   const spill = spillover(ctx.courses, scored);
   const journal = journalInsights(ctx.courses, ctx.journal, scored);
 
   return (
     <>
+      <WeekdayBox weekday={weekday} />
       <TimingBox timing={timing} />
 
       <StatBox
@@ -28,9 +31,9 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         subtitle="Work due in heavy weeks vs light weeks"
         sampleSize={crunch.sample}
         emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
-        emptyHint="This needs at least 3 graded scores due in busy weeks and 3 in light weeks, as Plan marks them."
+        emptyHint="This needs at least 3 graded scores due in busy weeks and 3 in light weeks, as the Dashboard's This month tab marks them."
         takeaway={crunch.takeaway ?? undefined}
-        link={{ href: "/plan?tab=month", label: "See your busy weeks in Plan" }}
+        link={{ href: "/courses?tab=month", label: "See your busy weeks on your Dashboard" }}
       >
         {crunch.heavy && crunch.light ? (
           <div className="space-y-3">
@@ -39,8 +42,8 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A busy week is one Plan marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks} of this
-              semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
+              A busy week is one the Dashboard marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
+              of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
         ) : (
@@ -58,7 +61,7 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         emptyMessage="No class-to-class pattern yet"
         emptyHint="Two classes need at least 3 graded scores in the other's busy weeks and 3 in its other weeks."
         takeaway={spill.takeaway ?? undefined}
-        link={{ href: "/plan?tab=month", label: "See your weeks in Plan" }}
+        link={{ href: "/courses?tab=month", label: "See your weeks on your Dashboard" }}
       >
         <ul className="space-y-3">
           {spill.pairs.map((p) => (
@@ -81,7 +84,6 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
       </StatBox>
 
       <StatBox
-        className="xl:col-span-2"
         id="life-events"
         title="How life events affect your scores"
         subtitle={`Scores on work due in the ${JOURNAL_WINDOW_DAYS} days after an entry, against your normal in that class`}

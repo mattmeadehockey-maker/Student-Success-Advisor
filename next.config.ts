@@ -7,12 +7,15 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Don't announce the framework and version on every response.
   poweredByHeader: false,
-  // Old addresses: the timeline became the Calendar, and syllabi are uploaded in Settings.
+  // Old addresses: the timeline became the Calendar, syllabi are uploaded in Settings, and Plan moved to the Dashboard.
   // Query strings (?view=list, ?course=…) carry over.
   async redirects() {
     return [
       { source: "/timeline", destination: "/", permanent: false },
       { source: "/syllabus/new", destination: "/settings/syllabi", permanent: false },
+      // Plan became three tabs on the Dashboard. A bare /plan opens This week; /plan?tab=month keeps its tab.
+      { source: "/plan", missing: [{ type: "query", key: "tab" }], destination: "/courses?tab=week", permanent: false },
+      { source: "/plan", destination: "/courses", permanent: false },
     ];
   },
   async headers() {

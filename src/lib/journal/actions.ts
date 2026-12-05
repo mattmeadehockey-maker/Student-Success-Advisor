@@ -19,7 +19,7 @@ import {
 
 function refreshStatistics() {
   revalidatePath("/statistics");
-  revalidatePath("/plan");
+  revalidatePath("/courses");
   refresh();
 }
 

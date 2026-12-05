@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { cumulativeBase, focusRanking, gpaPath, realismOf, safetyNets } from "./next";
+import { cumulativeBase, focusRanking, gpaPath, keepStatusOf, realismOf, safetyNets } from "./next";
 import {
   buildEmptySemester,
   buildSemester,
@@ -88,11 +88,52 @@ describe("focusRanking", () => {
     expect(ranked).toEqual(["EASY", "HARD", "SAFE"]);
   });
 
-  it("leaves out Pass / Fail courses and courses with nothing graded", () => {
-    const codes = focusRanking(buildSemester(), rows, ctx).rows.map((r) => r.code);
-    expect(codes).not.toContain("SEM 100");
+  it("shows Pass / Fail courses with the passing line, after the letter classes, and leaves out ungraded ones", () => {
+    const result = focusRanking(buildSemester(), rows, ctx).rows;
+    const codes = result.map((r) => r.code);
     expect(codes).not.toContain("NEW 101");
     expect(codes).toContain("ECON 101");
+    const pass = result.find((r) => r.code === "SEM 100")!;
+    expect(pass).toMatchObject({ passFail: true, nextLetter: null, gain: null, loss: null });
+    expect(pass.passLine).toBeGreaterThan(0);
+    expect(result.findIndex((r) => r.passFail)).toBeGreaterThan(result.findIndex((r) => !r.passFail));
+  });
+
+  it("works out what it takes to keep a Pass and how safe that is", () => {
+    // Scores 80 x4, passing line 60, two left: (320 + 2x) / 6 = 60 -> x = 20.
+    const pass = { ...equalItems("p", [80, 80, 80, 80], 2), targetGrade: "Pass" };
+    const row = focusRanking([pass], rows, ctx).rows[0];
+    expect(row.passFail).toBe(true);
+    expect(row.keepNeeded).toBeCloseTo(20);
+    expect(row.keepStatus).toBe("safe");
+    expect(row.realism).toBe("within");
+  });
+
+  it("shows the letter dropped to and the lowest average on the rest that holds the current one", () => {
+    // 82 (B-) after 5 scores of 60, 80, 90, 90, 90; B- starts at 80, two left: (410 + 2x) / 7 = 80 -> x = 75.
+    const row = focusRanking([equalItems("a", [60, 80, 90, 90, 90], 2)], rows, ctx).rows[0];
+    expect(row.lowerLetter).toBe("C+");
+    expect(row.keepNeeded).toBeCloseTo(75);
+    expect(row.keepStatus).toBe("safe");
+    expect(row.cushion).toBeCloseTo(2);
+  });
+
+  it("works out the semester GPA lost by one letter down", () => {
+    // B- (2.67) and A (4.00), 3 credits each. B- to C+ (2.33) takes 0.34 * 3/6 = about 0.17 off.
+    const row = focusRanking(
+      [equalItems("a", [60, 80, 90, 90, 90], 2), equalItems("b", [100, 100, 100, 100, 100], 2)],
+      rows,
+      ctx,
+    ).rows.find((r) => r.code === "A")!;
+    expect(row.loss!).toBeCloseTo(-0.17, 1);
+  });
+
+  it("calls a letter at risk when keeping it takes more than recent scores", () => {
+    expect(keepStatusOf(0, 80)).toBe("locked");
+    expect(keepStatusOf(70, 80)).toBe("safe"); // <= recent - 5
+    expect(keepStatusOf(80, 80)).toBe("watch");
+    expect(keepStatusOf(83, 80)).toBe("at-risk");
+    expect(keepStatusOf(101, 99)).toBe("at-risk");
   });
 
   it("is empty with no courses", () => {

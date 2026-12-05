@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
 import { gradebookAudit } from "./audit";
-import { realStrengths, submissionTiming } from "./canvas-data";
+import { submissionTiming } from "./canvas-data";
 import { crunchPenalty, earlyWarning, journalInsights } from "./drivers";
 import { buildHeadline, whatsWorking, type HeadlineInputs } from "./headline";
 import { focusRanking } from "./next";
@@ -24,7 +24,6 @@ function inputsFor(courses: StatsCourse[]): HeadlineInputs {
   return {
     standing: computeStanding(courses, ctx),
     records: personalRecords(courses, ctx),
-    strengths: realStrengths(courses, ctx),
     audit: gradebookAudit(courses, { ...ctx, now }),
     earlyWarning: earlyWarning(courses, [], ctx, now),
     focus: focusRanking(courses, DEFAULT_SCALE_ROWS, ctx),
@@ -97,7 +96,7 @@ describe("buildHeadline", () => {
     const down = simple("down", [95, 92, 90, 88, 80, 70, 65, null]);
     const h = buildHeadline(inputsFor([up, down]), 13);
     expect(h.win!.action).toEqual({ href: "/statistics?tab=trends#grade-over-time", label: "See the climb" });
-    expect(h.heads!.action).toEqual({ href: "/plan", label: "See your plan" });
+    expect(h.heads!.action).toEqual({ href: "/courses?tab=week", label: "See your plan" });
     // Do this already carries the ranking link, and that is its action.
     expect(h.doThis!.action).toEqual(h.doThis!.link);
   });

@@ -423,3 +423,22 @@ Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing i
 - Flagged scores are skipped by insights (drivers, standing momentum and consistency, records, trends, class
   comparison) but not by the grade engine, the Checks tab or the lost-points list, because those describe what
   actually happened to the grade.
+
+## Statistics: no class averages, and what replaced them
+Canvas does not share class averages for this student's classes, so every box that compared the student with the class
+was removed rather than left empty. "Did the work get harder, or did you change?" became **Improving or slipping, by
+class**, which only uses the student's own scores (older half against newer half). The database column and the loader
+still carry the class numbers, so nothing needs migrating if they come back.
+
+## Plan lives on the Dashboard
+Plan and the Dashboard repeated each other (the class path line, the GPA goal). Plan is now three tabs on the
+Dashboard (This week, This month, This semester), next to Classes. The old addresses redirect; a bare `/plan` opens
+This week. The path to a GPA goal exists only in This semester; Statistics → Targets keeps the table of what each
+class needs.
+
+## Targets: keeping a letter, and Pass / Fail
+"Possible GPA Gain / Loss" shows both directions because dropping a letter costs about as much as gaining one helps.
+"To keep what you have" uses the same recent-average idea as Outlook: Safe means what it takes is 5 or more points
+below your recent scores, At risk means above them. A Pass / Fail class has no letters, so its row shows the passing
+line and what the rest of the work must average to stay above it, and says it is not in the GPA. Plan advice still
+ignores Pass / Fail rows (it talks about letters).

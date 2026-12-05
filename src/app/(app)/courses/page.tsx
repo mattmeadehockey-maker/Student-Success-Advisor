@@ -7,7 +7,15 @@ import { Loading } from "@/components/app-shell/no-data";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CourseDot } from "@/components/course-chip";
 import { StandingBadge } from "@/components/grades/standing-badge";
+import { DashboardTabBar } from "@/components/courses/dashboard-tab-bar";
+import { dashboardTabFromParam, isPlanTab } from "@/components/courses/dashboard-tabs";
 import { GpaCards } from "@/components/courses/gpa-cards";
+import { FocusOfWeek } from "@/components/plan/focus-of-week";
+import { MonthTab } from "@/components/plan/month-tab";
+import { PlanStatusBar } from "@/components/plan/plan-status-bar";
+import { SemesterTab } from "@/components/plan/semester-tab";
+import { WeekTab } from "@/components/plan/week-tab";
+import { StatBoxSkeleton } from "@/components/statistics/stat-box";
 import { SemesterList, type SemesterItem } from "@/components/courses/semester-list";
 import { EarlierSemesters } from "@/components/transcript/earlier-semesters";
 import { UploadForm } from "@/components/syllabus/upload-form";
@@ -20,16 +28,65 @@ import { anthropicConfigured } from "@/lib/syllabus/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function CoursesPage() {
+const DESCRIPTION =
+  "Your GPA and your classes by semester, and what to do next this week, this month and this semester.";
+
+export default function CoursesPage({ searchParams }: PageProps<"/courses">) {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Dashboard" description={DESCRIPTION} />
+          <Loading label="your dashboard" />
+        </>
+      }
+    >
+      <DashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const tab = dashboardTabFromParam(sp.tab);
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Your GPA and your courses by semester. Click a semester's name to rename it, drag its handle to reorder, and upload syllabi inside it."
-      />
-      <Suspense fallback={<Loading label="your dashboard" />}>
-        <Semesters />
-      </Suspense>
+      <PageHeader title="Dashboard" description={DESCRIPTION} />
+      <DashboardTabBar active={tab.id} />
+      <div
+        id="dashboard-tab-panel"
+        role="tabpanel"
+        aria-labelledby={`dashboard-tab-${tab.id}`}
+        tabIndex={-1}
+        className="outline-none"
+      >
+        {isPlanTab(tab) ? (
+          <>
+            <Suspense fallback={<div className="mb-3 h-6" />}>
+              <PlanStatusBar />
+            </Suspense>
+            <Suspense
+              fallback={
+                <div className="mb-4 h-20 animate-pulse rounded-md bg-muted" role="status" aria-label="Loading" />
+              }
+            >
+              <FocusOfWeek />
+            </Suspense>
+            <p className="mb-3 text-sm text-muted-foreground">{tab.blurb}</p>
+            <Suspense fallback={<StatBoxSkeleton wide />}>
+              {tab.id === "month" ? <MonthTab /> : tab.id === "semester" ? <SemesterTab /> : <WeekTab />}
+            </Suspense>
+          </>
+        ) : (
+          <Suspense fallback={<Loading label="your classes" />}>
+            <Semesters />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 }
@@ -117,7 +174,6 @@ function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezo
             <div className="figure text-2xl leading-8">{c.targetGrade}</div>
           </div>
         </div>
-        <p className="text-sm">{c.path.short}</p>
         <div className="mt-auto truncate border-t pt-2 text-sm">
           <span className="text-muted-foreground">Next: </span>
           {c.nextDeadline ? (

@@ -38,11 +38,9 @@ export const JOURNAL_WINDOW_DAYS = 7;
 export const SPILLOVER_CLEAR_GAP = 2;
 
 // ---------------------------------------------------------------------------
-// Section 3 and 2, the statistics that use what Canvas says about the class and about submissions
+// Submission timing, from what Canvas says about when work was handed in
 
-/** Real strengths: a course needs this many graded assignments with class statistics before it is compared. */
-export const CLASS_MIN_ITEMS = 3;
-/** Real strengths: a gap smaller than this (points) is described as in line with the class. */
+/** Submission timing: a gap smaller than this (points) is described as making little difference. */
 export const CLASS_CLEAR_GAP = 2;
 /** Submission timing, in hours before the deadline: the edges of the buckets. */
 export const TIMING_LAST_MINUTE_HOURS = 2;

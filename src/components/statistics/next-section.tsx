@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { focusRanking, safetyNets, type Realism } from "@/lib/stats/next";
+import { focusRanking, safetyNets, type KeepStatus, type Realism } from "@/lib/stats/next";
+import { computeStanding } from "@/lib/stats/standing";
 import { cn } from "@/lib/utils";
 import { CourseLink, pct } from "./driver-parts";
-import { GpaPath } from "./gpa-path";
 import { StatBox } from "./stat-box";
 
 const REALISM: Record<Realism, { label: string; className: string; note: string }> = {
@@ -27,11 +27,35 @@ const REALISM: Record<Realism, { label: string; className: string; note: string 
   safe: {
     label: "Safe",
     className: "bg-muted text-muted-foreground",
-    note: "You're already at the top letter. The number shows what you need to keep it.",
+    note: "You're already at the top letter, or the pass is already secured.",
+  },
+};
+
+const KEEP: Record<KeepStatus, { label: string; className: string; note: string }> = {
+  locked: {
+    label: "Can't drop",
+    className: "bg-muted text-muted-foreground",
+    note: "Even a zero on everything left would not lower this.",
+  },
+  safe: {
+    label: "Safe",
+    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    note: "What it takes is well below what you've been scoring.",
+  },
+  watch: {
+    label: "Keep an eye on it",
+    className: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    note: "What it takes is close to what you've been scoring.",
+  },
+  "at-risk": {
+    label: "At risk",
+    className: "bg-red-500/10 text-red-700 dark:text-red-400",
+    note: "What it takes is above what you've been scoring.",
   },
 };
 
 const gain = (n: number) => `+${n.toFixed(2)}`;
+const loss = (n: number) => `\u2212${Math.abs(n).toFixed(2)}`;
 
 /** Section 5: where effort pays off most, and what different results would do to the GPA. */
 export async function NextSection({ semesterId }: { semesterId: string | undefined }) {
@@ -39,7 +63,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const focus = focusRanking(ctx.courses, ctx.scaleRows, scored);
   const nets = safetyNets(ctx.courses, scored);
-  const top = Math.max(...ctx.scaleRows.map((r) => r.points), 0) || 4;
+  const graded = new Map(computeStanding(ctx.courses, scored).rows.map((r) => [r.courseId, r.gradedShare]));
 
   return (
     <>
@@ -47,27 +71,29 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         wide
         id="next-letter"
         title="Points needed for the next letter"
-        subtitle="Classes ranked by where effort is most likely to move a letter"
+        subtitle="What it takes to move up a letter, what it takes to hold the one you have, and what each would do to your GPA. Pass / Fail classes show what it takes to stay passing."
         sampleSize={focus.sample}
         emptyMessage="Nothing to rank yet"
         emptyHint="This needs graded work in at least one class that has a letter target."
         takeaway={focus.takeaway ?? undefined}
-        link={{ href: "/plan?tab=semester", label: "See your plan" }}
+        link={{ href: "/courses?tab=semester", label: "See your plan on the Dashboard" }}
       >
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Class</TableHead>
               <TableHead>Grade now</TableHead>
-              <TableHead title="The next letter up, and the points from your current grade to its cutoff">
-                Next letter
+              <TableHead title="The next letter up, how far away it is, and the average you'd need on all the work still to come to finish there">
+                Next letter up
               </TableHead>
-              <TableHead title="The average you'd need on all the work still to come to finish at the next letter, and what you've been scoring on that kind of work lately (your last 3 scores in each remaining category)">
-                What you need on the rest
+              <TableHead title="The lowest average on the work still to come that still finishes at your current letter (or a pass)">
+                To keep what you have
               </TableHead>
-              <TableHead>Outlook</TableHead>
-              <TableHead title="How much your semester GPA goes up if this class finishes one letter higher">
-                GPA boost if you reach it
+              <TableHead title="How likely the next letter is, based on what you've been scoring lately">
+                Outlook
+              </TableHead>
+              <TableHead title="How much your semester GPA changes if this class finishes one letter higher (gain) or one letter lower (loss)">
+                Possible GPA Gain / Loss
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -84,11 +110,21 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                     {r.code}
                   </Link>
                 </TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell className="whitespace-normal tabular-nums">
                   {r.letter} · {r.percent.toFixed(1)}%
+                  {graded.has(r.courseId) && (
+                    <span className="block text-xs text-muted-foreground">
+                      {Math.round(graded.get(r.courseId)!)}% of the grade is in
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="whitespace-normal tabular-nums">
-                  {r.nextLetter === null ? (
+                  {r.passFail ? (
+                    <>
+                      Pass / Fail
+                      <span className="block text-xs text-muted-foreground">Passing line {pct(r.passLine!)}</span>
+                    </>
+                  ) : r.nextLetter === null ? (
                     <span className="text-muted-foreground">Top letter</span>
                   ) : (
                     <>
@@ -96,29 +132,44 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                       {r.gapToNext !== null && (
                         <span className="text-muted-foreground">in {r.gapToNext.toFixed(1)} pts</span>
                       )}
+                      <span className="block text-xs">
+                        {r.needed === null ? (
+                          <span className="text-muted-foreground">No work left</span>
+                        ) : r.needed > 100 ? (
+                          <span className="text-muted-foreground">Out of reach</span>
+                        ) : (
+                          <>Needs {pct(Math.max(r.needed, 0))} on the rest</>
+                        )}
+                      </span>
                     </>
                   )}
-                </TableCell>
-                <TableCell className="whitespace-normal tabular-nums">
-                  {r.realism === "safe" ? (
-                    r.keepNeeded === null ? (
-                      <span className="text-muted-foreground">No work left</span>
-                    ) : (
-                      <span>
-                        {pct(Math.max(r.keepNeeded, 0))} <span className="text-muted-foreground">to keep it</span>
-                      </span>
-                    )
-                  ) : r.realism === null ? (
-                    <span className="text-muted-foreground">No work left</span>
-                  ) : r.needed === null || r.needed > 100 ? (
-                    <span className="text-muted-foreground">Out of reach</span>
-                  ) : (
-                    pct(Math.max(r.needed, 0))
-                  )}
-                  {r.recent !== null && (
+                  {r.recent !== null && !r.passFail && r.nextLetter !== null && r.needed !== null && (
                     <span className="block text-xs text-muted-foreground">
                       You&apos;ve been scoring {pct(r.recent)} on this kind of work
                     </span>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-normal tabular-nums">
+                  {r.keepStatus === null ? (
+                    <span className="text-muted-foreground">
+                      {r.lowerLetter === null && !r.passFail ? "—" : "No work left"}
+                    </span>
+                  ) : r.keepStatus === "locked" ? (
+                    <Badge className={cn(KEEP.locked.className)} title={KEEP.locked.note}>
+                      {KEEP.locked.label}
+                    </Badge>
+                  ) : (
+                    <>
+                      <span className="block">
+                        At least {pct(Math.max(r.keepNeeded ?? 0, 0))}
+                        <span className="text-muted-foreground">
+                          {r.passFail ? " to stay passing" : ` or you drop to ${r.lowerLetter}`}
+                        </span>
+                      </span>
+                      <Badge className={cn("mt-1", KEEP[r.keepStatus].className)} title={KEEP[r.keepStatus].note}>
+                        {KEEP[r.keepStatus].label}
+                      </Badge>
+                    </>
                   )}
                 </TableCell>
                 <TableCell>
@@ -130,8 +181,20 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="tabular-nums">
-                  {r.gain === null ? <span className="text-muted-foreground">—</span> : gain(r.gain)}
+                <TableCell className="whitespace-normal tabular-nums">
+                  {r.passFail ? (
+                    <span className="text-xs text-muted-foreground">Not in your GPA</span>
+                  ) : r.gain === null && r.loss === null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <>
+                      {r.gain !== null && (
+                        <span className="text-emerald-700 dark:text-emerald-400">{gain(r.gain)}</span>
+                      )}
+                      {r.gain !== null && r.loss !== null && <span className="text-muted-foreground"> / </span>}
+                      {r.loss !== null && <span className="text-red-700 dark:text-red-400">{loss(r.loss)}</span>}
+                    </>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -141,18 +204,6 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
 
       <StatBox
         wide
-        id="gpa-goal"
-        title="Path to your GPA goal"
-        subtitle="The term GPA you would need to reach a target cumulative GPA"
-        sampleSize={ctx.scoredCount}
-        takeaway={undefined}
-        link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
-      >
-        <GpaPath base={ctx.cumulative} top={top} />
-      </StatBox>
-
-      <StatBox
-        className="md:col-span-2 xl:col-span-1"
         id="dropped-scores"
         title="Dropped scores"
         subtitle="What a drop-lowest rule means for your next score"

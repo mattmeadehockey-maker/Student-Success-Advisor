@@ -9,9 +9,8 @@
 import { formatDay } from "@/lib/dates";
 import { confidenceFor, type Confidence } from "./confidence";
 import type { Audit } from "./audit";
-import type { SubmissionTiming, RealStrengths } from "./canvas-data";
+import type { SubmissionTiming } from "./canvas-data";
 import {
-  CLASS_CLEAR_GAP,
   DRIVER_MIN_GROUP,
   HEADLINE_MIN_STREAK,
   WORKING_HEAVY_TOLERANCE,
@@ -64,7 +63,6 @@ export interface Headline {
 export interface HeadlineInputs {
   standing: StandingResult;
   records: PersonalRecords;
-  strengths: RealStrengths;
   audit: Audit;
   earlyWarning: EarlyWarning;
   focus: FocusRanking;
@@ -116,19 +114,6 @@ function winCandidates(i: HeadlineInputs): Candidate[] {
         detail: `Its second half averages ${r0(imp.second)}%, up ${r1(imp.change)} points from ${r0(imp.first)}% in the first half.`,
         sample: imp.count,
         courseId: imp.courseId,
-      },
-    });
-  const lead = i.strengths.courses.find((c) => c.diff >= CLASS_CLEAR_GAP);
-  if (lead)
-    out.push({
-      priority: 1,
-      strength: lead.diff,
-      card: {
-        kind: "beating-class",
-        title: `You're beating the class in ${lead.code}`,
-        detail: `You average ${r0(lead.you)}% on assignments where the class averages ${r0(lead.classAvg)}%, ${r1(lead.diff)} points ahead.`,
-        sample: lead.count,
-        courseId: lead.courseId,
       },
     });
   for (const row of i.standing.rows)
@@ -202,19 +187,6 @@ function headsUpCandidates(i: HeadlineInputs, scored: number): Candidate[] {
           detail: `Your last 3 scores average ${r0(row.momentum.recent)}%, below your ${r0(row.momentum.average)}% for the course.`,
           sample: row.scoreCount,
           courseId: row.courseId,
-        },
-      });
-  for (const c of i.strengths.courses)
-    if (c.diff <= -CLASS_CLEAR_GAP)
-      out.push({
-        priority: 3,
-        strength: -c.diff,
-        card: {
-          kind: "behind-class",
-          title: `You're trailing the class in ${c.code}`,
-          detail: `You average ${r0(c.you)}% where the class averages ${r0(c.classAvg)}%, ${r1(-c.diff)} points behind.`,
-          sample: c.count,
-          courseId: c.courseId,
         },
       });
   return out;
@@ -299,10 +271,8 @@ export function whatsWorking(i: Pick<HeadlineInputs, "timing" | "crunch" | "jour
 const ACTIONS: Record<string, { href: string; label: string }> = {
   improved: { href: "/statistics?tab=trends#grade-over-time", label: "See the climb" },
   rising: { href: "/statistics?tab=trends#grade-over-time", label: "See the climb" },
-  "beating-class": { href: "/statistics?tab=trends#vs-class", label: "See you vs the class" },
-  "behind-class": { href: "/statistics?tab=trends#vs-class", label: "See you vs the class" },
-  slipping: { href: "/plan", label: "See your plan" },
-  "early-warning": { href: "/plan", label: "Plan for the exam" },
+  slipping: { href: "/courses?tab=week", label: "See your plan" },
+  "early-warning": { href: "/courses?tab=month", label: "Plan for the exam" },
 };
 
 export function withAction(card: HeadlineCard | null): HeadlineCard | null {

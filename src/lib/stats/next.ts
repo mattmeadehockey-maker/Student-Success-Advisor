@@ -4,7 +4,7 @@
  * - Focus ranking: for each course, what the next letter takes and whether that is realistic given how the
  *   student has been scoring. Required averages come from the grade engine (requiredAverage).
  * - Safety nets: what a drop-lowest rule means for the next score (dropNotes from the engine).
- * - GPA sensitivity: the semester GPA if each course finished a letter lower or higher (computeGpa).
+ * - Possible GPA gain / loss: the semester GPA if a course finished one letter higher or one letter lower.
  * - GPA path: the term GPA needed to reach a target cumulative GPA. Plain arithmetic on two typed numbers.
  */
 
@@ -16,6 +16,7 @@ import {
   isPassTarget,
   itemShareOfFinal,
   minPercentFor,
+  passingPercentFor,
   remainingItems,
   requiredAverage,
 } from "@/lib/grades";
@@ -37,6 +38,20 @@ export const RECENT_WINDOW = 3;
 
 export type Realism = "within" | "stretch" | "unlikely" | "safe";
 
+/** How safe the current letter (or the pass) is: "locked" cannot be lost; the rest compare what it takes with recent scores. */
+export type KeepStatus = "locked" | "safe" | "watch" | "at-risk";
+
+/** Keeping needs this many points less than the recent average to be "safe". */
+export const KEEP_SAFE_MARGIN = 5;
+
+export function keepStatusOf(needed: number | null, recent: number | null): KeepStatus {
+  if (needed === null || needed <= 0) return "locked";
+  if (recent === null || needed > 100) return "at-risk";
+  if (needed <= recent - KEEP_SAFE_MARGIN) return "safe";
+  if (needed <= recent + WITHIN_REACH_MARGIN) return "watch";
+  return "at-risk";
+}
+
 export const REALISM_ORDER: Record<Realism, number> = { within: 0, stretch: 1, unlikely: 2, safe: 3 };
 
 export interface FocusRow {
@@ -51,14 +66,28 @@ export interface FocusRow {
   gapToNext: number | null;
   /** Average needed on all remaining work to finish at the next letter (above 100 = out of reach); null when none is left. */
   needed: number | null;
-  /** At the top letter: the average needed on the remaining work to keep it. */
+  /**
+   * The lowest average on the remaining work that still finishes at the current letter (or a pass, for a
+   * Pass / Fail course). Null when there is nothing to lose or no work left.
+   */
   keepNeeded: number | null;
+  /** How safe that is given recent scores; null when there is nothing to keep. */
+  keepStatus: KeepStatus | null;
+  /** A Pass / Fail course: no letters, only the passing line. */
+  passFail: boolean;
+  /** The passing percent of a Pass / Fail course. */
+  passLine: number | null;
+  /** The letter below the current one, and the points of cushion above its cutoff. */
+  lowerLetter: string | null;
+  cushion: number | null;
   /** The student's last scores in the categories still to come, weighted by how much of each is left. */
   recent: number | null;
   /** Null when there is no work left to change the grade. */
   realism: Realism | null;
   /** Semester GPA gained by finishing one letter higher; null with no credits or no letter above. */
   gain: number | null;
+  /** Semester GPA lost (a negative number) by finishing one letter lower; null with no credits or no letter below. */
+  loss: number | null;
   /** Graded scores behind this course's numbers. */
   scores: number;
 }
@@ -109,7 +138,6 @@ export function focusRanking(
 
   const rows: FocusRow[] = [];
   for (const course of courses) {
-    if (isPassTarget(course.targetGrade)) continue;
     const input = course.input;
     const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
     const current = currentGrade(input);
@@ -117,31 +145,57 @@ export function focusRanking(
     const gap = letterGap(current.percent, scale);
     if (!gap.letter) continue;
 
+    const passFail = isPassTarget(course.targetGrade);
     const remaining = remainingItems(input);
     const recent = recentOnRemaining(course, ctx) ?? current.percent;
     let needed: number | null = null;
     let keepNeeded: number | null = null;
     let realism: Realism | null = null;
+    let keepStatus: KeepStatus | null = null;
+    let passLine: number | null = null;
 
-    if (gap.nextLetter) {
+    if (passFail) {
+      // Only the passing line matters: what the rest of the work has to average to stay above it.
+      passLine = passingPercentFor(scale, course.passingPercent);
       if (remaining.length > 0) {
-        needed = requiredAverage(input, minPercentFor(gap.nextLetter, scale)!).requiredPercent;
-        realism = realismOf(needed, recent);
+        keepNeeded = requiredAverage(input, passLine).requiredPercent;
+        keepStatus = keepStatusOf(keepNeeded, recent);
+        realism = keepStatus === "locked" ? "safe" : realismOf(keepNeeded, recent);
+      } else if (current.percent >= passLine) {
+        keepStatus = "locked";
       }
     } else {
-      realism = "safe";
-      if (remaining.length > 0) keepNeeded = requiredAverage(input, minPercentFor(gap.letter, scale)!).requiredPercent;
+      if (gap.nextLetter) {
+        if (remaining.length > 0) {
+          needed = requiredAverage(input, minPercentFor(gap.nextLetter, scale)!).requiredPercent;
+          realism = realismOf(needed, recent);
+        }
+      } else {
+        realism = "safe";
+      }
+      // Keeping the current letter: the lowest average on the rest that holds its cutoff.
+      if (gap.lowerLetter && remaining.length > 0) {
+        keepNeeded = requiredAverage(input, minPercentFor(gap.letter, scale)!).requiredPercent;
+        keepStatus = keepStatusOf(keepNeeded, recent);
+      }
     }
 
-    // Semester GPA if this course finishes the next letter up.
+    // Semester GPA if this course finishes one letter higher, or one letter lower.
     let gain: number | null = null;
-    const nextPoints = gap.nextLetter ? pointsFor(scaleRows, gap.nextLetter) : null;
-    if (nextPoints !== null && base.gpa !== null && !base.skipped.some((s) => s.id === course.id)) {
-      const better = computeGpa(
-        gpaCourses.map((g) => (g.id === course.id ? { ...g, letter: gap.nextLetter } : g)),
+    let loss: number | null = null;
+    const counted = !passFail && base.gpa !== null && !base.skipped.some((s) => s.id === course.id);
+    const withLetter = (letter: string) =>
+      computeGpa(
+        gpaCourses.map((g) => (g.id === course.id ? { ...g, letter } : g)),
         scaleRows,
-      );
-      if (better.gpa !== null) gain = better.gpa - base.gpa;
+      ).gpa;
+    if (counted && gap.nextLetter && pointsFor(scaleRows, gap.nextLetter) !== null) {
+      const better = withLetter(gap.nextLetter);
+      if (better !== null) gain = better - base.gpa!;
+    }
+    if (counted && gap.lowerLetter && pointsFor(scaleRows, gap.lowerLetter) !== null) {
+      const worse = withLetter(gap.lowerLetter);
+      if (worse !== null) loss = worse - base.gpa!;
     }
 
     rows.push({
@@ -151,33 +205,41 @@ export function focusRanking(
       color: course.color,
       letter: gap.letter,
       percent: current.percent,
-      nextLetter: gap.nextLetter,
-      gapToNext: gap.gapToNext,
+      nextLetter: passFail ? null : gap.nextLetter,
+      gapToNext: passFail ? null : gap.gapToNext,
       needed,
       keepNeeded,
+      keepStatus,
+      passFail,
+      passLine,
+      lowerLetter: passFail ? null : gap.lowerLetter,
+      cushion: passFail ? current.percent - passLine! : gap.cushion,
       recent,
       realism,
       gain,
+      loss,
       scores: scoredItems(course, ctx).length,
     });
   }
 
   rows.sort(
     (a, b) =>
+      Number(a.passFail) - Number(b.passFail) ||
       (a.realism === null ? 9 : REALISM_ORDER[a.realism]) - (b.realism === null ? 9 : REALISM_ORDER[b.realism]) ||
       (b.gain ?? -1) - (a.gain ?? -1) ||
       a.code.localeCompare(b.code),
   );
 
   let takeaway: string | null = null;
-  const first = rows[0];
+  const letterRows = rows.filter((r) => !r.passFail);
+  const first = letterRows[0];
   if (first?.realism === "within" && first.nextLetter) {
     takeaway = `${first.code} is your best bet: ${first.nextLetter} needs ${points(first.needed!)}% on the rest, and you've been scoring about ${points(first.recent!)}%.`;
   } else if (first?.realism === "stretch" && first.nextLetter) {
     takeaway = `Nothing is a sure bet. ${first.code} is the closest: ${first.nextLetter} needs ${points(first.needed!)}%, above your recent ${points(first.recent!)}%.`;
-  } else if (rows.length > 0 && rows.every((r) => r.realism === "safe" || r.realism === null)) {
+  } else if (letterRows.length > 0 && letterRows.every((r) => r.realism === "safe" || r.realism === null)) {
     takeaway = "Every class is at the top letter or has no work left. Protect what you have.";
-  } else if (rows.length > 0) {
+  } else if (letterRows.length > 0) {
     takeaway = "The next letter is out of reach in most classes, so focus on keeping what you have.";
   }
   return { rows, takeaway, sample: rows.reduce((s, r) => s + r.scores, 0) };
@@ -259,9 +321,6 @@ export function safetyNets(courses: readonly StatsCourse[], ctx: ScoredItemConte
 }
 
 // ---------------------------------------------------------------------------
-// GPA sensitivity
-
-// ---------------------------------------------------------------------------
 // Cumulative GPA path
 
 export interface CumulativeBase {
@@ -305,4 +364,9 @@ export function gpaPath(base: CumulativeBase, target: number, remainingCredits: 
   if (needed <= 0) return { status: "secure", needed: 0, best };
   if (needed > top + 1e-9) return { status: "out-of-reach", needed, best };
   return { status: "reachable", needed, best };
+}
+
+/** The ranking without Pass / Fail rows, for advice that talks about letters. */
+export function lettersOnly(ranking: FocusRanking): FocusRanking {
+  return { ...ranking, rows: ranking.rows.filter((r) => !r.passFail) };
 }

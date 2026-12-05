@@ -36,7 +36,7 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
       emptyMessage="No exam warning yet"
       emptyHint="This needs a graded exam with at least 2 quiz or homework scores before it, or 3 quizzes in a class with an exam ahead."
       takeaway={early.takeaway ?? undefined}
-      link={{ href: "/plan?tab=month", label: "See upcoming exams in Plan" }}
+      link={{ href: "/courses?tab=month", label: "See upcoming exams on your Dashboard" }}
     >
       <Table>
         <TableHeader>

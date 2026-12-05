@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cn } from "@/lib/utils";
 import { EmptyInsightsProvider } from "./empty-insights";
 import { StatBoxSkeleton } from "./stat-box";
 import type { StatsTab } from "./tabs";
@@ -26,10 +27,10 @@ export function TabPanel({ tab, children }: { tab: StatsTab; children: React.Rea
   );
 }
 
-/** The grid most tabs put their stat boxes in. */
-export function BoxGrid({ children }: { children: React.ReactNode }) {
+/** The grid most tabs put their stat boxes in: three columns on a wide screen, or two with `twoColumns`. */
+export function BoxGrid({ children, twoColumns = false }: { children: React.ReactNode; twoColumns?: boolean }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className={cn("grid gap-4 md:grid-cols-2", !twoColumns && "xl:grid-cols-3")}>
       <EmptyInsightsProvider>{children}</EmptyInsightsProvider>
     </div>
   );

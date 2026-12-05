@@ -25,6 +25,8 @@ export interface ItemSpec {
   /** The score as a percent of the points possible; null = not graded yet. */
   percent: number | null;
   week: number;
+  /** Day of the week it is due, 0 = Monday; Thursday when left out. */
+  dueDay?: number;
   possible?: number;
   status?: StatsItem["status"];
   extraCredit?: boolean;
@@ -69,7 +71,7 @@ export function course(
       score: graded ? (spec.percent! / 100) * possible : null,
       status: spec.status ?? (graded ? "graded" : "upcoming"),
       isExtraCredit: spec.extraCredit ?? false,
-      dueAt: at(spec.week, 3),
+      dueAt: at(spec.week, spec.dueDay ?? 3),
       gradedAt: graded ? at(spec.week, 4) : null,
       estimatedHours: null,
       submittedAt:

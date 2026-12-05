@@ -1,4 +1,5 @@
 import { getStatisticsContext } from "@/lib/data/statistics";
+import { improvingOrSlipping } from "@/lib/stats/direction";
 import { entriesBetween } from "@/lib/stats/journal-view";
 import {
   gpaByWeek,
@@ -8,10 +9,11 @@ import {
   runningGrades,
   runningTakeaway,
 } from "@/lib/stats/trajectory";
+import { DirectionList } from "./direction-list";
 import { GpaTrajectoryChart, RunningGradeChart } from "./trajectory-charts";
 import { StatBox } from "./stat-box";
 
-/** Section 2: the running grade of every course, the weekly average, and the GPA week by week. */
+/** The trends: every class's grade over time, the GPA week by week, and which classes are improving or slipping. */
 export async function HowYouGotHere({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   const now = new Date();
@@ -25,6 +27,7 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
   const runningEntries = Number.isFinite(firstGrade) ? entriesBetween(ctx.journal, firstGrade, now.getTime()) : [];
   const courseLabels = ctx.allCourses.map((c) => ({ id: c.id, code: c.code, color: c.color }));
 
+  const direction = improvingOrSlipping(ctx.courses, scored);
   const current = gpaByWeek(ctx.courses, ctx.scaleRows, scored, now);
   const others = ctx.otherSemesters
     .map((s) => ({
@@ -69,7 +72,6 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
       </StatBox>
 
       <StatBox
-        className="md:col-span-2 xl:col-span-1"
         id="gpa-over-time"
         title="GPA over time"
         subtitle="This semester's GPA at the end of each week"
@@ -89,6 +91,19 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
             A GPA needs at least one graded class with credits. Add credits to your classes to see it here.
           </p>
         )}
+      </StatBox>
+
+      <StatBox
+        id="improving-or-slipping"
+        title="Improving or slipping, by class"
+        subtitle="Your older scores in each class against your newer ones"
+        sampleSize={direction.rows.length > 0 ? direction.sample : 0}
+        emptyMessage="No class has enough scores yet"
+        emptyHint="Each class needs at least 4 graded scores to compare."
+        takeaway={direction.takeaway ?? undefined}
+        link={{ href: "/courses", label: "Open a class" }}
+      >
+        <DirectionList rows={direction.rows} />
       </StatBox>
     </>
   );

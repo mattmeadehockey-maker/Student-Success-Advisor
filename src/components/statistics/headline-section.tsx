@@ -2,14 +2,16 @@ import Link from "next/link";
 import { getStatisticsContext } from "@/lib/data/statistics";
 import { cn } from "@/lib/utils";
 import { gradebookAudit } from "@/lib/stats/audit";
-import { realStrengths, submissionTiming } from "@/lib/stats/canvas-data";
+import { submissionTiming } from "@/lib/stats/canvas-data";
 import { crunchPenalty, earlyWarning, journalInsights } from "@/lib/stats/drivers";
 import { buildHeadline, type HeadlineCard } from "@/lib/stats/headline";
 import { focusRanking } from "@/lib/stats/next";
+import { stillWorthMost, whereHeaded } from "@/lib/stats/outlook";
 import { personalRecords } from "@/lib/stats/records";
 import { computeStanding } from "@/lib/stats/standing";
 import { ConfidenceLabel } from "./confidence-label";
 import { CourseLink, Figure } from "./driver-parts";
+import { HeadedBox, WorthMostBox } from "./overview-boxes";
 import { StatBoxSkeleton } from "./stat-box";
 
 /** Ranked by what to do first: the priority, then the risk, then the win to keep going. */
@@ -83,7 +85,6 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
     {
       standing: computeStanding(ctx.courses, scored),
       records: personalRecords(ctx.courses, scored),
-      strengths: realStrengths(ctx.courses, scored),
       audit: gradebookAudit(ctx.courses, { ...scored, now }),
       earlyWarning: earlyWarning(ctx.courses, ctx.examKeyDates, scored, now),
       focus: focusRanking(ctx.courses, ctx.scaleRows, scored),
@@ -95,6 +96,8 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
   );
   const courses = new Map(ctx.courses.map((c) => [c.id, { code: c.code, color: c.color }]));
   const working = headline.working;
+  const worth = stillWorthMost(ctx.courses, scored, now);
+  const headed = whereHeaded(ctx.courses, ctx.scaleRows, scored);
 
   return (
     <section aria-label="Summary" className="space-y-4">
@@ -113,27 +116,31 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
           courses={courses}
         />
       </div>
-      <article id="best-work" className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
-        <header className="flex items-start justify-between gap-3">
-          <h3 className="text-sm font-bold">When you do your best work</h3>
-          {working && <ConfidenceLabel sampleSize={working.sample} quietWhenStrong />}
-        </header>
-        {working ? (
-          <>
-            <p className="text-sm font-bold">{working.sentence}</p>
-            <div className="flex flex-wrap gap-x-8 gap-y-3">
-              {working.figures.map((f) => (
-                <Figure key={f.label} label={f.label} value={f.value} />
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
-            there are enough scores to compare.
-          </p>
-        )}
-      </article>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <article id="best-work" className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
+          <header className="flex items-start justify-between gap-3">
+            <h3 className="text-sm font-bold">When you do your best work</h3>
+            {working && <ConfidenceLabel sampleSize={working.sample} quietWhenStrong />}
+          </header>
+          {working ? (
+            <>
+              <p className="text-sm font-bold">{working.sentence}</p>
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
+                {working.figures.map((f) => (
+                  <Figure key={f.label} label={f.label} value={f.value} />
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
+              there are enough scores to compare.
+            </p>
+          )}
+        </article>
+        <WorthMostBox worth={worth} timeZone={ctx.timeZone} />
+        <HeadedBox headed={headed} />
+      </div>
     </section>
   );
 }
@@ -146,7 +153,11 @@ export function HeadlineSkeleton() {
         <StatBoxSkeleton />
         <StatBoxSkeleton />
       </div>
-      <StatBoxSkeleton wide />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <StatBoxSkeleton />
+        <StatBoxSkeleton />
+        <StatBoxSkeleton />
+      </div>
     </div>
   );
 }
