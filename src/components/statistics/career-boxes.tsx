@@ -44,12 +44,12 @@ export function CareerSummaryBox({ career, sample }: { career: Career; sample: n
       title="Your college career so far"
       subtitle={
         career.hasTranscript
-          ? "Your transcript plus this semester's courses at today's standings"
+          ? "Your transcript plus this semester's classes at today's standings"
           : "Your semesters in the app, at today's standings. Import your transcript for the full history."
       }
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded courses across your semesters."
+      emptyHint="This needs at least 5 graded classes across your semesters."
       takeaway={s.takeaway ?? undefined}
       link={career.hasTranscript ? undefined : { href: "/settings/transcript", label: "Import your transcript" }}
     >
@@ -99,14 +99,14 @@ export function TermByTermBox({ career, sample }: { career: Career; sample: numb
       subtitle="Each term's GPA, the credits earned, and your cumulative GPA after it"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded courses across your semesters."
+      emptyHint="This needs at least 5 graded classes across your semesters."
       link={career.hasTranscript ? { href: "/transcript", label: "Open your transcript history" } : undefined}
     >
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Term</TableHead>
-            <TableHead>Courses</TableHead>
+            <TableHead>Classes</TableHead>
             <TableHead>Credits earned</TableHead>
             <TableHead>Term GPA</TableHead>
             <TableHead>Cumulative GPA</TableHead>
@@ -142,7 +142,7 @@ export function CareerGpaBox({ career, scaleMax, sample }: { career: Career; sca
       subtitle="Your GPA in each term and the cumulative GPA after it, across your whole college career"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded courses across your semesters."
+      emptyHint="This needs at least 5 graded classes across your semesters."
       link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
     >
       {points.filter((p) => p.term !== null).length >= 2 ? (

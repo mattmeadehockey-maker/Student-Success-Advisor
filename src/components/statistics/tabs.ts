@@ -11,7 +11,8 @@ export interface StatsTab {
 export const STATS_TABS: readonly StatsTab[] = [
   { id: "summary", label: "Overview" },
   { id: "trends", label: "Trends" },
-  { id: "costs", label: "What's costing you" },
+  { id: "costs", label: "Where you lose points" },
+  { id: "habits", label: "What affects your scores" },
   { id: "targets", label: "Targets" },
   { id: "checks", label: "Checks" },
 ];
@@ -24,7 +25,7 @@ export const DEFAULT_TAB = "summary";
  */
 const RENAMED: Record<string, string> = {
   standing: "summary",
-  patterns: "costs",
+  patterns: "habits",
   "lost-points": "costs",
   errors: "checks",
   journal: "summary",

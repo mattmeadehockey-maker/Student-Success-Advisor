@@ -269,7 +269,7 @@ export function RunningGradeChart({
           "Click a line, or a class above, to pick it."
         )}
       </div>
-      <div className="h-64" role="img" aria-label={`Running grade by course. ${summary}`}>
+      <div className="h-64" role="img" aria-label={`Running grade by class. ${summary}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={shownRows} margin={{ top: groups.length ? MARKER_TOP : 8, right: 64, bottom: 4, left: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
@@ -404,7 +404,7 @@ export function RunningGradeChart({
       </div>
       {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
       <DataTable
-        caption="Running grade by course"
+        caption="Running grade by class"
         head={["Date", ...drawn.map((l) => l.code)]}
         rows={shownRows.map((r) => [
           fmtDate(r.t),

@@ -1,5 +1,4 @@
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { difficultyTrend } from "@/lib/stats/canvas-data";
 import { entriesBetween, entriesByWeek } from "@/lib/stats/journal-view";
 import {
   gpaByWeek,
@@ -11,7 +10,6 @@ import {
   semesterArc,
 } from "@/lib/stats/trajectory";
 import { GpaTrajectoryChart, RunningGradeChart, SemesterArcChart } from "./trajectory-charts";
-import { DifficultyBox } from "./canvas-boxes";
 import { StatBox } from "./stat-box";
 
 /** Section 2: the running grade of every course, the weekly average, and the GPA week by week. */
@@ -23,7 +21,6 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
   const lines = runningGrades(ctx.courses, now);
   const canTrend = lines.some((l) => l.points.length >= 2);
 
-  const trend = difficultyTrend(ctx.courses, scored);
   const arc = semesterArc(ctx.courses, ctx.examDates, scored);
 
   // Journal markers: entries inside the span each chart covers.
@@ -61,10 +58,10 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
         wide
         id="grade-over-time"
         title="Grade by class over time"
-        subtitle="Each line is a course's grade as it stood after every score posted"
+        subtitle="Each line is a class's grade as it stood after every score posted"
         sampleSize={ctx.scoredCount}
         takeaway={runningTakeaway(lines) ?? undefined}
-        link={{ href: "/courses", label: "Open a course for its forecast" }}
+        link={{ href: "/courses", label: "Open a class for its forecast" }}
       >
         {canTrend ? (
           <RunningGradeChart
@@ -83,7 +80,7 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
         className="md:col-span-2 xl:col-span-2"
         id="weekly-average"
         title="Average score by week"
-        subtitle="Average score by week, across every course"
+        subtitle="Average score by week, across every class"
         sampleSize={ctx.scoredCount}
         takeaway={arc.takeaway ?? undefined}
         link={{ href: "/plan?tab=month", label: "See your weeks in Plan" }}
@@ -113,12 +110,10 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
           />
         ) : (
           <p className="text-muted-foreground">
-            A GPA needs at least one graded course with credits. Add credits to your courses to see it here.
+            A GPA needs at least one graded class with credits. Add credits to your classes to see it here.
           </p>
         )}
       </StatBox>
-
-      <DifficultyBox trend={trend} />
     </>
   );
 }

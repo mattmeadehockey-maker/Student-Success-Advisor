@@ -128,10 +128,10 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         className="md:col-span-2 xl:col-span-2"
         id="gpa-lost"
         title="GPA lost by class"
-        subtitle="From the top of your scale down to this semester's GPA, one course at a time"
+        subtitle="From the top of your scale down to this semester's GPA, one class at a time"
         sampleSize={waterfall.sample}
         emptyMessage="No semester GPA yet"
-        emptyHint="This needs a course with credits and at least 5 graded scores in the courses that count."
+        emptyHint="This needs a class with credits and at least 5 graded scores in the classes that count."
         takeaway={waterfall.takeaway ?? undefined}
         link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
       >
@@ -184,7 +184,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         wide
         id="costliest-assignments"
         title="Assignments that cost you the most"
-        subtitle="The graded assignments that cost the most of their course's final grade"
+        subtitle="The graded assignments that cost the most of their class's final grade"
         sampleSize={lost.top.length > 0 ? lost.sample : 0}
         emptyMessage="No lost points to rank yet"
         emptyHint="This needs at least 5 graded scores, with some points lost on them."
@@ -195,10 +195,10 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
             <TableRow>
               <TableHead className="w-8">#</TableHead>
               <TableHead>Assignment</TableHead>
-              <TableHead>Course</TableHead>
+              <TableHead>Class</TableHead>
               <TableHead>Score</TableHead>
-              <TableHead title="Share of the course's final grade this assignment is worth">Worth</TableHead>
-              <TableHead title="Points of the course's final grade it cost you">Points lost</TableHead>
+              <TableHead title="Share of the class's final grade this assignment is worth">Worth</TableHead>
+              <TableHead title="Points of the class's final grade it cost you">Points lost</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -209,7 +209,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
                   <Link
                     href={`/courses/${item.courseId}?tab=assignments`}
                     className="font-bold hover:text-primary hover:underline"
-                    title="Open this course's assignments"
+                    title="Open this class's assignments"
                   >
                     {item.title}
                   </Link>

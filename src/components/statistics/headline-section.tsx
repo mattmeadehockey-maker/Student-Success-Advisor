@@ -102,7 +102,7 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
         <Card
           tone="doThis"
           card={headline.doThis}
-          empty="No course is close enough to its next letter to suggest one."
+          empty="No class is close enough to its next letter to suggest one."
           courses={courses}
         />
         <Card tone="heads" card={headline.heads} empty="Nothing needs your attention right now." courses={courses} />

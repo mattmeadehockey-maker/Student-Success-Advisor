@@ -5,7 +5,7 @@ describe("statistics tabs", () => {
   it("has unique ids and starts with Overview", () => {
     expect(new Set(STATS_TABS.map((t) => t.id)).size).toBe(STATS_TABS.length);
     expect(STATS_TABS[0].id).toBe("summary");
-    expect(STATS_TABS).toHaveLength(5);
+    expect(STATS_TABS).toHaveLength(6);
   });
 
   it("falls back to Overview for a missing or unknown tab", () => {
@@ -17,7 +17,7 @@ describe("statistics tabs", () => {
 
   it("sends the old tab ids to where their boxes went", () => {
     expect(tabFromParam("standing").id).toBe("summary");
-    expect(tabFromParam("patterns").id).toBe("costs");
+    expect(tabFromParam("patterns").id).toBe("habits");
     expect(tabFromParam("lost-points").id).toBe("costs");
     expect(tabFromParam("errors").id).toBe("checks");
     expect(tabFromParam("journal").id).toBe("summary");

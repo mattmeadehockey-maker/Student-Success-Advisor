@@ -65,7 +65,7 @@ describe("gpaWaterfall", () => {
       });
     const r = gpaWaterfall([make("a", 100), make("b", 85)], rows, ctx);
     expect(r.steps[0].code).toBe("B");
-    expect(r.takeaway).toBe("B (B) is the only course below the top of your scale, costing 0.50 GPA points.");
+    expect(r.takeaway).toBe("B (B) is the only class below the top of your scale, costing 0.50 GPA points.");
   });
 
   it("says so when every course is at the top", () => {
@@ -78,7 +78,7 @@ describe("gpaWaterfall", () => {
     ];
     const r = gpaWaterfall(perfect, rows, ctx);
     expect(r.gpa).toBe(4);
-    expect(r.takeaway).toBe("Every course that counts is at the top of your scale (4.00).");
+    expect(r.takeaway).toBe("Every class that counts is at the top of your scale (4.00).");
   });
 });
 

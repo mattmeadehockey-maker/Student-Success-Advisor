@@ -7,13 +7,11 @@ import type { GradeScaleRow } from "@/lib/gpa";
 import { gradebookAudit, type Audit } from "@/lib/stats/audit";
 import { realStrengths, submissionTiming, type RealStrengths, type SubmissionTiming } from "@/lib/stats/canvas-data";
 import {
-  bounceBack,
   crunchPenalty,
   earlyWarning,
   examVsHomework,
   journalInsights,
   spillover,
-  type BounceBack,
   type Crunch,
   type EarlyWarning,
   type ExamDateRef,
@@ -49,7 +47,6 @@ export interface Signals {
   timing: SubmissionTiming;
   examsHomework: ExamHomework;
   spillover: Spillover;
-  bounce: BounceBack;
   early: EarlyWarning;
   arc: SemesterArc;
   strengths: RealStrengths;
@@ -67,7 +64,6 @@ export function computeSignals(i: PlanInputs): Signals {
     timing: submissionTiming(i.courses, ctx),
     examsHomework: examVsHomework(i.courses, ctx),
     spillover: spillover(i.courses, ctx),
-    bounce: bounceBack(i.courses, ctx),
     early: earlyWarning(i.courses, i.examKeyDates, ctx, i.now),
     arc: semesterArc(i.courses, i.examDates, ctx),
     strengths: realStrengths(i.courses, ctx),

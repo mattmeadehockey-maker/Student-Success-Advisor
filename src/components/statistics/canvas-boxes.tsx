@@ -99,7 +99,7 @@ export function StrengthsBox({ strengths }: { strengths: RealStrengths }) {
       subtitle="Your average minus the class average, on the assignments where Canvas shares the class's scores"
       sampleSize={strengths.sample}
       emptyMessage="No class comparison yet"
-      emptyHint="Canvas shares class scores only when the instructor allows it. This needs a course with at least 3 such graded assignments, and 5 graded scores in all."
+      emptyHint="Canvas shares class scores only when the instructor allows it. This needs a class with at least 3 such graded assignments, and 5 graded scores in all."
       takeaway={strengths.takeaway ?? undefined}
     >
       <div className="space-y-2">

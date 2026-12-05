@@ -48,25 +48,23 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         wide
         id="next-letter"
         title="Points needed for the next letter"
-        subtitle="Courses ranked by where effort is most likely to move a letter"
+        subtitle="Classes ranked by where effort is most likely to move a letter"
         sampleSize={focus.sample}
         emptyMessage="Nothing to rank yet"
-        emptyHint="This needs graded work in at least one course that has a letter target."
+        emptyHint="This needs graded work in at least one class that has a letter target."
         takeaway={focus.takeaway ?? undefined}
         link={{ href: "/plan?tab=semester", label: "See your plan" }}
       >
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Course</TableHead>
+              <TableHead>Class</TableHead>
               <TableHead>Grade now</TableHead>
-              <TableHead>Next letter</TableHead>
-              <TableHead title="Points from your current grade to the next letter's cutoff">Gap</TableHead>
-              <TableHead title="The average you'd need on all the remaining work to finish at the next letter">
-                Needed
+              <TableHead title="The next letter up, and the points from your current grade to its cutoff">
+                Next letter
               </TableHead>
-              <TableHead title="Your recent average: your last 3 scores in the kinds of work still to come">
-                Recent avg
+              <TableHead title="The average you'd need on all the remaining work to finish at the next letter, against your recent average on the kinds of work still to come">
+                Needed vs your recent average
               </TableHead>
               <TableHead>Outlook</TableHead>
               <TableHead title="Semester GPA gained by finishing one letter higher">GPA gain</TableHead>
@@ -79,7 +77,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   <Link
                     href={`/courses/${r.courseId}?tab=plan`}
                     className="inline-flex items-center gap-2 font-bold hover:text-primary hover:underline"
-                    title="Open this course's summary and plan"
+                    title="Open this class's summary and plan"
                   >
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
                     {r.code}
@@ -88,15 +86,19 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                 <TableCell className="tabular-nums">
                   {r.letter} · {r.percent.toFixed(1)}%
                 </TableCell>
-                <TableCell>{r.nextLetter ?? <span className="text-muted-foreground">Top letter</span>}</TableCell>
-                <TableCell className="tabular-nums">
-                  {r.gapToNext === null ? (
-                    <span className="text-muted-foreground">—</span>
+                <TableCell className="whitespace-normal tabular-nums">
+                  {r.nextLetter === null ? (
+                    <span className="text-muted-foreground">Top letter</span>
                   ) : (
-                    `${r.gapToNext.toFixed(1)} pts`
+                    <>
+                      {r.nextLetter}{" "}
+                      {r.gapToNext !== null && (
+                        <span className="text-muted-foreground">in {r.gapToNext.toFixed(1)} pts</span>
+                      )}
+                    </>
                   )}
                 </TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell className="whitespace-normal tabular-nums">
                   {r.realism === "safe" ? (
                     r.keepNeeded === null ? (
                       <span className="text-muted-foreground">No work left</span>
@@ -112,9 +114,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   ) : (
                     pct(Math.max(r.needed, 0))
                   )}
-                </TableCell>
-                <TableCell className="tabular-nums">
-                  {r.recent === null ? <span className="text-muted-foreground">—</span> : pct(r.recent)}
+                  {r.recent !== null && <span className="text-muted-foreground"> · you average {pct(r.recent)}</span>}
                 </TableCell>
                 <TableCell>
                   {r.realism ? (
@@ -135,43 +135,32 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
       </StatBox>
 
       <StatBox
-        className="md:col-span-2 xl:col-span-1"
-        id="dropped-scores"
-        title="Dropped scores"
-        subtitle="What a drop-lowest rule means for your next score"
-        sampleSize={nets.sample}
-        emptyMessage="No dropped scores yet"
-        emptyHint="A course with a drop-lowest rule and enough graded work to drop a score shows here."
-        takeaway={nets.takeaway ?? undefined}
+        wide
+        id="gpa-goal"
+        title="Path to your GPA goal"
+        subtitle="The term GPA you would need to reach a target cumulative GPA"
+        sampleSize={ctx.scoredCount}
+        takeaway={undefined}
+        link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
       >
-        <ul className="space-y-3">
-          {nets.nets.map((n) => (
-            <li key={`${n.courseId}-${n.categoryName}`} className="space-y-1">
-              <p>
-                <CourseLink courseId={n.courseId} code={n.code} color={n.color} />{" "}
-                <span className="text-muted-foreground">· {n.categoryName}</span>
-              </p>
-              <p>{n.message}</p>
-            </li>
-          ))}
-        </ul>
+        <GpaPath base={ctx.cumulative} top={top} />
       </StatBox>
 
       <StatBox
         className="md:col-span-2 xl:col-span-2"
         id="gpa-what-if"
         title="GPA if a grade changes"
-        subtitle="Your semester GPA if each course finishes a letter lower or higher"
+        subtitle="Your semester GPA if each class finishes a letter lower or higher"
         sampleSize={sens.sample}
         emptyMessage="No semester GPA yet"
-        emptyHint="This needs a graded course with credits and at least 5 graded scores."
+        emptyHint="This needs a graded class with credits and at least 5 graded scores."
         takeaway={sens.takeaway ?? undefined}
         link={{ href: "/settings/grading", label: "Grade scale & GPA settings" }}
       >
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Course</TableHead>
+              <TableHead>Class</TableHead>
               <TableHead>Now</TableHead>
               <TableHead>One letter lower</TableHead>
               <TableHead>One letter higher</TableHead>
@@ -213,15 +202,26 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
       </StatBox>
 
       <StatBox
-        wide
-        id="gpa-goal"
-        title="Path to your GPA goal"
-        subtitle="The term GPA you would need to reach a target cumulative GPA"
-        sampleSize={ctx.scoredCount}
-        takeaway={undefined}
-        link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
+        className="md:col-span-2 xl:col-span-1"
+        id="dropped-scores"
+        title="Dropped scores"
+        subtitle="What a drop-lowest rule means for your next score"
+        sampleSize={nets.sample}
+        emptyMessage="No dropped scores yet"
+        emptyHint="A class with a drop-lowest rule and enough graded work to drop a score shows here."
+        takeaway={nets.takeaway ?? undefined}
       >
-        <GpaPath base={ctx.cumulative} top={top} />
+        <ul className="space-y-3">
+          {nets.nets.map((n) => (
+            <li key={`${n.courseId}-${n.categoryName}`} className="space-y-1">
+              <p>
+                <CourseLink courseId={n.courseId} code={n.code} color={n.color} />{" "}
+                <span className="text-muted-foreground">· {n.categoryName}</span>
+              </p>
+              <p>{n.message}</p>
+            </li>
+          ))}
+        </ul>
       </StatBox>
     </>
   );

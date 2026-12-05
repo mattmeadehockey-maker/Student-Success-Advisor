@@ -26,7 +26,7 @@ import {
   PLAN_WEEK_DAYS,
   WORKING_MIN_GAP,
 } from "@/lib/stats/constants";
-import { mean, scoredItems } from "@/lib/stats/shared";
+import { insightItems, mean } from "@/lib/stats/shared";
 import type { StatsCourse, StatsItem } from "@/lib/stats/types";
 import type { PlanInputs, Signals } from "./signals";
 import { TASK_TITLE_MAX } from "./task-limits";
@@ -180,7 +180,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
             ev("busy-weeks", "Hours due that week", r0(week.hours), "hours"),
           ],
           sample: s.crunch.sample,
-          link: stat("patterns", "busy-weeks", "Busy weeks vs light weeks"),
+          link: stat("habits", "busy-weeks", "Busy weeks vs light weeks"),
           task: { title: `Start ${u.item.title}`, minutes: 60 },
         }),
       );
@@ -214,7 +214,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
             ev("early-submission", "Best average", r0(early.best), "%"),
           ],
           sample: s.timing.sample,
-          link: stat("patterns", "early-submission", "Scores by how early you submit"),
+          link: stat("habits", "early-submission", "Scores by how early you submit"),
           task: { title: `Submit ${u.item.title}`, minutes: 30 },
         }),
       );
@@ -252,7 +252,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         payoffLabel: `Up to ${pts(-pair.gap)} in ${to.code}`,
         evidence: [ev("class-spillover", `${to.code} drops in ${from.code}'s busy weeks`, r1(-pair.gap), "pts")],
         sample: s.spillover.sample,
-        link: stat("patterns", "class-spillover", "How one class affects another"),
+        link: stat("habits", "class-spillover", "How one class affects another"),
         task: { title: `Finish ${top.item.title}`, minutes: 60 },
       }),
     );
@@ -297,7 +297,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         sample: insight ? insight.scores : 0,
         confidence: insight ? undefined : "low",
         source: insight ? "this-semester" : "calendar",
-        link: stat("patterns", "life-events", "How life events affect your scores"),
+        link: stat("habits", "life-events", "How life events affect your scores"),
         task: { title: `Finish ${top.item.title}`, minutes: 60 },
       }),
     );
@@ -305,7 +305,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
 
   // A recent low score: what to do on the next assignment in that course.
   for (const course of i.courses) {
-    const scored = scoredItems(course, { timeZone: i.timeZone, semesterStart: i.semesterStart }).filter(
+    const scored = insightItems(course, { timeZone: i.timeZone, semesterStart: i.semesterStart }).filter(
       (x) => !x.isExtraCredit,
     );
     if (scored.length < 5) continue;
@@ -316,7 +316,6 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
       .sort((a, b) => b.day!.localeCompare(a.day!))[0];
     const next = upcoming.find((u) => u.course.id === course.id);
     if (!low || !next) continue;
-    const row = s.bounce.rows.find((b) => b.courseId === course.id);
     const behind = avg - low.percent;
     out.push(
       make({
@@ -327,18 +326,17 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         keyDate: low.day,
         itemId: next.item.id,
         text: `${low.title} came in at ${r0(low.percent)}%. Before ${next.item.title}, check what cost you points on it.`,
-        why: `That's ${r0(behind)} pts under your ${r0(avg)}% ${course.code} average${row ? `, and after a low score your next one has changed by ${r1(row.change)} pts` : ""}.`,
+        why: `That's ${r0(behind)} pts under your ${r0(avg)}% ${course.code} average.`,
         focus: `review what went wrong on ${low.title}`,
         payoffPoints: (behind * next.share) / 100,
         payoffLabel: `Up to ${pts(behind)} on ${next.item.title}`,
         evidence: [
-          ev("recovery", "Low score", r0(low.percent), "%"),
-          ev("recovery", "Course average", r0(avg), "%"),
-          ev("recovery", "Points under average", r0(behind), "pts"),
-          ...(row ? [ev("recovery", "Change after a low score", r1(row.change), "pts")] : []),
+          ev("low-score", "Low score", r0(low.percent), "%"),
+          ev("low-score", "Course average", r0(avg), "%"),
+          ev("low-score", "Points under average", r0(behind), "pts"),
         ],
         sample: scored.length,
-        link: stat("patterns", "recovery", "Recovery after a low score"),
+        link: stat("costs", "costliest-assignments", "Assignments that cost you the most"),
         task: { title: `Review feedback on ${low.title}`, minutes: 30 },
       }),
     );
@@ -489,7 +487,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         ],
         sample: gapReal ? s.crunch.sample : 0,
         confidence: gapReal ? undefined : "low",
-        link: stat("patterns", "busy-weeks", "Busy weeks vs light weeks"),
+        link: stat("habits", "busy-weeks", "Busy weeks vs light weeks"),
         task: biggest ? { title: `Start ${biggest.item.title}`, minutes: 60 } : null,
       }),
     );
@@ -529,7 +527,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
           ...(drop !== null ? [ev("quiz-vs-exam", "Quiz drop", r0(drop), "pts")] : []),
         ],
         sample: p.reasons.length > 0 ? s.examsHomework.sample : 0,
-        link: stat("patterns", "exams-vs-homework", "Exams vs homework"),
+        link: stat("costs", "exams-vs-homework", "Exams vs homework"),
         task: { title: `Start preparing for ${p.exam}`, minutes: 90 },
       }),
     );
@@ -588,7 +586,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         sample: 0,
         confidence: "medium",
         source: "this-semester",
-        link: stat("patterns", "life-events", "How life events affect your scores"),
+        link: stat("habits", "life-events", "How life events affect your scores"),
         task: null,
       }),
     );
@@ -746,7 +744,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
           ev("exams-vs-homework", "Exam average", r0(o.exam.avg), "%"),
         ],
         sample: s.examsHomework.sample,
-        link: stat("patterns", "exams-vs-homework", "Exams vs homework"),
+        link: stat("costs", "exams-vs-homework", "Exams vs homework"),
         task: null,
       }),
     );
@@ -770,7 +768,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
           ev("early-submission", "Lowest average", r0(early.worst), "%"),
         ],
         sample: s.timing.sample,
-        link: stat("patterns", "early-submission", "Scores by how early you submit"),
+        link: stat("habits", "early-submission", "Scores by how early you submit"),
         task: null,
       }),
     );

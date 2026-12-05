@@ -16,8 +16,8 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
         title="Grade status by class"
         subtitle="Grade, how much of it is in, and how close the next letter is"
         sampleSize={0}
-        emptyMessage="No courses in this semester yet"
-        link={{ href: "/courses", label: "Add a course" }}
+        emptyMessage="No classes in this semester yet"
+        link={{ href: "/courses", label: "Add a class" }}
       />
     );
   }
@@ -30,7 +30,7 @@ export async function StandingSection({ semesterId }: { semesterId: string | und
       subtitle="Grade, how much of it is in, and how close the next letter is. Open a row for what is not posted or waiting, the cushion before a drop, and consistency."
       sampleSize={ctx.scoredCount}
       takeaway={standing.takeaway ?? undefined}
-      link={{ href: "/courses", label: "Open your courses" }}
+      link={{ href: "/courses", label: "Open your classes" }}
     >
       <StandingTable rows={standing.rows} total={standing.total} />
     </StatBox>

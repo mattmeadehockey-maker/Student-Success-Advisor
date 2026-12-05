@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ymdInTz } from "@/lib/dates";
-import {
-  bounceBack,
-  crunchPenalty,
-  earlyWarning,
-  examVsHomework,
-  journalInsights,
-  loadedWeeks,
-  spillover,
-} from "./drivers";
+import { crunchPenalty, earlyWarning, examVsHomework, journalInsights, loadedWeeks, spillover } from "./drivers";
 import type { JournalEntryView } from "./journal-view";
 import {
   at,
@@ -127,37 +119,6 @@ describe("crunchPenalty", () => {
   });
 });
 
-describe("bounceBack", () => {
-  const c = simple("a", "Homework", [90, 70, 85, 60, 80, 95, 65, 88]);
-
-  it("averages the change after each score below the course average", () => {
-    // Average 79.125. Below it: 70 (next 85), 60 (next 80), 65 (next 88).
-    const result = bounceBack([c], ctx);
-    expect(result.rows).toHaveLength(1);
-    expect(result.rows[0].times).toBe(3);
-    expect(result.rows[0].change).toBeCloseTo((15 + 20 + 23) / 3);
-  });
-
-  it("ignores a low score that is the last one", () => {
-    const last = simple("a", "Homework", [90, 95, 92, 94, 96, 40]);
-    expect(bounceBack([last], ctx).rows).toEqual([]);
-  });
-
-  it("names the best and weakest course", () => {
-    const stuck = simple("b", "Homework", [90, 60, 55, 50, 85, 95, 90, 45, 40]);
-    const result = bounceBack([c, stuck], ctx);
-    expect(result.best!.code).toBe("A");
-    expect(result.weakest!.code).toBe("B");
-    expect(result.takeaway).toContain("best in A");
-    expect(result.takeaway).toContain("least in B");
-  });
-
-  it("needs three low scores in a course", () => {
-    expect(bounceBack(buildSemester(), ctx).rows.every((r) => r.times >= 3)).toBe(true);
-    expect(bounceBack(buildEmptySemester(), ctx).takeaway).toBeNull();
-  });
-});
-
 describe("spillover", () => {
   /** A has an exam in weeks 2, 4 and 6; B scores 70 in those weeks and 90 in the others. */
   function pair() {
@@ -194,7 +155,7 @@ describe("spillover", () => {
 
   it("calls a small gap no clear effect", () => {
     const flat = [pair()[0], simple("b", "Homework", [80, 80, 80, 80, 80, 80, 80, 80])];
-    expect(spillover(flat, ctx).takeaway).toBe("No course's busy weeks clearly affect your other courses.");
+    expect(spillover(flat, ctx).takeaway).toBe("No class's busy weeks clearly affect your other classes.");
   });
 });
 
@@ -227,6 +188,28 @@ describe("earlyWarning", () => {
     expect(row.exams[0].before.avg).toBeCloseTo((360 + 249) / 7);
     expect(row.exams[0].diff).toBeCloseTo(85 - 609 / 7);
     expect(row.exams[0].predicted).toBe(true);
+    expect(row.prepNow?.n).toBe(7);
+    expect(row.gap).toBeCloseTo(85 - 609 / 7);
+  });
+
+  it("says exams land where the coursework says when the gap is small, and names the next exam", () => {
+    const aligned = course("a", "ALIGN 101", "#000", {
+      credits: 3,
+      categories: [
+        { name: "Homework", weight: 50 },
+        { name: "Exams", weight: 50 },
+      ],
+      items: [
+        { title: "HW 1", category: "Homework", percent: 90, week: 1 },
+        { title: "HW 2", category: "Homework", percent: 90, week: 2 },
+        { title: "Exam 1", category: "Exams", percent: 89, week: 4 },
+      ],
+    });
+    const result = earlyWarning([aligned], [{ courseId: "a", title: "Final", date: "2026-11-02" }], ctx, now);
+    expect(result.rows[0].daysAway).toBeGreaterThan(0);
+    expect(result.takeaway).toMatch(
+      /^Your exams land about where your quiz and homework average says they will. Next up: ALIGN 101, /,
+    );
   });
 
   it("flags a course whose last 3 quizzes fell and whose exam is coming up", () => {
@@ -276,7 +259,9 @@ describe("earlyWarning", () => {
     const result = earlyWarning([surprise], [], ctx, now);
     expect(result.rows[0].exams[0].predicted).toBe(false);
     expect(result.examsPredicted).toBe(0);
-    expect(result.takeaway).toBe("Your quizzes and homework predicted your exam score within 4 pts in 0 of 1 exam.");
+    expect(result.typicalGap).toBeCloseTo(-25);
+    expect(result.rows[0].gap).toBeCloseTo(-25);
+    expect(result.takeaway).toBe("Your exams usually land about 25.0 pts below your quiz and homework average.");
   });
 
   it("needs two quiz or homework scores before the exam", () => {

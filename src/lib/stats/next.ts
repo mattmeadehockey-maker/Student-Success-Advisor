@@ -176,9 +176,9 @@ export function focusRanking(
   } else if (first?.realism === "stretch" && first.nextLetter) {
     takeaway = `Nothing is a sure bet. ${first.code} is the closest: ${first.nextLetter} needs ${points(first.needed!)}%, above your recent ${points(first.recent!)}%.`;
   } else if (rows.length > 0 && rows.every((r) => r.realism === "safe" || r.realism === null)) {
-    takeaway = "Every course is at the top letter or has no work left. Protect what you have.";
+    takeaway = "Every class is at the top letter or has no work left. Protect what you have.";
   } else if (rows.length > 0) {
-    takeaway = "The next letter is out of reach in most courses, so focus on keeping what you have.";
+    takeaway = "The next letter is out of reach in most classes, so focus on keeping what you have.";
   }
   return { rows, takeaway, sample: rows.reduce((s, r) => s + r.scores, 0) };
 }

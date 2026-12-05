@@ -1,16 +1,16 @@
 /**
  * Section 3, "What drives your grades": patterns in the scores that point at habits worth changing.
  *
- * Six views, all built on the shared rules (src/lib/stats/shared.ts): exam vs homework, the cost of
- * heavy weeks, bouncing back after a low score, one course's load spilling into another, an early
- * warning before exams, and what the journal says about the week after an entry.
+ * Five views, all built on the shared rules (src/lib/stats/shared.ts): exam vs homework, the cost of
+ * heavy weeks, one course's load spilling into another, an early warning before exams, and what the
+ * journal says about the week after an entry.
  *
  * Every comparison needs a minimum number of scores on each side (DRIVER_MIN_GROUP); a group smaller
  * than that is reported as null so the screen can say "not enough yet" instead of a shaky number.
  * Nothing here proves cause. These are patterns.
  */
 
-import { addDays, formatDay, ymdInTz } from "@/lib/dates";
+import { addDays, daysBetween, formatDay, ymdInTz } from "@/lib/dates";
 import { isExamTitle, weekLoad } from "@/lib/plan/load";
 import {
   DRIVER_MIN_GROUP,
@@ -160,52 +160,6 @@ export function crunchPenalty(
 }
 
 // ---------------------------------------------------------------------------
-// Bounce-back
-
-export interface BounceRow extends CourseRef {
-  /** How many times a score fell below the course average and was followed by another score. */
-  times: number;
-  /** Average change from that low score to the next one. */
-  change: number;
-}
-
-export interface BounceBack {
-  rows: BounceRow[];
-  best: BounceRow | null;
-  weakest: BounceRow | null;
-  takeaway: string | null;
-  sample: number;
-}
-
-export function bounceBack(courses: readonly StatsCourse[], ctx: ScoredItemContext): BounceBack {
-  const rows: BounceRow[] = [];
-  let sample = 0;
-  for (const course of courses) {
-    const items = regular(insightItems(course, ctx));
-    const average = mean(items.map((i) => i.percent));
-    if (average === null) continue;
-    sample += items.length;
-    const changes: number[] = [];
-    for (let i = 0; i < items.length - 1; i++) {
-      if (items[i].percent < average) changes.push(items[i + 1].percent - items[i].percent);
-    }
-    if (changes.length >= DRIVER_MIN_GROUP)
-      rows.push({ ...ref(course), times: changes.length, change: mean(changes)! });
-  }
-  rows.sort((a, b) => b.change - a.change);
-  const best = rows[0] ?? null;
-  const weakest = rows.length > 1 ? rows[rows.length - 1] : null;
-  let takeaway: string | null = null;
-  if (best) {
-    const signed = (n: number) => `${n >= 0 ? "+" : "−"}${points(n)}`;
-    takeaway = weakest
-      ? `You bounce back best in ${best.code} (${signed(best.change)} after a low score) and least in ${weakest.code} (${signed(weakest.change)}).`
-      : `After a low score in ${best.code}, your next one changes by ${signed(best.change)} on average.`;
-  }
-  return { rows, best, weakest, takeaway, sample: rows.length > 0 ? sample : 0 };
-}
-
-// ---------------------------------------------------------------------------
 // Spillover
 
 export interface SpilloverPair {
@@ -273,7 +227,7 @@ export function spillover(courses: readonly StatsCourse[], ctx: ScoredItemContex
   if (top) {
     takeaway =
       Math.abs(top.gap) < SPILLOVER_CLEAR_GAP
-        ? "No course's busy weeks clearly affect your other courses."
+        ? "No class's busy weeks clearly affect your other classes."
         : `Your ${top.to.code} scores run ${points(top.gap)} ${top.gap < 0 ? "lower" : "higher"} in weeks when ${top.from.code} is loaded.`;
   }
   // The scores the shown pairs compare (each course counted once).
@@ -297,6 +251,12 @@ export interface EarlyExam {
 
 export interface EarlyWarningRow extends CourseRef {
   exams: EarlyExam[];
+  /** How far your exams usually land from your quiz and homework average (negative = below it); null with no exam yet. */
+  gap: number | null;
+  /** Your quiz and homework average so far. */
+  prepNow: GroupAvg | null;
+  /** Days until the next exam, 0 for today; null with no exam ahead. */
+  daysAway: number | null;
   /** The last 3 quiz scores, oldest first, when they fell by EARLY_WARNING_DROP points or more. */
   quizSlide: { scores: number[]; drop: number } | null;
   /** The next exam, from the course's key dates or an ungraded exam-like item due today or later. */
@@ -316,6 +276,8 @@ export interface EarlyWarning {
   /** Exams compared, and how many of them the earlier work predicted. */
   examsChecked: number;
   examsPredicted: number;
+  /** The average gap between your exams and your quiz and homework average, over every exam compared. */
+  typicalGap: number | null;
   takeaway: string | null;
   sample: number;
 }
@@ -376,6 +338,9 @@ export function earlyWarning(
       rows.push({
         ...ref(course),
         exams,
+        gap: mean(exams.map((e) => e.diff)),
+        prepNow: groupOf(prep.map((i) => i.percent)),
+        daysAway: upcomingExam ? Math.max(0, daysBetween(today, upcomingExam.date)) : null,
         quizSlide,
         upcomingExam,
         warning: quizSlide !== null && upcomingExam !== null,
@@ -390,10 +355,20 @@ export function earlyWarning(
   if (flagged.length > 0) {
     const r = flagged[0];
     takeaway = `${r.code}: your last 3 quizzes fell ${points(r.quizSlide!.drop)} and ${r.upcomingExam!.title} is on ${formatDay(r.upcomingExam!.date)}.`;
-  } else if (examsChecked > 0) {
-    takeaway = `Your quizzes and homework predicted your exam score within ${EARLY_WARNING_BAND} pts in ${examsPredicted} of ${examsChecked} exam${examsChecked === 1 ? "" : "s"}.`;
   }
-  return { rows, examsChecked, examsPredicted, takeaway, sample };
+  const allDiffs = rows.flatMap((r) => r.exams.map((e) => e.diff));
+  const typicalGap = mean(allDiffs);
+  if (!takeaway && typicalGap !== null) {
+    takeaway =
+      Math.abs(typicalGap) < EARLY_WARNING_BAND / 2
+        ? "Your exams land about where your quiz and homework average says they will."
+        : `Your exams usually land about ${points(typicalGap)} ${typicalGap < 0 ? "below" : "above"} your quiz and homework average.`;
+    const next = rows
+      .filter((r) => r.upcomingExam)
+      .sort((a, b) => a.upcomingExam!.date.localeCompare(b.upcomingExam!.date))[0];
+    if (next) takeaway += ` Next up: ${next.code}, ${formatDay(next.upcomingExam!.date)}.`;
+  }
+  return { rows, examsChecked, examsPredicted, typicalGap, takeaway, sample };
 }
 
 // ---------------------------------------------------------------------------

@@ -101,9 +101,9 @@ export function gpaWaterfall(
   if (result.gpa !== null && steps.length > 0) {
     const gap = top - result.gpa;
     const worst = steps[0];
-    if (gap < 0.005) takeaway = `Every course that counts is at the top of your scale (${top.toFixed(2)}).`;
+    if (gap < 0.005) takeaway = `Every class that counts is at the top of your scale (${top.toFixed(2)}).`;
     else if (steps[1] && steps[1].loss < 0.005)
-      takeaway = `${worst.code} (${worst.letter}) is the only course below the top of your scale, costing ${worst.loss.toFixed(2)} GPA points.`;
+      takeaway = `${worst.code} (${worst.letter}) is the only class below the top of your scale, costing ${worst.loss.toFixed(2)} GPA points.`;
     else if (steps.length === 1)
       takeaway = `${worst.code} (${worst.letter}) is your whole GPA: ${result.gpa.toFixed(2)}.`;
     else
@@ -191,7 +191,7 @@ export function pointsLost(courses: readonly StatsCourse[], ctx: ScoredItemConte
   if (top.length > 0) {
     const first = top[0];
     const topShare = (top.reduce((s, i) => s + i.lost, 0) / total) * 100;
-    takeaway = `${first.title} in ${first.code} cost the most: ${points(first.lost)} pts of that course's final grade. The top ${top.length} hold ${Math.round(topShare)}% of everything you've lost.`;
+    takeaway = `${first.title} in ${first.code} cost the most: ${points(first.lost)} pts of that class's final grade. The top ${top.length} hold ${Math.round(topShare)}% of everything you've lost.`;
   }
   return { top, total, sample, takeaway };
 }

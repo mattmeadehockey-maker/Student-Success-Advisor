@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AuditSection } from "@/components/statistics/audit-section";
-import { DriversSection } from "@/components/statistics/drivers-section";
+import { ExamsVsHomeworkSection, ExamWarningSection } from "@/components/statistics/exam-boxes";
+import { HabitsSection } from "@/components/statistics/habits-section";
 import { HeadlineSection, HeadlineSkeleton } from "@/components/statistics/headline-section";
 import { HowYouGotHere } from "@/components/statistics/how-you-got-here";
 import { LeaksSection } from "@/components/statistics/leaks-section";
@@ -14,6 +15,7 @@ import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
 import { StatsTabs } from "@/components/statistics/stats-tabs";
 import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
 import { tabFromParam } from "@/components/statistics/tabs";
+import { VsClassSection } from "@/components/statistics/vs-class-section";
 import {
   AcrossSemestersNote,
   CareerErrors,
@@ -70,14 +72,22 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
       return (
         <BoxGrid>
           <HowYouGotHere semesterId={semesterId} />
+          <VsClassSection semesterId={semesterId} />
           <RecordsSection semesterId={semesterId} />
         </BoxGrid>
       );
     case "costs":
       return (
         <BoxGrid>
-          <DriversSection semesterId={semesterId} />
+          <ExamWarningSection semesterId={semesterId} />
           <LeaksSection semesterId={semesterId} />
+          <ExamsVsHomeworkSection semesterId={semesterId} />
+        </BoxGrid>
+      );
+    case "habits":
+      return (
+        <BoxGrid>
+          <HabitsSection semesterId={semesterId} />
         </BoxGrid>
       );
     case "targets":
@@ -116,6 +126,7 @@ function allSemestersBody(tab: string): React.ReactNode {
       return (
         <BoxGrid>
           <CareerTrends semesterId={ALL_SEMESTERS} />
+          <VsClassSection semesterId={ALL_SEMESTERS} />
           <RecordsSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
@@ -123,8 +134,16 @@ function allSemestersBody(tab: string): React.ReactNode {
       return (
         <BoxGrid>
           <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
-          <DriversSection semesterId={ALL_SEMESTERS} />
+          <ExamWarningSection semesterId={ALL_SEMESTERS} />
           <LeaksSection semesterId={ALL_SEMESTERS} />
+          <ExamsVsHomeworkSection semesterId={ALL_SEMESTERS} />
+        </BoxGrid>
+      );
+    case "habits":
+      return (
+        <BoxGrid>
+          <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
+          <HabitsSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
     case "targets":

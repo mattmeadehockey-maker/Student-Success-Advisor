@@ -14,7 +14,7 @@ const MOMENTUM: Record<Momentum, { label: string; className: string; note: strin
   rising: {
     label: "Rising",
     className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-    note: "Your last 3 scores average higher than the course so far.",
+    note: "Your last 3 scores average higher than the class so far.",
   },
   flat: {
     label: "Flat",
@@ -24,7 +24,7 @@ const MOMENTUM: Record<Momentum, { label: string; className: string; note: strin
   slipping: {
     label: "Slipping",
     className: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    note: "Your last 3 scores average lower than the course so far.",
+    note: "Your last 3 scores average lower than the class so far.",
   },
 };
 
@@ -32,12 +32,12 @@ const CONSISTENCY: Record<Consistency, { label: string; className: string; note:
   steady: {
     label: "Steady",
     className: "bg-muted text-muted-foreground",
-    note: "Your scores in this course are close together.",
+    note: "Your scores in this class are close together.",
   },
   "up-and-down": {
     label: "Up-and-down",
     className: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    note: "Your scores in this course vary a lot from one to the next.",
+    note: "Your scores in this class vary a lot from one to the next.",
   },
 };
 
@@ -193,7 +193,7 @@ function CourseRows({ row }: { row: StandingRow }) {
               <Detail label="Points before dropping a letter" hint="How far your grade could fall before it drops">
                 <PointsBeforeDrop row={row} />
               </Detail>
-              <Detail label="Score consistency" hint="How far apart your scores in this course are">
+              <Detail label="Score consistency" hint="How far apart your scores in this class are">
                 <ConsistencyBadge row={row} />
               </Detail>
             </dl>
@@ -216,7 +216,7 @@ export function StandingTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Course</TableHead>
+          <TableHead>Class</TableHead>
           <TableHead>Grade now</TableHead>
           <TableHead title="Share of the final grade that already has a grade">Graded so far</TableHead>
           <TableHead title="Points from your grade to the next letter's cutoff">Points to next letter</TableHead>
@@ -233,7 +233,7 @@ export function StandingTable({
       {total && (
         <TableFooter>
           <TableRow>
-            <TableCell className="font-bold">All courses</TableCell>
+            <TableCell className="font-bold">All classes</TableCell>
             <TableCell />
             <TableCell>
               <Bar graded={total.gradedShare} pending={total.pendingShare} />

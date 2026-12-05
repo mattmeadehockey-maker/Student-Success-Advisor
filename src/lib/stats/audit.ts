@@ -241,8 +241,8 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: w.checked > 0,
       note:
         w.checked > 0
-          ? `Compared ${w.checked} course${w.checked === 1 ? "" : "s"} where Canvas weights its groups.`
-          : "Canvas isn't weighting any of your courses by group, so there is nothing to compare.",
+          ? `Compared ${w.checked} class${w.checked === 1 ? "" : "s"} where Canvas weights its groups.`
+          : "Canvas isn't weighting any of your classes by group, so there is nothing to compare.",
       findings: w.findings.length,
     },
     {
@@ -251,8 +251,8 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: o.checked > 0,
       note:
         o.checked > 0
-          ? `Looked at ${o.checked} course${o.checked === 1 ? "" : "s"} with at least ${OUTLIER_MIN_SCORES} scores.`
-          : `No course has ${OUTLIER_MIN_SCORES} graded scores yet.`,
+          ? `Looked at ${o.checked} class${o.checked === 1 ? "" : "s"} with at least ${OUTLIER_MIN_SCORES} scores.`
+          : `No class has ${OUTLIER_MIN_SCORES} graded scores yet.`,
       findings: o.findings.length,
     },
     {
@@ -261,7 +261,7 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: l.checked > 0,
       note:
         l.checked > 0
-          ? `Looked at ${l.checked} course${l.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
+          ? `Looked at ${l.checked} class${l.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
           : "Needs the submission times Canvas reports, and none of your work has them yet. They arrive with the next Canvas sync.",
       findings: l.findings.length,
     },
@@ -271,7 +271,7 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: u.checked > 0,
       note:
         u.checked > 0
-          ? `Looked at ${u.checked} course${u.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
+          ? `Looked at ${u.checked} class${u.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
           : "Needs the submission times Canvas reports, and none of your work has them yet. They arrive with the next Canvas sync.",
       findings: u.findings.length,
     },

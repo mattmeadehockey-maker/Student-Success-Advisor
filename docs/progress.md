@@ -199,3 +199,27 @@ screens a quick look on your side.
 6. Tried on a throwaway copy (unstyled, so no phone-width or look check): the line click, the picked-class bar, the
    five-column table and its open row, and the new GPA headline. The "work got harder" grid was only rendered from
    sample numbers, because the demo data has no class averages.
+
+### Statistics: "What's costing you" split in two, exam warning, class wording
+1. **Tabs, in order:** Overview, Trends, **Where you lose points**, **What affects your scores**, Targets, Checks. Old
+   links still work: `?tab=patterns` opens What affects your scores, `?tab=lost-points` opens Where you lose points, and
+   every box keeps its anchor. Plan's "See the stat" links now point at the tab each box is on.
+2. **Where you lose points:** Exam warning, GPA lost by class, Scores by assignment type, Assignments that cost you the
+   most, Exams vs homework.
+3. **What affects your scores:** How early you submit, Busy vs light weeks, How one class affects another, How life
+   events affect your scores.
+4. **Trends** now also holds You vs the class average and Did the work get harder (class comparisons), before
+   Personal bests.
+5. **Exam warning** (was "Do your quizzes predict your exams?"): per class, the next exam with days away, your quiz and
+   homework average, how your graded exams compared with it ("3.1 pts lower"), and whether the last 3 quizzes are
+   holding or slipping. The sentence on top says how far your exams usually land from that average and which exam is
+   next. Long exam titles are cut ("Exam #1 - Requires LockDown Browser" shows as "Exam #1").
+6. **Recovery after a low score is gone.** The Plan tip "review what went wrong on a low score" stays without the
+   recovery figure and links to Assignments that cost you the most. That tip also ignores likely placeholders now.
+7. **Targets:** order is Points needed for the next letter, Path to your GPA goal, GPA if a grade changes, Dropped
+   scores. The first table has six columns (Needed and your recent average share a cell; the next letter and its gap
+   share one).
+8. **All semesters** uses the same tab names and box order.
+9. Statistics wording says "class" instead of "course" (Plan, the Dashboard and the journal form are unchanged).
+10. Tried on a throwaway copy (unstyled, so no look or phone-width check): all six tabs open with the boxes in the
+    order above, Exam warning shows the new columns, Targets shows six columns, no console errors.

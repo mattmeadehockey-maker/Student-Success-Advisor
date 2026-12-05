@@ -38,7 +38,7 @@ function card(over: Partial<Candidate> = {}): Candidate {
     confidence: "high",
     sample: 41,
     source: "this-semester",
-    link: { href: "/statistics?tab=patterns#busy-weeks", label: "Busy weeks" },
+    link: { href: "/statistics?tab=habits#busy-weeks", label: "Busy weeks" },
     task: null,
     score: { payoff: 3, urgency: 1, confidence: 1, total: 3 },
     ...over,

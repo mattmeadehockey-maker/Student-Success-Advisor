@@ -57,7 +57,7 @@ export async function RecordsSection({ semesterId }: { semesterId: string | unde
 
         <div className="space-y-1">
           <Figure
-            label="Most improved course"
+            label="Most improved class"
             value={mostImproved ? `+${Math.round(mostImproved.change * 10) / 10} pts` : "—"}
             note={mostImproved ? "Second half vs first half" : undefined}
           />
@@ -72,8 +72,8 @@ export async function RecordsSection({ semesterId }: { semesterId: string | unde
           ) : (
             <p className="text-muted-foreground">
               {records.courseComparisons > 0
-                ? "No course is ahead of its first half."
-                : "A course needs 6 scores to compare its halves."}
+                ? "No class is ahead of its first half."
+                : "A class needs 6 scores to compare its halves."}
             </p>
           )}
         </div>

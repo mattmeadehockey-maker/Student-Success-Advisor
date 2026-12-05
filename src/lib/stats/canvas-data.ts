@@ -204,7 +204,7 @@ export function realStrengths(courses: readonly StatsCourse[], ctx: ScoredItemCo
   } else if (bottom.diff <= -CLASS_CLEAR_GAP) {
     takeaway = `You trail the class most in ${bottom.code} (−${points(bottom.diff)} points) and are in line with it elsewhere.`;
   } else {
-    takeaway = "You're in line with the class average in every course we can compare.";
+    takeaway = "You're in line with the class average in every class we can compare.";
   }
   return { courses: rows, tooFew, sample, takeaway };
 }

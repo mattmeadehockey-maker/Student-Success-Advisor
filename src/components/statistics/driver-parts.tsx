@@ -54,3 +54,9 @@ export function Figure({ label, value, note }: { label: string; value: string; n
     </div>
   );
 }
+
+/** A long assignment title cut down for a table cell: "Exam #1 - Requires LockDown Browser" becomes "Exam #1". */
+export function shortTitle(title: string, max = 34): string {
+  const head = title.split(/\s[-–—]\s/)[0].trim() || title;
+  return head.length <= max ? head : `${head.slice(0, max - 1).trimEnd()}…`;
+}
