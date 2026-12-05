@@ -9,7 +9,7 @@ import { LeaksSection } from "@/components/statistics/leaks-section";
 import { NextSection } from "@/components/statistics/next-section";
 import { RecordsSection } from "@/components/statistics/records-section";
 import { StandingSection } from "@/components/statistics/standing-section";
-import { STATISTICS_DESCRIPTION, StatsHeader } from "@/components/statistics/stats-header";
+import { StatsHeader } from "@/components/statistics/stats-header";
 import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
 import { StatsTabs } from "@/components/statistics/stats-tabs";
 import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
@@ -33,7 +33,7 @@ export default function StatisticsPage({ searchParams }: PageProps<"/statistics"
     <Suspense
       fallback={
         <>
-          <PageHeader title="Statistics" description={STATISTICS_DESCRIPTION} />
+          <PageHeader title="Statistics" />
           <p className="text-sm text-muted-foreground">Loading your statistics…</p>
         </>
       }
@@ -51,7 +51,7 @@ async function StatisticsContent({ searchParams }: { searchParams: SearchParams 
   const tab = tabFromParam(sp.tab);
   return (
     <>
-      <Suspense fallback={<PageHeader title="Statistics" description={STATISTICS_DESCRIPTION} />}>
+      <Suspense fallback={<PageHeader title="Statistics" />}>
         <StatsHeader semesterId={semesterId} />
       </Suspense>
       <Suspense fallback={<StatsTabs active={tab.id} />}>
@@ -66,27 +66,17 @@ async function StatisticsContent({ searchParams }: { searchParams: SearchParams 
 function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
   if (semesterId === ALL_SEMESTERS) return allSemestersBody(tab);
   switch (tab) {
-    case "standing":
-      return (
-        <BoxGrid>
-          <StandingSection semesterId={semesterId} />
-        </BoxGrid>
-      );
     case "trends":
       return (
         <BoxGrid>
           <HowYouGotHere semesterId={semesterId} />
+          <RecordsSection semesterId={semesterId} />
         </BoxGrid>
       );
-    case "patterns":
+    case "costs":
       return (
         <BoxGrid>
           <DriversSection semesterId={semesterId} />
-        </BoxGrid>
-      );
-    case "lost-points":
-      return (
-        <BoxGrid>
           <LeaksSection semesterId={semesterId} />
         </BoxGrid>
       );
@@ -96,7 +86,7 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
           <NextSection semesterId={semesterId} />
         </BoxGrid>
       );
-    case "errors":
+    case "checks":
       return (
         <BoxGrid>
           <AuditSection semesterId={semesterId} />
@@ -109,7 +99,7 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
             <HeadlineSection semesterId={semesterId} />
           </Suspense>
           <BoxGrid>
-            <RecordsSection semesterId={semesterId} />
+            <StandingSection semesterId={semesterId} />
           </BoxGrid>
         </div>
       );
@@ -118,33 +108,22 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
 
 /**
  * The same tabs for "All semesters". Boxes that work across semesters use every semester's graded work; the rest
- * say why they are shown for one semester, and the career boxes take their place where they fit.
+ * say in one line why they are shown for one semester, and the career boxes take their place where they fit.
  */
 function allSemestersBody(tab: string): React.ReactNode {
   switch (tab) {
-    case "standing":
-      return (
-        <BoxGrid>
-          <CareerStanding semesterId={ALL_SEMESTERS} />
-        </BoxGrid>
-      );
     case "trends":
       return (
         <BoxGrid>
           <CareerTrends semesterId={ALL_SEMESTERS} />
+          <RecordsSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
-    case "patterns":
+    case "costs":
       return (
         <BoxGrid>
-          <AcrossSemestersNote what="Using the graded work from every semester you have in the app. Semesters that exist only on your transcript have no assignments, so they are not part of these patterns." />
+          <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
           <DriversSection semesterId={ALL_SEMESTERS} />
-        </BoxGrid>
-      );
-    case "lost-points":
-      return (
-        <BoxGrid>
-          <AcrossSemestersNote what="Using every semester you have in the app, at its final or current grades." />
           <LeaksSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
@@ -154,7 +133,7 @@ function allSemestersBody(tab: string): React.ReactNode {
           <CareerTargets />
         </BoxGrid>
       );
-    case "errors":
+    case "checks":
       return (
         <BoxGrid>
           <CareerErrors />
@@ -164,6 +143,7 @@ function allSemestersBody(tab: string): React.ReactNode {
       return (
         <BoxGrid>
           <CareerSummary semesterId={ALL_SEMESTERS} />
+          <CareerStanding semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
   }

@@ -1,6 +1,5 @@
 import { getStatisticsContext } from "@/lib/data/statistics";
 import { CareerGpaBox, CareerSummaryBox, HistoryNote, NoCareerYet, TermByTermBox } from "./career-boxes";
-import { RecordsSection } from "./records-section";
 
 /**
  * What the tabs that are about one semester's grades show when the student chose All semesters. Tabs whose boxes
@@ -23,12 +22,8 @@ export async function CareerSummary({ semesterId }: { semesterId: string }) {
   if (!career) return <NoCareerYet />;
   return (
     <>
-      <HistoryNote>
-        Across every semester. The biggest win, biggest risk and top priority are about right now, so they are shown for
-        This semester.
-      </HistoryNote>
+      <HistoryNote>Across every semester. The win, risk and priority cards are for This semester only.</HistoryNote>
       <CareerSummaryBox career={career} sample={sample} />
-      <RecordsSection semesterId={semesterId} />
     </>
   );
 }
@@ -38,10 +33,6 @@ export async function CareerStanding({ semesterId }: { semesterId: string }) {
   if (!career) return <NoCareerYet />;
   return (
     <>
-      <HistoryNote>
-        Where each class stands today only makes sense for the current semester, so it is shown for This semester. Here
-        is every term instead.
-      </HistoryNote>
       <TermByTermBox career={career} sample={sample} />
     </>
   );
@@ -52,10 +43,7 @@ export async function CareerTrends({ semesterId }: { semesterId: string }) {
   if (!career) return <NoCareerYet />;
   return (
     <>
-      <HistoryNote>
-        The week-by-week charts (grade by class, average score by week, and whether the work got harder) follow one
-        semester, so they are shown for This semester. Here is your GPA across all of them.
-      </HistoryNote>
+      <HistoryNote>The week-by-week charts follow one semester, so they are in This semester.</HistoryNote>
       <CareerGpaBox career={career} scaleMax={scaleMax} sample={sample} />
     </>
   );
@@ -63,18 +51,15 @@ export async function CareerTrends({ semesterId }: { semesterId: string }) {
 
 export function CareerTargets() {
   return (
-    <HistoryNote>
-      Grade targets look forward from where your classes stand today, so they are shown for This semester. Your
-      cumulative GPA path starts from your whole history either way (it includes your transcript).
-    </HistoryNote>
+    <HistoryNote>Targets look ahead from where your classes stand today, so they are in This semester.</HistoryNote>
   );
 }
 
 export function CareerErrors() {
   return (
     <HistoryNote>
-      The error check looks for mistakes in grades that are still open, so it is shown for This semester. The number
-      beside the tab counts this semester&apos;s flags.
+      Checks look at grades that are still open, so they are in This semester. The number on the tab counts that
+      semester&apos;s flags.
     </HistoryNote>
   );
 }

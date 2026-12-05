@@ -3,10 +3,7 @@ import { getStatisticsContext } from "@/lib/data/statistics";
 import Link from "next/link";
 import { formatDay, formatTime, ymdInTz } from "@/lib/dates";
 import type { GradesNotice } from "@/lib/canvas/freshness";
-import { ScopePicker } from "./scope-picker";
 import { SemesterPicker } from "./semester-picker";
-
-export const STATISTICS_DESCRIPTION = "Where you stand, what moves your grades, and how to reach your targets.";
 
 /** One line, only when Canvas grades may be out of date; Settings → Canvas has the details and the Sync button. */
 function noticeText(n: GradesNotice, timeZone: string): string {
@@ -20,7 +17,7 @@ function noticeText(n: GradesNotice, timeZone: string): string {
 }
 
 /**
- * Title, semester picker, last Canvas sync, and the button that opens the journal entry box.
+ * Title, the one semester dropdown, and (only when grades may be stale) a one-line notice.
  */
 export async function StatsHeader({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
@@ -28,13 +25,7 @@ export async function StatsHeader({ semesterId }: { semesterId: string | undefin
     <>
       <PageHeader
         title="Statistics"
-        description={STATISTICS_DESCRIPTION}
-        actions={
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <ScopePicker scope={ctx.scope} />
-            {ctx.scope === "this" && <SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} />}
-          </div>
-        }
+        actions={<SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} scope={ctx.scope} />}
       />
       {ctx.gradesNotice && (
         <p role="status" className="-mt-2 mb-3 text-xs text-amber-700 dark:text-amber-500">
