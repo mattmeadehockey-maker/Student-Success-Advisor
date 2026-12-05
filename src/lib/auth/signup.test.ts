@@ -264,8 +264,12 @@ describe("the sign-up action", () => {
   });
 });
 
+// Each sign-in hashes a password on purpose slowly, so these loops take ~5 s alone and longer when the whole suite runs
+// in parallel. The longer timeout only gives them time; the assertions are unchanged.
+const SLOW = { timeout: 30_000 };
+
 describe("the sign-in action", () => {
-  it("locks an address after too many wrong passwords, even for usernames that were never tried", async () => {
+  it("locks an address after too many wrong passwords, even for usernames that were never tried", SLOW, async () => {
     await addAccount("owner");
     process.env.TRUST_PROXY = "true";
     h.forwardedFor = "1.1.1.1";
@@ -282,7 +286,7 @@ describe("the sign-in action", () => {
     );
   });
 
-  it("doesn't count successful sign-ins", async () => {
+  it("doesn't count successful sign-ins", SLOW, async () => {
     await addAccount("owner");
     for (let i = 0; i < SIGN_IN_FAILURES.max + 5; i++)
       await expect(signIn(null, form({ username: "owner", password: "password-1" }))).rejects.toThrow("NEXT_REDIRECT");
