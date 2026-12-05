@@ -63,7 +63,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                 Next letter
               </TableHead>
               <TableHead title="The average you'd need on all the remaining work to finish at the next letter, against your recent average on the kinds of work still to come">
-                Needed vs your recent average
+                Needed vs your recent scores
               </TableHead>
               <TableHead>Outlook</TableHead>
               <TableHead title="Semester GPA gained by finishing one letter higher">GPA gain</TableHead>
@@ -113,7 +113,11 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   ) : (
                     pct(Math.max(r.needed, 0))
                   )}
-                  {r.recent !== null && <span className="text-muted-foreground"> · you average {pct(r.recent)}</span>}
+                  {r.recent !== null && (
+                    <span className="block text-xs text-muted-foreground">
+                      Your last 3 on what's left: {pct(r.recent)}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {r.realism ? (
