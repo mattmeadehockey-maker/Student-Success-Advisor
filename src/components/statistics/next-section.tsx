@@ -62,11 +62,13 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
               <TableHead title="The next letter up, and the points from your current grade to its cutoff">
                 Next letter
               </TableHead>
-              <TableHead title="The average you'd need on all the remaining work to finish at the next letter, against your recent average on the kinds of work still to come">
-                Needed vs your recent scores
+              <TableHead title="The average you'd need on all the work still to come to finish at the next letter, and what you've been scoring on that kind of work lately (your last 3 scores in each remaining category)">
+                What you need on the rest
               </TableHead>
               <TableHead>Outlook</TableHead>
-              <TableHead title="Semester GPA gained by finishing one letter higher">GPA gain</TableHead>
+              <TableHead title="How much your semester GPA goes up if this class finishes one letter higher">
+                GPA boost if you reach it
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -115,7 +117,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   )}
                   {r.recent !== null && (
                     <span className="block text-xs text-muted-foreground">
-                      Your last 3 on what&apos;s left: {pct(r.recent)}
+                      You&apos;ve been scoring {pct(r.recent)} on this kind of work
                     </span>
                   )}
                 </TableCell>
