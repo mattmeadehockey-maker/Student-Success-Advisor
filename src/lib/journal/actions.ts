@@ -6,6 +6,8 @@ import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions";
 import { getCurrentStudent } from "@/lib/data/courses";
+import { getStatisticsContext } from "@/lib/data/statistics";
+import { journalInsights } from "@/lib/stats/drivers";
 import { db } from "@/lib/db/client";
 import { ymdInTz } from "@/lib/dates";
 import {
@@ -42,6 +44,18 @@ export async function updateJournalEntry(entryId: string, input: unknown): Promi
   if (!result.ok) return { ok: false, message: result.message };
   refreshStatistics();
   return { ok: true, message: "Saved" };
+}
+
+/**
+ * What the journal shows so far, in one sentence ("Work after “Busy week” entries scores 6 points below your normal."),
+ * or null until there is enough graded work after the entries. Read when the panel opens, so it costs nothing on a
+ * page that never opens it. The maths is journalInsights, the same as the Statistics box.
+ */
+export async function getJournalPayoff(): Promise<string | null> {
+  const ctx = await getStatisticsContext();
+  if (ctx.journal.length === 0) return null;
+  return journalInsights(ctx.courses, ctx.journal, { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart })
+    .takeaway;
 }
 
 export async function deleteJournalEntry(entryId: string): Promise<ActionResult> {

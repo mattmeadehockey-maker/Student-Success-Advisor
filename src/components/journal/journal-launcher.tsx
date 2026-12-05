@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { EntryForm } from "@/components/statistics/journal-dialog";
 import { JournalList } from "@/components/statistics/journal-list";
 import type { JournalPanelData } from "@/lib/data/journal-panel";
-import { deleteJournalEntry } from "@/lib/journal/actions";
+import { deleteJournalEntry, getJournalPayoff } from "@/lib/journal/actions";
 import { cn } from "@/lib/utils";
 
 /** Other parts of the app open the panel with `window.dispatchEvent(new CustomEvent(JOURNAL_OPEN_EVENT, { detail }))`. */
@@ -37,6 +37,19 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
   const [saved, setSaved] = useState<{ id: string | undefined } | null>(null);
   const [undoError, setUndoError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // What the journal shows so far: read each time the panel opens, so logging gives something back.
+  const [payoff, setPayoff] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    getJournalPayoff().then(
+      (text) => current && setPayoff(text),
+      () => current && setPayoff(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [open, entries.length]);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -109,6 +122,7 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
                 <p className="text-xs text-muted-foreground">
                   It counts in your plan and appears as a marker on the Statistics charts.
                 </p>
+                {payoff && <p className="text-sm">{payoff} A pattern, not proof of cause.</p>}
                 {undoError && (
                   <p role="alert" className="text-sm text-destructive">
                     {undoError}
@@ -152,6 +166,7 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
             )
           ) : (
             <div className={cn("max-h-[60dvh] overflow-y-auto pr-1")}>
+              {payoff && <p className="mb-2 rounded-md bg-muted/40 p-2 text-sm">{payoff}</p>}
               <JournalList
                 entries={entries}
                 courses={courses}

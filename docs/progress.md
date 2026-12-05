@@ -161,3 +161,6 @@ screens a quick look on your side.
 6. **Canvas sync** is no longer on Statistics. Settings → Canvas lists "Grades (Canvas token)" and "Due dates (calendar
    feed)" with their own last-synced times. Statistics shows one amber line only when a Canvas token is saved and the
    grades are over a day old or the last sync failed.
+7. **Journal payoff:** once you have enough entries with graded work after them, the journal panel shows one line such as
+   "Work after “Busy week” entries scores 6 points below your normal. A pattern, not proof of cause." It appears after
+   you save an entry and at the top of **Entries**. With too little data, nothing shows.
