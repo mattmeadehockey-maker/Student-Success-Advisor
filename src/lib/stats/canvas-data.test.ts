@@ -159,37 +159,33 @@ describe("difficultyTrend", () => {
     expect(t.youChange).toBeCloseTo(-5, 5);
     expect(t.rawChange).toBeCloseTo(t.classChange + t.youChange, 9);
     expect(t.sample).toBe(6);
-    expect(t.takeaway).toContain("went down 10 points");
-    expect(t.takeaway).toContain("got harder");
-    expect(t.takeaway).toContain("slipped");
-    expect(t.changes.map((c) => c.text)).toEqual([
-      "down 10 points (90% to 80%)",
-      "down 5 points (85% to 80%)",
-      "lost 5 points",
-    ]);
-    expect(t.firstHalf.gapText).toBe("5 above the class");
+    expect(t.takeaway).toBe(
+      "You and the class both slipped (the work likely got harder), and you were 5 points ahead of the class at first and are level with the class now.",
+    );
+    expect(t.firstHalf).toMatchObject({ avg: 90, classAvg: 85, count: 3 });
   });
 
   it("blames the work when the whole class dropped as much as you", () => {
     const t = trend([90, 90], [80, 80])!;
     expect(t.youChange).toBeCloseTo(0, 5);
-    expect(t.takeaway).toContain("stayed level with the class");
+    expect(t.takeaway).toBe(
+      "You and the class both slipped (the work likely got harder), and you stayed level with the class.",
+    );
   });
 
   it("says you pulled ahead when the class fell and you did not", () => {
     const t = trend([85, 85], [85, 75])!;
     expect(t.classChange).toBeCloseTo(-10, 5);
-    expect(t.takeaway).toContain("pulled 10 points ahead");
+    expect(t.takeaway).toBe(
+      "You held steady while the class did worse (the work likely got harder), and you were level with the class at first and are 10 points ahead of the class now.",
+    );
   });
 
   it("says it barely moved when nothing changed", () => {
     const t = trend([85, 80], [85, 80])!;
-    expect(t.takeaway).toMatch(/barely moved/);
-    expect(t.changes.map((c) => c.text)).toEqual([
-      "about the same (85% to 85%)",
-      "about the same (80% to 80%)",
-      "no real change",
-    ]);
+    expect(t.takeaway).toBe(
+      "You and the class both held steady, and you're about 5 points ahead of the class both times.",
+    );
   });
 
   it("returns null without 3 assignments with class statistics on each side", () => {

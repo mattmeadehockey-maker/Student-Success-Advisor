@@ -18,7 +18,7 @@ import {
   TIMING_LAST_MINUTE_HOURS,
   TIMING_SAME_DAY_HOURS,
 } from "./constants";
-import { mean, scoredItems, type ScoredItemContext } from "./shared";
+import { insightItems, mean, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 
 const HOUR = 3_600_000;
@@ -30,7 +30,7 @@ const points = (n: number) => `${round1(Math.abs(n))}`;
 function withExtras(courses: readonly StatsCourse[], ctx: ScoredItemContext) {
   return courses.flatMap((course) => {
     const byId = new Map(course.items.map((i) => [i.id, i]));
-    return scoredItems(course, ctx).flatMap((scored) => {
+    return insightItems(course, ctx).flatMap((scored) => {
       const item = byId.get(scored.itemId);
       return item ? [{ course, scored, item }] : [];
     });
@@ -142,7 +142,7 @@ export interface RealStrengths {
 function strengthItems(course: StatsCourse, ctx: ScoredItemContext): StrengthItem[] {
   const byId = new Map(course.items.map((i) => [i.id, i]));
   const out: StrengthItem[] = [];
-  for (const scored of scoredItems(course, ctx)) {
+  for (const scored of insightItems(course, ctx)) {
     const item = byId.get(scored.itemId);
     const stats = item?.classStats;
     if (!item || !stats || item.pointsPossible <= 0) continue;
@@ -216,8 +216,6 @@ export interface DifficultyHalf {
   avg: number;
   classAvg: number;
   count: number;
-  /** You compared with the class, in words: "2.1 below the class". */
-  gapText: string;
 }
 
 export interface DifficultyTrend {
@@ -229,12 +227,47 @@ export interface DifficultyTrend {
   youChange: number;
   firstHalf: DifficultyHalf;
   secondHalf: DifficultyHalf;
-  /** The three changes in plain words, for the box. */
-  changes: { label: string; text: string }[];
   /** The week the semester is split at. */
   splitWeek: number;
   sample: number;
   takeaway: string | null;
+}
+
+/** How far ahead of or behind the class you were, in words. */
+function gapWords(gap: number): string {
+  return Math.abs(gap) < 1
+    ? "level with the class"
+    : `${points(gap)} points ${gap < 0 ? "behind" : "ahead of"} the class`;
+}
+
+/** The whole box in one plain sentence: what you and the class each did, and where that leaves you. */
+export function differenceSentence(
+  first: DifficultyHalf,
+  second: DifficultyHalf,
+  rawChange: number,
+  classChange: number,
+  youChange: number,
+): string {
+  const dir = (n: number) => (Math.abs(n) < 1 ? 0 : n > 0 ? 1 : -1);
+  const you = dir(rawChange);
+  const cls = dir(classChange);
+  let open: string;
+  if (you === 0 && cls === 0) open = "You and the class both held steady";
+  else if (you === cls) open = `You and the class both ${you > 0 ? "improved" : "slipped"}`;
+  else if (you === 0) open = `You held steady while the class did ${cls > 0 ? "better" : "worse"}`;
+  else if (cls === 0) open = `You ${you > 0 ? "improved" : "slipped"} while the class held steady`;
+  else open = `You ${you > 0 ? "improved" : "slipped"} while the class did ${cls > 0 ? "better" : "worse"}`;
+  if (cls !== 0) open += cls < 0 ? " (the work likely got harder)" : " (the work likely got easier)";
+
+  const gapFirst = first.avg - first.classAvg;
+  const gapSecond = second.avg - second.classAvg;
+  let gap: string;
+  if (Math.abs(gapFirst) < 1 && Math.abs(gapSecond) < 1) gap = "you stayed level with the class";
+  else if (dir(youChange) === 0) {
+    const typical = (gapFirst + gapSecond) / 2;
+    gap = `you're about ${points(typical)} points ${typical < 0 ? "behind" : "ahead of"} the class both times`;
+  } else gap = `you were ${gapWords(gapFirst)} at first and are ${gapWords(gapSecond)} now`;
+  return `${open}, and ${gap}.`;
 }
 
 /**
@@ -264,13 +297,7 @@ export function difficultyTrend(courses: readonly StatsCourse[], ctx: ScoredItem
   const summary = (list: Row[]): DifficultyHalf => {
     const avg = mean(list.map((r) => r.you))!;
     const classAvg = mean(list.map((r) => r.classMean))!;
-    const gap = avg - classAvg;
-    return {
-      avg,
-      classAvg,
-      count: list.length,
-      gapText: Math.abs(gap) < 1 ? "level with the class" : `${points(gap)} ${gap < 0 ? "below" : "above"} the class`,
-    };
+    return { avg, classAvg, count: list.length };
   };
   const a = summary(first);
   const b = summary(second);
@@ -278,45 +305,13 @@ export function difficultyTrend(courses: readonly StatsCourse[], ctx: ScoredItem
   const classChange = b.classAvg - a.classAvg;
   const youChange = rawChange - classChange;
 
-  const classFlat = Math.abs(classChange) < 1;
-  const youFlat = Math.abs(youChange) < 1;
-  const moved = (n: number) => (Math.abs(n) < 1 ? "about the same" : `${n > 0 ? "up" : "down"} ${points(n)} points`);
-  let takeaway: string;
-  if (Math.abs(rawChange) < 1 && classFlat && youFlat) {
-    takeaway =
-      "Your average and the class's average both barely moved between the first half of the semester and the second.";
-  } else {
-    const classWords = classFlat
-      ? "the class's average stayed about the same"
-      : classChange < 0
-        ? `the class's average fell ${points(classChange)} points, so the work got harder`
-        : `the class's average rose ${points(classChange)} points, so the work got easier`;
-    const youWords = youFlat
-      ? "you stayed level with the class"
-      : youChange < 0
-        ? `you slipped ${points(youChange)} points against the class`
-        : `you pulled ${points(youChange)} points ahead of the class`;
-    const lead =
-      Math.abs(rawChange) < 1
-        ? "Your average stayed about the same from the first half of the semester to the second."
-        : `Your average went ${rawChange > 0 ? "up" : "down"} ${points(rawChange)} points from the first half of the semester to the second.`;
-    takeaway = `${lead} ${classWords[0].toUpperCase()}${classWords.slice(1)}, and ${youWords}.`;
-  }
-  const changes = [
-    { label: "Your average", text: `${moved(rawChange)} (${pct(a.avg)} to ${pct(b.avg)})` },
-    { label: "The class's average", text: `${moved(classChange)} (${pct(a.classAvg)} to ${pct(b.classAvg)})` },
-    {
-      label: "You compared with the class",
-      text: youFlat ? "no real change" : `${youChange > 0 ? "gained" : "lost"} ${points(youChange)} points`,
-    },
-  ];
+  const takeaway = differenceSentence(a, b, rawChange, classChange, youChange);
   return {
     rawChange,
     classChange,
     youChange,
     firstHalf: a,
     secondHalf: b,
-    changes,
     splitWeek,
     sample: rows.length,
     takeaway,

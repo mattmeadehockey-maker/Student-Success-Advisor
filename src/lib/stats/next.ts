@@ -19,7 +19,7 @@ import {
   remainingItems,
   requiredAverage,
 } from "@/lib/grades";
-import { mean, scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
+import { insightItems, mean, scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
 import { inOrder, letterGap } from "./standing";
 import type { StatsCourse } from "./types";
 
@@ -71,7 +71,7 @@ export interface FocusRanking {
 
 /** The student's recent average on the kinds of work still to come in a course. */
 export function recentOnRemaining(course: StatsCourse, ctx: ScoredItemContext): number | null {
-  const scores = inOrder(scoredItems(course, ctx));
+  const scores = inOrder(insightItems(course, ctx));
   if (scores.length === 0) return null;
   const last = (list: readonly { percent: number }[]) => mean(list.slice(-RECENT_WINDOW).map((s) => s.percent));
   const overall = last(scores);

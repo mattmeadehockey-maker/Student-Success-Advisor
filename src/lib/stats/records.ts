@@ -6,7 +6,7 @@
  */
 
 import { RECORDS_MIN_IMPROVEMENT, RECORDS_MIN_PER_HALF, STREAK_MIN, STRONG_SCORE_PERCENT } from "./constants";
-import { mean, scoredItems, type ScoredItemContext } from "./shared";
+import { insightItems, mean, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
 
 const round = (n: number) => Math.round(n);
@@ -68,7 +68,7 @@ export interface PersonalRecords {
 function datedScores(courses: readonly StatsCourse[], ctx: ScoredItemContext) {
   const lookup = new Map<string, CourseLookup>(courses.map((c) => [c.id, { code: c.code, color: c.color }]));
   const items = courses
-    .flatMap((c) => scoredItems(c, ctx))
+    .flatMap((c) => insightItems(c, ctx))
     .filter((i): i is ScoredItem & { day: string } => !i.isExtraCredit && i.day !== null)
     .sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title));
   return { items, lookup };
@@ -140,7 +140,7 @@ export function mostImprovedCourse(
   let best: MostImproved | null = null;
   let compared = 0;
   for (const course of courses) {
-    const items = scoredItems(course, ctx)
+    const items = insightItems(course, ctx)
       .filter((i): i is ScoredItem & { day: string } => !i.isExtraCredit && i.day !== null)
       .sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title));
     const half = Math.floor(items.length / 2);

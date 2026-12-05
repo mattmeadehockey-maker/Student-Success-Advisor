@@ -163,6 +163,8 @@ function headsUpCandidates(i: HeadlineInputs, scored: number): Candidate[] {
   const out: Candidate[] = [];
   for (const f of i.audit.findings) {
     if (f.severity === "low") continue;
+    // A score far below the rest is likely a mistake or a placeholder: the Checks tab says so, the summary doesn't.
+    if (f.check === "outlier") continue;
     out.push({
       priority: f.severity === "high" ? 0 : 4,
       strength: 0,

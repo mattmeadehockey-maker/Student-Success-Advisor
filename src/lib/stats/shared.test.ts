@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { allScoredItems, mean, median, scoredItems, semesterStart, stdev, weekOfSemester } from "./shared";
+import {
+  allInsightItems,
+  allScoredItems,
+  insightItems,
+  mean,
+  median,
+  scoredItems,
+  semesterStart,
+  stdev,
+  weekOfSemester,
+} from "./shared";
 import {
   buildEmptySemester,
   buildSemester,
@@ -118,5 +128,25 @@ describe("mean, median and stdev", () => {
     expect(median([5, 1, 3])).toBe(3);
     expect(median([1, 2, 3, 4])).toBe(2.5);
     expect(stdev([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(2.138, 3);
+  });
+});
+
+describe("likely mistakes and placeholders", () => {
+  it("flags a score far below the rest of its course, but still returns it from scoredItems", () => {
+    const mkt = scoredItems(byCode("MKT 201"), ctx);
+    const pitch = mkt.find((i) => i.title === "Pitch")!;
+    expect(pitch.suspect).toBe(true);
+    expect(mkt.filter((i) => i.suspect).map((i) => i.title)).toEqual(["Pitch"]);
+  });
+
+  it("leaves flagged scores out of insightItems", () => {
+    const titles = insightItems(byCode("MKT 201"), ctx).map((i) => i.title);
+    expect(titles).not.toContain("Pitch");
+    expect(titles).toContain("Exam 1");
+    expect(allInsightItems([byCode("MKT 201")], ctx).length).toBe(titles.length);
+  });
+
+  it("flags nothing when the scores are close together", () => {
+    expect(scoredItems(byCode("ECON 101"), ctx).some((i) => i.suspect)).toBe(false);
   });
 });

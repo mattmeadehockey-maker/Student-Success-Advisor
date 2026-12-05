@@ -3,7 +3,8 @@ import { computeGpa, DEFAULT_SCALE_ROWS } from "@/lib/gpa";
 import { currentGrade, DEFAULT_GRADE_SCALE, letterFor } from "@/lib/grades";
 import {
   gpaByWeek,
-  gpaTakeaway,
+  gpaImpact,
+  gpaImpactTakeaway,
   mergeRunningLines,
   runningGrades,
   runningTakeaway,
@@ -161,34 +162,53 @@ describe("gpaByWeek", () => {
     expect(gpaByWeek(courses, DEFAULT_SCALE_ROWS, { ...ctx, semesterStart: null }, now).points).toEqual([]);
   });
 
-  it("describes the change in one sentence", () => {
+  it("names the class that moved the semester GPA the most", () => {
+    const impact = gpaImpact(courses, DEFAULT_SCALE_ROWS, now);
+    expect(impact).not.toBeNull();
+    const mkt = byCode("MKT 201");
+    expect(impact!.courseId).toBe(mkt.id);
+    expect(impact!.to.percent).toBeLessThan(impact!.from.percent);
+    expect(impact!.gpaEffect).toBeLessThan(0);
+  });
+
+  it("has nothing to say with no graded work or too few scores", () => {
+    expect(gpaImpact(buildEmptySemester(), DEFAULT_SCALE_ROWS, now)).toBeNull();
+    expect(gpaImpact([byCode("SEM 100")], DEFAULT_SCALE_ROWS, now)).toBeNull();
+  });
+});
+
+describe("gpaImpactTakeaway", () => {
+  const base = {
+    courseId: "c1",
+    name: "Security Valuation",
+    from: { percent: 100, letter: "A" },
+    to: { percent: 87.2, letter: "B+" },
+    gpaEffect: -0.19,
+  };
+  it("says what the class did and what it did to the semester GPA", () => {
+    expect(gpaImpactTakeaway(base)).toBe(
+      "Security Valuation fell from 100% to 87.2% (A to B+), which lowered your semester GPA by about 0.19.",
+    );
     expect(
-      gpaTakeaway({
-        credits: 6,
-        points: [
-          { week: 2, gpa: 3.4 },
-          { week: 9, gpa: 3.52 },
-        ],
+      gpaImpactTakeaway({
+        ...base,
+        from: { percent: 80, letter: "B-" },
+        to: { percent: 93, letter: "A" },
+        gpaEffect: 0.12,
       }),
-    ).toBe("Your semester GPA has risen from 3.40 in week 2 to 3.52 now.");
+    ).toBe("Security Valuation rose from 80% to 93% (B- to A), which raised your semester GPA by about 0.12.");
+  });
+  it("says so when the letter did not change the GPA", () => {
     expect(
-      gpaTakeaway({
-        credits: 6,
-        points: [
-          { week: 2, gpa: 3.6 },
-          { week: 9, gpa: 3.3 },
-        ],
+      gpaImpactTakeaway({
+        ...base,
+        from: { percent: 91, letter: "A-" },
+        to: { percent: 94, letter: "A-" },
+        gpaEffect: 0,
       }),
-    ).toBe("Your semester GPA has dropped from 3.60 in week 2 to 3.30 now.");
-    expect(
-      gpaTakeaway({
-        credits: 6,
-        points: [
-          { week: 2, gpa: 3.5 },
-          { week: 9, gpa: 3.5 },
-        ],
-      }),
-    ).toBe("Your semester GPA has held at 3.50.");
-    expect(gpaTakeaway({ credits: 6, points: [{ week: 2, gpa: 3.5 }] })).toBeNull();
+    ).toBe("Security Valuation rose from 91% to 94%, but it did not change your semester GPA.");
+  });
+  it("is null with nothing to report", () => {
+    expect(gpaImpactTakeaway(null)).toBeNull();
   });
 });

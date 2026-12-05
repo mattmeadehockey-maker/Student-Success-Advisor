@@ -7,10 +7,11 @@
  */
 
 import { addDays, startOfWeek, ymdInTz } from "@/lib/dates";
-import { computeGpa, type GradeScaleRow } from "@/lib/gpa";
+import { courseFullName } from "@/lib/course-name";
+import { computeGpa, type GpaCourse, type GradeScaleRow } from "@/lib/gpa";
 import { DEFAULT_GRADE_SCALE, gradeHistory, letterFor, type GradeEvent } from "@/lib/grades";
 import { weekLoad } from "@/lib/plan/load";
-import { mean, scoredItems, weekOfSemester, type ScoredItemContext } from "./shared";
+import { insightItems, mean, weekOfSemester, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -128,7 +129,7 @@ export function semesterArc(
   }
   const scores = new Map<number, number[]>();
   for (const course of courses) {
-    for (const s of scoredItems(course, ctx)) {
+    for (const s of insightItems(course, ctx)) {
       if (s.week === null || s.isExtraCredit) continue;
       scores.set(s.week, [...(scores.get(s.week) ?? []), s.percent]);
     }
@@ -238,12 +239,87 @@ export function gpaByWeek(
   return { points, credits };
 }
 
-export function gpaTakeaway(trajectory: GpaTrajectory): string | null {
-  const { points } = trajectory;
-  if (points.length < 2) return null;
-  const a = points[0];
-  const b = points[points.length - 1];
-  const change = Math.round((b.gpa - a.gpa) * 100) / 100;
-  if (change === 0) return `Your semester GPA has held at ${b.gpa.toFixed(2)}.`;
-  return `Your semester GPA has ${change > 0 ? "risen" : "dropped"} from ${a.gpa.toFixed(2)} in week ${a.week} to ${b.gpa.toFixed(2)} now.`;
+/** A class needs this many graded scores before its grade counts as a starting point (the first few swing wildly). */
+export const IMPACT_START_SCORES = 3;
+/** A class grade has to move at least this many points to be worth a sentence. */
+export const IMPACT_MIN_MOVE = 2;
+
+export interface GpaImpact {
+  courseId: string;
+  /** What the class is called on screen. */
+  name: string;
+  from: { percent: number; letter: string };
+  to: { percent: number; letter: string };
+  /** How much the semester GPA is higher (positive) or lower (negative) because of this class's move. */
+  gpaEffect: number;
+}
+
+/**
+ * Which class moved the semester GPA the most since it had enough scores to mean something. For each class with
+ * credits, the GPA now is compared with the GPA if that one class were still at the letter it had at its
+ * `IMPACT_START_SCORES`-th score; the class with the biggest difference wins. When no letter changed, the class
+ * whose percent moved the most is returned with an effect of 0. Null when nothing moved enough.
+ */
+export function gpaImpact(
+  courses: readonly StatsCourse[],
+  scaleRows: readonly GradeScaleRow[],
+  now: Date,
+): GpaImpact | null {
+  const info = courses.map((course) => {
+    const scale = course.input.scale ?? [...DEFAULT_GRADE_SCALE];
+    const history = gradeHistory(course.input, gradeEventsOf(course, now));
+    const start = history[IMPACT_START_SCORES - 1];
+    const end = history[history.length - 1];
+    return { course, scale, start, end, hasMore: history.length > IMPACT_START_SCORES };
+  });
+  const asGpaCourse = (c: (typeof info)[number], percent: number | null): GpaCourse => ({
+    id: c.course.id,
+    code: c.course.code,
+    targetGrade: c.course.targetGrade,
+    gradedCredits: c.course.gradedCredits,
+    letter: letterFor(percent, c.scale),
+  });
+  const current = info.map((c) => asGpaCourse(c, c.end ? c.end.percent : null));
+  const gpaNow = computeGpa(current, scaleRows).gpa;
+  if (gpaNow === null) return null;
+
+  let best: (GpaImpact & { move: number }) | null = null;
+  info.forEach((c, i) => {
+    if (!c.hasMore || !c.start || !c.end) return;
+    const before = Math.min(100, c.start.percent);
+    const after = Math.min(100, c.end.percent);
+    const move = after - before;
+    if (Math.abs(move) < IMPACT_MIN_MOVE) return;
+    const earlier = current.map((g, j) => (j === i ? asGpaCourse(c, c.start.percent) : g));
+    const gpaThen = computeGpa(earlier, scaleRows).gpa;
+    const gpaEffect = gpaThen === null ? 0 : Math.round((gpaNow - gpaThen) * 100) / 100;
+    const candidate = {
+      courseId: c.course.id,
+      name: courseFullName(c.course),
+      from: { percent: before, letter: letterFor(c.start.percent, c.scale) ?? "" },
+      to: { percent: after, letter: letterFor(c.end.percent, c.scale) ?? "" },
+      gpaEffect,
+      move,
+    };
+    if (
+      !best ||
+      Math.abs(candidate.gpaEffect) > Math.abs(best.gpaEffect) ||
+      (Math.abs(candidate.gpaEffect) === Math.abs(best.gpaEffect) && Math.abs(move) > Math.abs(best.move))
+    )
+      best = candidate;
+  });
+  if (!best) return null;
+  const { courseId, name, from, to, gpaEffect } = best as GpaImpact;
+  return { courseId, name, from, to, gpaEffect };
+}
+
+/** One sentence: which class moved, what it did to the semester GPA. */
+export function gpaImpactTakeaway(impact: GpaImpact | null): string | null {
+  if (!impact) return null;
+  const { name, from, to, gpaEffect } = impact;
+  const verb = to.percent > from.percent ? "rose" : "fell";
+  const move = `${name} ${verb} from ${from.percent.toFixed(1).replace(/\.0$/, "")}% to ${to.percent.toFixed(1).replace(/\.0$/, "")}%`;
+  const letters = from.letter && to.letter && from.letter !== to.letter ? ` (${from.letter} to ${to.letter})` : "";
+  if (gpaEffect === 0) return `${move}${letters}, but it did not change your semester GPA.`;
+  return `${move}${letters}, which ${gpaEffect > 0 ? "raised" : "lowered"} your semester GPA by about ${Math.abs(gpaEffect).toFixed(2)}.`;
 }

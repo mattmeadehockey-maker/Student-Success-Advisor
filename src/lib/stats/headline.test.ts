@@ -147,3 +147,14 @@ describe("whatsWorking", () => {
     expect(w!.sentence).not.toContain("heavy");
   });
 });
+
+describe("outliers in the summary", () => {
+  it("never makes a likely mistake the biggest risk (the Checks tab mentions it instead)", () => {
+    const c = simple("odd", [92, 95, 90, 94, 93, 91, 96, 0]);
+    const inputs = inputsFor([c]);
+    expect(inputs.audit.findings.some((f) => f.check === "outlier")).toBe(true);
+    const h = buildHeadline(inputs, 8);
+    expect(h.heads?.kind).not.toBe("audit");
+    expect(h.heads?.title ?? "").not.toMatch(/far below/i);
+  });
+});

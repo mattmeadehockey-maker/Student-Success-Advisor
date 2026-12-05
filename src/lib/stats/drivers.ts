@@ -23,7 +23,7 @@ import {
   SPILLOVER_CLEAR_GAP,
 } from "./constants";
 import type { JournalEntryView } from "./journal-view";
-import { allScoredItems, mean, median, scoredItems, weekOfSemester, type ScoredItemContext } from "./shared";
+import { allInsightItems, mean, median, insightItems, weekOfSemester, type ScoredItemContext } from "./shared";
 import { semesterArc } from "./trajectory";
 import type { ScoredItem, StatsCourse } from "./types";
 
@@ -75,7 +75,7 @@ export function examVsHomework(courses: readonly StatsCourse[], ctx: ScoredItemC
   const allExam: number[] = [];
   const allHomework: number[] = [];
   for (const course of courses) {
-    const items = regular(scoredItems(course, ctx));
+    const items = regular(insightItems(course, ctx));
     const exam = items.filter((i) => i.type === "exam").map((i) => i.percent);
     const homework = items.filter((i) => i.type === "homework").map((i) => i.percent);
     allExam.push(...exam);
@@ -134,7 +134,7 @@ export function crunchPenalty(
   const heavyWeeks = new Set(arc.weeks.filter((w) => w.heavy).map((w) => w.week));
   const heavy: number[] = [];
   const light: number[] = [];
-  for (const s of regular(allScoredItems(courses, ctx))) {
+  for (const s of regular(allInsightItems(courses, ctx))) {
     if (s.week === null) continue;
     (heavyWeeks.has(s.week) ? heavy : light).push(s.percent);
   }
@@ -181,7 +181,7 @@ export function bounceBack(courses: readonly StatsCourse[], ctx: ScoredItemConte
   const rows: BounceRow[] = [];
   let sample = 0;
   for (const course of courses) {
-    const items = regular(scoredItems(course, ctx));
+    const items = regular(insightItems(course, ctx));
     const average = mean(items.map((i) => i.percent));
     if (average === null) continue;
     sample += items.length;
@@ -249,7 +249,7 @@ export function loadedWeeks(course: StatsCourse, ctx: ScoredItemContext): Set<nu
 }
 
 export function spillover(courses: readonly StatsCourse[], ctx: ScoredItemContext): Spillover {
-  const scores = new Map(courses.map((c) => [c.id, regular(scoredItems(c, ctx)).filter((s) => s.week !== null)]));
+  const scores = new Map(courses.map((c) => [c.id, regular(insightItems(c, ctx)).filter((s) => s.week !== null)]));
   const all: SpilloverPair[] = [];
   for (const from of courses) {
     const weeks = loadedWeeks(from, ctx);
@@ -333,7 +333,7 @@ export function earlyWarning(
   let sample = 0;
 
   for (const course of courses) {
-    const items = regular(scoredItems(course, ctx));
+    const items = regular(insightItems(course, ctx));
     const prep = items.filter((i) => i.type === "quiz" || i.type === "homework");
 
     const exams: EarlyExam[] = [];
@@ -426,7 +426,7 @@ export function journalInsights(
   entries: readonly JournalEntryView[],
   ctx: ScoredItemContext,
 ): JournalInsights {
-  const perCourse = new Map(courses.map((c) => [c.id, regular(scoredItems(c, ctx))]));
+  const perCourse = new Map(courses.map((c) => [c.id, regular(insightItems(c, ctx))]));
   const normal = new Map<string, number>();
   for (const [id, items] of perCourse) {
     if (items.length >= DRIVER_MIN_GROUP) normal.set(id, mean(items.map((i) => i.percent))!);

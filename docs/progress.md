@@ -178,3 +178,24 @@ screens a quick look on your side.
    line and its list, the course links, the line click (opened the course's assignments) and the bar click (opened the
    Calendar for that month), and opening the journal panel (which now reads the journal line without an error). I did
    not look at how it is styled, phone width or dark mode.
+
+### Statistics: mistakes left out, tables that fit, a clearer Trends tab
+1. **Likely mistakes and placeholders are left out of insights.** A score far below the rest of the same course (40 or
+   more points below your other scores there; 25 or more for participation and attendance) is treated as a probable
+   placeholder, such as a 0% marked missing. Biggest risk, Patterns, Trends, Targets and the records ignore it. The
+   Checks tab still lists it ("possible mistake, ask your instructor"). Your grade, the Dashboard and the course pages
+   are unchanged, and "Assignments that cost you the most" still counts the real lost points. Needs at least 3 other
+   scores in the course. Thresholds are constants in `src/lib/stats/shared.ts`.
+2. **Grade status by class** shows five columns (Course, Grade now, Graded so far, Points to next letter, Recent
+   direction). Click the arrow beside a course for Not posted yet, Waiting to be graded, Points before dropping a
+   letter and Score consistency.
+3. **Grade by class over time:** the chart never shows more than 100% (display only; the real grade is untouched).
+   Click a line, or a class name above the chart, to pick it: that line gets thicker, the others fade, and a bar shows
+   "Class name 87.2%" with **Open class** and **Clear**. Class codes sit at the line ends, and hovering names the class.
+4. **GPA over time** headline now names the class that moved your semester GPA most since its first three scores, for
+   example "Security Valuation fell from 100% to 87.2% (A to B+), which lowered your semester GPA by about 0.19."
+5. **Did the work get harder, or did you change?** is a small grid: You, Class and Gap against First half, Second half
+   and Change, with one sentence above it. The assignment counts moved into the (i) icon.
+6. Tried on a throwaway copy (unstyled, so no phone-width or look check): the line click, the picked-class bar, the
+   five-column table and its open row, and the new GPA headline. The "work got harder" grid was only rendered from
+   sample numbers, because the demo data has no class averages.

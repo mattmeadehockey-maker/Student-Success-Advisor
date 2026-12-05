@@ -415,3 +415,11 @@ Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing i
 - **Restart needed:** the running `npm run dev` must be restarted once so migration 0018 applies to `data/app.db`.
 - **Late fix found while testing in the browser:** after "Use the app's value", the history row still printed the
   transcript's grade even though the totals used the app's. The row now prints the value that counts.
+
+## Statistics: leaving out likely mistakes
+- A score counts as a likely mistake when it is 40 or more points below the mean of the course's other scores (25 for
+  participation or attendance, which are often placeholder zeros), and the course has at least 3 other scores.
+  Extra credit is never flagged. Chosen so one stray 0% does not become a "biggest risk" while a bad exam still does.
+- Flagged scores are skipped by insights (drivers, standing momentum and consistency, records, trends, class
+  comparison) but not by the grade engine, the Checks tab or the lost-points list, because those describe what
+  actually happened to the grade.

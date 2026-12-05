@@ -165,59 +165,82 @@ export function StrengthsBox({ strengths }: { strengths: RealStrengths }) {
   );
 }
 
+/** One row of the grid: three numbers and what changed. */
+function GridRow({ label, first, second, change }: { label: string; first: string; second: string; change: string }) {
+  return (
+    <>
+      <div role="rowheader" className="font-bold">
+        {label}
+      </div>
+      <div role="cell" className="text-right tabular-nums">
+        {first}
+      </div>
+      <div role="cell" className="text-right tabular-nums">
+        {second}
+      </div>
+      <div role="cell" className="text-right font-bold tabular-nums">
+        {change}
+      </div>
+    </>
+  );
+}
+
 /** The change in your average from the first half of the semester to the second, next to the class's own change. */
 export function DifficultyBox({ trend }: { trend: DifficultyTrend | null }) {
+  const gapFirst = trend ? trend.firstHalf.avg - trend.firstHalf.classAvg : 0;
+  const gapSecond = trend ? trend.secondHalf.avg - trend.secondHalf.classAvg : 0;
   return (
     <StatBox
       className="md:col-span-2 xl:col-span-1"
       id="difficulty"
       title="Did the work get harder, or did you change?"
-      subtitle="First half of the semester compared with the second, using only assignments where Canvas shows the class average"
+      subtitle={`First half of the semester compared with the second, using only assignments where Canvas shows the class average${
+        trend
+          ? ` (${trend.firstHalf.count} in the first half, ${trend.secondHalf.count} in the second). "Gap" is you minus the class: plus means ahead, minus means behind.`
+          : "."
+      }`}
       sampleSize={trend?.sample ?? 0}
       emptyMessage="Not enough class averages yet"
       emptyHint={`This needs ${DRIVER_MIN_GROUP} graded assignments with class averages in each half of the semester (Canvas shares them only when the instructor allows), and 5 graded scores in all.`}
       takeaway={trend?.takeaway ?? undefined}
     >
       {trend && (
-        <div className="space-y-3">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Half of the semester</TableHead>
-                <TableHead>Your average</TableHead>
-                <TableHead>Class average</TableHead>
-                <TableHead>You compared with the class</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(
-                [
-                  ["First half", trend.firstHalf],
-                  ["Second half", trend.secondHalf],
-                ] as const
-              ).map(([label, h]) => (
-                <TableRow key={label}>
-                  <TableCell className="font-bold">
-                    {label} <span className="font-normal text-muted-foreground">({h.count} assignments)</span>
-                  </TableCell>
-                  <TableCell className="tabular-nums">{pct(h.avg)}</TableCell>
-                  <TableCell className="tabular-nums">{pct(h.classAvg)}</TableCell>
-                  <TableCell>{h.gapText}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <dl className="space-y-1">
-            {trend.changes.map((c) => (
-              <div key={c.label} className="flex flex-wrap justify-between gap-x-3">
-                <dt className="text-muted-foreground">{c.label}</dt>
-                <dd className="font-medium">{c.text}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-xs text-muted-foreground">
-            If the class&apos;s average fell too, the work probably got harder for everyone, not just you.
-          </p>
+        <div
+          role="table"
+          aria-label="Your average and the class average, first half against second half"
+          className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] items-baseline gap-x-3 gap-y-2"
+        >
+          <div role="row" className="col-span-full grid grid-cols-subgrid text-xs text-muted-foreground">
+            <span role="columnheader" />
+            <span role="columnheader" className="text-right">
+              First half
+            </span>
+            <span role="columnheader" className="text-right">
+              Second half
+            </span>
+            <span role="columnheader" className="text-right">
+              Change
+            </span>
+          </div>
+          <div role="row" className="col-span-full grid grid-cols-subgrid">
+            <GridRow
+              label="You"
+              first={pct(trend.firstHalf.avg)}
+              second={pct(trend.secondHalf.avg)}
+              change={signed(trend.rawChange)}
+            />
+          </div>
+          <div role="row" className="col-span-full grid grid-cols-subgrid">
+            <GridRow
+              label="Class"
+              first={pct(trend.firstHalf.classAvg)}
+              second={pct(trend.secondHalf.classAvg)}
+              change={signed(trend.classChange)}
+            />
+          </div>
+          <div role="row" className="col-span-full grid grid-cols-subgrid border-t pt-2">
+            <GridRow label="Gap" first={signed(gapFirst)} second={signed(gapSecond)} change={signed(trend.youChange)} />
+          </div>
         </div>
       )}
     </StatBox>

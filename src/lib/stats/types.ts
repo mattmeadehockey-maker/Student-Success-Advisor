@@ -84,4 +84,9 @@ export interface ScoredItem {
   day: string | null;
   /** Week of the semester (1 = the week the semester starts); null with no date. May be 0 or less before it. */
   week: number | null;
+  /**
+   * Far below the rest of the course's scores, so likely a placeholder or a mistake rather than real performance.
+   * Insights leave these out (the grade engine and the Checks tab do not).
+   */
+  suspect: boolean;
 }

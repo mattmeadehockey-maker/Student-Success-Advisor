@@ -25,6 +25,7 @@ import {
 } from "recharts";
 import { CourseDot } from "@/components/course-chip";
 import { nativeSelectClass } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
 import { groupByDay, type JournalEntryView } from "@/lib/stats/journal-view";
 import type { ArcWeek, RunningLine } from "@/lib/stats/trajectory";
 import { MarkerPanel, type CourseLabel } from "./journal-parts";
@@ -131,7 +132,11 @@ function MarkerLegend() {
   );
 }
 
-/** Every course's running grade on one chart. */
+/** A grade is shown as at most 100%, however much extra credit lifts the real number. */
+const cap100 = (v: number) => Math.min(100, v);
+const END_LABEL_HEIGHT = 12;
+
+/** Every course's running grade on one chart. Click a line (or a name above it) to pick that class. */
 export function RunningGradeChart({
   lines,
   rows,
@@ -146,47 +151,127 @@ export function RunningGradeChart({
   entries: JournalEntryView[];
   courses: CourseLabel[];
 }) {
-  const router = useRouter();
   const groups = useMemo(() => groupByDay(entries, timeZone), [entries, timeZone]);
   const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const [open, setOpen] = useState<JournalEntryView[] | null>(null);
-  const openCourse = (courseId: string) => router.push(`/courses/${courseId}?tab=assignments`);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const lastMarker = Math.max(0, ...groups.map((g) => g.at));
-  const drawn = lines.filter((l) => l.points.length > 0);
-  const values = drawn.flatMap((l) => l.points.map((p) => p.percent));
+  const drawn = useMemo(() => lines.filter((l) => l.points.length > 0), [lines]);
+  // Display only: the real grade is untouched, the chart just never shows more than 100%.
+  const shownRows = useMemo(
+    () =>
+      rows.map((r) => {
+        const out: Record<string, number> = { t: r.t };
+        for (const l of drawn) if (r[l.courseId] !== undefined) out[l.courseId] = cap100(r[l.courseId]);
+        return out;
+      }),
+    [rows, drawn],
+  );
+  const values = drawn.flatMap((l) => l.points.map((p) => cap100(p.percent)));
   const lo = Math.max(0, Math.floor((Math.min(...values) - 2) / 5) * 5);
-  const hi = Math.min(110, Math.ceil((Math.max(...values) + 2) / 5) * 5);
+  const hi = Math.min(100, Math.ceil((Math.max(...values) + 2) / 5) * 5);
   const step = hi - lo > 20 ? 10 : 5;
   const ticks = Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
   const fmtDate = (t: number) =>
     new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(new Date(t));
   const summary = drawn
-    .map((l) => `${l.code} ${l.points[0].percent.toFixed(1)}% to ${l.points[l.points.length - 1].percent.toFixed(1)}%`)
+    .map(
+      (l) =>
+        `${l.code} ${cap100(l.points[0].percent).toFixed(1)}% to ${cap100(l.points[l.points.length - 1].percent).toFixed(1)}%`,
+    )
     .join("; ");
+  const selected = drawn.find((l) => l.courseId === selectedId) ?? null;
+  const toggle = (courseId: string) => setSelectedId((cur) => (cur === courseId ? null : courseId));
+  const faded = (courseId: string) => selected !== null && selected.courseId !== courseId;
+
+  // Names at the line ends: a label sits level with its line's last grade, nudged apart where two ends are close.
+  const chartHeight = 256;
+  const plotHeight = chartHeight - (groups.length ? MARKER_TOP : 8) - 38;
+  const unitsPerPixel = (hi - lo) / plotHeight;
+  const ends = drawn
+    .map((l) => ({
+      id: l.courseId,
+      t: l.points[l.points.length - 1].t,
+      value: cap100(l.points[l.points.length - 1].percent),
+    }))
+    .sort((a, b) => b.value - a.value);
+  const nudge = new Map<string, number>(); // pixels to move each label down
+  let previous: number | null = null;
+  for (const e of ends) {
+    const wanted = e.value;
+    const placed: number = previous === null ? wanted : Math.min(wanted, previous - END_LABEL_HEIGHT * unitsPerPixel);
+    nudge.set(e.id, (wanted - placed) / unitsPerPixel);
+    previous = placed;
+  }
 
   return (
     <div className="space-y-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <ul className="flex flex-wrap gap-x-2 gap-y-1 text-xs">
         {lines.map((l) => (
-          <li key={l.courseId} className="flex items-center gap-1.5">
-            <CourseDot color={l.color} />
-            <Link href={`/courses/${l.courseId}`} className="hover:text-primary hover:underline">
+          <li key={l.courseId}>
+            <button
+              type="button"
+              onClick={() => toggle(l.courseId)}
+              aria-pressed={selectedId === l.courseId}
+              disabled={l.points.length === 0}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent",
+                selectedId === l.courseId && "bg-muted font-bold",
+                faded(l.courseId) && "opacity-50",
+              )}
+            >
+              <CourseDot color={l.color} />
               {l.code}
-            </Link>
-            {l.points.length > 0 ? (
-              <span className="text-muted-foreground tabular-nums">
-                {l.points[l.points.length - 1].percent.toFixed(1)}%
-              </span>
-            ) : (
-              <span className="text-muted-foreground">no grades yet</span>
-            )}
+              {l.points.length > 0 ? (
+                <span className="text-muted-foreground tabular-nums">
+                  {cap100(l.points[l.points.length - 1].percent).toFixed(1)}%
+                </span>
+              ) : (
+                <span className="text-muted-foreground">no grades yet</span>
+              )}
+            </button>
           </li>
         ))}
         {groups.length > 0 && <MarkerLegend />}
       </ul>
+      <div
+        className={cn(
+          "flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-1.5 text-sm",
+          !selected && "border-dashed text-xs text-muted-foreground",
+        )}
+        aria-live="polite"
+      >
+        {selected ? (
+          <>
+            <CourseDot color={selected.color} />
+            <span className="min-w-0 font-bold">
+              {selected.name}{" "}
+              <span className="tabular-nums">
+                {cap100(selected.points[selected.points.length - 1].percent).toFixed(1)}%
+              </span>
+            </span>
+            <Link
+              href={`/courses/${selected.courseId}?tab=assignments`}
+              className="text-xs text-primary hover:underline"
+            >
+              Open class →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="ml-auto text-xs text-muted-foreground hover:text-foreground"
+            >
+              Clear
+            </button>
+          </>
+        ) : (
+          "Click a line, or a class above, to pick it."
+        )}
+      </div>
       <div className="h-64" role="img" aria-label={`Running grade by course. ${summary}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: groups.length ? MARKER_TOP : 8, right: 12, bottom: 4, left: 0 }}>
+          <LineChart data={shownRows} margin={{ top: groups.length ? MARKER_TOP : 8, right: 64, bottom: 4, left: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
             <XAxis
               dataKey="t"
@@ -207,6 +292,7 @@ export function RunningGradeChart({
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
+              allowDataOverflow
             />
             <Tooltip
               cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
@@ -214,18 +300,26 @@ export function RunningGradeChart({
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as Record<string, number>;
+                const focus = hoverId ?? selectedId;
                 return (
                   <TooltipBox>
                     <div className="text-muted-foreground">{fmtDate(row.t)}</div>
                     {drawn
                       .filter((l) => row[l.courseId] !== undefined)
                       .map((l) => (
-                        <div key={l.courseId} className="flex items-center gap-1.5 tabular-nums">
+                        <div
+                          key={l.courseId}
+                          className={cn(
+                            "flex items-center gap-1.5 tabular-nums",
+                            focus !== null && focus !== l.courseId && "opacity-60",
+                            focus === l.courseId && "font-bold",
+                          )}
+                        >
                           <CourseDot color={l.color} />
-                          {l.code} {row[l.courseId].toFixed(1)}%
+                          {l.name} {row[l.courseId].toFixed(1)}%
                         </div>
                       ))}
-                    <div className="mt-1 text-muted-foreground">Click a line to open the course</div>
+                    <div className="mt-1 text-muted-foreground">Click a line to pick that class</div>
                   </TooltipBox>
                 );
               }}
@@ -251,30 +345,60 @@ export function RunningGradeChart({
                 />
               );
             })}
-            {drawn.map((l) => (
-              <Line
-                key={l.courseId}
-                type="linear"
-                dataKey={l.courseId}
-                stroke={l.color}
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                connectNulls
-                isAnimationActive={false}
-                dot={false}
-                style={{ cursor: "pointer" }}
-                onClick={() => openCourse(l.courseId)}
-                activeDot={{
-                  r: 4,
-                  fill: l.color,
-                  stroke: "var(--card)",
-                  strokeWidth: 2,
-                  style: { cursor: "pointer" },
-                  onClick: () => openCourse(l.courseId),
-                }}
-              />
-            ))}
+            {/* The picked line is drawn last so it sits on top of the others. */}
+            {[...drawn]
+              .sort((a, b) => Number(a.courseId === selectedId) - Number(b.courseId === selectedId))
+              .map((l) => {
+                const end = ends.find((e) => e.id === l.courseId)!;
+                const isSelected = l.courseId === selectedId;
+                return (
+                  <Line
+                    key={l.courseId}
+                    type="linear"
+                    dataKey={l.courseId}
+                    stroke={l.color}
+                    strokeWidth={isSelected ? 3.5 : 2}
+                    strokeOpacity={faded(l.courseId) ? 0.2 : 1}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    connectNulls
+                    isAnimationActive={false}
+                    dot={false}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => toggle(l.courseId)}
+                    onMouseEnter={() => setHoverId(l.courseId)}
+                    onMouseLeave={() => setHoverId(null)}
+                    label={(p: { x?: number | string; y?: number | string; index?: number }) => {
+                      const row = shownRows[p.index ?? -1];
+                      if (!row || row.t !== end.t || typeof p.x !== "number" || typeof p.y !== "number")
+                        return <g key={p.index} />;
+                      return (
+                        <text
+                          key="end"
+                          x={p.x + 8}
+                          y={p.y + (nudge.get(l.courseId) ?? 0) + 4}
+                          fontSize={11}
+                          fontWeight={isSelected ? 700 : 400}
+                          fill="var(--foreground)"
+                          fillOpacity={faded(l.courseId) ? 0.35 : 1}
+                          style={{ cursor: "pointer" }}
+                          onClick={() => toggle(l.courseId)}
+                        >
+                          {l.code}
+                        </text>
+                      );
+                    }}
+                    activeDot={{
+                      r: 4,
+                      fill: l.color,
+                      stroke: "var(--card)",
+                      strokeWidth: 2,
+                      style: { cursor: "pointer" },
+                      onClick: () => toggle(l.courseId),
+                    }}
+                  />
+                );
+              })}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -282,7 +406,7 @@ export function RunningGradeChart({
       <DataTable
         caption="Running grade by course"
         head={["Date", ...drawn.map((l) => l.code)]}
-        rows={rows.map((r) => [
+        rows={shownRows.map((r) => [
           fmtDate(r.t),
           ...drawn.map((l) => (r[l.courseId] === undefined ? "" : r[l.courseId].toFixed(1) + "%")),
         ])}

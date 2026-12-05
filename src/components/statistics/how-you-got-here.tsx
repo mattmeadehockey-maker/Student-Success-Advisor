@@ -3,7 +3,8 @@ import { difficultyTrend } from "@/lib/stats/canvas-data";
 import { entriesBetween, entriesByWeek } from "@/lib/stats/journal-view";
 import {
   gpaByWeek,
-  gpaTakeaway,
+  gpaImpact,
+  gpaImpactTakeaway,
   mergeRunningLines,
   runningGrades,
   runningTakeaway,
@@ -100,7 +101,7 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
         title="GPA over time"
         subtitle="This semester's GPA at the end of each week"
         sampleSize={ctx.scoredCount}
-        takeaway={gpaTakeaway(current) ?? undefined}
+        takeaway={gpaImpactTakeaway(gpaImpact(ctx.courses, ctx.scaleRows, now)) ?? undefined}
         link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
       >
         {current.points.length > 0 && ctx.selected ? (

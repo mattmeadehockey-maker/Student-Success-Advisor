@@ -150,7 +150,8 @@ describe("computeStanding on the test semester", () => {
   it("reads momentum and consistency from the scores", () => {
     expect(row("ECON 101").momentum?.kind).toBe("flat");
     expect(row("FIN 301").momentum?.kind).toBe("slipping");
-    expect(row("MKT 201").momentum?.kind).toBe("slipping");
+    // MKT 201's missing 0% "Pitch" sits far below its other scores, so it is left out as a likely placeholder.
+    expect(row("MKT 201").momentum?.kind).toBe("flat");
     expect(row("SEM 100").momentum).toBeNull(); // only two scores
     expect(row("ECON 101").consistency?.kind).toBe("steady");
     expect(row("MKT 201").consistency?.kind).toBe("up-and-down");

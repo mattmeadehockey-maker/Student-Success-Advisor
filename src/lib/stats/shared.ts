@@ -57,15 +57,46 @@ export function scoredItems(course: StatsCourse, ctx: ScoredItemContext): Scored
       earned,
       possible: item.pointsPossible,
       isExtraCredit: item.isExtraCredit,
+      suspect: false,
       dueAt: item.dueAt,
       gradedAt: item.gradedAt,
       day,
       week: day && ctx.semesterStart ? weekOfSemester(day, ctx.semesterStart) : null,
     });
   }
+  markSuspect(out);
   return out.sort(
     (a, b) => (a.day ?? "9999-99-99").localeCompare(b.day ?? "9999-99-99") || a.title.localeCompare(b.title),
   );
+}
+
+/** A score this many points below the same course's other scores is probably a placeholder or a mistake. */
+export const SUSPECT_DROP = 40;
+/** Participation and attendance are graded on a different footing (often a placeholder zero), so a smaller drop counts. */
+export const SUSPECT_DROP_PARTICIPATION = 25;
+/** Fewer other scores than this and there is no "usual" to compare against. */
+export const SUSPECT_MIN_OTHERS = 3;
+
+/** Flags the scores that sit far below the rest of their course (the grade engine still counts them). */
+function markSuspect(items: ScoredItem[]): void {
+  const regular = items.filter((i) => !i.isExtraCredit);
+  if (regular.length < SUSPECT_MIN_OTHERS + 1) return;
+  const total = regular.reduce((s, i) => s + i.percent, 0);
+  for (const item of regular) {
+    const others = (total - item.percent) / (regular.length - 1);
+    const drop = item.type === "participation" ? SUSPECT_DROP_PARTICIPATION : SUSPECT_DROP;
+    if (item.percent <= others - drop) item.suspect = true;
+  }
+}
+
+/** The scores insights may reason from: the same as `scoredItems`, minus the likely mistakes and placeholders. */
+export function insightItems(course: StatsCourse, ctx: ScoredItemContext): ScoredItem[] {
+  return scoredItems(course, ctx).filter((i) => !i.suspect);
+}
+
+/** Insight scores from several courses together. */
+export function allInsightItems(courses: readonly StatsCourse[], ctx: ScoredItemContext): ScoredItem[] {
+  return courses.flatMap((c) => insightItems(c, ctx));
 }
 
 /** Scores from several courses together. */
