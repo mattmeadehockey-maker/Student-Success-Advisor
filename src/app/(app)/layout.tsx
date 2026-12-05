@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Nav, NavLinks, NavToggle } from "@/components/app-shell/nav";
 import { AutoSync } from "@/components/canvas/canvas-controls";
+import { JournalFab } from "@/components/journal/journal-fab";
 
 const APP_NAME = "Student Success Advisor";
 
@@ -37,8 +38,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span className="text-sm font-bold text-muted-foreground">{APP_NAME}</span>
         </header>
         <main className="min-w-0 flex-1 overflow-y-auto px-6 py-4">
-          <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-6">{children}</div>
+          <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-16">{children}</div>
           <AutoSync />
+          <Suspense fallback={null}>
+            <JournalFab />
+          </Suspense>
         </main>
       </div>
     </div>

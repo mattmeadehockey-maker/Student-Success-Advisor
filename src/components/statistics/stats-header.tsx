@@ -3,7 +3,6 @@ import { getStatisticsContext } from "@/lib/data/statistics";
 import Link from "next/link";
 import { formatDay, formatTime, ymdInTz } from "@/lib/dates";
 import type { GradesNotice } from "@/lib/canvas/freshness";
-import { JournalButton } from "./journal-dialog";
 import { ScopePicker } from "./scope-picker";
 import { SemesterPicker } from "./semester-picker";
 
@@ -34,11 +33,6 @@ export async function StatsHeader({ semesterId }: { semesterId: string | undefin
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ScopePicker scope={ctx.scope} />
             {ctx.scope === "this" && <SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} />}
-            <JournalButton
-              courses={ctx.allCourses}
-              currentSemesterId={ctx.selected?.id ?? null}
-              timeZone={ctx.timeZone}
-            />
           </div>
         }
       />

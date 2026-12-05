@@ -21,7 +21,7 @@ function refreshStatistics() {
   refresh();
 }
 
-export async function createJournalEntry(input: unknown): Promise<ActionResult> {
+export async function createJournalEntry(input: unknown): Promise<ActionResult & { id?: string }> {
   const student = await getCurrentStudent();
   const now = new Date();
   const check = checkJournalInput(input, ymdInTz(now, student.timezone));
@@ -29,7 +29,7 @@ export async function createJournalEntry(input: unknown): Promise<ActionResult> 
   const result = db.transaction((tx) => addJournalEntry(tx, student.id, check.value, now));
   if (!result.ok) return { ok: false, message: result.message };
   refreshStatistics();
-  return { ok: true, message: "Saved" };
+  return { ok: true, message: "Saved", id: result.id };
 }
 
 export async function updateJournalEntry(entryId: string, input: unknown): Promise<ActionResult> {

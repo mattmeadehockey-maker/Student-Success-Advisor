@@ -47,9 +47,8 @@ export function JournalList({
   if (entries.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No entries yet. Use <strong className="text-foreground">+ Journal entry</strong> at the top of the page to note
-        a busy week, a trip, or anything else that may have affected your grades. Each entry gets a numbered marker on
-        the charts above.
+        No entries yet. Use the <strong className="text-foreground">Add</strong> view to note a busy week, a trip, or
+        anything else that may affect your grades. Each entry gets a numbered marker on the Statistics charts.
       </p>
     );
   }

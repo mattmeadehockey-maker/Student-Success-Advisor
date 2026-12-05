@@ -5,7 +5,6 @@ import { AuditSection } from "@/components/statistics/audit-section";
 import { DriversSection } from "@/components/statistics/drivers-section";
 import { HeadlineSection, HeadlineSkeleton } from "@/components/statistics/headline-section";
 import { HowYouGotHere } from "@/components/statistics/how-you-got-here";
-import { JournalSection } from "@/components/statistics/journal-section";
 import { LeaksSection } from "@/components/statistics/leaks-section";
 import { NextSection } from "@/components/statistics/next-section";
 import { RecordsSection } from "@/components/statistics/records-section";
@@ -103,12 +102,6 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
           <AuditSection semesterId={semesterId} />
         </BoxGrid>
       );
-    case "journal":
-      return (
-        <BoxGrid>
-          <JournalSection semesterId={semesterId} />
-        </BoxGrid>
-      );
     default:
       return (
         <div className="space-y-4">
@@ -165,12 +158,6 @@ function allSemestersBody(tab: string): React.ReactNode {
       return (
         <BoxGrid>
           <CareerErrors />
-        </BoxGrid>
-      );
-    case "journal":
-      return (
-        <BoxGrid>
-          <JournalSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
     default:

@@ -18,7 +18,6 @@ export const STATS_TABS: readonly StatsTab[] = [
   { id: "lost-points", label: "Lost points", blurb: "Where you lose the most points." },
   { id: "targets", label: "Grade targets", blurb: "What it takes to reach the next letter or your GPA goal." },
   { id: "errors", label: "Error check", blurb: "Possible mistakes in your grades worth double-checking." },
-  { id: "journal", label: "Journal", blurb: "Notes about your weeks, shown on the charts." },
 ];
 
 export const DEFAULT_TAB = "summary";

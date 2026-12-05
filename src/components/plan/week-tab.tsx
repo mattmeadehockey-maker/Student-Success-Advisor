@@ -50,7 +50,7 @@ export async function WeekTab() {
         <WeekStrip days={today.week} />
       </section>
 
-      <CheckIn courses={timeline.courses} today={timeline.today} />
+      <CheckIn today={timeline.today} />
 
       <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-2">
         <h3 id="recommendations-title" className="text-sm font-bold">
