@@ -7,27 +7,13 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CourseDot } from "@/components/course-chip";
 import { nativeSelectClass } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { groupByDay, type JournalEntryView } from "@/lib/stats/journal-view";
-import type { ArcWeek, RunningLine } from "@/lib/stats/trajectory";
+import type { RunningLine } from "@/lib/stats/trajectory";
 import { MarkerPanel, type CourseLabel } from "./journal-parts";
 
 const AXIS_TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
@@ -416,157 +402,6 @@ export function RunningGradeChart({
 }
 
 // ---------------------------------------------------------------------------
-
-/** The average score in each week, with the heavy weeks drawn darker. */
-export function SemesterArcChart({
-  weeks,
-  markers,
-  courses,
-  timeZone,
-}: {
-  weeks: ArcWeek[];
-  /** Journal entries by the week they were written in (only weeks the chart shows). */
-  markers: { week: number; entries: JournalEntryView[] }[];
-  courses: CourseLabel[];
-  timeZone: string;
-}) {
-  const router = useRouter();
-  const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
-  const [open, setOpen] = useState<JournalEntryView[] | null>(null);
-  const heavy = weeks.filter((w) => w.heavy);
-  const fmtWeek = (w: ArcWeek) =>
-    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
-      new Date(`${w.weekStart}T00:00:00Z`),
-    );
-  const summary = weeks
-    .filter((w) => w.avg !== null)
-    .map((w) => `week ${w.week} ${Math.round(w.avg!)}%${w.heavy ? " (heavy)" : ""}`)
-    .join(", ");
-
-  return (
-    <div className="space-y-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden /> Heavy week (18+ hours of work or
-          2+ exams)
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-primary/40" aria-hidden /> Lighter week
-        </li>
-        {markers.length > 0 && <MarkerLegend />}
-      </ul>
-      <div className="h-56" role="img" aria-label={`Average score by week of the semester: ${summary}`}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={weeks}
-            margin={{ top: markers.length ? MARKER_TOP : 8, right: 8, bottom: 4, left: 0 }}
-            barCategoryGap="20%"
-          >
-            <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
-            {markers.map((m) => {
-              const text = m.entries.map((e) => e.number).join(", ");
-              return (
-                <ReferenceLine
-                  key={m.week}
-                  x={m.week}
-                  {...MARKER_LINE}
-                  label={{
-                    position: "top",
-                    content: (p) => (
-                      <MarkerBadge
-                        viewBox={p.viewBox as { x?: number; y?: number } | undefined}
-                        text={text}
-                        label={`Journal ${m.entries.length === 1 ? "entry" : "entries"} ${text}, week ${m.week}`}
-                        onSelect={() => setOpen(m.entries)}
-                      />
-                    ),
-                  }}
-                />
-              );
-            })}
-            {heavy.map((w) => (
-              <ReferenceArea key={w.week} x1={w.week} x2={w.week} fill="var(--muted)" fillOpacity={0.7} stroke="none" />
-            ))}
-            <XAxis
-              dataKey="week"
-              tick={AXIS_TICK}
-              tickLine={false}
-              axisLine={AXIS_LINE}
-              label={{
-                value: "Week of the semester",
-                position: "insideBottom",
-                offset: -2,
-                fontSize: 10,
-                fill: "var(--muted-foreground)",
-              }}
-              height={34}
-            />
-            <YAxis
-              domain={[0, 100]}
-              width={40}
-              tickFormatter={(v: number) => `${v}%`}
-              tick={AXIS_TICK}
-              tickLine={false}
-              axisLine={false}
-            />
-            <Tooltip
-              cursor={{ fill: "var(--muted)", fillOpacity: 0.5 }}
-              isAnimationActive={false}
-              content={({ active, payload }) => {
-                if (!active || !payload?.length) return null;
-                const w = payload[0].payload as ArcWeek;
-                return (
-                  <TooltipBox>
-                    <div className="font-bold">
-                      Week {w.week} <span className="font-normal text-muted-foreground">from {fmtWeek(w)}</span>
-                    </div>
-                    <div className="tabular-nums">
-                      {w.avg === null
-                        ? "Nothing graded yet"
-                        : `${w.avg.toFixed(1)}% average on ${w.scores} graded score${w.scores === 1 ? "" : "s"}`}
-                    </div>
-                    <div className="text-muted-foreground">
-                      {w.due} due{w.exams > 0 ? `, ${w.exams} exam${w.exams === 1 ? "" : "s"}` : ""}
-                      {w.heavy ? " · heavy week" : ""}
-                    </div>
-                    <div className="mt-1 text-muted-foreground">Click the bar to open that month in the Calendar</div>
-                  </TooltipBox>
-                );
-              }}
-            />
-            <Bar
-              dataKey="avg"
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={false}
-              style={{ cursor: "pointer" }}
-              onClick={(_, index) => {
-                const w = weeks[index];
-                if (w) router.push(`/?month=${w.weekStart.slice(0, 7)}`);
-              }}
-            >
-              {weeks.map((w) => (
-                <Cell key={w.week} fill="var(--primary)" fillOpacity={w.heavy ? 1 : 0.4} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
-      <DataTable
-        caption="Average score by week"
-        head={["Week", "Starts", "Average", "Scores", "Due", "Heavy"]}
-        rows={weeks.map((w) => [
-          w.week,
-          fmtWeek(w),
-          w.avg === null ? "–" : `${w.avg.toFixed(1)}%`,
-          w.scores,
-          w.due,
-          w.heavy ? "Yes" : "",
-        ])}
-      />
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { entriesBetween, entriesByWeek } from "@/lib/stats/journal-view";
+import { entriesBetween } from "@/lib/stats/journal-view";
 import {
   gpaByWeek,
   gpaImpact,
@@ -7,9 +7,8 @@ import {
   mergeRunningLines,
   runningGrades,
   runningTakeaway,
-  semesterArc,
 } from "@/lib/stats/trajectory";
-import { GpaTrajectoryChart, RunningGradeChart, SemesterArcChart } from "./trajectory-charts";
+import { GpaTrajectoryChart, RunningGradeChart } from "./trajectory-charts";
 import { StatBox } from "./stat-box";
 
 /** Section 2: the running grade of every course, the weekly average, and the GPA week by week. */
@@ -21,16 +20,9 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
   const lines = runningGrades(ctx.courses, now);
   const canTrend = lines.some((l) => l.points.length >= 2);
 
-  const arc = semesterArc(ctx.courses, ctx.examDates, scored);
-
   // Journal markers: entries inside the span each chart covers.
   const firstGrade = Math.min(...lines.flatMap((l) => l.points.map((p) => p.t)));
   const runningEntries = Number.isFinite(firstGrade) ? entriesBetween(ctx.journal, firstGrade, now.getTime()) : [];
-  const arcWeeks = new Set(arc.weeks.map((w) => w.week));
-  const arcMarkers = [...entriesByWeek(ctx.journal, scored)]
-    .filter(([week]) => arcWeeks.has(week))
-    .map(([week, entries]) => ({ week, entries }))
-    .sort((a, b) => a.week - b.week);
   const courseLabels = ctx.allCourses.map((c) => ({ id: c.id, code: c.code, color: c.color }));
 
   const current = gpaByWeek(ctx.courses, ctx.scaleRows, scored, now);
@@ -73,22 +65,6 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
           />
         ) : (
           <p className="text-muted-foreground">Not enough graded work for a trend yet.</p>
-        )}
-      </StatBox>
-
-      <StatBox
-        className="md:col-span-2 xl:col-span-2"
-        id="weekly-average"
-        title="Average score by week"
-        subtitle="Average score by week, across every class"
-        sampleSize={ctx.scoredCount}
-        takeaway={arc.takeaway ?? undefined}
-        link={{ href: "/plan?tab=month", label: "See your weeks in Plan" }}
-      >
-        {arc.weeks.some((w) => w.avg !== null) ? (
-          <SemesterArcChart weeks={arc.weeks} markers={arcMarkers} courses={courseLabels} timeZone={ctx.timeZone} />
-        ) : (
-          <p className="text-muted-foreground">No graded work to average yet.</p>
         )}
       </StatBox>
 

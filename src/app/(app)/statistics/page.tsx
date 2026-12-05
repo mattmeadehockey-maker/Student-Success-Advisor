@@ -8,7 +8,6 @@ import { HeadlineSection, HeadlineSkeleton } from "@/components/statistics/headl
 import { HowYouGotHere } from "@/components/statistics/how-you-got-here";
 import { LeaksSection } from "@/components/statistics/leaks-section";
 import { NextSection } from "@/components/statistics/next-section";
-import { RecordsSection } from "@/components/statistics/records-section";
 import { StandingSection } from "@/components/statistics/standing-section";
 import { StatsHeader } from "@/components/statistics/stats-header";
 import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
@@ -73,7 +72,6 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
         <BoxGrid>
           <HowYouGotHere semesterId={semesterId} />
           <VsClassSection semesterId={semesterId} />
-          <RecordsSection semesterId={semesterId} />
         </BoxGrid>
       );
     case "costs":
@@ -127,7 +125,6 @@ function allSemestersBody(tab: string): React.ReactNode {
         <BoxGrid>
           <CareerTrends semesterId={ALL_SEMESTERS} />
           <VsClassSection semesterId={ALL_SEMESTERS} />
-          <RecordsSection semesterId={ALL_SEMESTERS} />
         </BoxGrid>
       );
     case "costs":

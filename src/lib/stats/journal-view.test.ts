@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StoredEntry } from "@/lib/journal/journal";
-import { entriesBetween, entriesByWeek, entriesForList, groupByDay, numberEntries, tagsIn } from "./journal-view";
-import { at, FIXTURE_START, FIXTURE_TIME_ZONE } from "./test-fixtures";
+import { entriesBetween, entriesForList, groupByDay, numberEntries, tagsIn } from "./journal-view";
+import { at, FIXTURE_TIME_ZONE } from "./test-fixtures";
 
 const stored = (id: string, when: Date, tag: string, courseIds: string[] = []): StoredEntry => ({
   id,
@@ -49,13 +49,6 @@ describe("journal view", () => {
   it("picks the entries inside a time range", () => {
     expect(entriesBetween(entries, at(2, 2).getTime(), at(5, 0).getTime()).map((e) => e.number)).toEqual([2, 3]);
   });
-
-  it("groups entries by week of the semester", () => {
-    const byWeek = entriesByWeek(entries, { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START });
-    expect([...byWeek.keys()]).toEqual([2, 5, 9]);
-    expect(byWeek.get(2)!.map((e) => e.number)).toEqual([1, 2]);
-    expect(entriesByWeek(entries, { timeZone: FIXTURE_TIME_ZONE, semesterStart: null }).size).toBe(0);
-  });
 });
 
 describe("groupByDay", () => {
@@ -92,7 +85,5 @@ describe("groupByDay", () => {
     expect(planned[0]).toMatchObject({ day: "2026-09-22", endDay: "2026-09-24" });
     expect(planned[1]).toMatchObject({ day: "2026-09-10", endDay: null });
     expect(groupByDay(planned, FIXTURE_TIME_ZONE).map((g) => g.day)).toEqual(["2026-09-10", "2026-09-22"]);
-    const byWeek = entriesByWeek(planned, { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START });
-    expect([...byWeek.keys()].sort((x, y) => x - y)).toEqual([2, 4]);
   });
 });

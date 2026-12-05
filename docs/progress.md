@@ -223,3 +223,10 @@ screens a quick look on your side.
 9. Statistics wording says "class" instead of "course" (Plan, the Dashboard and the journal form are unchanged).
 10. Tried on a throwaway copy (unstyled, so no look or phone-width check): all six tabs open with the boxes in the
     order above, Exam warning shows the new columns, Targets shows six columns, no console errors.
+
+### Statistics: three boxes removed
+Personal bests, Average score by week and GPA if a grade changes are gone, because each repeated another box or led
+to no next step. Trends is now Grade by class over time, GPA over time, You vs the class average and Did the work get
+harder. Targets is Points needed for the next letter, Path to your GPA goal and Dropped scores. The "3 strong scores in
+a row" card on Overview no longer has a "See your records" button, and the Plan tip about a fading weekly average now
+links to Grade by class over time. Not looked at in a browser; the change only takes boxes out.

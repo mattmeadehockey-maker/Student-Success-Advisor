@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { focusRanking, gpaSensitivity, safetyNets, type Realism } from "@/lib/stats/next";
+import { focusRanking, safetyNets, type Realism } from "@/lib/stats/next";
 import { cn } from "@/lib/utils";
 import { CourseLink, pct } from "./driver-parts";
 import { GpaPath } from "./gpa-path";
@@ -39,7 +39,6 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const focus = focusRanking(ctx.courses, ctx.scaleRows, scored);
   const nets = safetyNets(ctx.courses, scored);
-  const sens = gpaSensitivity(ctx.courses, ctx.scaleRows, scored);
   const top = Math.max(...ctx.scaleRows.map((r) => r.points), 0) || 4;
 
   return (
@@ -144,61 +143,6 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
       >
         <GpaPath base={ctx.cumulative} top={top} />
-      </StatBox>
-
-      <StatBox
-        className="md:col-span-2 xl:col-span-2"
-        id="gpa-what-if"
-        title="GPA if a grade changes"
-        subtitle="Your semester GPA if each class finishes a letter lower or higher"
-        sampleSize={sens.sample}
-        emptyMessage="No semester GPA yet"
-        emptyHint="This needs a graded class with credits and at least 5 graded scores."
-        takeaway={sens.takeaway ?? undefined}
-        link={{ href: "/settings/grading", label: "Grade scale & GPA settings" }}
-      >
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Class</TableHead>
-              <TableHead>Now</TableHead>
-              <TableHead>One letter lower</TableHead>
-              <TableHead>One letter higher</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sens.rows.map((r) => (
-              <TableRow key={r.courseId}>
-                <TableCell>
-                  <CourseLink courseId={r.courseId} code={r.code} color={r.color} />{" "}
-                  <span className="text-xs text-muted-foreground">{r.credits} cr</span>
-                </TableCell>
-                <TableCell className="tabular-nums">
-                  {r.letter} · {sens.gpa!.toFixed(2)}
-                </TableCell>
-                {[r.lower, r.higher].map((s, i) => (
-                  <TableCell key={i} className="tabular-nums">
-                    {s ? (
-                      <span>
-                        {s.letter} · {s.gpa.toFixed(2)}{" "}
-                        <span
-                          className={
-                            s.delta < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"
-                          }
-                        >
-                          ({s.delta < 0 ? "−" : "+"}
-                          {Math.abs(s.delta).toFixed(2)})
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
       </StatBox>
 
       <StatBox

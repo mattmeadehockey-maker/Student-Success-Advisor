@@ -8,7 +8,6 @@
 
 import { instantInTz, ymdInTz } from "@/lib/dates";
 import type { JournalImpact, StoredEntry } from "@/lib/journal/journal";
-import { weekOfSemester } from "./shared";
 
 export interface JournalEntryView {
   id: string;
@@ -56,20 +55,6 @@ export function entriesForList(entries: readonly JournalEntryView[], tag: string
 /** Entries written between two moments, for markers on a time axis. */
 export function entriesBetween(entries: readonly JournalEntryView[], fromMs: number, toMs: number): JournalEntryView[] {
   return entries.filter((e) => e.at >= fromMs && e.at <= toMs);
-}
-
-/** Entries grouped by the week of the semester their event starts in, for markers on the weekly chart. */
-export function entriesByWeek(
-  entries: readonly JournalEntryView[],
-  ctx: { timeZone: string; semesterStart: string | null },
-): Map<number, JournalEntryView[]> {
-  const out = new Map<number, JournalEntryView[]>();
-  if (!ctx.semesterStart) return out;
-  for (const e of entries) {
-    const week = weekOfSemester(e.day, ctx.semesterStart);
-    out.set(week, [...(out.get(week) ?? []), e]);
-  }
-  return out;
 }
 
 /**

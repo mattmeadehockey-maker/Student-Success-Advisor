@@ -301,7 +301,6 @@ const ACTIONS: Record<string, { href: string; label: string }> = {
   rising: { href: "/statistics?tab=trends#grade-over-time", label: "See the climb" },
   "beating-class": { href: "/statistics?tab=trends#vs-class", label: "See you vs the class" },
   "behind-class": { href: "/statistics?tab=trends#vs-class", label: "See you vs the class" },
-  streak: { href: "/statistics?tab=trends#personal-bests", label: "See your records" },
   slipping: { href: "/plan", label: "See your plan" },
   "early-warning": { href: "/plan", label: "Plan for the exam" },
 };

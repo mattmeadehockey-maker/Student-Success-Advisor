@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { cumulativeBase, focusRanking, gpaPath, gpaSensitivity, realismOf, safetyNets } from "./next";
+import { cumulativeBase, focusRanking, gpaPath, realismOf, safetyNets } from "./next";
 import {
   buildEmptySemester,
   buildSemester,
@@ -136,36 +136,6 @@ describe("safetyNets", () => {
       sample: 0,
     });
     expect(safetyNets(buildEmptySemester(), ctx).nets).toEqual([]);
-  });
-});
-
-describe("gpaSensitivity", () => {
-  const sem = [equalItems("a", [85, 85, 85, 85, 85], 0), equalItems("b", [100, 100, 100, 100, 100], 0)];
-  const result = gpaSensitivity(sem, rows, ctx);
-  const row = (code: string) => result.rows.find((r) => r.code === code)!;
-
-  it("shows the semester GPA with each course one letter lower or higher", () => {
-    expect(result.gpa).toBe(3.5); // B (3.00) and A (4.00), equal credits
-    expect(row("A").lower!.letter).toBe("B-");
-    expect(row("A").lower!.gpa).toBeCloseTo(3.335, 1);
-    expect(row("A").higher!.letter).toBe("B+");
-    expect(row("A").higher!.gpa).toBeCloseTo(3.665, 1);
-    expect(row("A").higher!.delta).toBeCloseTo(0.17);
-  });
-
-  it("has no step above the top letter", () => {
-    expect(row("B").higher).toBeNull();
-    expect(row("B").lower!.letter).toBe("A-");
-  });
-
-  it("leaves out courses the GPA leaves out", () => {
-    const codes = gpaSensitivity(buildSemester(), rows, ctx).rows.map((r) => r.code);
-    expect(codes).not.toContain("SEM 100");
-    expect(codes).not.toContain("NEW 101");
-  });
-
-  it("has nothing without a counted course", () => {
-    expect(gpaSensitivity(buildEmptySemester(), rows, ctx)).toEqual({ gpa: null, rows: [], takeaway: null, sample: 0 });
   });
 });
 

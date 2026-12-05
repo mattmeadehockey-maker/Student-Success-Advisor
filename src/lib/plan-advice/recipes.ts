@@ -797,7 +797,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
             ev("weekly-average", "Latest average", r0(last), "%"),
           ],
           sample: scoredWeeks.reduce((a, w) => a + w.scores, 0),
-          link: stat("trends", "weekly-average", "Average score by week"),
+          link: stat("trends", "grade-over-time", "Grade by class over time"),
           task: null,
         }),
       );
