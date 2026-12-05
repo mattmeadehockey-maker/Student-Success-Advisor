@@ -35,8 +35,8 @@ export async function getCanvasSettings(studentId: string): Promise<CanvasSettin
   const states = db.select().from(syncState).where(eq(syncState.studentId, studentId)).all();
   const sources = (
     [
-      ["canvas", "Canvas API", configured.api],
-      ["ics", "Calendar feed", configured.ics],
+      ["canvas", "Grades (Canvas token)", configured.api],
+      ["ics", "Due dates (calendar feed)", configured.ics],
     ] as const
   )
     .filter(([, , on]) => on)

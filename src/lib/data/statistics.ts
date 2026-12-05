@@ -8,9 +8,11 @@
  */
 
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { getCourseBundles, getCurrentStudent } from "@/lib/data/courses";
+import { gradesNotice, type GradesNotice } from "@/lib/canvas/freshness";
+import { canvasConnectionStatus } from "@/lib/canvas/config";
 import { db } from "@/lib/db/client";
 import { keyDates, syncState } from "@/lib/db/schema";
 import type { GradeScaleRow } from "@/lib/gpa";
@@ -55,8 +57,8 @@ export interface StatisticsContext {
   journal: JournalEntryView[];
   /** All the student's courses (any semester), to name the courses an entry is about. */
   allCourses: { id: string; code: string; name: string; color: string; semesterId: string | null }[];
-  /** The most recent successful Canvas or calendar-feed sync, or null if never. */
-  lastSyncedAt: Date | null;
+  /** Set when the Canvas grades may be out of date (token connected but not synced lately); null otherwise. */
+  gradesNotice: GradesNotice | null;
   /** How many graded scores the semester has. Used for the confidence labels. */
   scoredCount: number;
 }
@@ -114,13 +116,18 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
     ? cumulativeBase(withoutReplaced(bundles.map(toStatsCourse), history), scaleRows, history.prior)
     : cumulativeBase(bundles.map(toStatsCourse), scaleRows, prior);
 
-  const syncs = db
-    .select({ at: syncState.lastSyncedAt })
+  const gradeSync = db
+    .select({ at: syncState.lastSyncedAt, error: syncState.lastError })
     .from(syncState)
-    .where(eq(syncState.studentId, student.id))
-    .all()
-    .map((s) => s.at?.getTime() ?? 0);
-  const latest = Math.max(0, ...syncs);
+    .where(and(eq(syncState.studentId, student.id), eq(syncState.source, "canvas")))
+    .get();
+  const status = canvasConnectionStatus(student.id);
+  const notice = gradesNotice({
+    tokenConfigured: !!status.siteHost && status.tokenSet,
+    lastSyncedAt: gradeSync?.at ?? null,
+    lastError: gradeSync?.error ?? null,
+    now: Date.now(),
+  });
 
   let career: StatisticsContext["career"] = null;
   if (all) {
@@ -171,7 +178,7 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
       color: b.color,
       semesterId: b.semesterId,
     })),
-    lastSyncedAt: latest > 0 ? new Date(latest) : null,
+    gradesNotice: notice,
     scoredCount: allScoredItems(courses, { timeZone: student.timezone, semesterStart: start }).length,
   };
 });

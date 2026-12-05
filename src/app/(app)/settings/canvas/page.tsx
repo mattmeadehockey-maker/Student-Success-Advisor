@@ -90,6 +90,12 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
               )}
             </p>
           ))}
+          {!view.configured.api && (
+            <p className="text-xs text-muted-foreground">
+              No Canvas token is saved, so grades don&apos;t update from Canvas. The calendar feed only brings in due
+              dates.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Syncs automatically when you open the app and the data is over 6 hours old.
           </p>
