@@ -22,3 +22,23 @@ back to back so date-relative numbers can't drift. Two snapshots of the same com
 - Database copy: `backups/app-2026-12-05-before-site-reorg.db`, written with SQLite `VACUUM INTO` from a read-only
   connection (a plain file copy would miss the unflushed `-wal` file). Integrity check: ok. The source was not
   modified.
+
+## Stage 1: glossary
+
+- Audit: a script parsed every `.ts`/`.tsx` file in `src/` (TypeScript compiler) and collected the user-visible text
+  (JSX text and string literals that read as words; class names, ids, imports and test files left out): 2,256
+  strings. Counts per variant are in `docs/glossary.md`.
+- **Rule used (default):** the variant already used most in that wording wins. Results that matter most: _course_ over
+  _class_ (123 vs 93), _semester_ over _term_ (74 vs 56), _category_ over _group_ (48 vs 10), _kind of work_ over
+  _assignment type_ (7 vs 1), _target_ over _goal_ (32 vs 2), _due date_ over _deadline_ (59 vs 7), _busy week_ over
+  _heavy week_ (26 vs 6).
+- _Ungraded / unposted / waiting_ were two ideas, not one: an assignment that is due or handed in with no score
+  (**waiting for a score**; no single variant was common, so the brief's own word "waiting" was used) and a category
+  with no graded work yet (**not started**; `unposted` in the code).
+- _Grade / score / percent_ were also kept apart: **grade** is a course's standing, **score** is one assignment's
+  result; percent is a unit, not a concept.
+- The brief's section names were from memory; the glossary maps the code's real names (Overview, Where you lose
+  points, What affects your scores, Targets, Checks) to the new ones.
+- **Calendar and Settings are not in the brief's menu.** Removing them would remove features. Decision: Calendar
+  becomes part of Planner (a tab), Settings stays as a small link under the six main links.
+- No code changed in this stage.
