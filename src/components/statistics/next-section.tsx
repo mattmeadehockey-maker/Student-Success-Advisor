@@ -115,7 +115,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   )}
                   {r.recent !== null && (
                     <span className="block text-xs text-muted-foreground">
-                      Your last 3 on what's left: {pct(r.recent)}
+                      Your last 3 on what&apos;s left: {pct(r.recent)}
                     </span>
                   )}
                 </TableCell>
