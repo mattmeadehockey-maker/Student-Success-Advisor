@@ -72,7 +72,8 @@ async function History() {
         <section key={t.id} aria-label={t.name} className="space-y-1.5">
           <h2 className="label-caps">
             {t.name}
-            {t.gpa !== null && ` · GPA ${t.gpa.toFixed(2)}`} · {t.creditsEarned} credits
+            {t.gpa !== null ? ` · GPA ${t.gpa.toFixed(2)}` : " · pass/fail, no GPA"}
+            {t.cumulativeGpa !== null && ` · cumulative ${t.cumulativeGpa.toFixed(2)}`} · {t.creditsEarned} credits
           </h2>
           <ul className="divide-y overflow-hidden rounded-lg border bg-card">
             {t.courses.map((c) => (
@@ -81,8 +82,13 @@ async function History() {
                 className="grid grid-cols-[1fr_auto] items-start gap-x-4 px-4 py-2.5 text-sm sm:grid-cols-[1fr_8rem_6rem]"
               >
                 <div className="min-w-0">
-                  <PastCourseName id={c.id} label={c.code} officialCode={c.officialCode} displayName={c.displayName} />
-                  <p className="truncate text-xs text-muted-foreground">{c.title}</p>
+                  <PastCourseName
+                    id={c.id}
+                    label={c.displayName ?? c.title}
+                    officialTitle={c.title}
+                    displayName={c.displayName}
+                  />
+                  <p className="truncate text-xs text-muted-foreground">{c.officialCode}</p>
                 </div>
                 <span className="hidden text-muted-foreground sm:block">
                   {c.gradeType === "letter" ? "" : GRADE_TYPE_LABELS[c.gradeType]}

@@ -19,7 +19,8 @@ import {
 import { effectiveRow, summarizeHistory, transcriptTotals, type GradeScaleRow } from "@/lib/gpa";
 import { studentScale } from "@/lib/gpa-store";
 import { TranscriptDraftSchema, type TranscriptDraft } from "@/lib/transcript/draft";
-import { loadHistoryRows } from "@/lib/transcript/history";
+import { careerTerms } from "@/lib/stats/history";
+import { loadHistoryRows, loadHistoryTerms } from "@/lib/transcript/history";
 import { linkTranscriptToApp } from "@/lib/transcript/match";
 import { crossCheckRow, type AppValues, type RowCheck } from "@/lib/transcript/crosscheck";
 import { getCourseBundles, getCurrentStudent } from "./courses";
@@ -134,6 +135,8 @@ export interface PastTermView {
   name: string;
   /** The term's GPA and credits earned, from its rows (with the student's choices applied). */
   gpa: number | null;
+  /** The GPA after this term and every earlier one on the transcript; null until a graded course has counted. */
+  cumulativeGpa: number | null;
   creditsEarned: number;
   courses: PastCourseView[];
 }
@@ -167,6 +170,13 @@ export async function getTranscriptHistory(): Promise<{
     .all();
   let openMismatches = 0;
   let overridden = 0;
+  // The cumulative GPA after each term, from the transcript alone (the same maths as the Statistics career view).
+  const cumulative = new Map(
+    careerTerms({ history: loadHistoryTerms(db, student.id), app: [], scale, summary: null }).map((c) => [
+      c.key,
+      c.cumulativeGpa,
+    ]),
+  );
   const view = terms
     .map((t) => {
       const mine = rows.filter((c) => c.termId === t.id);
@@ -177,6 +187,7 @@ export async function getTranscriptHistory(): Promise<{
       id: t.id,
       name: t.name,
       gpa,
+      cumulativeGpa: cumulative.get(t.termKey ?? `t:${t.id}`) ?? null,
       creditsEarned,
       courses: rows
         // A row still in progress that matches a current course is that course: it shows on the Dashboard, not here twice.

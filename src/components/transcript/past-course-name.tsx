@@ -6,16 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateTranscriptCourseName } from "@/lib/transcript/actions";
 
-/** A past course's name with a small "Rename" control: the same display name idea as a current course. */
+/**
+ * A past course's name with a small "Rename" control: the same nickname idea as a current course. The name shown is
+ * the student's own (if set), otherwise the official title; the official code goes on its own line beneath it.
+ */
 export function PastCourseName({
   id,
   label,
-  officialCode,
+  officialTitle,
   displayName,
 }: {
   id: string;
+  /** What to show: the nickname, or the official title when there is none. */
   label: string;
-  officialCode: string;
+  /** The official title, shown as the field's placeholder (what "Reset" goes back to). */
+  officialTitle: string;
   displayName: string | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -23,8 +28,7 @@ export function PastCourseName({
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-1.5">
-        <span className="font-medium">{label}</span>
-        {displayName !== null && <span className="text-xs text-muted-foreground">{officialCode}</span>}
+        <span className="truncate font-medium">{label}</span>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -50,7 +54,7 @@ export function PastCourseName({
             aria-label="Display name"
             key={displayName ?? ""}
             defaultValue={displayName ?? ""}
-            placeholder={officialCode}
+            placeholder={officialTitle}
             autoComplete="off"
             className="h-8 max-w-56"
           />
@@ -65,7 +69,7 @@ export function PastCourseName({
               disabled={pending}
               className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
-              Reset to official name
+              Reset to official title
             </button>
           )}
           {state && (

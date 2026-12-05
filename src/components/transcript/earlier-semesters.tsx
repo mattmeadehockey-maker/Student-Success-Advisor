@@ -23,8 +23,13 @@ function PastCourseCard({ c }: { c: PastCourseView }) {
       <div className="h-20 shrink-0 bg-muted" aria-hidden />
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="min-w-0">
-          <PastCourseName id={c.id} label={c.code} officialCode={c.officialCode} displayName={c.displayName} />
-          <p className="truncate text-sm text-muted-foreground">{c.title}</p>
+          <PastCourseName
+            id={c.id}
+            label={c.displayName ?? c.title}
+            officialTitle={c.title}
+            displayName={c.displayName}
+          />
+          <p className="truncate text-sm text-muted-foreground">{c.officialCode}</p>
         </div>
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -84,10 +89,23 @@ export async function EarlierSemesters() {
                   aria-hidden
                 />
                 <span className="min-w-0 truncate px-1.5 text-base font-bold">{t.name}</span>
-                <span className="ml-auto shrink-0 pr-1 text-xs text-muted-foreground tabular-nums">
-                  {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)}{" "}
-                  credits
-                  {t.gpa !== null ? ` · GPA ${t.gpa.toFixed(2)}` : ""}
+                <span className="ml-auto flex shrink-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-0.5 pr-1 text-xs text-muted-foreground tabular-nums">
+                  <span>
+                    Semester GPA{" "}
+                    <strong className="text-sm text-foreground">
+                      {t.gpa !== null ? t.gpa.toFixed(2) : "Pass/fail"}
+                    </strong>
+                  </span>
+                  <span>
+                    Cumulative GPA{" "}
+                    <strong className="text-sm text-foreground">
+                      {t.cumulativeGpa !== null ? t.cumulativeGpa.toFixed(2) : "—"}
+                    </strong>
+                  </span>
+                  <span>
+                    {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)}{" "}
+                    credits
+                  </span>
                 </span>
               </summary>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 border-t px-3 py-3">
