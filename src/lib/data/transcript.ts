@@ -193,16 +193,18 @@ export async function getTranscriptHistory(): Promise<{
             openMismatches += check.open;
             overridden += check.overridden;
           }
+          // What counts: the transcript's value, or the app's when the student kept it (the badge says which).
+          const counted = effectiveRow(c);
           return {
             id: c.id,
             code: labelled.code,
             officialCode: labelled.officialCode,
             displayName: c.displayName,
             title: c.title,
-            grade: c.grade,
+            grade: counted.grade,
             gradeType: c.gradeType,
-            creditsAttempted: c.creditsAttempted,
-            creditsEarned: c.creditsEarned,
+            creditsAttempted: counted.creditsAttempted,
+            creditsEarned: counted.creditsEarned,
             matched: hit && c.matchedCourseId ? { id: c.matchedCourseId, label: hit.label } : null,
             check,
           };

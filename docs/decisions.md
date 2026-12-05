@@ -356,3 +356,62 @@ Plan's writing layer follows that pattern exactly.
 - **Search and filters:** the app has no course search or text filter today, so there was nothing to change. The helper
   `matchesCourseQuery` (display name, code and official name) is ready and tested for when one is added.
 - **The running dev server must be restarted** once so migration 0017 is applied to `data/app.db`.
+
+## Transcript import: choices
+
+Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing is pushed or deployed.
+
+- **Where it lives:** Settings → Transcript (`/settings/transcript`) to upload, review and apply; `/transcript` for the
+  history; "Earlier semesters (from your transcript)" under the semesters on the Dashboard. Migration
+  `0018_transcript_history` adds `transcript_imports`, `transcript_terms`, `transcript_courses`. All three are in the
+  isolation tests (seeded for both students, whole-database snapshots, account deletion).
+- **The PDF is never stored.** It is read in memory and sent to Claude with the student's own key (the same pattern as
+  syllabi: PDF → Claude → schema-checked draft → student reviews and edits → apply). Only the draft is kept, so a half
+  finished review survives a reload. Nothing from the transcript is written to a log.
+- **No student ID, no birth date.** The extraction schema has no field for them, the system prompt tells Claude never to
+  copy them, and `scrubPersonal` also strips anything that looks like either from every text field before saving. A test
+  checks the stored draft for the fake ID and fake birth date.
+- **No key, or Claude can't read it:** "Enter it by hand" starts an empty draft in the same review screen.
+- **Review is required.** Nothing reaches the history until the student presses Import. The review screen shows each
+  term's own GPA and running GPA next to the "Period Totals" and "Cumulative Totals" the transcript printed, flags any
+  term that doesn't add up, and refuses to apply with errors (blank term name, a letter grade not on the scale, and so
+  on). A mismatch against the printed totals is a warning, not a block (a transcript may use a scale the student can't
+  see).
+- **Grade scale:** the student's own scale in the app (Babson: A 4.00, A- 3.67, B+ 3.33, B 3.00, B- 2.67, C+ 2.33, C 2.00,
+  C- 1.67, D+ 1.33, D 1.00, F 0.00). It reproduces the 3.76 on the sample (see `test-fixtures.ts`). The transcript's own
+  "Grade Points" column is used only for the self-check, never for the GPA, so the GPA maths stays in `src/lib/gpa.ts`.
+- **How each grade type counts (`transcriptRowEffect`):** letter = attempted, earned (0 for F), in the GPA; pass/fail =
+  attempted and earned, not in the GPA; withdrawal and incomplete = attempted, nothing earned, not in the GPA; transfer
+  and AP/test = earned only; in progress and repeated = count for nothing. **Deviation to know about:** a withdrawal
+  counts as credits *attempted* but earns none; if the school doesn't count W as attempted the student can change the
+  row's type in review.
+- **Repeats are explicit.** The student marks the earlier try "Repeated (not counted)". The app doesn't guess which of
+  two rows with the same code is the replaced one (it only lists them in the review notes).
+- **Hand-entered "earlier GPA" is ignored once a transcript exists.** The transcript is the better source, and
+  counting both would double the same semesters. The grading settings page says so.
+- **Nothing is counted twice.** A transcript row that matches a current app course replaces that course in the
+  cumulative GPA (`replacedCourseIds`); an in-progress row never replaces anything and is hidden from the history while
+  it matches a current course. App courses the transcript doesn't list still count at today's standings.
+- **Matching:** by term (season and year, from the semester name or the course's own term text) plus normalized course
+  code. Never the display name. If two app courses would match, the row stays unmatched. Links are refreshed whenever the
+  history is read, so a course added later is picked up.
+- **Cross-check and overrides:** the final grade and the credits are compared (letters ignore case and spacing). A
+  difference shows an amber warning on the row with two buttons: keep the transcript's value or use the app's. The
+  choice is saved (`grade_choice`/`credits_choice`) with a snapshot of the app's value at that moment, shows as
+  "Overridden" (or "Checked"), has an Undo, and the history's totals use the chosen value. The app's value is read on the
+  server, never taken from the browser.
+- **Re-importing** replaces the previous applied import but carries over each course's display name and the
+  keep-which-value choices by term + code. Limits: 10 uploads a day, 20 imports stored.
+- **Display names** work on past courses too (same helper as the rest of the app).
+- **Statistics "All semesters":** a "Show" dropdown at the top (`?scope=all`; "This semester" is the default and the URL
+  stays clean). The page passes the value `"all"` where a semester id normally goes (`ALL_SEMESTERS` in
+  `src/lib/stats/scope.ts`). Per tab: Summary shows the career box and the usual records; Current standing shows
+  "Term by term" (courses, credits, term GPA, cumulative GPA); Trends shows the GPA-by-term chart; Patterns, Lost points
+  and Journal run on every course with a note saying so; Grade targets and Error check say they look forward from today
+  and so only make sense for This semester. The tab bar's flag counts still describe the picked semester.
+  The semester picker is hidden in all mode. The maths is `src/lib/stats/history.ts`, which reuses `gpa.ts`.
+- **Not touched:** Canvas calls and client, the grade engine, Plan, Calendar, and the current-semester Dashboard cards
+  (apart from the cumulative GPA and credits-earned numbers, which now include the transcript).
+- **Restart needed:** the running `npm run dev` must be restarted once so migration 0018 applies to `data/app.db`.
+- **Late fix found while testing in the browser:** after "Use the app's value", the history row still printed the
+  transcript's grade even though the totals used the app's. The row now prints the value that counts.

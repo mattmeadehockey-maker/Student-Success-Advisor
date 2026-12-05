@@ -98,3 +98,42 @@ Today in your data is early December and you have no earlier semester, so some c
 1. Phone width (375 px): cards stack, nothing scrolls sideways, tabs scroll inside their row.
 2. Dark mode (Settings): cards, chips, the recap and the scorecard stay readable.
 3. The browser console shows no errors.
+
+## Transcript history (phases 1 to 5)
+
+**Restart `npm run dev` first** so migration 0018 is applied to your database. All of the steps below were tried in a
+browser on a throwaway copy of the app (its own empty database seeded with the demo student, the fake transcript from
+the tests, no Canvas or Claude key), never on `data/app.db`.
+
+### Upload, review, apply (phases 1 and 2)
+1. Settings → **Transcript**. Choose your Workday PDF and press **Upload and read** (needs your Claude key from
+   Settings → Syllabi). No key? Press **Enter it by hand** and type the terms and courses in the same screen.
+2. You land on "Review transcript". Every term is a table you can edit (course, title, grade, type, credits). Under the
+   top you see "Cumulative GPA from these rows" (3.76 on the fake sample) and either "Every term matches the totals
+   your transcript printed" or a list of terms that don't.
+3. Press **Import transcript**. You are back in Settings with "Imported 5 terms and 16 courses."
+4. Your student ID and birth date are never saved, and neither is the PDF.
+
+### See your past semesters (phases 2 and 4)
+1. Dashboard: under your semesters, "Earlier semesters (from your transcript)" lists each term with credits and GPA.
+   The Cumulative GPA card now says "with your transcript · N credits earned" (3.76 and 50 on the sample).
+2. Open **Transcript history**: each term lists its courses; use the pencil beside a code to give a past course your own
+   name. At the top: "Matches the 3.76 printed on your transcript."
+
+### Mismatch warning and override (phase 3)
+1. If an app course has the same term and code as a transcript row but a different final grade or credits, the history
+   shows an amber warning on that row ("Final grade doesn't match: your transcript says A, the app says A-").
+2. Choose **Keep the transcript's A** or **Use the app's A-**. The row then says **Overridden** and what it is using,
+   with **Undo**. The cumulative GPA moves to match the choice (3.74 in the test).
+
+### Statistics: All semesters (phase 5)
+1. Statistics → the **Show** dropdown at the top: "This semester" (default) or "All semesters".
+2. With All semesters: Summary shows "Your college career so far"; Current standing shows "Term by term"; Trends shows
+   "GPA by term" (a line for each term and one for the cumulative GPA). Grade targets and Error check explain that they
+   only make sense for one semester. Other tabs show every course with a note.
+
+### Checked
+`npx tsc --noEmit`, `npx vitest run` (849 tests), `npm run lint` all pass. The throwaway server had no console errors
+and none of the Statistics tabs failed in All semesters. I did not look at phone width or dark mode for the new screens,
+and the styling couldn't be judged (the throwaway server ran without the project's CSS pipeline), so give the new
+screens a quick look on your side.
