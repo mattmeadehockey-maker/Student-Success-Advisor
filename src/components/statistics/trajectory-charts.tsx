@@ -6,6 +6,8 @@
  * screen readers, and a table of the same numbers is one click away.
  */
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Bar,
@@ -144,9 +146,11 @@ export function RunningGradeChart({
   entries: JournalEntryView[];
   courses: CourseLabel[];
 }) {
+  const router = useRouter();
   const groups = useMemo(() => groupByDay(entries, timeZone), [entries, timeZone]);
   const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const [open, setOpen] = useState<JournalEntryView[] | null>(null);
+  const openCourse = (courseId: string) => router.push(`/courses/${courseId}?tab=assignments`);
   const lastMarker = Math.max(0, ...groups.map((g) => g.at));
   const drawn = lines.filter((l) => l.points.length > 0);
   const values = drawn.flatMap((l) => l.points.map((p) => p.percent));
@@ -166,7 +170,9 @@ export function RunningGradeChart({
         {lines.map((l) => (
           <li key={l.courseId} className="flex items-center gap-1.5">
             <CourseDot color={l.color} />
-            <span>{l.code}</span>
+            <Link href={`/courses/${l.courseId}`} className="hover:text-primary hover:underline">
+              {l.code}
+            </Link>
             {l.points.length > 0 ? (
               <span className="text-muted-foreground tabular-nums">
                 {l.points[l.points.length - 1].percent.toFixed(1)}%
@@ -219,6 +225,7 @@ export function RunningGradeChart({
                           {l.code} {row[l.courseId].toFixed(1)}%
                         </div>
                       ))}
+                    <div className="mt-1 text-muted-foreground">Click a line to open the course</div>
                   </TooltipBox>
                 );
               }}
@@ -256,7 +263,16 @@ export function RunningGradeChart({
                 connectNulls
                 isAnimationActive={false}
                 dot={false}
-                activeDot={{ r: 4, fill: l.color, stroke: "var(--card)", strokeWidth: 2 }}
+                style={{ cursor: "pointer" }}
+                onClick={() => openCourse(l.courseId)}
+                activeDot={{
+                  r: 4,
+                  fill: l.color,
+                  stroke: "var(--card)",
+                  strokeWidth: 2,
+                  style: { cursor: "pointer" },
+                  onClick: () => openCourse(l.courseId),
+                }}
               />
             ))}
           </LineChart>
@@ -290,6 +306,7 @@ export function SemesterArcChart({
   courses: CourseLabel[];
   timeZone: string;
 }) {
+  const router = useRouter();
   const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const [open, setOpen] = useState<JournalEntryView[] | null>(null);
   const heavy = weeks.filter((w) => w.heavy);
@@ -388,11 +405,21 @@ export function SemesterArcChart({
                       {w.due} due{w.exams > 0 ? `, ${w.exams} exam${w.exams === 1 ? "" : "s"}` : ""}
                       {w.heavy ? " · heavy week" : ""}
                     </div>
+                    <div className="mt-1 text-muted-foreground">Click the bar to open that month in the Calendar</div>
                   </TooltipBox>
                 );
               }}
             />
-            <Bar dataKey="avg" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            <Bar
+              dataKey="avg"
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+              style={{ cursor: "pointer" }}
+              onClick={(_, index) => {
+                const w = weeks[index];
+                if (w) router.push(`/?month=${w.weekStart.slice(0, 7)}`);
+              }}
+            >
               {weeks.map((w) => (
                 <Cell key={w.week} fill="var(--primary)" fillOpacity={w.heavy ? 1 : 0.4} />
               ))}

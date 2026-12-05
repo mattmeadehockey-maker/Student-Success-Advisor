@@ -5,6 +5,7 @@ import { confidenceFor } from "@/lib/stats/confidence";
 import { CONFIDENCE_THRESHOLDS } from "@/lib/stats/constants";
 import { cn } from "@/lib/utils";
 import { ConfidenceLabel } from "./confidence-label";
+import { EmptyInsight } from "./empty-insights";
 
 /**
  * The one box every statistic sits in: a small title (its subtitle is one hover away on the info icon), the bold
@@ -47,22 +48,15 @@ export function StatBox({
   const hidden = confidenceFor(sampleSize) === "hidden";
   if (hidden) {
     return (
-      <div
-        id={id}
-        className="order-last col-span-full flex min-w-0 scroll-mt-16 flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground"
-      >
-        <span className="font-bold text-foreground">{title}</span>
-        <span>
-          {emptyMessage ?? "Not enough data yet"}.{" "}
-          {emptyHint ??
-            `Needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores; there ${sampleSize === 1 ? "is" : "are"} ${sampleSize} so far.`}
-        </span>
-        {link && (
-          <Link href={link.href} className="text-primary hover:underline">
-            {link.label} →
-          </Link>
-        )}
-      </div>
+      <EmptyInsight
+        id={id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+        title={title}
+        message={`${emptyMessage ?? "Not enough data yet"}. ${
+          emptyHint ??
+          `Needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores; there ${sampleSize === 1 ? "is" : "are"} ${sampleSize} so far.`
+        }`}
+        link={link}
+      />
     );
   }
   return (

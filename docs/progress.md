@@ -164,3 +164,17 @@ screens a quick look on your side.
 7. **Journal payoff:** once you have enough entries with graded work after them, the journal panel shows one line such as
    "Work after “Busy week” entries scores 6 points below your normal. A pattern, not proof of cause." It appears after
    you save an entry and at the top of **Entries**. With too little data, nothing shows.
+
+### Statistics: ranked insights, clickable charts, one line for what is still empty
+1. **Overview:** three cards in the order to act on them: 1 Top priority, 2 Biggest risk, 3 Biggest win. Each ends with
+   one button for the next step ("See the full ranking", "See your plan", "See the climb", "See your records", or the
+   flagged-grade link), plus the course name, which opens the course.
+2. **Trends:** the course names above "Grade by class over time" are links, and clicking a line opens that course's
+   assignments. Clicking a bar in "Average score by week" opens that month in the Calendar. The hover note says so.
+3. **Empty boxes:** a tab no longer shows a line for each box that lacks data. At the bottom it shows one line, for
+   example "4 more insights will appear as you add data. See what each needs"; open it to read what each is waiting for
+   (and any link to add it). On What's costing you with the demo data, 4 boxes collapse into that one line.
+4. Tried on a throwaway copy of the app (demo student, no Claude key or Canvas): the Overview cards, the empty-boxes
+   line and its list, the course links, the line click (opened the course's assignments) and the bar click (opened the
+   Calendar for that month), and opening the journal panel (which now reads the journal line without an error). I did
+   not look at how it is styled, phone width or dark mode.

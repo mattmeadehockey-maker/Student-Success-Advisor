@@ -12,10 +12,11 @@ import { ConfidenceLabel } from "./confidence-label";
 import { CourseLink, Figure } from "./driver-parts";
 import { StatBoxSkeleton } from "./stat-box";
 
+/** Ranked by what to do first: the priority, then the risk, then the win to keep going. */
 const TONE = {
-  win: { id: "biggest-win", label: "Biggest win", bar: "border-t-emerald-500" },
-  heads: { id: "biggest-risk", label: "Biggest risk", bar: "border-t-amber-500" },
-  doThis: { id: "top-priority", label: "Top priority", bar: "border-t-primary" },
+  doThis: { id: "top-priority", label: "Top priority", bar: "border-t-primary", rank: 1 },
+  heads: { id: "biggest-risk", label: "Biggest risk", bar: "border-t-amber-500", rank: 2 },
+  win: { id: "biggest-win", label: "Biggest win", bar: "border-t-emerald-500", rank: 3 },
 } as const;
 
 function Card({
@@ -39,7 +40,15 @@ function Card({
       )}
     >
       <header className="flex items-start justify-between gap-3">
-        <h3 className="label-caps">{TONE[tone].label}</h3>
+        <h3 className="label-caps flex items-center gap-2">
+          <span
+            className="inline-flex size-5 items-center justify-center rounded-full bg-muted text-[11px] text-foreground"
+            aria-hidden
+          >
+            {TONE[tone].rank}
+          </span>
+          {TONE[tone].label}
+        </h3>
         {card && <ConfidenceLabel sampleSize={card.sample} quietWhenStrong />}
       </header>
       {card ? (
@@ -48,9 +57,12 @@ function Card({
           <p className="text-sm text-muted-foreground">{card.detail}</p>
           <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs">
             {course && card.courseId && <CourseLink courseId={card.courseId} code={course.code} color={course.color} />}
-            {card.link && (
-              <Link href={card.link.href} className="text-primary hover:underline">
-                {card.link.label} →
+            {card.action && (
+              <Link
+                href={card.action.href}
+                className="ml-auto inline-flex h-7 items-center rounded-md border bg-background px-2.5 font-medium text-primary hover:bg-muted"
+              >
+                {card.action.label} →
               </Link>
             )}
           </div>
@@ -88,16 +100,16 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
     <section aria-label="Summary" className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
         <Card
-          tone="win"
-          card={headline.win}
-          empty="Nothing stands out yet. It needs a few more graded scores."
+          tone="doThis"
+          card={headline.doThis}
+          empty="No course is close enough to its next letter to suggest one."
           courses={courses}
         />
         <Card tone="heads" card={headline.heads} empty="Nothing needs your attention right now." courses={courses} />
         <Card
-          tone="doThis"
-          card={headline.doThis}
-          empty="No course is close enough to its next letter to suggest one."
+          tone="win"
+          card={headline.win}
+          empty="Nothing stands out yet. It needs a few more graded scores."
           courses={courses}
         />
       </div>

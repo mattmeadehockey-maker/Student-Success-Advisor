@@ -92,6 +92,16 @@ describe("buildHeadline", () => {
     expect(h.doThis!.courseId).toBe(c.id);
   });
 
+  it("gives every insight one next step: its own link when it has one, else the statistic behind it", () => {
+    const up = simple("up", [60, 62, 64, 85, 90, 95, null, null]);
+    const down = simple("down", [95, 92, 90, 88, 80, 70, 65, null]);
+    const h = buildHeadline(inputsFor([up, down]), 13);
+    expect(h.win!.action).toEqual({ href: "/statistics?tab=trends#grade-over-time", label: "See the climb" });
+    expect(h.heads!.action).toEqual({ href: "/plan", label: "See your plan" });
+    // Do this already carries the ranking link, and that is its action.
+    expect(h.doThis!.action).toEqual(h.doThis!.link);
+  });
+
   it("works on the realistic semester without throwing", () => {
     const h = buildHeadline(inputsFor(buildSemester()), 30);
     for (const card of [h.win, h.heads, h.doThis]) if (card) expect(card.title.length).toBeGreaterThan(0);

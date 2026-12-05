@@ -37,6 +37,8 @@ export interface HeadlineCard {
   sample: number;
   courseId?: string;
   link?: { href: string; label: string };
+  /** The one next step for this insight: where to look or what to do about it. Set for every card. */
+  action?: { href: string; label: string };
 }
 
 export interface WorkingFigure {
@@ -288,11 +290,33 @@ export function whatsWorking(i: Pick<HeadlineInputs, "timing" | "crunch" | "jour
   };
 }
 
+/**
+ * Where each kind of insight sends the student. A card's own link (a flagged grade, the full ranking) is already the
+ * most specific next step, so it wins; otherwise the card points at the statistic behind it or at Plan.
+ */
+const ACTIONS: Record<string, { href: string; label: string }> = {
+  improved: { href: "/statistics?tab=trends#grade-over-time", label: "See the climb" },
+  rising: { href: "/statistics?tab=trends#grade-over-time", label: "See the climb" },
+  "beating-class": { href: "/statistics?tab=costs#vs-class", label: "See you vs the class" },
+  "behind-class": { href: "/statistics?tab=costs#vs-class", label: "See you vs the class" },
+  streak: { href: "/statistics?tab=summary#personal-bests", label: "See your records" },
+  slipping: { href: "/plan", label: "See your plan" },
+  "early-warning": { href: "/plan", label: "Plan for the exam" },
+};
+
+export function withAction(card: HeadlineCard | null): HeadlineCard | null {
+  if (!card) return null;
+  return {
+    ...card,
+    action: card.link ?? ACTIONS[card.kind] ?? { href: "/statistics?tab=targets", label: "See your targets" },
+  };
+}
+
 export function buildHeadline(inputs: HeadlineInputs, scoredCount: number): Headline {
   return {
-    win: pick(winCandidates(inputs)),
-    heads: pick(headsUpCandidates(inputs, scoredCount)),
-    doThis: doThisCard(inputs.focus),
+    win: withAction(pick(winCandidates(inputs))),
+    heads: withAction(pick(headsUpCandidates(inputs, scoredCount))),
+    doThis: withAction(doThisCard(inputs.focus)),
     working: whatsWorking(inputs),
   };
 }
