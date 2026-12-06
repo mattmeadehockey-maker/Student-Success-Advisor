@@ -78,8 +78,11 @@ export function GpaCards({
   const now = latest?.result ?? null;
   const notes = now ? leftOut(now) : null;
   const fromTranscript = creditsEarned !== null;
-  const change =
-    completed.gpa !== null && cumulative.gpa !== null ? Math.round((cumulative.gpa - completed.gpa) * 100) / 100 : null;
+  // Compare the unrounded GPAs: two figures that both show 3.73 can still differ by a few thousandths.
+  const exact = (r: GpaResult) => (r.credits > 0 ? r.qualityPoints / r.credits : null);
+  const before = exact(completed);
+  const after = exact(cumulative);
+  const change = before !== null && after !== null ? Math.round((after - before) * 1000) / 1000 : null;
   const panelId = "gpa-panel";
 
   return (
@@ -138,7 +141,7 @@ export function GpaCards({
                 ? null
                 : change === 0
                   ? "No change from your current cumulative GPA"
-                  : `${change > 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(2)} from your current cumulative GPA`,
+                  : `${change > 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(Math.abs(change) >= 0.01 ? 2 : 3)} from your current cumulative GPA`,
             ]}
           />
         </div>
