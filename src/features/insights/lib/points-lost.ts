@@ -9,11 +9,12 @@
  */
 
 import { computeGpa, pointsFor, type GradeScaleRow } from "@/shared/gpa";
-import { currentGrade, itemShareOfFinal, letterFor, whatIf } from "@/shared/grades";
+import { itemShareOfFinal, whatIf } from "@/shared/grades";
 import { WORK_KINDS, WORK_KIND_LABEL, type WorkKind } from "@/shared/stats/kind-of-work";
 import type { ScoredItem, StatsCourse } from "@/shared/stats/types";
-import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/shared/config";
+import { LEADERBOARD_SIZE } from "@/shared/config";
 import { mean } from "@/shared/stats/numbers";
+import { toGpaCourse } from "@/shared/stats/gpa-course";
 import { type ScoredItemContext, scoredItems } from "@/shared/stats/scored-items";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
@@ -62,28 +63,18 @@ export function gpaWaterfall(
   ctx: ScoredItemContext,
 ): GpaWaterfall {
   const top = Math.max(0, ...scaleRows.map((r) => r.points)) || 4;
-  const letterOf = (c: StatsCourse) =>
-    letterFor(currentGrade(c.input).percent, c.input.scale ?? [...DEFAULT_GRADE_SCALE]);
-
-  // The same GPA function the Dashboard uses decides which courses count and what the GPA is.
-  const result = computeGpa(
-    courses.map((c) => ({
-      id: c.id,
-      code: c.code,
-      targetGrade: c.targetGrade,
-      gradedCredits: c.gradedCredits,
-      letter: letterOf(c),
-    })),
-    scaleRows,
-  );
+  // The same GPA function and course letters as the Courses page decide which courses count and what the GPA is
+  // (a finished course counts with its final grade from the transcript).
+  const counted = new Map(courses.map((c) => [c.id, toGpaCourse(c)]));
+  const result = computeGpa([...counted.values()], scaleRows);
   const skippedIds = new Map(result.skipped.map((s) => [s.id, s]));
 
   const steps: WaterfallStep[] = [];
   for (const c of courses) {
     if (skippedIds.has(c.id)) continue;
-    const letter = letterOf(c)!;
+    const letter = counted.get(c.id)!.letter!;
     const gradePoints = pointsFor(scaleRows, letter)!;
-    const credits = c.gradedCredits!;
+    const credits = counted.get(c.id)!.gradedCredits!;
     steps.push({
       courseId: c.id,
       code: c.code,

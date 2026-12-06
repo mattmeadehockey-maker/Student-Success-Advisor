@@ -182,7 +182,9 @@ export function focusRanking(
     // Semester GPA if this course finishes one letter higher, or one letter lower.
     let gain: number | null = null;
     let loss: number | null = null;
-    const counted = !passFail && base.gpa !== null && !base.skipped.some((s) => s.id === course.id);
+    // A finished course's final grade is on the transcript: no letter up or down is left to win or lose.
+    const counted =
+      !passFail && !course.final && base.gpa !== null && !base.skipped.some((s) => s.id === course.id);
     const withLetter = (letter: string) =>
       computeGpa(
         gpaCourses.map((g) => (g.id === course.id ? { ...g, letter } : g)),
@@ -341,16 +343,22 @@ export interface CumulativeBase {
   gpa: number | null;
   credits: number;
   qualityPoints: number;
+  /** Where the grades before the app's courses come from: the transcript, the earlier GPA typed in Settings, or nowhere. */
+  earlier?: "transcript" | "entered" | null;
 }
 
-/** Every course the student has, plus their hand-entered earlier GPA, at today's standings. */
+/**
+ * Every course the student has at today's standings (a finished one at its final grade), plus the grades before them:
+ * the transcript's history or the hand-entered earlier GPA.
+ */
 export function cumulativeBase(
   courses: readonly StatsCourse[],
   scaleRows: readonly GradeScaleRow[],
   prior: PriorGpa | null,
+  earlier: CumulativeBase["earlier"] = prior ? "entered" : null,
 ): CumulativeBase {
   const r = computeGpa(courses.map(toGpaCourse), scaleRows, prior);
-  return { gpa: r.gpa, credits: r.credits, qualityPoints: r.qualityPoints };
+  return { gpa: r.gpa, credits: r.credits, qualityPoints: r.qualityPoints, earlier };
 }
 
 export type GpaPath =

@@ -5,6 +5,7 @@ import { Nav, NavLinks, NavToggle } from "@/shared/app-shell/nav";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { SemesterBar } from "@/shared/semester/semester-bar";
+import { Tour } from "@/shared/tour/tour";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 const APP_NAME = "Student Success Advisor";
@@ -42,6 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Suspense fallback={null}>
               <SemesterBar />
             </Suspense>
+            <Tour />
             <ThemeToggle />
           </div>
         </header>

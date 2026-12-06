@@ -17,14 +17,14 @@ import { db } from "@/shared/db/client";
 import { keyDates, syncState } from "@/shared/db/schema";
 import type { GradeScaleRow } from "@/shared/gpa";
 import { studentScale } from "@/shared/data/gpa-store";
-import { summarizeCourse } from "@/shared/db/mappers";
+import { summarizeCourse, type CourseBundle } from "@/shared/db/mappers";
 import { listJournal } from "@/features/journal/lib/journal";
 import { listSemesters } from "@/shared/semesters/semesters";
-import { loadHistory, loadHistoryTerms } from "@/features/data/transcript/history";
+import { loadFinalGrades, loadHistory, loadHistoryTerms } from "@/features/data/transcript/history";
 import { withoutReplaced } from "@/shared/gpa";
 import { careerSummary, careerTerms, type CareerSummary, type CareerTerm } from "@/features/insights/lib/history";
 import { isAllSemesters } from "@/shared/stats/scope";
-import { toStatsCourse } from "@/shared/stats/from-bundle";
+import { toStatsCourse as bundleToStats } from "@/shared/stats/from-bundle";
 import { cumulativeBase, type CumulativeBase } from "@/features/planner/lib/next";
 import { numberEntries, type JournalEntryView } from "@/features/journal/lib/journal-view";
 import type { StatsCourse } from "@/shared/stats/types";
@@ -72,6 +72,9 @@ export interface StatisticsContext {
 export const getStatisticsContext = cache(async (semesterId?: string): Promise<StatisticsContext> => {
   const student = await getCurrentStudent();
   const bundles = await getCourseBundles(student.id);
+  // A finished course's final grade from the transcript, so every GPA figure counts it the way the registrar does.
+  const finals = loadFinalGrades(db, student.id);
+  const toStatsCourse = (b: CourseBundle): StatsCourse => ({ ...bundleToStats(b), final: finals.get(b.id) ?? null });
   const semesters = listSemesters(db, student.id).map((s) => ({
     id: s.id,
     name: s.name,
@@ -115,7 +118,7 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
   // With a transcript, its history is the "earlier GPA" and the app courses it already counts are left out.
   const history = loadHistory(db, student.id, scaleRows);
   const cumulative = history
-    ? cumulativeBase(withoutReplaced(bundles.map(toStatsCourse), history), scaleRows, history.prior)
+    ? cumulativeBase(withoutReplaced(bundles.map(toStatsCourse), history), scaleRows, history.prior, "transcript")
     : cumulativeBase(bundles.map(toStatsCourse), scaleRows, prior);
 
   const gradeSync = db

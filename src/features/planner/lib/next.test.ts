@@ -224,6 +224,6 @@ describe("cumulativeBase", () => {
   });
 
   it("is empty with nothing counted", () => {
-    expect(cumulativeBase([], rows, null)).toEqual({ gpa: null, credits: 0, qualityPoints: 0 });
+    expect(cumulativeBase([], rows, null)).toEqual({ gpa: null, credits: 0, qualityPoints: 0, earlier: null });
   });
 });

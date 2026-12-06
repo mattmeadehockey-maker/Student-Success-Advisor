@@ -15,8 +15,8 @@ import { CourseStanding, CourseStandingSkeleton } from "@/features/home/componen
 export const metadata: Metadata = { title: "Home" };
 
 /**
- * Home: the semester at a glance. The headline strip (Win, Heads up, Do this, What's working) and one row per course
- * (Course standing). The semester comes from the shared choice in the top bar.
+ * Home: the semester at a glance. One row per course (Course standing) first, then the headline strip (Win, Heads up,
+ * Do this, What's working). The semester comes from the shared choice in the top bar.
  */
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
@@ -25,8 +25,8 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
       <Suspense
         fallback={
           <div className="flex flex-col gap-6">
-            <HeadlineSkeleton />
             <CourseStandingSkeleton />
+            <HeadlineSkeleton />
           </div>
         }
       >
@@ -58,11 +58,11 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
         <EmptySemester name={ctx.selected?.name ?? null} />
       ) : (
         <>
-          <Suspense fallback={<HeadlineSkeleton />}>
-            <HeadlineSection semesterId={semesterId} />
-          </Suspense>
           <Suspense fallback={<CourseStandingSkeleton />}>
             <CourseStanding semesterId={semesterId} />
+          </Suspense>
+          <Suspense fallback={<HeadlineSkeleton />}>
+            <HeadlineSection semesterId={semesterId} />
           </Suspense>
         </>
       )}

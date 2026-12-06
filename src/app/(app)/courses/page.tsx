@@ -1,19 +1,16 @@
 import { officialLine } from "@/shared/lib/course-name";
-import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
-import { CourseDot } from "@/shared/components/course-chip";
 import { StandingBadge } from "@/shared/components/standing-badge";
 import { GpaCards } from "@/features/courses/components/gpa-cards";
 import { SemesterList, type SemesterItem } from "@/features/courses/components/semester-list";
 import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
 import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
 import { ScrollArea } from "@/shared/ui/scroll-area";
-import { getSemesterGroups, type CourseCard } from "@/shared/data/courses";
-import { getSyllabusList } from "@/features/courses/data/syllabus";
+import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
 import { anthropicConfigured } from "@/features/courses/syllabus/service";
@@ -48,61 +45,8 @@ async function CoursesContent() {
   );
 }
 
-const STATUS_LABEL = {
-  ready: "Ready to review",
-  failed: "Couldn't be read",
-  extracting: "Being read",
-  confirmed: "Imported",
-} as const;
-
-/** Every syllabus uploaded: one line when closed; open by default when one needs attention. */
-async function Syllabi() {
-  const docs = await getSyllabusList();
-  if (docs.length === 0) return null;
-  const imported = docs.filter((d) => d.status === "confirmed").length;
-  const waiting = docs.length - imported;
-  return (
-    <details
-      className="group mb-3 shrink-0 rounded-sm border border-rule-strong px-3 py-1.5 text-sm"
-      open={waiting > 0}
-    >
-      <summary className="flex cursor-pointer list-none items-center gap-2">
-        <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="label-caps">Syllabi</span>
-        <span className="text-muted-foreground">
-          {docs.length} uploaded · {imported} imported
-          {waiting > 0 && <span className="text-amber-700 dark:text-amber-400"> · {waiting} need attention</span>}
-        </span>
-        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-          <span className="group-open:hidden">Show</span>
-          <span className="hidden group-open:inline">Hide</span>
-        </span>
-      </summary>
-      <ScrollArea label="Uploaded syllabi" className="mt-1.5">
-        <ul className="divide-y">
-          {docs.map((d) => (
-            <li key={d.id}>
-              <Link
-                href={`/syllabus/${d.id}`}
-                className="flex items-center gap-2 rounded-sm px-1 py-1.5 hover:bg-muted"
-              >
-                {d.courseColor && <CourseDot color={d.courseColor} />}
-                <span className="w-20 shrink-0 font-medium">{d.courseCode ?? "New course"}</span>
-                <span className="truncate">{d.originalName}</span>
-                <span className="ml-auto shrink-0 text-muted-foreground">
-                  {d.status === "confirmed" ? d.when : `${STATUS_LABEL[d.status]} · ${d.when}`}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </ScrollArea>
-    </details>
-  );
-}
-
 /** A course's preview card: where it stands, its target, and what's next. */
-function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezone: string }) {
+function CourseCardLink({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
   return (
     <Link
       href={`/courses/${c.id}`}
@@ -119,17 +63,29 @@ function CourseCardLink({ c, now, timezone }: { c: CourseCard; now: Date; timezo
           <StandingBadge standing={c.standing} className="shrink-0" />
         </div>
         <div className="flex items-end justify-between gap-4">
-          <div>
-            <div className="label-caps">Current</div>
-            <div className="figure text-2xl leading-8">
-              {formatPercent(c.current.percent)}
-              <span className="ml-2 text-lg font-medium text-muted-foreground">{c.current.letter ?? ""}</span>
+          {c.final ? (
+            <div>
+              <div className="label-caps">Final</div>
+              <div className="figure text-2xl leading-8">
+                {c.final.grade ?? "—"}
+                <span className="ml-2 text-sm font-medium text-muted-foreground">from transcript</span>
+              </div>
             </div>
-          </div>
-          <div className="text-right">
-            <div className="label-caps">Target</div>
-            <div className="figure text-2xl leading-8">{c.targetGrade}</div>
-          </div>
+          ) : (
+            <>
+              <div>
+                <div className="label-caps">Current</div>
+                <div className="figure text-2xl leading-8">
+                  {formatPercent(c.current.percent)}
+                  <span className="ml-2 text-lg font-medium text-muted-foreground">{c.current.letter ?? ""}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="label-caps">Target</div>
+                <div className="figure text-2xl leading-8">{c.targetGrade}</div>
+              </div>
+            </>
+          )}
         </div>
         <div className="mt-auto truncate border-t pt-2 text-sm">
           <span className="text-muted-foreground">Next: </span>
@@ -152,7 +108,7 @@ async function Semesters() {
   const now = new Date();
   const configured = anthropicConfigured(student.id);
 
-  const gridFor = (cards: CourseCard[]) => (
+  const gridFor = (cards: SemesterCourseCard[]) => (
     <ScrollArea label="Courses" innerClassName="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
       {cards.map((c) => (
         <CourseCardLink key={c.id} c={c} now={now} timezone={student.timezone} />
@@ -194,8 +150,12 @@ async function Semesters() {
 
   return (
     <>
-      <GpaCards latest={gpa.latest} cumulative={gpa.cumulative} creditsEarned={gpa.creditsEarned} />
-      <Syllabi />
+      <GpaCards
+        latest={gpa.latest}
+        completed={gpa.completed}
+        cumulative={gpa.cumulative}
+        creditsEarned={gpa.creditsEarned}
+      />
       <SemesterList items={items} />
       <Suspense fallback={null}>
         <EarlierSemesters />

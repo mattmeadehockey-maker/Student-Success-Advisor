@@ -4,10 +4,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { topPriority, type KeepStatus, type Realism } from "@/features/planner/lib/next";
 import { cn } from "@/shared/lib/utils";
-import { CourseLink, pct } from "@/features/insights/components/driver-parts";
+import { pct } from "@/features/insights/components/driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
-import { focusFor, safetyNetsFor, standingFor } from "@/shared/data/cached-stats";
+import { focusFor, standingFor } from "@/shared/data/cached-stats";
 
 const REALISM: Record<Realism, { label: string; className: string; note: string }> = {
   within: {
@@ -62,7 +62,6 @@ const loss = (n: number) => `\u2212${Math.abs(n).toFixed(2)}`;
 export async function NextSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   const focus = focusFor(ctx);
-  const nets = safetyNetsFor(ctx);
   // The same pick as Home's Do this card.
   const first = topPriority(focus);
   const graded = new Map(standingFor(ctx).rows.map((r) => [r.courseId, r.gradedShare]));
@@ -208,29 +207,6 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
             ))}
           </TableBody>
         </Table>
-      </StatBox>
-
-      <StatBox
-        wide
-        id="dropped-scores"
-        title="Dropped scores"
-        subtitle="What a drop-lowest rule means for your next score"
-        sampleSize={nets.sample}
-        emptyMessage="No dropped scores yet"
-        emptyHint={`This needs a category whose drop-lowest rule has already dropped a score, and at least ${CONFIDENCE_THRESHOLDS.low} graded scores in its course.`}
-        takeaway={nets.takeaway ?? undefined}
-      >
-        <ul className="space-y-3">
-          {nets.nets.map((n) => (
-            <li key={`${n.courseId}-${n.categoryName}`} className="space-y-1">
-              <p>
-                <CourseLink courseId={n.courseId} code={n.code} color={n.color} />{" "}
-                <span className="text-muted-foreground">· {n.categoryName}</span>
-              </p>
-              <p>{n.message}</p>
-            </li>
-          ))}
-        </ul>
       </StatBox>
     </>
   );

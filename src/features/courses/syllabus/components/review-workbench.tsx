@@ -32,6 +32,7 @@ import {
   type SyllabusDraft,
 } from "@/features/courses/syllabus/draft";
 import { cn } from "@/shared/lib/utils";
+import { Hideable } from "@/shared/components/hideable";
 
 const KEY_DATE_LABELS: Record<KeyDateType, string> = {
   exam: "Exam",
@@ -249,27 +250,29 @@ export function ReviewWorkbench({
   return (
     <div className="flex flex-1 flex-col gap-3">
       {draft.warnings.length > 0 && (
-        <details className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
-            <Sparkles className="size-4 shrink-0" aria-hidden />
-            <span className="shrink-0">
-              Claude flagged {draft.warnings.length} thing
-              {draft.warnings.length === 1 ? "" : "s"} while reading
-            </span>
-            <span className="truncate font-normal group-open:hidden">{draft.warnings[0]}</span>
-            <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
-              <span className="group-open:hidden">Show</span>
-              <span className="hidden group-open:inline">Hide</span>
-            </span>
-          </summary>
-          <ScrollArea label="Warnings from reading" className="mt-1.5">
-            <ul className="list-disc space-y-1 pl-6 text-amber-900/90 dark:text-amber-200/90">
-              {draft.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          </ScrollArea>
-        </details>
+        <Hideable id={`syllabus-flags-${docId}`} className="shrink-0">
+          <details className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
+              <Sparkles className="size-4 shrink-0" aria-hidden />
+              <span className="shrink-0">
+                Claude flagged {draft.warnings.length} thing
+                {draft.warnings.length === 1 ? "" : "s"} while reading
+              </span>
+              <span className="truncate font-normal group-open:hidden">{draft.warnings[0]}</span>
+              <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
+                <span className="group-open:hidden">Show</span>
+                <span className="hidden group-open:inline">Hide</span>
+              </span>
+            </summary>
+            <ScrollArea label="Warnings from reading" className="mt-1.5">
+              <ul className="list-disc space-y-1 pl-6 text-amber-900/90 dark:text-amber-200/90">
+                {draft.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </details>
+        </Hideable>
       )}
 
       <Tabs defaultValue="course" className="flex-1">

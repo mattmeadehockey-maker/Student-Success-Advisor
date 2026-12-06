@@ -15,6 +15,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
+import { AddAssignmentForm } from "./add-assignment-form";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Slider } from "@/shared/ui/slider";
@@ -59,6 +60,7 @@ const COURSE_MENU = [
 ] as const;
 
 interface Props {
+  courseId: string;
   input: CourseGradeInput;
   assignments: AssignmentRow[];
   categories: {
@@ -98,6 +100,7 @@ function normalize(score: number | null, status: AssignmentStatus, dueAt: Date |
 }
 
 export function CourseWorkbench({
+  courseId,
   input,
   assignments,
   categories,
@@ -600,6 +603,7 @@ export function CourseWorkbench({
               </TableBody>
             </Table>
           </ScrollArea>
+          <AddAssignmentForm courseId={courseId} categories={categories} />
         </TabsContent>
       </Tabs>
     </div>

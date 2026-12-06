@@ -1,6 +1,7 @@
 import { officialLine } from "@/shared/lib/course-name";
 import { AlertTriangle, FileText, Upload } from "lucide-react";
 import Link from "next/link";
+import { Hideable } from "@/shared/components/hideable";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
@@ -30,18 +31,24 @@ async function SyllabusNote({ courseId }: { courseId: string }) {
       </span>
     );
   return (
-    <Link
-      href={`/syllabus/${latest.id}`}
-      title={`${latest.originalName} · ${latest.when}`}
-      className="flex max-w-[22rem] items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-    >
-      <FileText className="size-3.5 shrink-0" aria-hidden />
-      <span className="truncate">
-        Syllabus: {latest.originalName} ·{" "}
-        {latest.status === "confirmed" ? latest.when : `${latest.when}, not imported yet`}
-        {docs.length > 1 && ` (+${docs.length - 1} more)`}
-      </span>
-    </Link>
+    <span className="flex max-w-[28rem] items-center gap-1.5 text-xs text-muted-foreground">
+      <Link
+        href={`/syllabus/${latest.id}`}
+        title={`${latest.originalName} · ${latest.when}`}
+        className="flex min-w-0 items-center gap-1.5 hover:text-foreground"
+      >
+        <FileText className="size-3.5 shrink-0" aria-hidden />
+        <span className="truncate">
+          Syllabus: {latest.originalName} ·{" "}
+          {latest.status === "confirmed" ? latest.when : `${latest.when}, not imported yet`}
+        </span>
+      </Link>
+      {docs.length > 1 && (
+        <Link href="/settings/syllabi#uploaded" className="shrink-0 underline underline-offset-4 hover:text-foreground">
+          +{docs.length - 1} more
+        </Link>
+      )}
+    </span>
   );
 }
 
@@ -86,41 +93,44 @@ async function CourseDetailContent({
       </header>
 
       {d.rules.length > 0 && (
-        // One line until opened, so it never pushes the rest off screen.
-        <details
-          className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-1.5 text-sm"
-          role="note"
-        >
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 font-semibold">
-              {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled — check manually
-            </span>
-            <span className="truncate text-muted-foreground group-open:hidden">{d.rules[0].description}</span>
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-              <span className="group-open:hidden">Show</span>
-              <span className="hidden group-open:inline">Hide</span>
-            </span>
-          </summary>
-          <ul className="mt-1.5 max-h-32 space-y-1.5 overflow-y-auto">
-            {d.rules.map((r) => (
-              <li key={r.id}>
-                {r.description}
-                {r.sourceQuote && (
-                  <blockquote className="mt-0.5 border-l-2 pl-3 text-xs text-muted-foreground italic">
-                    &ldquo;{r.sourceQuote}&rdquo;
-                  </blockquote>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-muted-foreground">The grades here ignore these rules.</p>
-        </details>
+        <Hideable id={`rules-${s.id}-${d.rules.length}`} className="shrink-0">
+          {/* One line until opened, so it never pushes the rest off screen. */}
+          <details
+            className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-1.5 text-sm"
+            role="note"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 font-semibold">
+                {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled — check manually
+              </span>
+              <span className="truncate text-muted-foreground group-open:hidden">{d.rules[0].description}</span>
+              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                <span className="group-open:hidden">Show</span>
+                <span className="hidden group-open:inline">Hide</span>
+              </span>
+            </summary>
+            <ul className="mt-1.5 max-h-32 space-y-1.5 overflow-y-auto">
+              {d.rules.map((r) => (
+                <li key={r.id}>
+                  {r.description}
+                  {r.sourceQuote && (
+                    <blockquote className="mt-0.5 border-l-2 pl-3 text-xs text-muted-foreground italic">
+                      &ldquo;{r.sourceQuote}&rdquo;
+                    </blockquote>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted-foreground">The grades here ignore these rules.</p>
+          </details>
+        </Hideable>
       )}
 
       <CourseWorkbench
         // The workbench keeps the target in state so you can try others; a changed saved target or scale starts it over.
         key={`${s.targetGrade}|${d.passingPercent ?? ""}|${d.input.scale?.map((e) => e.letter + e.minPercent).join(",")}`}
+        courseId={s.id}
         input={d.input}
         assignments={d.assignments}
         categories={d.categories}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Lato } from "next/font/google";
 import { NAV_STORAGE_KEY } from "@/shared/app-shell/nav-state";
+import { restoreGpaScript } from "@/features/courses/components/gpa-state";
+import { restoreHiddenScript } from "@/shared/components/hideable-state";
 import { applyThemeScript } from "@/shared/theme/theme";
 import "./globals.css";
 
@@ -32,6 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreNav }} />
+        {/* Whether the Courses page's GPA section was hidden (see GpaToggle). */}
+        <script dangerouslySetInnerHTML={{ __html: restoreGpaScript }} />
+        {/* Warnings the student dismissed (see Hideable). */}
+        <script dangerouslySetInnerHTML={{ __html: restoreHiddenScript }} />
         {/* The saved light / dark pick, or the device setting, before first paint (see ThemeToggle). */}
         <script dangerouslySetInnerHTML={{ __html: applyThemeScript }} />
       </head>

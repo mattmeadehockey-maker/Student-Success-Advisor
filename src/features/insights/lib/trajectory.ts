@@ -14,6 +14,7 @@ import { weekLoad } from "@/features/planner/plan/load";
 import type { StatsCourse } from "@/shared/stats/types";
 import { DEFAULT_GRADE_SCALE, IMPACT_MIN_MOVE, IMPACT_START_SCORES, WEEKLY_FLAT_WITHIN } from "@/shared/config";
 import { mean } from "@/shared/stats/numbers";
+import { gpaCourseWithLetter } from "@/shared/stats/gpa-course";
 import { insightItems, type ScoredItemContext, weekOfSemester } from "@/shared/stats/scored-items";
 
 // ---------------------------------------------------------------------------
@@ -232,13 +233,7 @@ export function gpaByWeek(
       histories.map(({ course, points: pts }) => {
         const upToNow = pts.filter((p) => p.week <= week);
         const percent = upToNow.length ? upToNow[upToNow.length - 1].percent : null;
-        return {
-          id: course.id,
-          code: course.code,
-          targetGrade: course.targetGrade,
-          gradedCredits: course.gradedCredits,
-          letter: letterFor(percent, course.input.scale ?? [...DEFAULT_GRADE_SCALE]),
-        };
+        return gpaCourseWithLetter(course, letterFor(percent, course.input.scale ?? [...DEFAULT_GRADE_SCALE]));
       }),
       scaleRows,
     );
@@ -276,13 +271,8 @@ export function gpaImpact(
     const end = history[history.length - 1];
     return { course, scale, start, end, hasMore: history.length > IMPACT_START_SCORES };
   });
-  const asGpaCourse = (c: (typeof info)[number], percent: number | null): GpaCourse => ({
-    id: c.course.id,
-    code: c.course.code,
-    targetGrade: c.course.targetGrade,
-    gradedCredits: c.course.gradedCredits,
-    letter: letterFor(percent, c.scale),
-  });
+  const asGpaCourse = (c: (typeof info)[number], percent: number | null): GpaCourse =>
+    gpaCourseWithLetter(c.course, letterFor(percent, c.scale));
   const current = info.map((c) => asGpaCourse(c, c.end ? c.end.percent : null));
   const gpaNow = computeGpa(current, scaleRows).gpa;
   if (gpaNow === null) return null;

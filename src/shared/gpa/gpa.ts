@@ -8,7 +8,7 @@
 
 import { isPassTarget } from "@/shared/grades";
 import { pointsFor, type GradeScaleRow, type PriorGpa } from "./scale";
-import { withoutReplaced, type HistorySummary } from "./transcript";
+import { withoutReplaced, type HistorySummary, type TranscriptGradeType } from "./transcript";
 
 export type GpaSkipReason = "pass-fail" | "no-credits" | "no-grade" | "no-points";
 
@@ -68,6 +68,27 @@ export function computeGpa(
   };
 }
 
+/** A course's final grade from the transcript (with the student's keep-which-value choice applied). */
+export interface FinalGrade {
+  grade: string | null;
+  gradeType: TranscriptGradeType;
+  /** The credits the transcript counts the course for. */
+  credits: number;
+}
+
+/**
+ * A course as GPA counts it once its final grade is on the transcript: that letter and those credits, not the grade
+ * its entered scores work out to today. A pass/fail final counts as pass/fail; a withdrawal or incomplete has no
+ * letter, so it doesn't count. Without a final grade the course is unchanged.
+ */
+export function withFinalGrade(course: GpaCourse, final: FinalGrade | null | undefined): GpaCourse {
+  if (!final) return course;
+  if (final.gradeType === "letter" && final.grade)
+    return { ...course, targetGrade: final.grade, letter: final.grade, gradedCredits: final.credits };
+  if (final.gradeType === "pass-fail") return { ...course, targetGrade: "Pass", letter: null };
+  return { ...course, letter: null };
+}
+
 export interface SemesterGpa {
   semesterId: string;
   name: string;
@@ -75,8 +96,12 @@ export interface SemesterGpa {
 }
 
 /**
- * The newest semester (first in the student's order) that has any courses, and the cumulative GPA over
- * every course. Standings are as of today, from the grades entered so far.
+ * The GPA figures on the Courses page. Standings are as of today, from the grades entered so far.
+ * - latest: the newest semester (first in the student's order) that has any courses.
+ * - completed: the cumulative GPA before that semester: the transcript history (or the hand-entered earlier GPA)
+ *   plus every older semester.
+ * - cumulative: the cumulative GPA with the newest semester added at today's letters, i.e. where it ends up if those
+ *   grades hold. Courses outside any semester count here too.
  */
 export function gpaSummary(
   semesters: readonly { id: string; name: string; courses: readonly GpaCourse[] }[],
@@ -84,10 +109,12 @@ export function gpaSummary(
   rows: readonly GradeScaleRow[],
   prior: PriorGpa | null = null,
   history: HistorySummary | null = null,
-): { latest: SemesterGpa | null; cumulative: GpaResult; creditsEarned: number | null } {
+): { latest: SemesterGpa | null; completed: GpaResult; cumulative: GpaResult; creditsEarned: number | null } {
   const newest = semesters.find((s) => s.courses.length > 0);
+  const older = semesters.filter((s) => s !== newest).flatMap((s) => s.courses);
   return {
     latest: newest ? { semesterId: newest.id, name: newest.name, result: computeGpa(newest.courses, rows) } : null,
+    completed: cumulativeGpa(older, rows, prior, history),
     cumulative: cumulativeGpa([...semesters.flatMap((s) => s.courses), ...loose], rows, prior, history),
     creditsEarned: history && history.rowCount > 0 ? history.totals.creditsEarned : null,
   };

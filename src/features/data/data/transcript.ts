@@ -112,6 +112,10 @@ export interface PastCourseView {
   gradeType: TranscriptCourse["gradeType"];
   creditsAttempted: number;
   creditsEarned: number;
+  /** The student's own note, if any. */
+  notes: string | null;
+  /** True for a course the student added or changed by hand. */
+  manual: boolean;
   /** The app course this row matched (same term and official code), shown by its label. */
   matched: { id: string; label: string } | null;
   /** Differences from that course and what the student decided about each; null with no match or no difference. */
@@ -133,6 +137,8 @@ export async function getAppValues(studentId: string): Promise<Map<string, AppVa
 export interface PastTermView {
   id: string;
   name: string;
+  /** Where the student dragged it, or null until they reorder. */
+  position: number | null;
   /** The term's GPA and credits earned, from its rows (with the student's choices applied). */
   gpa: number | null;
   /** The GPA after this term and every earlier one on the transcript; null until a graded course has counted. */
@@ -186,6 +192,7 @@ export async function getTranscriptHistory(): Promise<{
     .map(({ t, gpa, creditsEarned }) => ({
       id: t.id,
       name: t.name,
+      position: t.position,
       gpa,
       cumulativeGpa: cumulative.get(t.termKey ?? `t:${t.id}`) ?? null,
       creditsEarned,
@@ -216,6 +223,8 @@ export async function getTranscriptHistory(): Promise<{
             gradeType: c.gradeType,
             creditsAttempted: counted.creditsAttempted,
             creditsEarned: counted.creditsEarned,
+            notes: c.notes,
+            manual: c.manual,
             matched: hit && c.matchedCourseId ? { id: c.matchedCourseId, label: hit.label } : null,
             check,
           };

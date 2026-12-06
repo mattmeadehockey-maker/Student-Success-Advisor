@@ -4,6 +4,8 @@ import { Hint } from "@/shared/ui/hint";
 import { confidenceFor } from "@/shared/stats/confidence";
 import { cn } from "@/shared/lib/utils";
 import { ConfidenceLabel } from "./confidence-label";
+import { DismissButton } from "./hideable";
+import { safeId } from "./hideable-state";
 import { ShowDetail } from "./show-detail";
 import { EmptyInsight } from "@/features/insights/components/empty-insights";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
@@ -64,7 +66,11 @@ export function StatBox({
     );
   }
   return (
-    <article id={id} className={cn("ui-box ui-stack", wide && "col-span-full", className)}>
+    <article
+      id={id}
+      data-hideable={id && !detailOpen ? safeId(id) : undefined}
+      className={cn("ui-box ui-stack", wide && "col-span-full", className)}
+    >
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <h3 className="ui-box-title flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           {title}
@@ -74,7 +80,10 @@ export function StatBox({
             </Hint>
           )}
         </h3>
-        <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
+        <span className="flex items-center gap-2">
+          <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
+          {id && !detailOpen && <DismissButton id={id} />}
+        </span>
       </header>
       {takeaway && <p className="ui-finding">{takeaway}</p>}
       {/* The finding first; the evidence behind "Show detail" (open from the start for a box that is a tool rather

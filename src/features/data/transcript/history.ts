@@ -7,7 +7,14 @@ import { asc, eq } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { transcriptCourses, transcriptTerms } from "@/shared/db/schema";
 import type { HistoryTermInput } from "@/features/insights/lib/history";
-import { summarizeHistory, type GradeScaleRow, type HistoryRow, type HistorySummary } from "@/shared/gpa";
+import {
+  effectiveRow,
+  summarizeHistory,
+  type FinalGrade,
+  type GradeScaleRow,
+  type HistoryRow,
+  type HistorySummary,
+} from "@/shared/gpa";
 
 export function loadHistoryRows(db: Db, studentId: string): HistoryRow[] {
   return db
@@ -33,6 +40,25 @@ export function loadHistoryRows(db: Db, studentId: string): HistoryRow[] {
 export function loadHistory(db: Db, studentId: string, scale: readonly GradeScaleRow[]): HistorySummary | null {
   const rows = loadHistoryRows(db, studentId);
   return rows.length > 0 ? summarizeHistory(rows, scale) : null;
+}
+
+/**
+ * The final grade of every app course that a finished transcript row matched (same semester and official code),
+ * keyed by course id, with the student's keep-which-value choices applied. A row still in progress gives no final
+ * grade: that course is still being taken.
+ */
+export function loadFinalGrades(db: Db, studentId: string): Map<string, FinalGrade> {
+  const out = new Map<string, FinalGrade>();
+  for (const row of loadHistoryRows(db, studentId)) {
+    if (!row.matchedCourseId || row.gradeType === "in-progress") continue;
+    const counted = effectiveRow(row);
+    out.set(row.matchedCourseId, {
+      grade: counted.grade,
+      gradeType: counted.gradeType,
+      credits: counted.creditsAttempted,
+    });
+  }
+  return out;
 }
 
 /** The saved terms with their rows, oldest first, for career statistics. */

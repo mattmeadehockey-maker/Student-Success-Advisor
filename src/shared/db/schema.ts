@@ -375,6 +375,8 @@ export const transcriptTerms = sqliteTable(
     termKey: text("term_key"),
     /** Oldest first: year * 10 + season order. */
     sortKey: integer("sort_key").notNull().default(0),
+    /** Where the student dragged this semester on the Courses page; null until they reorder (then newest first). */
+    position: integer("position"),
     statedPeriod: text("stated_period", { mode: "json" }).$type<TranscriptTotals | null>(),
     statedCumulative: text("stated_cumulative", { mode: "json" }).$type<TranscriptTotals | null>(),
   },
@@ -417,6 +419,10 @@ export const transcriptCourses = sqliteTable(
     creditsChoice: text("credits_choice", { enum: TRANSCRIPT_CHOICES }),
     creditsOverride: real("credits_override"),
     decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+    /** The student's own note about this course (the professor, what went well); never read from a transcript. */
+    notes: text("notes"),
+    /** True for a course the student added or changed by hand; a re-uploaded transcript keeps these (see apply.ts). */
+    manual: integer("manual", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [
     index("transcript_courses_student_idx").on(t.studentId),

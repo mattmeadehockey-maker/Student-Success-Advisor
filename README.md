@@ -8,6 +8,10 @@ Runs on your machine. Data lives in a local SQLite file (`data/app.db`). You sig
 
 The menu has six pages, then Settings. Pages that show a semester carry it in the address (`?semester=<id>`, or `?scope=all` on Insights), and the semester picker at the top changes it.
 
+**Past semesters can be filled in by hand** (Courses → Earlier semesters). Each past course has **Edit grade, credits, note** (what you type counts for GPA in place of the transcript's value), **Track assignments and scores** (makes it a normal course you can add assignments to under its Assignments tab; the final grade still comes from the transcript), and **Remove** if you added it yourself. **Add a past course** at the bottom adds a course the transcript lacks, in an existing or new semester. Uploading a newer transcript keeps everything entered by hand.
+
+The **Tour** button in the top bar opens a short walkthrough (it also opens once on a first visit). Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
+
 | Page           | Address                                                                              | What is on it                                                                                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Home**       | `/`                                                                                  | Getting started (new accounts), the headline strip (**Do this**, **Heads up**, **Win**, **What's working**) and **Course standing**                                                                  |

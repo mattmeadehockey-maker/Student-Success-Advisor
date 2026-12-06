@@ -1,5 +1,9 @@
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import { pastDisplayOrder } from "@/features/data/transcript/past-order";
+import { PastSemesterList } from "@/features/data/transcript/components/past-semester-list";
+import { AddPastCourse } from "@/features/data/transcript/components/add-past-course";
+import { PastCourseEditor } from "@/features/data/transcript/components/past-course-editor";
 import { PastCourseName } from "@/features/data/transcript/components/past-course-name";
 import { getTranscriptHistory, type PastCourseView } from "@/features/data/data/transcript";
 import { GRADE_TYPE_LABELS } from "@/features/data/transcript/types";
@@ -44,17 +48,32 @@ function PastCourseCard({ c }: { c: PastCourseView }) {
             <div className="figure text-2xl leading-8">{credits(c.creditsEarned)}</div>
           </div>
         </div>
-        <div className="mt-auto truncate border-t pt-2 text-sm text-muted-foreground">
-          {open > 0 ? (
-            <Link href="/transcript" className="flex items-center gap-1.5 text-amber-700 dark:text-amber-500">
-              <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-              Differs from the app. Review
-            </Link>
-          ) : overridden > 0 ? (
-            "Using the app's value (overridden)"
-          ) : (
-            "From your transcript"
-          )}
+        <div className="mt-auto space-y-2 border-t pt-2">
+          <PastCourseEditor
+            id={c.id}
+            code={c.officialCode}
+            title={c.title}
+            grade={c.grade}
+            credits={c.creditsAttempted}
+            notes={c.notes}
+            manual={c.manual}
+            matchedId={c.matched?.id ?? null}
+            canTrack={c.gradeType === "letter" || c.gradeType === "pass-fail"}
+          />
+          <div className="truncate text-sm text-muted-foreground">
+            {open > 0 ? (
+              <Link href="/transcript" className="flex items-center gap-1.5 text-amber-700 dark:text-amber-500">
+                <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+                Differs from the app. Review
+              </Link>
+            ) : overridden > 0 ? (
+              "Using the app's value (overridden)"
+            ) : c.manual ? (
+              "Entered by you"
+            ) : (
+              "From your transcript"
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -63,12 +82,10 @@ function PastCourseCard({ c }: { c: PastCourseView }) {
 
 /**
  * The past semesters from the student's transcript, listed under the Dashboard's own semesters the same way: a bar per
- * semester that opens to show its courses as cards. Read-only (a past semester can't be renamed, reordered or given a
- * syllabus here). Shows nothing until a transcript is imported.
+ * semester that opens to show its courses as cards. A past semester can be reordered by dragging, but not renamed or given a syllabus. Each course can be edited by hand, and a course the transcript lacks can be added.
  */
 export async function EarlierSemesters() {
   const { terms, openMismatches } = await getTranscriptHistory();
-  if (terms.length === 0) return null;
   return (
     <section aria-label="Earlier semesters" className="mt-3 space-y-2">
       {openMismatches > 0 && (
@@ -79,44 +96,38 @@ export async function EarlierSemesters() {
           </Link>
         </p>
       )}
-      <ul className="space-y-2" aria-label="Earlier semesters from your transcript">
-        {[...terms].reverse().map((t) => (
-          <li key={t.id} className="overflow-hidden rounded-md border">
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 bg-muted px-2 py-1.5">
-                <ChevronRight
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
-                  aria-hidden
-                />
-                <span className="min-w-0 truncate px-1.5 text-base font-bold">{t.name}</span>
-                <span className="ml-auto flex shrink-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-0.5 pr-1 text-xs text-muted-foreground tabular-nums">
-                  <span>
-                    Semester GPA{" "}
-                    <strong className="text-sm text-foreground">
-                      {t.gpa !== null ? t.gpa.toFixed(2) : "Pass/fail"}
-                    </strong>
-                  </span>
-                  <span>
-                    Cumulative GPA{" "}
-                    <strong className="text-sm text-foreground">
-                      {t.cumulativeGpa !== null ? t.cumulativeGpa.toFixed(2) : "—"}
-                    </strong>
-                  </span>
-                  <span>
-                    {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)}{" "}
-                    credits
-                  </span>
-                </span>
-              </summary>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 border-t px-3 py-3">
-                {t.courses.map((c) => (
-                  <PastCourseCard key={c.id} c={c} />
-                ))}
-              </div>
-            </details>
-          </li>
-        ))}
-      </ul>
+      <PastSemesterList
+        reordered={terms.some((t) => t.position !== null)}
+        items={pastDisplayOrder(terms).map((t) => ({
+          id: t.id,
+          name: t.name,
+          stats: (
+            <span className="flex flex-wrap items-baseline justify-end gap-x-4 gap-y-0.5 pr-1 text-xs text-muted-foreground tabular-nums">
+              <span>
+                Semester GPA{" "}
+                <strong className="text-sm text-foreground">{t.gpa !== null ? t.gpa.toFixed(2) : "Pass/fail"}</strong>
+              </span>
+              <span>
+                Cumulative GPA{" "}
+                <strong className="text-sm text-foreground">
+                  {t.cumulativeGpa !== null ? t.cumulativeGpa.toFixed(2) : "—"}
+                </strong>
+              </span>
+              <span>
+                {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)} credits
+              </span>
+            </span>
+          ),
+          content: (
+            <>
+              {t.courses.map((c) => (
+                <PastCourseCard key={c.id} c={c} />
+              ))}
+            </>
+          ),
+        }))}
+      />
+      <AddPastCourse semesters={[...terms].reverse().map((t) => t.name)} />
       <p className="text-right text-xs text-muted-foreground">
         From your transcript.{" "}
         <Link href="/transcript" className="underline underline-offset-4">

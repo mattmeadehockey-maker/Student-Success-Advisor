@@ -1,0 +1,1 @@
+ALTER TABLE `transcript_terms` ADD `position` integer;

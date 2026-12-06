@@ -14,6 +14,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { checkGradeScale, DEFAULT_SCALE_ROWS, parseCredits, parsePriorGpa, toLetterScale } from "@/shared/gpa";
 import { saveStudentScale, studentScale } from "@/shared/data/gpa-store";
 import { canonicalTimeZone } from "@/shared/lib/timezone";
+import { instantInTz, isValidYmd } from "@/shared/lib/dates";
 import { replan } from "@/features/planner/plan/replan";
 import { db } from "@/shared/db/client";
 import { scaleFor } from "@/shared/db/mappers";
@@ -95,6 +96,65 @@ export async function updateAssignmentGrade(input: z.input<typeof gradeSchema>):
   db.update(assignments).set({ score, status, gradedAt }).where(eq(assignments.id, assignmentId)).run();
   refreshEverywhere();
   return { ok: true, message: "Saved" };
+}
+
+/**
+ * Adds one assignment by hand: a title, its points, which category it counts in, and optionally the score and the
+ * date. For a past course whose work isn't in Canvas or a syllabus, or any course with something missing.
+ * A score makes it graded; the date is the due date and, with a score, when it was graded.
+ */
+export async function addAssignment(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!courseId || !ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
+
+  const title = String(formData.get("title") ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!title) return { ok: false, message: "Give the assignment a title." };
+  if (title.length > 160) return { ok: false, message: "The title is too long (160 characters at most)." };
+
+  const number = (name: string): number | null | "invalid" => {
+    const text = String(formData.get(name) ?? "").trim();
+    if (!text) return null;
+    const n = Number(text);
+    return Number.isFinite(n) && n >= 0 && n <= 10_000 ? n : "invalid";
+  };
+  const points = number("points");
+  if (points === "invalid" || points === null)
+    return { ok: false, message: "Points must be a number from 0 to 10,000." };
+  const score = number("score");
+  if (score === "invalid") return { ok: false, message: "The score must be a number from 0 to 10,000." };
+
+  const categoryRaw = String(formData.get("categoryId") ?? "");
+  const category = categoryRaw
+    ? db
+        .select({ id: gradingCategories.id })
+        .from(gradingCategories)
+        .where(and(eq(gradingCategories.id, categoryRaw), eq(gradingCategories.courseId, courseId)))
+        .get()
+    : undefined;
+  if (categoryRaw && !category) return { ok: false, message: "Pick one of this course's categories." };
+
+  const day = String(formData.get("date") ?? "").trim();
+  if (day && !isValidYmd(day)) return { ok: false, message: "Use a date like 2025-03-14." };
+  const at = day ? instantInTz(day, "12:00", student.timezone) : null;
+
+  db.insert(assignments)
+    .values({
+      courseId,
+      categoryId: category?.id ?? null,
+      title,
+      pointsPossible: points,
+      score,
+      status: score === null ? "upcoming" : "graded",
+      dueAt: at,
+      gradedAt: score === null ? null : (at ?? new Date()),
+      source: "manual",
+    })
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: "Added " + title };
 }
 
 const courseSettingsSchema = z.object({

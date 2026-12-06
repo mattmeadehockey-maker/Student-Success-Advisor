@@ -16,10 +16,10 @@ import { currentSession } from "@/shared/auth/session";
 import { db } from "@/shared/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/shared/db/mappers";
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
-import { gpaSummary, type GpaCourse } from "@/shared/gpa";
+import { gpaSummary, withFinalGrade, type FinalGrade, type GpaCourse } from "@/shared/gpa";
 import { studentScale, withDefaultScale } from "@/shared/data/gpa-store";
 import { listSemesters } from "@/shared/semesters/semesters";
-import { loadHistory } from "@/features/data/transcript/history";
+import { loadFinalGrades, loadHistory } from "@/features/data/transcript/history";
 import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, type GradeResult } from "@/shared/grades";
 
 /**
@@ -117,32 +117,42 @@ export interface SemesterGroup {
   cards: CourseCard[];
 }
 
+/** A course card on the Courses page, with the final grade from the transcript once the course is finished. */
+export interface SemesterCourseCard extends CourseCard {
+  final: FinalGrade | null;
+}
+
 /** The Courses page: every semester in the student's order, each with its course cards. */
 export async function getSemesterGroups(): Promise<{
   student: Student;
-  groups: SemesterGroup[];
+  groups: (SemesterGroup & { cards: SemesterCourseCard[] })[];
   /** Courses with no semester (should not happen; shown rather than lost). */
-  unsorted: CourseCard[];
-  /** GPA as of today: the newest semester, and everything together. */
+  unsorted: SemesterCourseCard[];
+  /** GPA as of today: the newest semester, the cumulative before it, and the cumulative with it. */
   gpa: ReturnType<typeof gpaSummary>;
 }> {
   const student = await getCurrentStudent();
   const now = new Date();
   const bundles = await getCourseBundles(student.id);
-  const cardOf = new Map(bundles.map((b) => [b.id, { ...summarizeCourse(b, now), history: courseHistory(b, now) }]));
+  const finals = loadFinalGrades(db, student.id);
+  const cardOf = new Map(
+    bundles.map((b): [string, SemesterCourseCard] => [
+      b.id,
+      { ...summarizeCourse(b, now), history: courseHistory(b, now), final: finals.get(b.id) ?? null },
+    ]),
+  );
   const groups = listSemesters(db, student.id).map((semester) => ({
     semester,
     cards: bundles.filter((b) => b.semesterId === semester.id).map((b) => cardOf.get(b.id)!),
   }));
   const known = new Set(groups.map((g) => g.semester.id));
   const unsorted = bundles.filter((b) => !b.semesterId || !known.has(b.semesterId)).map((b) => cardOf.get(b.id)!);
-  const forGpa = (c: CourseCard): GpaCourse => ({
-    id: c.id,
-    code: c.code,
-    targetGrade: c.targetGrade,
-    gradedCredits: c.gradedCredits,
-    letter: c.current.letter,
-  });
+  // A finished course counts with its final grade from the transcript; any other with its letter today.
+  const forGpa = (c: SemesterCourseCard): GpaCourse =>
+    withFinalGrade(
+      { id: c.id, code: c.code, targetGrade: c.targetGrade, gradedCredits: c.gradedCredits, letter: c.current.letter },
+      c.final,
+    );
   const scaleRows = studentScale(db, student.id);
   const gpa = gpaSummary(
     groups.map((g) => ({ id: g.semester.id, name: g.semester.name, courses: g.cards.map(forGpa) })),

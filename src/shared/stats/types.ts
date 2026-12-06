@@ -3,6 +3,7 @@
  * these from the database, and the tests build them by hand.
  */
 
+import type { FinalGrade } from "@/shared/gpa";
 import type { AssignmentStatus, CourseGradeInput } from "@/shared/grades";
 import type { WorkKind } from "./kind-of-work";
 
@@ -63,6 +64,8 @@ export interface StatsCourse {
   /** The grade engine's view of the course (categories, scale, items). */
   input: CourseGradeInput;
   items: StatsItem[];
+  /** The final grade from the transcript once the course is finished; GPA then counts it instead of today's letter. */
+  final?: FinalGrade | null;
 }
 
 /** A graded score that counts: not excused, not ungraded, not dropped. */

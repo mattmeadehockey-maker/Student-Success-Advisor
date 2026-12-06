@@ -4,6 +4,7 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { ClaudeKeyForm } from "@/shared/claude/claude-key-form";
 import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
+import { SyllabusList } from "@/features/courses/syllabus/components/syllabus-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getUploadFormData } from "@/features/courses/data/syllabus";
 import { claudeStatus } from "@/shared/claude/config";
@@ -49,6 +50,18 @@ async function SyllabiForm({ searchParams }: { searchParams: Promise<Record<stri
             defaultCourseId={courseId}
             disabled={!upload.anthropicConfigured}
           />
+        </CardContent>
+      </Card>
+
+      <Card size="sm" id="uploaded">
+        <CardHeader>
+          <CardTitle>Uploaded syllabi</CardTitle>
+          <CardDescription className="text-xs">
+            Open one to see what Claude read from it. A course&apos;s own page also links to its syllabus.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SyllabusList />
         </CardContent>
       </Card>
 

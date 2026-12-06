@@ -3,8 +3,9 @@
  * keep one account from piling up drafts.
  *
  * One transcript is live per student. Applying a new one replaces the old terms and courses, but carries over
- * what only the student set (a display name, and the choices made when the app and the transcript disagreed) for
- * rows that are still there: the same term and the same course code.
+ * what only the student set (a display name, a note, and the choices made when the app and the transcript
+ * disagreed) for rows that are still there: the same term and the same course code. A course the student added by
+ * hand that the new transcript lacks is kept too, in its semester (made again if the transcript has no such one).
  */
 
 import { and, eq, gt, ne, sql } from "drizzle-orm";
@@ -58,7 +59,7 @@ export function applyTranscriptDraft(
       string,
       Pick<
         typeof transcriptCourses.$inferSelect,
-        "displayName" | "gradeChoice" | "gradeOverride" | "creditsChoice" | "creditsOverride" | "decidedAt"
+        "displayName" | "notes" | "gradeChoice" | "gradeOverride" | "creditsChoice" | "creditsOverride" | "decidedAt"
       >
     >();
     const old = tx
@@ -70,6 +71,7 @@ export function applyTranscriptDraft(
     for (const { term, c } of old) {
       kept.set(rowKey(term, c.code), {
         displayName: c.displayName,
+        notes: c.notes,
         gradeChoice: c.gradeChoice,
         gradeOverride: c.gradeOverride,
         creditsChoice: c.creditsChoice,
@@ -77,6 +79,12 @@ export function applyTranscriptDraft(
         decidedAt: c.decidedAt,
       });
     }
+    // Where the student dragged each semester, to put back on the same semesters.
+    const positions = new Map<string, number>();
+    for (const t of tx.select().from(transcriptTerms).where(eq(transcriptTerms.studentId, studentId)).all())
+      if (t.position !== null) positions.set(t.termKey ?? t.name.trim().toLowerCase(), t.position);
+    // Courses typed in by hand, to put back if the new transcript doesn't have them.
+    const handAdded = old.filter(({ c }) => c.manual);
     // Replace the old transcript (its terms and courses go with it).
     tx.delete(transcriptImports)
       .where(
@@ -93,6 +101,8 @@ export function applyTranscriptDraft(
 
     let courseCount = 0;
     const terms = sortTerms(draft.terms);
+    const termIds = new Map<string, string>();
+    const seen = new Set<string>();
     for (const t of terms) {
       const key = termKeyOf(t.name);
       const term = tx
@@ -103,11 +113,13 @@ export function applyTranscriptDraft(
           name: t.name,
           termKey: key?.key ?? null,
           sortKey: key?.sort ?? 0,
+          position: positions.get(key?.key ?? t.name.trim().toLowerCase()) ?? null,
           statedPeriod: t.statedPeriod,
           statedCumulative: t.statedCumulative,
         })
         .returning({ id: transcriptTerms.id })
         .get();
+      termIds.set(key?.key ?? t.name.trim().toLowerCase(), term.id);
       t.courses.forEach((c, position) => {
         const carried = kept.get(rowKey(t.name, c.code));
         tx.insert(transcriptCourses)
@@ -117,6 +129,7 @@ export function applyTranscriptDraft(
             code: c.code,
             title: c.title,
             displayName: carried?.displayName ?? null,
+            notes: carried?.notes ?? null,
             grade: c.grade,
             gradeType: c.gradeType,
             creditsAttempted: c.creditsAttempted,
@@ -131,8 +144,54 @@ export function applyTranscriptDraft(
             decidedAt: carried?.decidedAt ?? null,
           })
           .run();
+        seen.add(rowKey(t.name, c.code));
         courseCount++;
       });
+    }
+    for (const { term: termName, c } of handAdded) {
+      if (seen.has(rowKey(termName, c.code))) continue;
+      const key = termKeyOf(termName);
+      const mapKey = key?.key ?? termName.trim().toLowerCase();
+      let termId = termIds.get(mapKey);
+      if (!termId) {
+        termId = tx
+          .insert(transcriptTerms)
+          .values({
+            studentId,
+            importId,
+            name: termName,
+            termKey: key?.key ?? null,
+            sortKey: key?.sort ?? 0,
+            position: positions.get(mapKey) ?? null,
+          })
+          .returning({ id: transcriptTerms.id })
+          .get().id;
+        termIds.set(mapKey, termId);
+      }
+      tx.insert(transcriptCourses)
+        .values({
+          studentId,
+          termId,
+          code: c.code,
+          title: c.title,
+          displayName: c.displayName,
+          notes: c.notes,
+          manual: true,
+          grade: c.grade,
+          gradeType: c.gradeType,
+          creditsAttempted: c.creditsAttempted,
+          creditsEarned: c.creditsEarned,
+          gradePoints: c.gradePoints,
+          position: 1000 + courseCount,
+          sourceLine: c.sourceLine,
+          gradeChoice: c.gradeChoice,
+          gradeOverride: c.gradeOverride,
+          creditsChoice: c.creditsChoice,
+          creditsOverride: c.creditsOverride,
+          decidedAt: c.decidedAt,
+        })
+        .run();
+      courseCount++;
     }
     tx.update(transcriptImports)
       .set({ status: "applied", appliedAt: now, program: draft.program, error: null })

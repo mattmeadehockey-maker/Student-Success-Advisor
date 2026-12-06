@@ -166,8 +166,12 @@ export function whereHeaded(
 
   const gpaCourses = courses.map(toGpaCourse);
   const now = computeGpa(gpaCourses, scaleRows).gpa;
+  // A finished course keeps its final grade from the transcript; only the others can still move.
+  const finished = new Set(courses.filter((c) => c.final).map((c) => c.id));
   const later = computeGpa(
-    gpaCourses.map((g) => ({ ...g, letter: projectedLetters.has(g.id) ? projectedLetters.get(g.id)! : g.letter })),
+    gpaCourses.map((g) =>
+      projectedLetters.has(g.id) && !finished.has(g.id) ? { ...g, letter: projectedLetters.get(g.id)! } : g,
+    ),
     scaleRows,
   ).gpa;
 

@@ -6,7 +6,6 @@ import { getPlanView } from "@/features/planner/data/plan";
 import { getTimelineView } from "@/features/planner/data/timeline";
 import { getTodayView } from "@/features/planner/data/today";
 import { startOfWeek } from "@/shared/lib/dates";
-import { CheckIn } from "./check-in";
 import { LoadLabel } from "./load-label";
 import { RecommendationList } from "./recommendation-card";
 import { WeekRecap } from "./week-recap";
@@ -49,8 +48,6 @@ export async function WeekTab() {
         </div>
         <WeekStrip days={today.week} />
       </section>
-
-      <CheckIn today={timeline.today} />
 
       <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-2">
         <h3 id="recommendations-title" className="text-sm font-bold">

@@ -24,8 +24,9 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
           "You have no graded credits yet, so the path starts from zero."
         ) : (
           <>
-            Your cumulative GPA is <strong className="text-foreground">{base.gpa.toFixed(2)}</strong> over{" "}
-            {base.credits} credits, as of today&apos;s grades.
+            If this semester&apos;s grades stay where they are today, your cumulative GPA will be{" "}
+            <strong className="text-foreground">{base.gpa.toFixed(2)}</strong> over {base.credits} graded credits. The
+            path starts there.
           </>
         )}
       </p>
@@ -44,7 +45,7 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="gpa-credits" className="label-caps">
-            Credits you still plan to take
+            Credits you plan to take after this semester
           </label>
           <Input
             id="gpa-credits"
@@ -58,12 +59,12 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
 
       <div aria-live="polite" className="min-h-10">
         {path === null && (
-          <p className="text-muted-foreground">Enter both numbers to see the semester GPA you would need.</p>
+          <p className="text-muted-foreground">Enter both numbers to see the GPA you would need to average.</p>
         )}
         {path?.status === "invalid" && <p className="text-destructive">{path.message}</p>}
         {path?.status === "reachable" && (
           <p className="text-base">
-            You would need a semester GPA of <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across
+            You would need to average <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across
             those credits. Straight {top.toFixed(2)}s would take you to {path.best.toFixed(2)}.
           </p>
         )}
@@ -75,13 +76,18 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
         )}
         {path?.status === "out-of-reach" && (
           <p className="text-base">
-            That target is out of reach over those credits: it needs a semester GPA of {path.needed.toFixed(2)}, and the
-            most you can earn is {top.toFixed(2)}, which gets you to <strong>{path.best.toFixed(2)}</strong>.
+            That target is out of reach over those credits: it needs an average of {path.needed.toFixed(2)}, and the most
+            you can earn is {top.toFixed(2)}, which gets you to <strong>{path.best.toFixed(2)}</strong>.
           </p>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Nothing you type here is saved. It uses your cumulative GPA today, including the earlier GPA from Settings.
+        Nothing you type here is saved.{" "}
+        {base.earlier === "transcript"
+          ? "Finished courses count with the final grades on your transcript."
+          : base.earlier === "entered"
+            ? "It includes the earlier GPA you entered in Settings."
+            : "It counts only the courses in the app."}
       </p>
     </div>
   );

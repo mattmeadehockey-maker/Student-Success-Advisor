@@ -45,7 +45,7 @@ async function FocusContent({
         <SectionHeader
           id="gpa-goal-title"
           title="Path to your GPA target"
-          description="The semester GPA you would need to reach a target cumulative GPA."
+          description="The GPA you would need to average over your remaining credits to reach a target cumulative GPA."
         />
         <div className="text-sm">
           <GpaPath base={ctx.cumulative} top={top} />

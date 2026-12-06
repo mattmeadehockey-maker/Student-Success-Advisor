@@ -62,7 +62,8 @@ export function canvasConfigured(cfg: CanvasConfig): { api: boolean; ics: boolea
 
 // ---------------------------------------------------------------------------
 
-function loadLocalCourse(db: Db, courseId: string): LocalCourse | null {
+/** A course as the reconciler reads it (also used by one-off imports). */
+export function loadLocalCourse(db: Db, courseId: string): LocalCourse | null {
   const c = db.query.courses
     .findFirst({ where: eq(courses.id, courseId), with: { categories: true, assignments: true, gradeRules: true } })
     .sync();
