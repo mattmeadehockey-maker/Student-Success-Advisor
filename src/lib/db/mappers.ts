@@ -6,7 +6,6 @@
 import {
   courseStanding,
   currentGrade,
-  DEFAULT_GRADE_SCALE,
   highestReachable,
   targetPercentFor,
   paceProjection,
@@ -24,6 +23,7 @@ import {
 } from "@/lib/grades";
 import { cleanDisplayName } from "@/lib/course-name";
 import type { Assignment, Course, GradeRule, GradeScaleEntryRow, GradingCategory } from "./schema";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 /**
  * A course with its grading data. When it comes from `getCourseBundles`, `code` is the name to SHOW (the student's

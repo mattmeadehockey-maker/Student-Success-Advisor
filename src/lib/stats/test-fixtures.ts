@@ -6,8 +6,8 @@
 
 import { EMPTY_CATEGORY_ITEM } from "@/lib/db/mappers";
 import type { GradeCategory } from "@/lib/grades";
-import { DEFAULT_GRADE_SCALE } from "@/lib/grades";
 import type { StatsCourse, StatsItem } from "./types";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 export const FIXTURE_TIME_ZONE = "America/New_York";
 /** A Monday. */

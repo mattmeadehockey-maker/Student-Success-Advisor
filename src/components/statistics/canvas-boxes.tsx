@@ -1,10 +1,10 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DRIVER_MIN_GROUP } from "@/lib/stats/constants";
 import type { SubmissionTiming } from "@/lib/stats/canvas-data";
 import type { WeekdayScores } from "@/lib/stats/weekday";
 import { cn } from "@/lib/utils";
 import { pct } from "./driver-parts";
 import { StatBox } from "./stat-box";
+import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP } from "@/lib/config";
 
 /** Section 3: your average by how early the work was handed in. */
 export function TimingBox({ timing }: { timing: SubmissionTiming }) {
@@ -15,7 +15,7 @@ export function TimingBox({ timing }: { timing: SubmissionTiming }) {
       subtitle="Your average score by how long before the deadline you handed the work in"
       sampleSize={timing.sample}
       emptyMessage="No timing pattern yet"
-      emptyHint={`This needs at least 2 timing groups with ${DRIVER_MIN_GROUP} graded assignments each, from Canvas submission times, and 5 graded scores in all.`}
+      emptyHint={`This needs at least 2 timing groups with ${DRIVER_MIN_GROUP} graded assignments each, from Canvas submission times, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
       takeaway={timing.takeaway ?? undefined}
     >
       <Table>
@@ -69,7 +69,7 @@ export function WeekdayBox({ weekday }: { weekday: WeekdayScores }) {
       subtitle="Your average on work by the weekday it was due"
       sampleSize={weekday.sample}
       emptyMessage="No weekday pattern yet"
-      emptyHint={`This needs at least 2 weekdays with ${DRIVER_MIN_GROUP} graded assignments each, and 5 graded scores in all.`}
+      emptyHint={`This needs at least 2 weekdays with ${DRIVER_MIN_GROUP} graded assignments each, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
       takeaway={weekday.takeaway ?? undefined}
     >
       <ul className="space-y-1.5">

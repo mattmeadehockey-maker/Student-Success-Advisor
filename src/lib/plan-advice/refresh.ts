@@ -10,11 +10,8 @@
 import { startOfWeek } from "@/lib/dates";
 import { itemShareOfFinal } from "@/lib/grades";
 import type { PlanInputs } from "./signals";
+import { REGEN_GRADE_POINTS, REGEN_NEW_SHARE } from "@/lib/config";
 
-/** A grade changing by at least this many points rebuilds the plan. */
-export const REGEN_GRADE_POINTS = 1;
-/** A newly graded item worth at least this share of the final grade rebuilds it. */
-export const REGEN_NEW_SHARE = 5;
 /** The manual Refresh button can be used once in this long. */
 export const REFRESH_MIN_MS = 60 * 60 * 1000;
 

@@ -7,6 +7,7 @@
 import type { PaceResult, RealisticPlan, ReachableResult } from "./insights";
 import { isPassTarget } from "./scale";
 import type { RequiredAverageResult } from "./types";
+import { MODEST_GAP } from "@/lib/config";
 
 export interface PathSummaryInput {
   currentPercent: number | null;
@@ -34,9 +35,6 @@ const one = (n: number) => n.toFixed(1);
 /** Needed scores round up: 97.2 means "at least 98" in whole percents. */
 const need = (n: number) => `${Math.ceil(n - 1e-9)}%`;
 const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
-
-/** Points above the current average that count as a modest step up rather than a stretch. */
-const MODEST_GAP = 3;
 
 export function pathSummary(i: PathSummaryInput): PathSummary {
   const { required } = i;

@@ -5,10 +5,18 @@ import { formatDay } from "@/lib/dates";
 import { earlyWarning, examVsHomework } from "@/lib/stats/drivers";
 import { CourseLink, GapBar, pct, shortTitle, signed } from "./driver-parts";
 import { StatBox } from "./stat-box";
+import {
+  CONFIDENCE_THRESHOLDS,
+  EARLY_WARNING_MIN_BEFORE,
+  EARLY_WARNING_RECENT_QUIZZES,
+  EXAM_HOMEWORK_MIN_EXAMS,
+  EXAM_HOMEWORK_MIN_HOMEWORK,
+  EXAM_IN_LINE_WITHIN,
+} from "@/lib/config";
 
 /** "5.1 pts lower", "in line", "2.0 pts higher": how exams compare with the work before them. */
 function gapWords(gap: number): string {
-  if (Math.abs(gap) < 2) return "in line";
+  if (Math.abs(gap) < EXAM_IN_LINE_WITHIN) return "in line";
   return `${(Math.round(Math.abs(gap) * 10) / 10).toFixed(1)} pts ${gap < 0 ? "lower" : "higher"}`;
 }
 
@@ -34,7 +42,7 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
       subtitle="Compares your quiz and homework average with how your exams actually went, and flags a class whose recent quizzes slipped with an exam still ahead"
       sampleSize={early.sample}
       emptyMessage="No exam warning yet"
-      emptyHint="This needs a graded exam with at least 2 quiz or homework scores before it, or 3 quizzes in a class with an exam ahead."
+      emptyHint={`This needs a graded exam with at least ${EARLY_WARNING_MIN_BEFORE} quiz or homework scores before it, or ${EARLY_WARNING_RECENT_QUIZZES} quizzes in a class with an exam ahead.`}
       takeaway={early.takeaway ?? undefined}
       link={{ href: "/courses?tab=month", label: "See upcoming exams on your Dashboard" }}
     >
@@ -47,7 +55,7 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
             <TableHead title="How your graded exams compared with the quiz and homework average before each one">
               Exams vs that average
             </TableHead>
-            <TableHead title="Your last 3 quiz scores">Recent quizzes</TableHead>
+            <TableHead title={`Your last ${EARLY_WARNING_RECENT_QUIZZES} quiz scores`}>Recent quizzes</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -89,7 +97,7 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
                   >
                     <Badge
                       className={
-                        Math.abs(r.gap) < 2
+                        Math.abs(r.gap) < EXAM_IN_LINE_WITHIN
                           ? "bg-muted text-muted-foreground"
                           : r.gap < 0
                             ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
@@ -144,7 +152,7 @@ export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: strin
       subtitle="Your average on exams minus your average on homework"
       sampleSize={exams.sample}
       emptyMessage="No exam-versus-homework comparison yet"
-      emptyHint="A class needs at least 1 graded exam and 2 graded homework scores, and 5 graded scores in all."
+      emptyHint={`A class needs at least ${EXAM_HOMEWORK_MIN_EXAMS} graded exam and ${EXAM_HOMEWORK_MIN_HOMEWORK} graded homework scores, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
       takeaway={exams.takeaway ?? undefined}
       link={{ href: "/courses", label: "Open a class to see its categories" }}
     >

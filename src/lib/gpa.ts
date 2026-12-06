@@ -8,30 +8,15 @@
  * courses, courses with no credits entered and courses with no grade yet are left out.
  */
 
-import { DEFAULT_GRADE_SCALE, isPassTarget, type GradeScaleEntry } from "@/lib/grades";
+import { isPassTarget, type GradeScaleEntry } from "@/lib/grades";
 import type { TranscriptGradeType, TranscriptTotals } from "@/lib/transcript/types";
+import { BABSON_POINTS, DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 export interface GradeScaleRow {
   letter: string;
   minPercent: number;
   points: number;
 }
-
-/** Babson College undergraduate quality points (catalog: "Grading System"). */
-const BABSON_POINTS: Record<string, number> = {
-  A: 4,
-  "A-": 3.67,
-  "B+": 3.33,
-  B: 3,
-  "B-": 2.67,
-  "C+": 2.33,
-  C: 2,
-  "C-": 1.67,
-  "D+": 1.33,
-  D: 1,
-  "D-": 0.67,
-  F: 0,
-};
 
 export const DEFAULT_SCALE_ROWS: readonly GradeScaleRow[] = DEFAULT_GRADE_SCALE.map((e) => ({
   letter: e.letter,

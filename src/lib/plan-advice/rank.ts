@@ -4,8 +4,8 @@
  */
 
 import { addDays } from "@/lib/dates";
-import { PLAN_CAPS } from "@/lib/stats/constants";
 import type { Candidate, PlanConfidence, TimeFrame } from "./types";
+import { PLAN_CAPS } from "@/lib/config";
 
 /** How much a statistic's reliability counts: thin data counts for half. */
 export const CONFIDENCE_WEIGHT: Record<PlanConfidence, number> = { low: 0.5, medium: 0.75, high: 1 };

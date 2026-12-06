@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeGpa, DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { currentGrade, letterFor, DEFAULT_GRADE_SCALE } from "@/lib/grades";
-import { gpaWaterfall, LEADERBOARD_SIZE, lostItems, performanceByType, pointsLost } from "./leaks";
+import { currentGrade, letterFor } from "@/lib/grades";
+import { gpaWaterfall, lostItems, performanceByType, pointsLost } from "./leaks";
 import { buildEmptySemester, buildSemester, course, FIXTURE_START, FIXTURE_TIME_ZONE } from "./test-fixtures";
+import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/lib/config";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
 const rows = [...DEFAULT_SCALE_ROWS];

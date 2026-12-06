@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isExamTitle, weekLoad } from "./load";
-import { PRIORITY_WEIGHTS, priorityReasons, priorityScore, type PriorityInput } from "./priority";
+import { priorityReasons, priorityScore, type PriorityInput } from "./priority";
+import { PRIORITY_WEIGHTS } from "@/lib/config";
 
 const NY = "America/New_York";
 const NOW = new Date("2026-12-02T17:00:00Z"); // Wed noon NY

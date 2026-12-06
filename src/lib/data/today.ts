@@ -5,13 +5,11 @@ import { keyDates, tasks, type Assignment } from "@/lib/db/schema";
 import { addDays, formatDay, formatTime, startOfWeek, ymdInTz } from "@/lib/dates";
 import { isPassTarget, lastChange, scoreGoal } from "@/lib/grades";
 import { courseContexts, priorityInputFor } from "@/lib/plan/context";
-import { DEFAULT_ITEM_HOURS } from "@/lib/plan/load";
 import { priorityReasons, priorityScore } from "@/lib/plan/priority";
 import { replanFor } from "@/lib/plan/service";
 import { getOpenReviews, type ReviewView } from "./canvas";
 import { courseHistory, getCourseBundles, getCurrentStudent } from "./courses";
-
-const DUE_WINDOW_MS = 48 * 3_600_000;
+import { DEFAULT_ITEM_HOURS, DUE_SOON_WINDOW_MS } from "@/lib/config";
 
 /** "Today", "Tomorrow", or "Fri 4". */
 function dayLabel(today: string, d: string): string {
@@ -166,7 +164,7 @@ export async function getTodayView(): Promise<TodayView | null> {
     for (const a of b.assignments) {
       if (!a.dueAt || a.status !== "upcoming" || coveredAssignments.has(a.id)) continue;
       const ms = a.dueAt.getTime() - now.getTime();
-      if (ms < 0 || ms > DUE_WINDOW_MS) continue;
+      if (ms < 0 || ms > DUE_SOON_WINDOW_MS) continue;
       const p = priorityFor(b.id, a, null);
       entries.push({
         key: `due:${a.id}`,

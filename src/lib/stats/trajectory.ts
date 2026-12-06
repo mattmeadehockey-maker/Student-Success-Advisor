@@ -9,10 +9,11 @@
 import { addDays, startOfWeek, ymdInTz } from "@/lib/dates";
 import { courseFullName } from "@/lib/course-name";
 import { computeGpa, type GpaCourse, type GradeScaleRow } from "@/lib/gpa";
-import { DEFAULT_GRADE_SCALE, gradeHistory, letterFor, type GradeEvent } from "@/lib/grades";
+import { gradeHistory, letterFor, type GradeEvent } from "@/lib/grades";
 import { weekLoad } from "@/lib/plan/load";
 import { insightItems, mean, weekOfSemester, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
+import { DEFAULT_GRADE_SCALE, IMPACT_MIN_MOVE, IMPACT_START_SCORES, WEEKLY_FLAT_WITHIN } from "@/lib/config";
 
 // ---------------------------------------------------------------------------
 // Running grade by course
@@ -164,7 +165,7 @@ export function semesterArc(
   if (graded.length >= 2 && best && worst) {
     const spread = best.avg! - worst.avg!;
     takeaway =
-      spread < 2
+      spread < WEEKLY_FLAT_WITHIN
         ? "Your weekly average has barely moved all semester."
         : `Your best week was week ${best.week} (${Math.round(best.avg!)}%) and your toughest was week ${worst.week} (${Math.round(worst.avg!)}%).`;
   }
@@ -238,11 +239,6 @@ export function gpaByWeek(
   }
   return { points, credits };
 }
-
-/** A class needs this many graded scores before its grade counts as a starting point (the first few swing wildly). */
-export const IMPACT_START_SCORES = 3;
-/** A class grade has to move at least this many points to be worth a sentence. */
-export const IMPACT_MIN_MOVE = 2;
 
 export interface GpaImpact {
   courseId: string;

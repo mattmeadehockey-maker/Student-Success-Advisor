@@ -7,11 +7,7 @@
  */
 
 import { isExamTitle } from "./load";
-
-/** An item is "big" above this many estimated hours… */
-export const BIG_ITEM_HOURS = 3;
-/** …or at/above this share of the final grade (%). */
-export const BIG_ITEM_SHARE = 10;
+import { BIG_ITEM_HOURS, BIG_ITEM_SHARE } from "@/lib/config";
 
 /** Hour estimates used when an item has none. */
 export const DEFAULT_HOURS = { finalExam: 8, exam: 5, writing: 6, bigOther: 4, small: 1 };

@@ -9,10 +9,11 @@
  */
 
 import { computeGpa, pointsFor, type GradeScaleRow } from "@/lib/gpa";
-import { currentGrade, DEFAULT_GRADE_SCALE, itemShareOfFinal, letterFor, whatIf } from "@/lib/grades";
+import { currentGrade, itemShareOfFinal, letterFor, whatIf } from "@/lib/grades";
 import { ASSIGNMENT_TYPES, ASSIGNMENT_TYPE_LABEL, type AssignmentType } from "./assignment-type";
 import { mean, scoredItems, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
+import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/lib/config";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -178,8 +179,6 @@ export interface PointsLost {
   sample: number;
   takeaway: string | null;
 }
-
-export const LEADERBOARD_SIZE = 5;
 
 export function pointsLost(courses: readonly StatsCourse[], ctx: ScoredItemContext): PointsLost {
   const all = courses.flatMap((c) => lostItems(c, ctx));

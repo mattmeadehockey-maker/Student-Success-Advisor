@@ -29,6 +29,7 @@
 
 import { addDays } from "@/lib/dates";
 import { STEP_LIMITS, type PlanStep } from "./subtasks";
+import { MAX_EARLY_START_DAYS } from "@/lib/config";
 
 /** Splits a step longer than the cap into equal parts that fit, keyed "<key>.1", "<key>.2"…. */
 export function splitStep(step: PlanStep, capMinutes: number): PlanStep[] {
@@ -89,9 +90,6 @@ interface Pending {
   /** Placed past the cap because its last allowed day had come. */
   forced: boolean;
 }
-
-/** How many days earlier than its template an item may start to avoid an over-cap deadline day. */
-export const MAX_EARLY_START_DAYS = 14;
 
 const maxDay = (a: string, b: string) => (a > b ? a : b);
 const minDay = (a: string, b: string) => (a < b ? a : b);

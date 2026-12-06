@@ -5,11 +5,7 @@
  * HEAVY_WEEK_HOURS, or it holds HEAVY_WEEK_EXAMS or more exams.
  */
 
-/** A typical 4-course week runs ~9–13 estimated hours; this flags clearly heavier ones. */
-export const HEAVY_WEEK_HOURS = 18;
-export const HEAVY_WEEK_EXAMS = 2;
-/** Used when an item has no estimate. */
-export const DEFAULT_ITEM_HOURS = 1;
+import { DEFAULT_ITEM_HOURS, HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/config";
 
 const EXAM_PATTERN = /\b(exam|midterm|final)\b/i;
 

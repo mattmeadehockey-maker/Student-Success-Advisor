@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { confidenceFor, confidenceText } from "./confidence";
-import { CONFIDENCE_THRESHOLDS } from "./constants";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 describe("confidenceFor", () => {
   it("hides a statistic built from fewer than 5 grades", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeGpa, DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { currentGrade, DEFAULT_GRADE_SCALE, letterFor } from "@/lib/grades";
+import { currentGrade, letterFor } from "@/lib/grades";
 import {
   gpaByWeek,
   gpaImpact,
@@ -12,6 +12,7 @@ import {
   type RunningLine,
 } from "./trajectory";
 import { at, buildEmptySemester, buildSemester, FIXTURE_START, FIXTURE_TIME_ZONE } from "./test-fixtures";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
 const now = at(10, 1);

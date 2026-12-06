@@ -1,5 +1,4 @@
-/** How old Canvas grades can get before Statistics says so. */
-export const GRADES_STALE_MS = 24 * 60 * 60 * 1000;
+import { GRADES_STALE_MS } from "@/lib/config";
 
 export interface GradesNotice {
   kind: "never" | "failed" | "stale";

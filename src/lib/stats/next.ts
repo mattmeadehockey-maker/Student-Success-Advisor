@@ -10,7 +10,6 @@
 
 import { computeGpa, pointsFor, type GradeScaleRow, type PriorGpa } from "@/lib/gpa";
 import {
-  DEFAULT_GRADE_SCALE,
   currentGrade,
   dropNotes,
   isPassTarget,
@@ -23,15 +22,15 @@ import {
 import { insightItems, mean, scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
 import { inOrder, letterGap } from "./standing";
 import type { StatsCourse } from "./types";
+import {
+  DEFAULT_GRADE_SCALE,
+  KEEP_SAFE_MARGIN,
+  RECENT_WINDOW,
+  STRETCH_MARGIN,
+  WITHIN_REACH_MARGIN,
+} from "@/lib/config";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
-
-/** Needed average at or below the recent average plus this is "Within reach". */
-export const WITHIN_REACH_MARGIN = 2;
-/** ... and up to this is a "Stretch"; above it, "Unlikely". */
-export const STRETCH_MARGIN = 6;
-/** The recent average is the last this many scores in each category still to come. */
-export const RECENT_WINDOW = 3;
 
 // ---------------------------------------------------------------------------
 // Focus ranking
@@ -40,9 +39,6 @@ export type Realism = "within" | "stretch" | "unlikely" | "safe";
 
 /** How safe the current letter (or the pass) is: "locked" cannot be lost; the rest compare what it takes with recent scores. */
 export type KeepStatus = "locked" | "safe" | "watch" | "at-risk";
-
-/** Keeping needs this many points less than the recent average to be "safe". */
-export const KEEP_SAFE_MARGIN = 5;
 
 export function keepStatusOf(needed: number | null, recent: number | null): KeepStatus {
   if (needed === null || needed <= 0) return "locked";

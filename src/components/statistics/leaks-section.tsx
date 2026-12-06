@@ -5,6 +5,7 @@ import { getStatisticsContext } from "@/lib/data/statistics";
 import { gpaWaterfall, performanceByType, pointsLost, type GpaWaterfall } from "@/lib/stats/leaks";
 import { CourseLink, pct } from "./driver-parts";
 import { StatBox } from "./stat-box";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -131,7 +132,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         subtitle="From the top of your scale down to this semester's GPA, one class at a time"
         sampleSize={waterfall.sample}
         emptyMessage="No semester GPA yet"
-        emptyHint="This needs a class with credits and at least 5 graded scores in the classes that count."
+        emptyHint={`This needs a class with credits and at least ${CONFIDENCE_THRESHOLDS.low} graded scores in the classes that count.`}
         takeaway={waterfall.takeaway ?? undefined}
         link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
       >
@@ -187,7 +188,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         subtitle="The graded assignments that cost the most of their class's final grade"
         sampleSize={lost.top.length > 0 ? lost.sample : 0}
         emptyMessage="No lost points to rank yet"
-        emptyHint="This needs at least 5 graded scores, with some points lost on them."
+        emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores, with some points lost on them.`}
         takeaway={lost.takeaway ?? undefined}
       >
         <Table>

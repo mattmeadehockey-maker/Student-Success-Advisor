@@ -27,7 +27,6 @@ import { formatPercent } from "@/lib/format";
 import {
   computeGrade,
   currentGrade,
-  DEFAULT_GRADE_SCALE,
   dropNotes,
   highestReachable,
   levers,
@@ -47,6 +46,7 @@ import {
   type ScoreOverrides,
 } from "@/lib/grades";
 import { cn } from "@/lib/utils";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missing", "excused"];
 

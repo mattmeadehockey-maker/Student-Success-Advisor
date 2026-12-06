@@ -6,10 +6,10 @@
  */
 
 import { addDays, formatDay, startOfWeek, ymdInTz } from "@/lib/dates";
-import { PLAN_SCORECARD_MIN } from "@/lib/stats/constants";
 import { allScoredItems, mean } from "@/lib/stats/shared";
 import type { StatsCourse } from "@/lib/stats/types";
 import type { FeedbackStatus } from "./store";
+import { PLAN_SCORECARD_MIN } from "@/lib/config";
 
 export interface WeekRecap {
   /** "YYYY-MM-DD" Monday and Sunday of last week. */

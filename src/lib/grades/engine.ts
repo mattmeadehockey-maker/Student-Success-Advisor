@@ -20,7 +20,7 @@
  */
 
 import { selectKept } from "./drop";
-import { DEFAULT_GRADE_SCALE, letterFor } from "./scale";
+import { letterFor } from "./scale";
 import type {
   CategoryResult,
   CourseGradeInput,
@@ -33,12 +33,10 @@ import type {
   UngradedPolicy,
   WhatIfResult,
 } from "./types";
+import { DEFAULT_GRADE_SCALE, WATCH_MARGIN } from "@/lib/config";
 
 const EPS = 1e-9;
 export const UNCATEGORIZED_ID = "__uncategorized__";
-
-/** How far (in percentage points) the required average may sit above the current grade before a course is "at risk". */
-export const WATCH_MARGIN = 3;
 
 // ---------------------------------------------------------------------------
 // Item classification

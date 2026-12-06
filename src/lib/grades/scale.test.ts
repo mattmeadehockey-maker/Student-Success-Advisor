@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_GRADE_SCALE,
-  isValidTarget,
-  letterFor,
-  minPercentFor,
-  passingPercentFor,
-  PASS_TARGET,
-  targetPercentFor,
-} from "./scale";
+import { isValidTarget, letterFor, minPercentFor, passingPercentFor, PASS_TARGET, targetPercentFor } from "./scale";
 import { selectKept } from "./drop";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 describe("letterFor", () => {
   it("uses the default 93/90/87/… scale", () => {

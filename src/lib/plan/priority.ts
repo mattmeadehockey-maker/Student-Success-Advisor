@@ -17,22 +17,7 @@
  */
 
 import { daysBetween, dueLabel, ymdInTz } from "@/lib/dates";
-
-export const PRIORITY_WEIGHTS = {
-  urgency: 0.4,
-  gradeWeight: 0.3,
-  targetGap: 0.2,
-  effort: 0.1,
-};
-
-export const PRIORITY_SCALES = {
-  /** Share of final grade (%) that counts as maximally important. */
-  weightFullAt: 20,
-  /** Points below target that count as maximally behind. */
-  gapFullAt: 10,
-  /** Hours of work per remaining day that counts as maximally heavy. */
-  effortFullAtHoursPerDay: 3,
-};
+import { PRIORITY_SCALES, PRIORITY_WEIGHTS } from "@/lib/config";
 
 export type PriorityWeights = typeof PRIORITY_WEIGHTS;
 

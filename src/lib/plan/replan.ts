@@ -21,9 +21,7 @@ import { courseContexts, priorityInputFor, type CourseContext } from "./context"
 import { priorityScore } from "./priority";
 import { schedule, type DayLoad, type ScheduleItem } from "./schedule";
 import { effectiveHours, isBigItem, isPlannable, STEP_LIMITS, templateSteps, type PlanStep } from "./subtasks";
-
-/** How far ahead items are planned. Long enough for a writing template's D-7 step. */
-export const PLAN_HORIZON_DAYS = 21;
+import { PLAN_HORIZON_DAYS } from "@/lib/config";
 
 export interface OpenItem {
   assignment: Assignment;

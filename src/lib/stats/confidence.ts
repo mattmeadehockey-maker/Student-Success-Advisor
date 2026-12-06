@@ -1,4 +1,4 @@
-import { CONFIDENCE_THRESHOLDS } from "./constants";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 export type Confidence = "hidden" | "low" | "medium" | "high";
 

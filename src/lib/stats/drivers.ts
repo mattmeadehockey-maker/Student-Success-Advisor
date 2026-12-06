@@ -12,20 +12,22 @@
 
 import { addDays, daysBetween, formatDay, ymdInTz } from "@/lib/dates";
 import { isExamTitle, weekLoad } from "@/lib/plan/load";
+import type { JournalEntryView } from "./journal-view";
+import { allInsightItems, mean, median, insightItems, weekOfSemester, type ScoredItemContext } from "./shared";
+import { semesterArc } from "./trajectory";
+import type { ScoredItem, StatsCourse } from "./types";
 import {
   DRIVER_MIN_GROUP,
   EARLY_WARNING_BAND,
   EARLY_WARNING_DROP,
   EARLY_WARNING_MIN_BEFORE,
+  EARLY_WARNING_RECENT_QUIZZES,
   EXAM_HOMEWORK_MIN_EXAMS,
   EXAM_HOMEWORK_MIN_HOMEWORK,
+  EXAM_HOMEWORK_OVERALL_MIN_EXAMS,
   JOURNAL_WINDOW_DAYS,
   SPILLOVER_CLEAR_GAP,
-} from "./constants";
-import type { JournalEntryView } from "./journal-view";
-import { allInsightItems, mean, median, insightItems, weekOfSemester, type ScoredItemContext } from "./shared";
-import { semesterArc } from "./trajectory";
-import type { ScoredItem, StatsCourse } from "./types";
+} from "@/lib/config";
 
 /** An average and how many scores it is built from. */
 export interface GroupAvg {
@@ -89,7 +91,7 @@ export function examVsHomework(courses: readonly StatsCourse[], ctx: ScoredItemC
   rows.sort((a, b) => a.gap - b.gap);
 
   const overall =
-    allExam.length >= 2 && allHomework.length >= DRIVER_MIN_GROUP
+    allExam.length >= EXAM_HOMEWORK_OVERALL_MIN_EXAMS && allHomework.length >= DRIVER_MIN_GROUP
       ? {
           exam: groupOf(allExam)!,
           homework: groupOf(allHomework)!,
@@ -317,9 +319,10 @@ export function earlyWarning(
     if (exams.length > 0) sample += exams.length + prep.length;
 
     const quizzes = items.filter((i) => i.type === "quiz").map((i) => i.percent);
-    const last3 = quizzes.slice(-3);
-    const drop = last3.length === 3 ? last3[0] - last3[2] : 0;
-    const quizSlide = last3.length === 3 && drop >= EARLY_WARNING_DROP ? { scores: last3, drop } : null;
+    const last3 = quizzes.slice(-EARLY_WARNING_RECENT_QUIZZES);
+    const drop = last3.length === EARLY_WARNING_RECENT_QUIZZES ? last3[0] - last3[last3.length - 1] : 0;
+    const quizSlide =
+      last3.length === EARLY_WARNING_RECENT_QUIZZES && drop >= EARLY_WARNING_DROP ? { scores: last3, drop } : null;
 
     // The earliest exam still ahead: a key date of type exam, or an ungraded item that looks like one.
     const ahead: { title: string; date: string }[] = examKeyDates

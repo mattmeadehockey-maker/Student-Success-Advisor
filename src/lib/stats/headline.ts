@@ -10,17 +10,17 @@ import { formatDay } from "@/lib/dates";
 import { confidenceFor, type Confidence } from "./confidence";
 import type { Audit } from "./audit";
 import type { SubmissionTiming } from "./canvas-data";
+import type { Crunch, EarlyWarning, JournalInsights } from "./drivers";
+import type { FocusRanking } from "./next";
+import type { PersonalRecords } from "./records";
+import type { StandingResult } from "./standing";
 import {
   DRIVER_MIN_GROUP,
   HEADLINE_MIN_STREAK,
   WORKING_HEAVY_TOLERANCE,
   WORKING_MIN_GAP,
   WORKING_MIN_JOURNAL_DELTA,
-} from "./constants";
-import type { Crunch, EarlyWarning, JournalInsights } from "./drivers";
-import type { FocusRanking } from "./next";
-import type { PersonalRecords } from "./records";
-import type { StandingResult } from "./standing";
+} from "@/lib/config";
 
 export type ShownConfidence = Exclude<Confidence, "hidden">;
 

@@ -10,13 +10,13 @@
 
 import { addDays } from "@/lib/dates";
 import { confidenceFor } from "@/lib/stats/confidence";
-import { PLAN_EARLY_MIN_GRADED, PLAN_EARLY_WEEKS, PLAN_FLAT_PAYOFF, PLAN_SYLLABUS_GAP } from "@/lib/stats/constants";
 import { submissionTiming } from "@/lib/stats/canvas-data";
 import { crunchPenalty } from "@/lib/stats/drivers";
 import type { StatsCourse } from "@/lib/stats/types";
 import { ev, make, monthRecipes, stat, weekRecipes } from "./recipes";
 import type { PlanInputs, Signals } from "./signals";
 import type { Candidate, RecipeType } from "./types";
+import { PLAN_EARLY_MIN_GRADED, PLAN_EARLY_WEEKS, PLAN_FLAT_PAYOFF, PLAN_SYLLABUS_GAP } from "@/lib/config";
 
 export interface EarlyState {
   /** At least one class is in early-semester mode. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentGrade, DEFAULT_GRADE_SCALE } from "@/lib/grades";
+import { currentGrade } from "@/lib/grades";
 import {
   computeStanding,
   consistencyOf,
@@ -17,6 +17,7 @@ import {
   FIXTURE_START,
   FIXTURE_TIME_ZONE,
 } from "./test-fixtures";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
 const result = computeStanding(buildSemester(), ctx);

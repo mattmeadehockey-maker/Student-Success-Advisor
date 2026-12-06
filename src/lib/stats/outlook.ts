@@ -9,7 +9,6 @@
 
 import { computeGpa, type GradeScaleRow } from "@/lib/gpa";
 import {
-  DEFAULT_GRADE_SCALE,
   currentGrade,
   isPassTarget,
   itemShareOfFinal,
@@ -22,6 +21,7 @@ import {
 import { recentOnRemaining } from "./next";
 import { scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
+import { DEFAULT_GRADE_SCALE, OUTLOOK_MIN_SHARE } from "@/lib/config";
 
 const pctText = (n: number) => `${Math.round(n)}%`;
 
@@ -47,9 +47,6 @@ export interface WorthMost {
   sample: number;
 }
 
-/** Shares under this are not worth a line. */
-const MIN_SHARE = 0.5;
-
 export function stillWorthMost(
   courses: readonly StatsCourse[],
   ctx: ScoredItemContext,
@@ -61,7 +58,7 @@ export function stillWorthMost(
     const info = new Map(course.items.map((i) => [i.id, i]));
     for (const item of remainingItems(course.input)) {
       const share = itemShareOfFinal(course.input, item.id);
-      if (share < MIN_SHARE) continue;
+      if (share < OUTLOOK_MIN_SHARE) continue;
       const meta = info.get(item.id);
       if (!meta) continue;
       all.push({

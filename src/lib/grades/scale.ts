@@ -1,20 +1,5 @@
 import type { GradeScaleEntry } from "./types";
-
-/** Used when a syllabus doesn't give its own scale. */
-export const DEFAULT_GRADE_SCALE: readonly GradeScaleEntry[] = [
-  { letter: "A", minPercent: 93 },
-  { letter: "A-", minPercent: 90 },
-  { letter: "B+", minPercent: 87 },
-  { letter: "B", minPercent: 83 },
-  { letter: "B-", minPercent: 80 },
-  { letter: "C+", minPercent: 77 },
-  { letter: "C", minPercent: 73 },
-  { letter: "C-", minPercent: 70 },
-  { letter: "D+", minPercent: 67 },
-  { letter: "D", minPercent: 63 },
-  { letter: "D-", minPercent: 60 },
-  { letter: "F", minPercent: 0 },
-];
+import { DEFAULT_GRADE_SCALE, FALLBACK_PASSING_PERCENT } from "@/lib/config";
 
 function sortedDesc(scale: readonly GradeScaleEntry[]): GradeScaleEntry[] {
   return [...scale].sort((a, b) => b.minPercent - a.minPercent);
@@ -45,9 +30,6 @@ export function minPercentFor(letter: string, scale: readonly GradeScaleEntry[] 
 
 /** The target for a pass/fail course (or one where only passing matters). Every other target is a letter. */
 export const PASS_TARGET = "Pass";
-
-/** Passing line when neither the student nor the scale says otherwise. */
-export const FALLBACK_PASSING_PERCENT = 60;
 
 export const isPassTarget = (target: string): boolean => target === PASS_TARGET;
 

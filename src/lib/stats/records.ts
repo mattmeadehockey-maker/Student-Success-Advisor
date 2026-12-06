@@ -5,9 +5,9 @@
  * needs an order. Everything reads the shared scored items, so it agrees with the rest of the page.
  */
 
-import { RECORDS_MIN_IMPROVEMENT, RECORDS_MIN_PER_HALF, STREAK_MIN, STRONG_SCORE_PERCENT } from "./constants";
 import { insightItems, mean, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
+import { RECORDS_MIN_IMPROVEMENT, RECORDS_MIN_PER_HALF, STREAK_MIN, STRONG_SCORE_PERCENT } from "@/lib/config";
 
 const round = (n: number) => Math.round(n);
 const round1 = (n: number) => Math.round(n * 10) / 10;

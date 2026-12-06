@@ -12,25 +12,29 @@ import { addDays, formatDay, startOfWeek, ymdInTz } from "@/lib/dates";
 import { itemShareOfFinal } from "@/lib/grades";
 import { isExamTitle } from "@/lib/plan/load";
 import { confidenceFor } from "@/lib/stats/confidence";
-import {
-  PLAN_EXAM_GAP,
-  PLAN_FLAT_PAYOFF,
-  PLAN_GPA_TO_POINTS,
-  PLAN_LOW_SCORE_DAYS,
-  PLAN_LOW_SCORE_DROP,
-  PLAN_MIN_EFFECT,
-  PLAN_MONTH_DAYS,
-  PLAN_PREP_DAYS,
-  PLAN_PREP_EXTRA,
-  PLAN_PREP_MAX,
-  PLAN_WEEK_DAYS,
-  WORKING_MIN_GAP,
-} from "@/lib/stats/constants";
 import { insightItems, mean } from "@/lib/stats/shared";
 import type { StatsCourse, StatsItem } from "@/lib/stats/types";
 import type { PlanInputs, Signals } from "./signals";
 import { TASK_TITLE_MAX } from "./task-limits";
 import type { Candidate, ClassTarget, Evidence, ExamPrepDate, PlanConfidence, RecipeType, TimeFrame } from "./types";
+import {
+  DRIVER_MIN_GROUP,
+  PLAN_EXAM_GAP,
+  PLAN_FLAT_PAYOFF,
+  PLAN_GPA_TO_POINTS,
+  PLAN_LOW_SCORE_DAYS,
+  PLAN_LOW_SCORE_DROP,
+  PLAN_LOW_SCORE_MIN_SCORES,
+  PLAN_MIN_EFFECT,
+  PLAN_MONTH_DAYS,
+  PLAN_PREP_DAYS,
+  PLAN_PREP_EXTRA,
+  PLAN_PREP_MAX,
+  PLAN_REPEAT_TAG_MIN,
+  PLAN_TREND_MIN_WEEKS,
+  PLAN_WEEK_DAYS,
+  WORKING_MIN_GAP,
+} from "@/lib/config";
 
 const r0 = (n: number) => Math.round(n);
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -135,7 +139,7 @@ export function make(p: Parts): Candidate {
 
 /** The best and worst submission-timing groups, when early work is the better one and the gap is real. */
 function earlyBeatsLate(s: Signals, minGap: number) {
-  const buckets = s.timing.buckets.filter((b) => b.count >= 3 && b.avg !== null);
+  const buckets = s.timing.buckets.filter((b) => b.count >= DRIVER_MIN_GROUP && b.avg !== null);
   if (s.timing.sample === 0 || buckets.length < 2) return null;
   const best = buckets.reduce((a, b) => (b.avg! > a.avg! ? b : a));
   const worst = buckets.reduce((a, b) => (b.avg! < a.avg! ? b : a));
@@ -308,7 +312,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
     const scored = insightItems(course, { timeZone: i.timeZone, semesterStart: i.semesterStart }).filter(
       (x) => !x.isExtraCredit,
     );
-    if (scored.length < 5) continue;
+    if (scored.length < PLAN_LOW_SCORE_MIN_SCORES) continue;
     const avg = mean(scored.map((x) => x.percent))!;
     const cutoff = addDays(i.today, -PLAN_LOW_SCORE_DAYS);
     const low = scored
@@ -570,7 +574,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
     const next = i.journal
       .filter((e) => e.tag === tag && e.day >= i.today && e.day <= monthEnd)
       .sort((a, b) => a.day.localeCompare(b.day))[0];
-    if (n < 2 || !next) continue;
+    if (n < PLAN_REPEAT_TAG_MIN || !next) continue;
     out.push(
       make({
         type: "recurring-event",
@@ -774,7 +778,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
     );
   }
   const scoredWeeks = s.arc.weeks.filter((w) => w.avg !== null && w.scores > 0);
-  if (scoredWeeks.length >= 6) {
+  if (scoredWeeks.length >= PLAN_TREND_MIN_WEEKS) {
     const third = Math.floor(scoredWeeks.length / 3);
     const first = mean(scoredWeeks.slice(0, third).map((w) => w.avg!))!;
     const last = mean(scoredWeeks.slice(-third).map((w) => w.avg!))!;

@@ -18,14 +18,13 @@ import {
 } from "@/lib/db/schema";
 import type { Conn } from "@/lib/semesters/semesters";
 import { TASK_MINUTES_MAX, TASK_MINUTES_MIN, TASK_TITLE_MAX } from "./task-limits";
+import { NOT_USEFUL_DAYS } from "@/lib/config";
 
 export type TimeFrame = PlanSnapshot["timeFrame"];
 export type FeedbackStatus = (typeof PLAN_FEEDBACK_STATUSES)[number];
 
 /** Snapshots kept per student and time frame; older ones are removed when a new one is saved. */
 export const SNAPSHOTS_KEPT = 8;
-/** A recommendation marked "Not useful" stays out of new plans for this long. */
-export const NOT_USEFUL_DAYS = 21;
 
 export interface SnapshotInput {
   timeFrame: TimeFrame;

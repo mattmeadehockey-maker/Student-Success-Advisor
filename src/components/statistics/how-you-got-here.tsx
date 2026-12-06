@@ -12,6 +12,7 @@ import {
 import { DirectionList } from "./direction-list";
 import { GpaTrajectoryChart, RunningGradeChart } from "./trajectory-charts";
 import { StatBox } from "./stat-box";
+import { DIRECTION_MIN_SCORES } from "@/lib/config";
 
 /** The trends: every class's grade over time, the GPA week by week, and which classes are improving or slipping. */
 export async function HowYouGotHere({ semesterId }: { semesterId: string | undefined }) {
@@ -99,7 +100,7 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
         subtitle="Your older scores in each class against your newer ones"
         sampleSize={direction.rows.length > 0 ? direction.sample : 0}
         emptyMessage="No class has enough scores yet"
-        emptyHint="Each class needs at least 4 graded scores to compare."
+        emptyHint={`Each class needs at least ${DIRECTION_MIN_SCORES} graded scores to compare.`}
         takeaway={direction.takeaway ?? undefined}
         link={{ href: "/courses", label: "Open a class" }}
       >

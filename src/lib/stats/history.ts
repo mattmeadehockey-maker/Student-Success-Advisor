@@ -19,6 +19,7 @@ import {
   type HistorySummary,
 } from "@/lib/gpa";
 import { termKeyOf } from "@/lib/transcript/terms";
+import { BEST_SEMESTER_MIN_CREDITS } from "@/lib/config";
 
 export interface HistoryTermInput {
   id: string;
@@ -170,7 +171,7 @@ export function careerSummary(
   rows: readonly HistoryRow[],
   scale: readonly GradeScaleRow[],
 ): CareerSummary {
-  const scored = terms.filter((t) => t.gpa !== null && t.gpaCredits >= 3 && !t.inProgress);
+  const scored = terms.filter((t) => t.gpa !== null && t.gpaCredits >= BEST_SEMESTER_MIN_CREDITS && !t.inProgress);
   const best = scored.reduce<CareerTerm | null>((b, t) => (b === null || t.gpa! > b.gpa! ? t : b), null);
   const worst = scored.reduce<CareerTerm | null>((w, t) => (w === null || t.gpa! < w.gpa! ? t : w), null);
 

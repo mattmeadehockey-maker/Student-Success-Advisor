@@ -21,8 +21,9 @@ import {
   remainingItems,
   requiredAverage,
 } from "./engine";
-import { DEFAULT_GRADE_SCALE, letterFor } from "./scale";
+import { letterFor } from "./scale";
 import type { CourseGradeInput, GradeItem, ScoreOverrides } from "./types";
+import { DEFAULT_GRADE_SCALE, SCORE_AIM_STRETCH_MARGIN } from "@/lib/config";
 
 const EPS = 1e-9;
 
@@ -262,7 +263,10 @@ export function scoreGoal(input: CourseGradeInput, targetPercent: number, itemId
   const pct = plan.percentByItem[itemId];
   if (pct === undefined) return { aimPercent: null, stretch: false };
   const pace = paceProjection(input).assumedPercent[itemId];
-  return { aimPercent: Math.min(100, Math.ceil(pct - EPS)), stretch: pace === undefined || pct > pace + 3 };
+  return {
+    aimPercent: Math.min(100, Math.ceil(pct - EPS)),
+    stretch: pace === undefined || pct > pace + SCORE_AIM_STRETCH_MARGIN,
+  };
 }
 
 // ---------------------------------------------------------------------------

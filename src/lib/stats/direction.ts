@@ -6,11 +6,7 @@
 import { insightItems, mean, scoredItems, type ScoredItemContext } from "./shared";
 import { inOrder } from "./standing";
 import type { StatsCourse } from "./types";
-
-/** A class needs at least this many scores before its two halves mean anything. */
-export const DIRECTION_MIN_SCORES = 4;
-/** A change smaller than this many points is "steady". */
-export const DIRECTION_STEADY_WITHIN = 2;
+import { DIRECTION_MIN_SCORES, DIRECTION_STEADY_WITHIN } from "@/lib/config";
 
 export type DirectionKind = "improving" | "slipping" | "steady";
 

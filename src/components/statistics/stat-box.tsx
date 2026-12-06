@@ -2,10 +2,10 @@ import { Info } from "lucide-react";
 import Link from "next/link";
 import { Hint } from "@/components/ui/hint";
 import { confidenceFor } from "@/lib/stats/confidence";
-import { CONFIDENCE_THRESHOLDS } from "@/lib/stats/constants";
 import { cn } from "@/lib/utils";
 import { ConfidenceLabel } from "./confidence-label";
 import { EmptyInsight } from "./empty-insights";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 /**
  * The one box every statistic sits in: a small title (its subtitle is one hover away on the info icon), the bold

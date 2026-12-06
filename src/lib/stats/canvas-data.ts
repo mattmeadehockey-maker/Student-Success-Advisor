@@ -6,15 +6,15 @@
  * page says "not enough data") when it has nothing to compare.
  */
 
+import { insightItems, mean, type ScoredItemContext } from "./shared";
+import type { StatsCourse } from "./types";
 import {
   CLASS_CLEAR_GAP,
   DRIVER_MIN_GROUP,
   TIMING_FEW_DAYS_HOURS,
   TIMING_LAST_MINUTE_HOURS,
   TIMING_SAME_DAY_HOURS,
-} from "./constants";
-import { insightItems, mean, type ScoredItemContext } from "./shared";
-import type { StatsCourse } from "./types";
+} from "@/lib/config";
 
 const HOUR = 3_600_000;
 const round1 = (n: number) => Math.round(n * 10) / 10;

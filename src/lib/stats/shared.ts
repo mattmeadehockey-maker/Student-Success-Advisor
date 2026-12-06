@@ -9,10 +9,11 @@
  */
 
 import type { GpaCourse } from "@/lib/gpa";
-import { currentGrade, DEFAULT_GRADE_SCALE, isUngraded, letterFor } from "@/lib/grades";
+import { currentGrade, isUngraded, letterFor } from "@/lib/grades";
 import { daysBetween, startOfWeek, ymdInTz } from "@/lib/dates";
 import { assignmentTypeOf } from "./assignment-type";
 import type { ScoredItem, StatsCourse } from "./types";
+import { DEFAULT_GRADE_SCALE, SUSPECT_DROP, SUSPECT_DROP_PARTICIPATION, SUSPECT_MIN_OTHERS } from "@/lib/config";
 
 /** Week of the semester for a day: 1 for the week `start` falls in, 2 for the next, 0 or less before it. */
 export function weekOfSemester(day: string, start: string): number {
@@ -69,13 +70,6 @@ export function scoredItems(course: StatsCourse, ctx: ScoredItemContext): Scored
     (a, b) => (a.day ?? "9999-99-99").localeCompare(b.day ?? "9999-99-99") || a.title.localeCompare(b.title),
   );
 }
-
-/** A score this many points below the same course's other scores is probably a placeholder or a mistake. */
-export const SUSPECT_DROP = 40;
-/** Participation and attendance are graded on a different footing (often a placeholder zero), so a smaller drop counts. */
-export const SUSPECT_DROP_PARTICIPATION = 25;
-/** Fewer other scores than this and there is no "usual" to compare against. */
-export const SUSPECT_MIN_OTHERS = 3;
 
 /** Flags the scores that sit far below the rest of their course (the grade engine still counts them). */
 function markSuspect(items: ScoredItem[]): void {

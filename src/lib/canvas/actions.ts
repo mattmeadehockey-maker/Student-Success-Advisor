@@ -23,11 +23,7 @@ import { checkCanvasPaste, siteOfFeed } from "./paste";
 import { setCanvasLink, type LinkTarget } from "./links";
 import { REVIEW_CHOICES, resolveReviewItem } from "./review";
 import { canvasConfigured, syncCanvas, type SyncResult } from "./sync";
-
-/** Auto-sync runs when the last good sync is older than this. */
-const STALE_MS = 6 * 60 * 60 * 1000;
-/** …but not more often than this, so a failing Canvas isn't hit on every page view. */
-const RETRY_MS = 15 * 60 * 1000;
+import { CANVAS_AUTO_SYNC_AFTER_MS, CANVAS_RETRY_MS } from "@/lib/config";
 
 // One sync at a time, and one retry clock, per student (several students share a server).
 const g = globalThis as unknown as {
@@ -84,12 +80,12 @@ export async function autoSyncIfStale(): Promise<{ synced: boolean }> {
   const on = canvasConfigured(resolveCanvasConfig(student.id).config);
   if (!on.api && !on.ics) return { synced: false };
   const tried = lastAttempt.get(student.id);
-  if (tried && Date.now() - tried < RETRY_MS) return { synced: false };
+  if (tried && Date.now() - tried < CANVAS_RETRY_MS) return { synced: false };
 
   const rows = db.select().from(syncState).where(eq(syncState.studentId, student.id)).all();
   const sources = [on.api && "canvas", on.ics && "ics"].filter(Boolean) as ("canvas" | "ics")[];
   const oldest = Math.min(...sources.map((s) => rows.find((r) => r.source === s)?.lastSyncedAt?.getTime() ?? 0));
-  if (Date.now() - oldest < STALE_MS) return { synced: false };
+  if (Date.now() - oldest < CANVAS_AUTO_SYNC_AFTER_MS) return { synced: false };
 
   await runSync(student);
   refresh();

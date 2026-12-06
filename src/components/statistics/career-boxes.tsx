@@ -2,6 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { StatisticsContext } from "@/lib/data/statistics";
 import { CareerGpaChart } from "./career-chart";
 import { StatBox } from "./stat-box";
+import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 type Career = NonNullable<StatisticsContext["career"]>;
 
@@ -49,7 +50,7 @@ export function CareerSummaryBox({ career, sample }: { career: Career; sample: n
       }
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded classes across your semesters."
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
       takeaway={s.takeaway ?? undefined}
       link={career.hasTranscript ? undefined : { href: "/settings/transcript", label: "Import your transcript" }}
     >
@@ -99,7 +100,7 @@ export function TermByTermBox({ career, sample }: { career: Career; sample: numb
       subtitle="Each term's GPA, the credits earned, and your cumulative GPA after it"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded classes across your semesters."
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
       link={career.hasTranscript ? { href: "/transcript", label: "Open your transcript history" } : undefined}
     >
       <Table>
@@ -142,7 +143,7 @@ export function CareerGpaBox({ career, scaleMax, sample }: { career: Career; sca
       subtitle="Your GPA in each term and the cumulative GPA after it, across your whole college career"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint="This needs at least 5 graded classes across your semesters."
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
       link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
     >
       {points.filter((p) => p.term !== null).length >= 2 ? (

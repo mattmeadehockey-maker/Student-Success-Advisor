@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GRADES_STALE_MS, gradesNotice } from "./freshness";
+import { gradesNotice } from "./freshness";
+import { GRADES_STALE_MS } from "@/lib/config";
 
 const NOW = Date.UTC(2026, 11, 5, 12);
 const ago = (ms: number) => new Date(NOW - ms);

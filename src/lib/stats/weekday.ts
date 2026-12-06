@@ -3,14 +3,11 @@
  * due date is left out.
  */
 
-import { DRIVER_MIN_GROUP } from "./constants";
 import { allInsightItems, mean, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
+import { DRIVER_MIN_GROUP, WEEKDAY_MIN_GAP } from "@/lib/config";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-
-/** Best and worst days closer than this many points are not a pattern. */
-export const WEEKDAY_MIN_GAP = 3;
 
 export interface WeekdayRow {
   /** 0 = Monday ... 6 = Sunday. */

@@ -13,26 +13,26 @@
  * A finding is a prompt to check, not a verdict.
  */
 
-import { UNGRADED_AFTER_DAYS, UNGRADED_HIGH_DAYS, UNGRADED_MEDIUM_DAYS } from "./constants";
 import { stdev, mean, scoredItems, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
+import {
+  LATE_PENALTY_HIGH_SHARE,
+  LATE_PENALTY_MEDIUM_SHARE,
+  OUTLIER_HIGH_SD,
+  OUTLIER_MEDIUM_SD,
+  OUTLIER_MIN_DROP,
+  OUTLIER_MIN_SCORES,
+  OUTLIER_SD,
+  UNGRADED_AFTER_DAYS,
+  UNGRADED_HIGH_DAYS,
+  UNGRADED_MEDIUM_DAYS,
+  WEIGHT_HIGH,
+  WEIGHT_MEDIUM,
+  WEIGHT_TOLERANCE,
+} from "@/lib/config";
 
 export type Severity = "high" | "medium" | "low";
 export const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
-
-/** A weight difference this many points or more is Medium; the second number makes it High. */
-export const WEIGHT_MEDIUM = 3;
-export const WEIGHT_HIGH = 10;
-/** Weights closer than this are the same (Canvas stores them rounded). */
-export const WEIGHT_TOLERANCE = 0.5;
-/** A score this many standard deviations (the usual spread of your scores in the course) below your average there is flagged; the later two raise severity. */
-export const OUTLIER_SD = 2;
-export const OUTLIER_MEDIUM_SD = 2.5;
-export const OUTLIER_HIGH_SD = 3;
-/** ...and it must also sit at least this many points below the average, so a tiny spread can't flag a 98 among 100s. */
-export const OUTLIER_MIN_DROP = 10;
-/** A course needs this many scores before its spread means anything. */
-export const OUTLIER_MIN_SCORES = 5;
 
 export interface AuditFinding {
   id: string;
@@ -71,7 +71,7 @@ const HOUR = 3_600_000;
 
 /** A late penalty is worse the bigger a share of the assignment it took. */
 function penaltySeverity(share: number): Severity {
-  return share >= 10 ? "high" : share >= 3 ? "medium" : "low";
+  return share >= LATE_PENALTY_HIGH_SHARE ? "high" : share >= LATE_PENALTY_MEDIUM_SHARE ? "medium" : "low";
 }
 
 function ungradedSeverity(days: number): Severity {

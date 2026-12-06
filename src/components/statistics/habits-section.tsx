@@ -1,11 +1,11 @@
 import { getStatisticsContext } from "@/lib/data/statistics";
-import { JOURNAL_WINDOW_DAYS } from "@/lib/stats/constants";
 import { crunchPenalty, journalInsights, spillover } from "@/lib/stats/drivers";
 import { submissionTiming } from "@/lib/stats/canvas-data";
 import { scoresByWeekday } from "@/lib/stats/weekday";
 import { TimingBox, WeekdayBox } from "./canvas-boxes";
 import { CourseLink, Figure, GapBar, pct, signed } from "./driver-parts";
 import { StatBox } from "./stat-box";
+import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP, JOURNAL_WINDOW_DAYS } from "@/lib/config";
 
 const NOT_ENOUGH = "Not enough scores on both sides to compare yet.";
 
@@ -31,7 +31,7 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         subtitle="Work due in heavy weeks vs light weeks"
         sampleSize={crunch.sample}
         emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
-        emptyHint="This needs at least 3 graded scores due in busy weeks and 3 in light weeks, as the Dashboard's This month tab marks them."
+        emptyHint={`This needs at least ${DRIVER_MIN_GROUP} graded scores due in busy weeks and ${DRIVER_MIN_GROUP} in light weeks, as the Dashboard's This month tab marks them.`}
         takeaway={crunch.takeaway ?? undefined}
         link={{ href: "/courses?tab=month", label: "See your busy weeks on your Dashboard" }}
       >
@@ -59,7 +59,7 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         subtitle="One class's busy weeks against another class's scores"
         sampleSize={spill.sample}
         emptyMessage="No class-to-class pattern yet"
-        emptyHint="Two classes need at least 3 graded scores in the other's busy weeks and 3 in its other weeks."
+        emptyHint={`Two classes need at least ${DRIVER_MIN_GROUP} graded scores in the other's busy weeks and ${DRIVER_MIN_GROUP} in its other weeks.`}
         takeaway={spill.takeaway ?? undefined}
         link={{ href: "/courses?tab=month", label: "See your weeks on your Dashboard" }}
       >
@@ -91,8 +91,8 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         emptyMessage="Not enough journal entries yet"
         emptyHint={
           ctx.journal.length === 0
-            ? "Add entries with the Journal button in the corner of any page. Tags need graded work due in the 7 days after them."
-            : "A tag needs at least 3, and 5 in all, graded scores due in the 7 days after its entries."
+            ? `Add entries with the Journal button in the corner of any page. Tags need graded work due in the ${JOURNAL_WINDOW_DAYS} days after them.`
+            : `A tag needs at least ${DRIVER_MIN_GROUP}, and ${CONFIDENCE_THRESHOLDS.low} in all, graded scores due in the ${JOURNAL_WINDOW_DAYS} days after its entries.`
         }
         takeaway={journal.takeaway ?? undefined}
       >

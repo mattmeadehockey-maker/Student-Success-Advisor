@@ -9,13 +9,13 @@ import {
   feedbackStates,
   latestSnapshot,
   listFeedback,
-  NOT_USEFUL_DAYS,
   recentNotUsefulKeys,
   saveSnapshot,
   setFeedback,
   SNAPSHOTS_KEPT,
   type SnapshotInput,
 } from "./store";
+import { NOT_USEFUL_DAYS } from "@/lib/config";
 
 let db: Db;
 let a: { studentId: string; taskId: string };

@@ -6,11 +6,11 @@ import { getPlanView } from "@/lib/data/plan";
 import { getTimelineView } from "@/lib/data/timeline";
 import { getTodayView } from "@/lib/data/today";
 import { startOfWeek } from "@/lib/dates";
-import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/plan/load";
 import { CheckIn } from "./check-in";
 import { LoadLabel } from "./load-label";
 import { RecommendationList } from "./recommendation-card";
 import { WeekRecap } from "./week-recap";
+import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/lib/config";
 
 /** This week: the one-line summary, the Monday to Sunday strip with each day's load, and today's tasks. */
 export async function WeekTab() {

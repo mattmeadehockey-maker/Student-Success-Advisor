@@ -1,7 +1,5 @@
 export * from "./types";
 export {
-  DEFAULT_GRADE_SCALE,
-  FALLBACK_PASSING_PERCENT,
   PASS_TARGET,
   isPassTarget,
   isValidTarget,
@@ -13,7 +11,6 @@ export {
 export { gradeHistory, type GradeEvent, type HistoryPoint } from "./history";
 export {
   UNCATEGORIZED_ID,
-  WATCH_MARGIN,
   computeGrade,
   courseStanding,
   currentGrade,

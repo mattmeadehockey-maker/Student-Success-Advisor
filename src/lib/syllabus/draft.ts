@@ -7,11 +7,12 @@
  * "Week N" date that hasn't been hand-edited).
  */
 
-import { DEFAULT_GRADE_SCALE, isValidTarget } from "@/lib/grades/scale";
+import { isValidTarget } from "@/lib/grades/scale";
 import { isValidTime, isValidYmd, resolveTermWeek, WEEKDAYS, type Weekday } from "@/lib/dates";
 import { sameCategory, sameWork, suggestCategory } from "@/lib/filing";
 import { normalizeTitle } from "@/lib/text";
 import type { ExtractedDate, SyllabusExtraction } from "./extraction-schema";
+import { DEFAULT_GRADE_SCALE } from "@/lib/config";
 
 export type KeyDateType = "exam" | "no-class" | "other";
 export type GradingMode = "weighted" | "points";

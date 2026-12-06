@@ -42,3 +42,36 @@ back to back so date-relative numbers can't drift. Two snapshots of the same com
 - **Calendar and Settings are not in the brief's menu.** Removing them would remove features. Decision: Calendar
   becomes part of Planner (a tab), Settings stays as a small link under the six main links.
 - No code changed in this stage.
+
+## Stage 2: central config
+
+- **Audit.** Thresholds lived in 21 files: `src/lib/stats/constants.ts` (44), `stats/audit.ts`, `direction.ts`,
+  `leaks.ts`, `next.ts`, `shared.ts`, `trajectory.ts`, `weekday.ts`, `outlook.ts`, `grades/scale.ts` (letter cutoffs),
+  `gpa.ts` (GPA points), `grades/engine.ts`, `grades/narrative.ts`, `plan/load.ts`, `plan/priority.ts`,
+  `plan/replan.ts`, `plan/schedule.ts`, `plan/subtasks.ts`, `plan-advice/refresh.ts`, `plan-advice/store.ts`,
+  `canvas/freshness.ts`, `canvas/actions.ts`, `data/today.ts`. Another 17 were bare numbers inside functions (late
+  penalty severity 10/3, "barely moved" 2, "in line" 2, "all grades in" 99.5, "mostly in" 85, best-semester credits
+  3, last 3 quizzes, overall exams 2, the plan's 5 / 2 / 6 / 3, score-aim stretch 3, outlook 0.5, Canvas 6 h / 15 min,
+  due-soon 48 h). Eleven empty-state messages repeated a threshold as a literal ("at least 5 graded scores").
+- **Result.** `src/lib/config.ts`: 99 named, commented values in sections (letter cutoffs and GPA points, how much
+  data a statistic needs, what a score means, momentum and direction, when a difference is real, targets, gradebook
+  audit, submission timing, journal and busy weeks, lists, planner, freshness). The old definitions are gone and every
+  import points at the config; the empty-state messages now print the config value. `src/lib/config.test.ts` pins
+  each default (99 tests) and fails if a threshold is added without a pinned value.
+- **Left out on purpose** (written in the module header): input and storage limits, security settings, limits on what
+  is sent to Claude, rounding tolerances (`EPS`, 0.005), chart padding, and the keyword lists for kinds of work.
+- **Same idea, different values.** The brief says to keep the most common value and log the others; doing that would
+  change what the app shows, which this stage forbids. So every value was kept as it was, and these are logged for
+  you to decide:
+  - "A gap smaller than this is noise", in points: 2 in seven places (spillover, submission timing, What's working,
+    direction, GPA-impact sentence, weekly averages, exam "in line"), but **3** for days of the week
+    (`WEEKDAY_MIN_GAP`) and for momentum (`MOMENTUM_MARGIN`).
+  - "Margin before a target is out of reach", in points: 3 for the course page's Watch and the course narrative, 2 / 6
+    for Targets' Within reach / Stretch, 5 for Safe, 3 for a single assignment's aim.
+  - "Enough scores to trust a course's average": 5 (`CONFIDENCE_THRESHOLDS.low`, outliers, the low-score plan step,
+    early-semester mode), but 4 for Improving or slipping and 3 for a starting point (`IMPACT_START_SCORES`).
+  - One true duplicate with the same value was merged: the plan's "timing group needs 3 scores" now reads
+    `DRIVER_MIN_GROUP`, the same constant the statistic itself uses.
+- **Same behaviour.** All 82 moved values were compared with their old definitions by script (0 differences); the 17
+  formerly bare numbers were checked by hand. Page text of all 37 checked addresses, old commit vs new code, on the
+  copy of the real data: 0 lines differ.

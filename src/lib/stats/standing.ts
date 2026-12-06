@@ -10,7 +10,6 @@
 import {
   courseStanding,
   currentGrade,
-  DEFAULT_GRADE_SCALE,
   isPassTarget,
   isUngraded,
   itemShareOfFinal,
@@ -24,9 +23,17 @@ import {
 } from "@/lib/grades";
 import { courseFullName } from "@/lib/course-name";
 import { assignmentTypeOf, type AssignmentType } from "./assignment-type";
-import { CONFIDENCE_THRESHOLDS, CONSISTENCY_CUTOFF, MOMENTUM_MARGIN, MOMENTUM_WINDOW } from "./constants";
 import { insightItems, mean, stdev, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
+import {
+  ALL_GRADED_PERCENT,
+  CONFIDENCE_THRESHOLDS,
+  CONSISTENCY_CUTOFF,
+  DEFAULT_GRADE_SCALE,
+  MOMENTUM_MARGIN,
+  MOMENTUM_WINDOW,
+  MOSTLY_GRADED_PERCENT,
+} from "@/lib/config";
 
 export type Momentum = "rising" | "flat" | "slipping";
 export type Consistency = "steady" | "up-and-down";
@@ -213,9 +220,9 @@ const TYPE_PHRASE: Record<AssignmentType, { noun: string; verb: string }> = {
 /** One plain sentence: how much of your grade is in, and what most of the rest is. */
 export function standingTakeaway(gradedShare: number, remaining: readonly { type: AssignmentType; share: number }[]) {
   const percent = Math.round(gradedShare);
-  if (gradedShare >= 99.5) return "All of your grades are in.";
+  if (gradedShare >= ALL_GRADED_PERCENT) return "All of your grades are in.";
   const top = [...remaining].sort((a, b) => b.share - a.share)[0];
-  if (gradedShare >= 85 || !top || top.share <= 0)
+  if (gradedShare >= MOSTLY_GRADED_PERCENT || !top || top.share <= 0)
     return `${percent}% of your grades are in, so little is left to change.`;
   const { noun, verb } = TYPE_PHRASE[top.type];
   const most = top.share >= (100 - gradedShare) / 2;
