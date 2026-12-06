@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { AuditSection } from "@/features/data/components/audit-section";
 import { ExamsVsHomeworkSection, ExamWarningSection } from "@/features/insights/components/exam-boxes";
 import { HabitsSection } from "@/features/insights/components/habits-section";
-import { HeadlineSection, HeadlineSkeleton } from "@/features/home/components/headline-section";
+import { HeadlineSkeleton, OverviewExtras } from "@/features/home/components/headline-section";
 import { HowYouGotHere } from "@/features/insights/components/how-you-got-here";
 import { LeaksSection } from "@/features/insights/components/leaks-section";
 import { NextSection } from "@/features/planner/components/next-section";
@@ -102,9 +103,18 @@ function bodyFor(tab: string, semesterId: string | undefined): React.ReactNode {
       );
     default:
       return (
-        <Suspense fallback={<HeadlineSkeleton />}>
-          <HeadlineSection semesterId={semesterId} />
-        </Suspense>
+        <>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Your headlines (Win, Heads up, Do this, What&apos;s working) and course standing are on{" "}
+            <Link href="/" className="font-medium text-foreground underline underline-offset-4">
+              Home
+            </Link>
+            .
+          </p>
+          <Suspense fallback={<HeadlineSkeleton boxes={2} />}>
+            <OverviewExtras semesterId={semesterId} />
+          </Suspense>
+        </>
       );
   }
 }

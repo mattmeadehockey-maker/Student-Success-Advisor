@@ -223,7 +223,7 @@ describe("addressFrom", () => {
 
 describe("the sign-up action", () => {
   it("creates the first account without a code and redirects", async () => {
-    await expect(signUp(null, signUpForm("owner"))).rejects.toThrow("NEXT_REDIRECT /courses");
+    await expect(signUp(null, signUpForm("owner"))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
     expect(countAccounts(h.db)).toBe(1);
     expect(h.started).toHaveLength(1);
   });
@@ -234,7 +234,7 @@ describe("the sign-up action", () => {
     expect(countAccounts(h.db)).toBe(1);
 
     const { code } = createInvite(h.db, { label: "Sam" });
-    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow("NEXT_REDIRECT /courses");
+    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
     expect(countAccounts(h.db)).toBe(2);
     expect(await signUp(null, signUpForm("pat", code))).toMatchObject({ fields: { invite: expect.any(String) } });
   });
@@ -246,7 +246,7 @@ describe("the sign-up action", () => {
     expect(await signUp(null, signUpForm("sam", code))).toMatchObject({ message: "Sign-ups are closed." });
     expect(countAccounts(h.db)).toBe(1);
     process.env.ALLOW_SIGNUPS = "true";
-    await expect(signUp(null, signUpForm("sam"))).rejects.toThrow("NEXT_REDIRECT /courses");
+    await expect(signUp(null, signUpForm("sam"))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
   });
 
   it("stops one address after too many attempts, but not another", async () => {
@@ -260,7 +260,7 @@ describe("the sign-up action", () => {
     });
     expect(countAccounts(h.db)).toBe(1);
     h.forwardedFor = "2.2.2.2";
-    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow("NEXT_REDIRECT /courses");
+    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
   });
 });
 
@@ -282,7 +282,7 @@ describe("the sign-in action", () => {
     // …and fine from another.
     h.forwardedFor = "2.2.2.2";
     await expect(signIn(null, form({ username: "owner", password: "password-1" }))).rejects.toThrow(
-      "NEXT_REDIRECT /courses",
+      /^NEXT_REDIRECT \/$/,
     );
   });
 

@@ -508,3 +508,32 @@ updates the address and the cookie; menu and Insights tab links carry it; leavin
 semester (Statistics showed the empty semester); old links `/statistics?tab=costs&semester=…`, `/?view=list` and
 `/insights` land on the right page and tab; "All semesters" is offered on Insights only and a Planner visit afterwards
 shows the default semester; pages checked in light and dark and at phone width.
+
+## Stage 6: Home
+
+**Audit.** The headline cards lived in `src/features/home/components/headline-section.tsx` (Statistics → Overview):
+three ranked cards "Top priority / Biggest risk / Biggest win" and a "When you do your best work" box, all from
+`buildHeadline()` (`features/home/lib/headline.ts`), plus two more boxes "What's still worth the most" and "Where you're
+headed". The per-course standing numbers already existed in `computeStanding()` (`features/home/lib/standing.ts`: grade,
+graded share, share waiting for a score, points to the next letter, points before dropping one), but no page showed them
+as a table any more (the old standing table was removed in an earlier Statistics rework; its layout was reused).
+There was no single-semester "course standing table" on Statistics; the All-semesters "Career standing" box is a
+career view and stays on Insights.
+
+**Decisions.**
+
+| Choice | Taken | Why |
+| --- | --- | --- |
+| Home contents | Setup checklist (until done or hidden), headline strip, Course standing table | Site map. |
+| Headline strip | Same `buildHeadline()` output, shown in the site map's order Win, Heads up, Do this, What's working, with those names; the 1-2-3 rank badges are gone | The site map names and orders the strip. The badges ranked the old order and would read 3-2-1. The card ids changed with the names (`#win`, `#heads-up`, `#do-this`, `#whats-working`); nothing linked to the old ids. |
+| Course standing | New `CourseStanding` server component: course, grade + letter + standing badge, graded-so-far bar, waiting for a score, points to the next letter (and before dropping one), and an "All courses" row | Every number comes from `computeStanding()`; nothing is recalculated. A gap that rounds to 0.0 but isn't zero says "under 0.1 pts". |
+| Semester | The shared choice (Stage 5); "All semesters" means the default semester here | Home is one semester at a glance. An empty semester says so and points to the picker and Courses. |
+| Setup checklist | Moved from the Calendar to Home | It belongs on the landing page, and Home is now the landing page. |
+| Landing page | Signing in, signing up and opening /login while signed in now go to `/` (Home) instead of `/courses` | Home is the first page of the site map. Tests updated to expect exactly `/`. |
+| Statistics Overview after the move | Keeps "What's still worth the most" and "Where you're headed" (they move to Planner in Stage 7) and a one-line pointer to Home | The strip was removed only after Home was checked against it (below). |
+
+**Stage 6 result.** Checked on the copy of the real data before removing anything from Statistics: Home's four cards
+match the Statistics Overview cards word for word (same titles, sentences and links), and its course rows match the
+course grades shown on Courses. After the removal, the remaining Overview boxes are identical to Stage 5. `tsc`, lint
+and all 983 tests pass; `next build` succeeds. Browser (demo copy): Home in light and dark and at phone width (the table
+scrolls sideways there), an empty semester's message, sign-in landing on Home.

@@ -14,11 +14,11 @@ import { CourseLink, Figure } from "@/features/insights/components/driver-parts"
 import { HeadedBox, WorthMostBox } from "./overview-boxes";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
 
-/** Ranked by what to do first: the priority, then the risk, then the win to keep going. */
+/** The strip's cards, in the site map's order (Home): the win, the warning, the one thing to do, then the habit. */
 const TONE = {
-  doThis: { id: "top-priority", label: "Top priority", bar: "border-t-primary", rank: 1 },
-  heads: { id: "biggest-risk", label: "Biggest risk", bar: "border-t-amber-500", rank: 2 },
-  win: { id: "biggest-win", label: "Biggest win", bar: "border-t-emerald-500", rank: 3 },
+  win: { id: "win", label: "Win", bar: "border-t-emerald-500" },
+  heads: { id: "heads-up", label: "Heads up", bar: "border-t-amber-500" },
+  doThis: { id: "do-this", label: "Do this", bar: "border-t-primary" },
 } as const;
 
 function Card({
@@ -42,15 +42,7 @@ function Card({
       )}
     >
       <header className="flex items-start justify-between gap-3">
-        <h3 className="label-caps flex items-center gap-2">
-          <span
-            className="inline-flex size-5 items-center justify-center rounded-full bg-muted text-[11px] text-foreground"
-            aria-hidden
-          >
-            {TONE[tone].rank}
-          </span>
-          {TONE[tone].label}
-        </h3>
+        <h3 className="label-caps">{TONE[tone].label}</h3>
         {card && <ConfidenceLabel sampleSize={card.sample} quietWhenStrong />}
       </header>
       {card ? (
@@ -76,8 +68,8 @@ function Card({
   );
 }
 
-/** Section 0: the page's summary, built from the same numbers as the sections below it. */
-export async function HeadlineSection({ semesterId }: { semesterId: string | undefined }) {
+/** The headline strip's numbers: built from the same calculations as the Insights and Planner sections. */
+async function headlineFor(semesterId: string | undefined) {
   const ctx = await getStatisticsContext(semesterId);
   const now = new Date();
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
@@ -95,69 +87,81 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
     ctx.scoredCount,
   );
   const courses = new Map(ctx.courses.map((c) => [c.id, { code: c.code, color: c.color }]));
+  return { headline, courses };
+}
+
+/**
+ * Home's headline strip: Win, Heads up, Do this, What's working. Each card is the top finding of the section it
+ * summarises, so the strip never says something the sections below it don't.
+ */
+export async function HeadlineSection({ semesterId }: { semesterId: string | undefined }) {
+  const { headline, courses } = await headlineFor(semesterId);
   const working = headline.working;
-  const worth = stillWorthMost(ctx.courses, scored, now);
-  const headed = whereHeaded(ctx.courses, ctx.scaleRows, scored);
 
   return (
-    <section aria-label="Summary" className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card
-          tone="doThis"
-          card={headline.doThis}
-          empty="No class is close enough to its next letter to suggest one."
-          courses={courses}
-        />
-        <Card tone="heads" card={headline.heads} empty="Nothing needs your attention right now." courses={courses} />
-        <Card
-          tone="win"
-          card={headline.win}
-          empty="Nothing stands out yet. It needs a few more graded scores."
-          courses={courses}
-        />
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <article id="best-work" className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
-          <header className="flex items-start justify-between gap-3">
-            <h3 className="text-sm font-bold">When you do your best work</h3>
-            {working && <ConfidenceLabel sampleSize={working.sample} quietWhenStrong />}
-          </header>
-          {working ? (
-            <>
-              <p className="text-sm font-bold">{working.sentence}</p>
-              <div className="flex flex-wrap gap-x-8 gap-y-3">
-                {working.figures.map((f) => (
-                  <Figure key={f.label} label={f.label} value={f.value} />
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
-              there are enough scores to compare.
-            </p>
-          )}
-        </article>
-        <WorthMostBox worth={worth} timeZone={ctx.timeZone} />
-        <HeadedBox headed={headed} />
-      </div>
+    <section aria-label="Headlines" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <Card
+        tone="win"
+        card={headline.win}
+        empty="Nothing stands out yet. It needs a few more graded scores."
+        courses={courses}
+      />
+      <Card tone="heads" card={headline.heads} empty="Nothing needs your attention right now." courses={courses} />
+      <Card
+        tone="doThis"
+        card={headline.doThis}
+        empty="No class is close enough to its next letter to suggest one."
+        courses={courses}
+      />
+      <article
+        id="whats-working"
+        className="flex min-w-0 scroll-mt-16 flex-col gap-2 rounded-md border border-t-4 border-t-sky-500 bg-card p-4"
+      >
+        <header className="flex items-start justify-between gap-3">
+          <h3 className="label-caps">What&apos;s working</h3>
+          {working && <ConfidenceLabel sampleSize={working.sample} quietWhenStrong />}
+        </header>
+        {working ? (
+          <>
+            <p className="text-sm font-bold">{working.sentence}</p>
+            <div className="flex flex-wrap gap-x-8 gap-y-3">
+              {working.figures.map((f) => (
+                <Figure key={f.label} label={f.label} value={f.value} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
+            there are enough scores to compare.
+          </p>
+        )}
+      </article>
     </section>
   );
 }
 
-export function HeadlineSkeleton() {
+/** The Overview boxes that are not part of the headline strip; they move to Planner in Stage 7. */
+export async function OverviewExtras({ semesterId }: { semesterId: string | undefined }) {
+  const ctx = await getStatisticsContext(semesterId);
+  const now = new Date();
+  const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
+  const worth = stillWorthMost(ctx.courses, scored, now);
+  const headed = whereHeaded(ctx.courses, ctx.scaleRows, scored);
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatBoxSkeleton />
-        <StatBoxSkeleton />
-        <StatBoxSkeleton />
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <StatBoxSkeleton />
-        <StatBoxSkeleton />
-        <StatBoxSkeleton />
-      </div>
+    <section aria-label="Summary" className="grid gap-4 md:grid-cols-2">
+      <WorthMostBox worth={worth} timeZone={ctx.timeZone} />
+      <HeadedBox headed={headed} />
+    </section>
+  );
+}
+
+export function HeadlineSkeleton({ boxes = 4 }: { boxes?: number }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {Array.from({ length: boxes }, (_, i) => (
+        <StatBoxSkeleton key={i} />
+      ))}
     </div>
   );
 }

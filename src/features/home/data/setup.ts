@@ -6,7 +6,7 @@ import { db } from "@/shared/db/client";
 import { syllabusDocs, type Student } from "@/shared/db/schema";
 import { setupSteps, type SetupStep } from "@/features/home/lib/setup";
 
-/** The first-run checklist for the Calendar page, or null once it's finished or closed. */
+/** The first-run checklist for Home, or null once it's finished or closed. */
 export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneCount: number } | null {
   if (student.setupHidden) return null;
   const canvas = canvasConnectionStatus(student.id);

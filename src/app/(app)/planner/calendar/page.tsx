@@ -5,9 +5,7 @@ import { Loading, NoCourses, NoData } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
 import { NeedsReviewPanel } from "@/features/data/canvas/components/needs-review";
-import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getCurrentStudent } from "@/shared/data/courses";
-import { getSetupChecklist } from "@/features/home/data/setup";
 import { getTimelineView } from "@/features/planner/data/timeline";
 import { getOpenReviews } from "@/features/data/data/canvas";
 import { isValidMonth, monthOf } from "@/shared/lib/dates";
@@ -37,7 +35,6 @@ async function CalendarContent({
 }) {
   const sp = await searchParams;
   const [timeline, student] = await Promise.all([getTimelineView(), getCurrentStudent()]);
-  const setup = getSetupChecklist(student);
   if (!timeline || !student) {
     return (
       <>
@@ -50,7 +47,6 @@ async function CalendarContent({
     return (
       <>
         <PageHeader title="Calendar" />
-        {setup && <SetupChecklist {...setup} />}
         <NoCourses />
       </>
     );
@@ -65,7 +61,6 @@ async function CalendarContent({
   return (
     <>
       <PageHeader title="Calendar" />
-      {setup && <SetupChecklist {...setup} />}
       <NeedsReviewPanel items={reviews} />
       <div className="flex flex-1 flex-col gap-3">
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">

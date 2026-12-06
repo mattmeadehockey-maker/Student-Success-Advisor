@@ -81,7 +81,7 @@ export const students = sqliteTable("students", {
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
   timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
-  /** True once the student closed the first-run checklist on the Calendar page. */
+  /** True once the student closed the first-run checklist (on Home). */
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
   /** Letter cutoffs and GPA points the student set; null means the Babson defaults (src/lib/gpa.ts). */
   /** Cumulative GPA from before the courses tracked here, entered by hand (null when not given). */

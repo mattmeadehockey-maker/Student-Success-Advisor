@@ -284,7 +284,7 @@ export async function updateTimeZone(_prev: ActionResult | null, formData: FormD
   return { ok: true, message: "Saved" };
 }
 
-/** Closes the first-run checklist on the Calendar page. */
+/** Closes the first-run checklist on Home. */
 export async function hideSetupChecklist(): Promise<ActionResult> {
   const student = await requireStudent();
   db.update(students).set({ setupHidden: true }).where(eq(students.id, student.id)).run();
