@@ -64,16 +64,9 @@ export function StatBox({
     );
   }
   return (
-    <article
-      id={id}
-      className={cn(
-        "flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4",
-        wide && "col-span-full",
-        className,
-      )}
-    >
+    <article id={id} className={cn("ui-box ui-stack", wide && "col-span-full", className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="flex min-w-0 flex-1 basis-40 items-center gap-1.5 text-xs font-bold text-muted-foreground">
+        <h3 className="ui-box-title flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           {title}
           {subtitle && (
             <Hint note={subtitle} className="no-underline">
@@ -83,7 +76,7 @@ export function StatBox({
         </h3>
         <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
       </header>
-      {takeaway && <p className="text-base font-bold">{takeaway}</p>}
+      {takeaway && <p className="ui-finding">{takeaway}</p>}
       {/* The finding first; the evidence behind "Show detail" (open from the start for a box that is a tool rather
           than a finding). A box with no one-line finding shows its content. Wide tables and charts scroll sideways
           inside the box instead of widening the page. */}
@@ -104,11 +97,7 @@ export function StatBox({
 /** What a stat box looks like while its numbers load. */
 export function StatBoxSkeleton({ wide = false }: { wide?: boolean }) {
   return (
-    <div
-      className={cn("flex flex-col gap-3 rounded-md border bg-card p-4", wide && "col-span-full")}
-      role="status"
-      aria-label="Loading"
-    >
+    <div className={cn("ui-box ui-stack", wide && "col-span-full")} role="status" aria-label="Loading">
       <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
       <div className="h-24 animate-pulse rounded bg-muted" />
       <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />

@@ -35,7 +35,7 @@ export function EmptyInsightsProvider({ children }: { children: ReactNode }) {
     <EmptyContext.Provider value={registry}>
       {children}
       {items.length > 0 && (
-        <details className="group order-last col-span-full rounded-md border border-dashed text-xs text-muted-foreground">
+        <details className="group ui-empty-line order-last col-span-full">
           <summary className="cursor-pointer list-none px-3 py-2 marker:hidden">
             <span className="font-bold text-foreground">
               {items.length} more insight{items.length === 1 ? "" : "s"} will appear as you add data
@@ -83,7 +83,7 @@ export function EmptyInsight({ id, title, message, link }: EmptyInsightItem) {
   return (
     <div
       id={id}
-      className="order-last col-span-full flex min-w-0 scroll-mt-16 flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground"
+      className="ui-empty-line order-last col-span-full flex min-w-0 scroll-mt-16 flex-wrap items-baseline gap-x-2 gap-y-0.5 px-3 py-2"
     >
       <span className="font-bold text-foreground">{title}</span>
       <span>{message}</span>

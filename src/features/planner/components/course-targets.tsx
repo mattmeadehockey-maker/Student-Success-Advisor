@@ -26,17 +26,11 @@ const STANCE: Record<Exclude<CourseTarget["stance"], "none">, { label: string; c
 /** Per class: push, protect or accept, with the number behind it. */
 export function CourseTargets({ targets }: { targets: CourseTarget[] }) {
   return (
-    <section
-      id="course-targets"
-      aria-labelledby="course-targets-title"
-      className="scroll-mt-16 rounded-md border bg-card p-4"
-    >
-      <h3 id="course-targets-title" className="text-sm font-bold">
+    <section id="course-targets" aria-labelledby="course-targets-title" className="ui-box">
+      <h3 id="course-targets-title" className="ui-panel-title">
         Targets by course
       </h3>
-      <p className="text-xs text-muted-foreground">
-        Where extra effort is likely to pay off, and where to hold steady.
-      </p>
+      <p className="ui-section-description">Where extra effort is likely to pay off, and where to hold steady.</p>
       {targets.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">No courses in this semester yet.</p>
       ) : (

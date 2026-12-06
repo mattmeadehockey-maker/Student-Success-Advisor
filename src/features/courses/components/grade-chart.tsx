@@ -11,7 +11,8 @@
  * the series color.
  */
 
-import { Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Line, LineChart, ReferenceArea, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartFrame } from "@/shared/components/chart-frame";
 import type { ChartPoint } from "@/shared/data/courses";
 
 export interface Forecast {
@@ -107,123 +108,120 @@ export function GradeChart({
   const paceBelow = forecast?.plan == null || forecast?.pace == null || forecast.pace <= forecast.plan;
 
   return (
-    <div
-      style={{ height }}
-      role="img"
-      aria-label={`Grade trend from ${points[0].percent.toFixed(1)}% to ${lastPercent.toFixed(1)}%, target ${targetLabel ?? `${targetPercent}%`}${
+    <ChartFrame
+      height={height}
+      label={`Grade trend from ${points[0].percent.toFixed(1)}% to ${lastPercent.toFixed(1)}%, target ${targetLabel ?? `${targetPercent}%`}${
         forecast?.pace != null ? `, ${forecast.pace.toFixed(1)}% at your usual pace` : ""
       }`}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          data={rows}
-          margin={{ top: 8, right: showAxes ? 12 : 8, bottom: showAxes ? 4 : 2, left: showAxes ? 0 : 2 }}
-        >
-          <XAxis
-            dataKey="t"
-            type="number"
-            scale="time"
-            domain={["dataMin", "dataMax"]}
-            hide={!showAxes}
-            tickFormatter={fmtDate}
-            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-            tickLine={false}
-            axisLine={{ stroke: "var(--border)" }}
-            minTickGap={40}
-          />
-          <YAxis
-            domain={[lo, hi]}
-            hide={!showAxes}
-            width={36}
-            tickFormatter={(v: number) => `${v}%`}
-            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-            tickLine={false}
-            axisLine={false}
-          />
-          {forecast && (
-            <ReferenceArea y1={targetPercent} y2={hi} fill="var(--primary)" fillOpacity={0.06} stroke="none" />
-          )}
-          <ReferenceLine
-            y={targetPercent}
-            stroke="var(--muted-foreground)"
-            strokeOpacity={0.8}
-            strokeDasharray="4 3"
-            strokeWidth={1}
-            label={{
-              value: `Target ${targetLabel ?? `${targetPercent}%`}`,
-              position: "insideTopLeft",
-              fontSize: 10,
-              fill: "var(--muted-foreground)",
-            }}
-          />
-          <Tooltip
-            cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-            isAnimationActive={false}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const p = payload[0].payload as Row;
-              return (
-                <div className="rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground">
-                  <div className="text-muted-foreground">{fmtDate(p.t)}</div>
-                  {p.percent !== undefined ? (
-                    <div className="figure text-sm">{p.percent.toFixed(1)}%</div>
-                  ) : (
-                    <>
-                      {p.plan != null && <div className="tabular-nums">Plan {p.plan.toFixed(1)}%</div>}
-                      {p.pace != null && <div className="tabular-nums">Pace {p.pace.toFixed(1)}%</div>}
-                    </>
-                  )}
-                </div>
-              );
-            }}
-          />
-          {forecast && forecast.pace !== null && (
-            <Line
-              type="linear"
-              dataKey="pace"
-              stroke="var(--muted-foreground)"
-              strokeWidth={1.5}
-              strokeDasharray="2 3"
-              dot={false}
-              activeDot={false}
-              connectNulls
-              isAnimationActive={false}
-              label={endLabel(paceLabel, paceBelow)}
-            />
-          )}
-          {forecast && forecast.plan !== null && (
-            <Line
-              type="linear"
-              dataKey="plan"
-              stroke={color}
-              strokeWidth={2}
-              strokeDasharray="5 4"
-              dot={false}
-              activeDot={false}
-              connectNulls
-              isAnimationActive={false}
-              label={endLabel(planLabel, false)}
-            />
-          )}
+      <LineChart
+        data={rows}
+        margin={{ top: 8, right: showAxes ? 12 : 8, bottom: showAxes ? 4 : 2, left: showAxes ? 0 : 2 }}
+      >
+        <XAxis
+          dataKey="t"
+          type="number"
+          scale="time"
+          domain={["dataMin", "dataMax"]}
+          hide={!showAxes}
+          tickFormatter={fmtDate}
+          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tickLine={false}
+          axisLine={{ stroke: "var(--border)" }}
+          minTickGap={40}
+        />
+        <YAxis
+          domain={[lo, hi]}
+          hide={!showAxes}
+          width={36}
+          tickFormatter={(v: number) => `${v}%`}
+          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tickLine={false}
+          axisLine={false}
+        />
+        {forecast && (
+          <ReferenceArea y1={targetPercent} y2={hi} fill="var(--primary)" fillOpacity={0.06} stroke="none" />
+        )}
+        <ReferenceLine
+          y={targetPercent}
+          stroke="var(--muted-foreground)"
+          strokeOpacity={0.8}
+          strokeDasharray="4 3"
+          strokeWidth={1}
+          label={{
+            value: `Target ${targetLabel ?? `${targetPercent}%`}`,
+            position: "insideTopLeft",
+            fontSize: 10,
+            fill: "var(--muted-foreground)",
+          }}
+        />
+        <Tooltip
+          cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+          isAnimationActive={false}
+          content={({ active, payload }) => {
+            if (!active || !payload?.length) return null;
+            const p = payload[0].payload as Row;
+            return (
+              <div className="rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground">
+                <div className="text-muted-foreground">{fmtDate(p.t)}</div>
+                {p.percent !== undefined ? (
+                  <div className="figure text-sm">{p.percent.toFixed(1)}%</div>
+                ) : (
+                  <>
+                    {p.plan != null && <div className="tabular-nums">Plan {p.plan.toFixed(1)}%</div>}
+                    {p.pace != null && <div className="tabular-nums">Pace {p.pace.toFixed(1)}%</div>}
+                  </>
+                )}
+              </div>
+            );
+          }}
+        />
+        {forecast && forecast.pace !== null && (
           <Line
             type="linear"
-            dataKey="percent"
+            dataKey="pace"
+            stroke="var(--muted-foreground)"
+            strokeWidth={1.5}
+            strokeDasharray="2 3"
+            dot={false}
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+            label={endLabel(paceLabel, paceBelow)}
+          />
+        )}
+        {forecast && forecast.plan !== null && (
+          <Line
+            type="linear"
+            dataKey="plan"
             stroke={color}
             strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            strokeDasharray="5 4"
+            dot={false}
+            activeDot={false}
+            connectNulls
             isAnimationActive={false}
-            dot={(props: { cx?: number; cy?: number; index?: number }) =>
-              props.index === lastHistory && props.cx !== undefined && props.cy !== undefined ? (
-                <circle key="end" cx={props.cx} cy={props.cy} r={4} fill={color} stroke="var(--card)" strokeWidth={2} />
-              ) : (
-                <g key={`d${props.index}`} />
-              )
-            }
-            activeDot={{ r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2 }}
+            label={endLabel(planLabel, false)}
           />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+        )}
+        <Line
+          type="linear"
+          dataKey="percent"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          isAnimationActive={false}
+          dot={(props: { cx?: number; cy?: number; index?: number }) =>
+            props.index === lastHistory && props.cx !== undefined && props.cy !== undefined ? (
+              <circle key="end" cx={props.cx} cy={props.cy} r={4} fill={color} stroke="var(--card)" strokeWidth={2} />
+            ) : (
+              <g key={`d${props.index}`} />
+            )
+          }
+          activeDot={{ r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2 }}
+        />
+      </LineChart>
+    </ChartFrame>
   );
 }

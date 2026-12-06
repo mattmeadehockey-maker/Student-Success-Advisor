@@ -30,7 +30,7 @@ async function History() {
   const { terms, openMismatches, overridden, summary } = await getTranscriptHistory();
   if (terms.length === 0)
     return (
-      <p className="rounded-lg border p-6 text-sm">
+      <p className="ui-empty-page">
         No transcript imported yet.{" "}
         <Link href="/settings/transcript" className="font-medium underline underline-offset-4">
           Import your transcript

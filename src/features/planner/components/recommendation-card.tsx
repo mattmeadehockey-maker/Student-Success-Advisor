@@ -27,10 +27,7 @@ export function RecommendationCard({
   const state = cardState(mark);
   const chip = chipLabel(card, today);
   return (
-    <article
-      aria-label={card.text}
-      className={cn("flex flex-col gap-2 rounded-md border bg-card p-4", state !== "open" && "opacity-70")}
-    >
+    <article aria-label={card.text} className={cn("ui-box flex flex-col gap-2", state !== "open" && "opacity-70")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 flex-1 basis-60 text-sm leading-snug font-bold">
           {courseColor && <CourseDot color={courseColor} className="mr-2 align-middle" />}

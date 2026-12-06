@@ -7,15 +7,14 @@ import { CANVAS_AUTO_SYNC_AFTER_MS } from "@/shared/config";
 import { formatDay } from "@/shared/lib/dates";
 import { getCanvasSettings } from "@/features/data/data/canvas";
 import { BACKUP_KEEP, listBackups } from "@/features/data/lib/backup";
+import { SectionHeader } from "@/shared/components/section-header";
 
 const LINK = "font-medium text-primary underline-offset-4 hover:underline";
 
 function Card({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 rounded-md border bg-card p-4 text-sm">
-      <h2 id={`${id}-title`} className="mb-2 text-sm font-bold">
-        {title}
-      </h2>
+    <section id={id} aria-labelledby={`${id}-title`} className="ui-box text-sm">
+      <SectionHeader id={`${id}-title`} title={title} className="mb-2" />
       <div className="space-y-2">{children}</div>
     </section>
   );

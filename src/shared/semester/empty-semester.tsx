@@ -6,7 +6,7 @@ import Link from "next/link";
  */
 export function EmptySemester({ name }: { name: string | null }) {
   return (
-    <p className="rounded-lg border p-6 text-sm">
+    <p className="ui-empty-page">
       {name ? `${name} has no courses yet.` : "This semester has no courses yet."} Pick another semester at the top, or
       add courses to this one on the{" "}
       <Link href="/courses" className="font-medium underline underline-offset-4">

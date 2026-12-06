@@ -5,6 +5,7 @@ import { StandingBadge } from "@/shared/components/standing-badge";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { computeStanding, type StandingRow } from "@/features/home/lib/standing";
+import { SectionHeader } from "@/shared/components/section-header";
 
 const pct = (n: number) => `${Math.round(n)}%`;
 // A gap that rounds to 0.0 but isn't zero (86.98% against an 87% cutoff) reads as "under 0.1 pts", not "0.0 pts".
@@ -68,9 +69,7 @@ export async function CourseStanding({ semesterId }: { semesterId: string | unde
   if (standing.rows.length === 0) return null;
   return (
     <section id="course-standing" aria-labelledby="course-standing-title" className="scroll-mt-16">
-      <h2 id="course-standing-title" className="mb-2 text-base font-semibold">
-        Course standing
-      </h2>
+      <SectionHeader id="course-standing-title" title="Course standing" className="mb-2" />
       {standing.takeaway && <p className="mb-2 text-sm text-muted-foreground">{standing.takeaway}</p>}
       <div className="rounded-md border bg-card">
         <Table>

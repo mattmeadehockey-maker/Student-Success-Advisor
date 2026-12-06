@@ -93,7 +93,7 @@ async function CourseDetailContent({
         >
           <summary className="flex cursor-pointer list-none items-center gap-2 text-amber-800 dark:text-amber-300">
             <AlertTriangle className="size-4 shrink-0" aria-hidden />
-            <span className="shrink-0 font-semibold">
+            <span className="min-w-0 font-semibold">
               {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled — check manually
             </span>
             <span className="truncate text-muted-foreground group-open:hidden">{d.rules[0].description}</span>

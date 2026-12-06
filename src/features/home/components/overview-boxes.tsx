@@ -22,15 +22,15 @@ function Box({
   children: React.ReactNode;
 }) {
   return (
-    <article id={id} className="flex min-w-0 scroll-mt-16 flex-col gap-3 rounded-md border bg-card p-4">
+    <article id={id} className="ui-box ui-stack">
       <header className="flex items-start justify-between gap-3">
-        <h3 className="text-sm font-bold">{title}</h3>
+        <h3 className="ui-box-title">{title}</h3>
         <ConfidenceLabel sampleSize={sample} quietWhenStrong />
       </header>
-      {takeaway && <p className="text-sm font-bold">{takeaway}</p>}
+      {takeaway && <p className="ui-finding">{takeaway}</p>}
       {takeaway ? <ShowDetail boxId={id}>{children}</ShowDetail> : children}
       {confidenceFor(sample) === "hidden" && (
-        <p className="text-xs text-muted-foreground">
+        <p className="ui-section-description">
           Needs at least {CONFIDENCE_THRESHOLDS.low} graded scores; there {sample === 1 ? "is" : "are"} {sample} so far.
         </p>
       )}

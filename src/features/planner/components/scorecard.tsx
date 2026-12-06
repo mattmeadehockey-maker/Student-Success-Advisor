@@ -9,11 +9,11 @@ export function Scorecard({ data }: { data: ScorecardData }) {
     { label: "Marked not useful", value: String(data.notUseful) },
   ];
   return (
-    <section aria-labelledby="scorecard-title" className="rounded-md border bg-card p-4">
-      <h3 id="scorecard-title" className="text-sm font-bold">
+    <section aria-labelledby="scorecard-title" className="ui-box">
+      <h3 id="scorecard-title" className="ui-panel-title">
         Plan scorecard
       </h3>
-      <p className="mb-3 text-xs text-muted-foreground">
+      <p className="ui-section-description mb-3">
         How you have used the plan so far. It counts what you did, not whether it worked.
       </p>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

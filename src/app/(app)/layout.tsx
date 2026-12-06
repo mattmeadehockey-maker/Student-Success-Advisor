@@ -5,6 +5,7 @@ import { Nav, NavLinks, NavToggle } from "@/shared/app-shell/nav";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { SemesterBar } from "@/shared/semester/semester-bar";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 const APP_NAME = "Student Success Advisor";
 
@@ -37,10 +38,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <NavToggle />
           <span className="text-sm font-bold text-muted-foreground max-sm:sr-only">{APP_NAME}</span>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <Suspense fallback={null}>
               <SemesterBar />
             </Suspense>
+            <ThemeToggle />
           </div>
         </header>
         <main className="min-w-0 flex-1 overflow-y-auto px-6 py-4">

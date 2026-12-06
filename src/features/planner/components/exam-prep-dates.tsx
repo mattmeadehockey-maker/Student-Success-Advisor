@@ -7,11 +7,11 @@ const day = (ymd: string) => formatDay(ymd, { weekday: "short", month: "short", 
 /** When to start preparing for each exam in the next six weeks, and why a start date is earlier than usual. */
 export function ExamPrepDates({ dates, today }: { dates: ExamPrepDate[]; today: string }) {
   return (
-    <section id="exam-prep" aria-labelledby="exam-prep-title" className="scroll-mt-16 rounded-md border bg-card p-4">
-      <h3 id="exam-prep-title" className="text-sm font-bold">
+    <section id="exam-prep" aria-labelledby="exam-prep-title" className="ui-box">
+      <h3 id="exam-prep-title" className="ui-panel-title">
         Exam prep start dates
       </h3>
-      <p className="text-xs text-muted-foreground">
+      <p className="ui-section-description">
         A week before by default. Earlier when your quizzes are sliding or your exams run below your homework.
       </p>
       {dates.length === 0 ? (

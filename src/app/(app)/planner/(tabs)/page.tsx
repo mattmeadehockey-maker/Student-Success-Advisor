@@ -9,6 +9,7 @@ import { OverviewExtras } from "@/features/home/components/headline-section";
 import { GpaPath } from "@/features/planner/components/gpa-path";
 import { NextSection } from "@/features/planner/components/next-section";
 import { BoxGrid } from "@/features/insights/components/box-grid";
+import { SectionHeader } from "@/shared/components/section-header";
 
 export const metadata: Metadata = { title: "Planner" };
 
@@ -40,13 +41,12 @@ async function FocusContent({
         <NextSection semesterId={semesterId} />
       </BoxGrid>
       <OverviewExtras semesterId={semesterId} />
-      <section id="gpa-goal" aria-labelledby="gpa-goal-title" className="scroll-mt-16 rounded-md border bg-card p-4">
-        <h2 id="gpa-goal-title" className="text-sm font-bold">
-          Path to your GPA target
-        </h2>
-        <p className="mb-3 text-xs text-muted-foreground">
-          The semester GPA you would need to reach a target cumulative GPA.
-        </p>
+      <section id="gpa-goal" aria-labelledby="gpa-goal-title" className="ui-box">
+        <SectionHeader
+          id="gpa-goal-title"
+          title="Path to your GPA target"
+          description="The semester GPA you would need to reach a target cumulative GPA."
+        />
         <div className="text-sm">
           <GpaPath base={ctx.cumulative} top={top} />
         </div>

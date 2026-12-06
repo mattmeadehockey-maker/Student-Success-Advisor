@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { cn } from "@/shared/lib/utils";
 import { SCOPE_PARAM, SEMESTER_PARAM } from "@/shared/semester/choice";
 
 export interface RouteTab {
@@ -41,7 +40,7 @@ export function RouteTabLinks({
   query?: string;
 }) {
   return (
-    <nav aria-label={ariaLabel} className="sticky top-0 z-20 -mx-1 mb-4 border-b bg-background px-1">
+    <nav aria-label={ariaLabel} className="ui-tab-bar">
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t) => {
           const active = pathname === t.href || (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false));
@@ -50,10 +49,7 @@ export function RouteTabLinks({
               <Link
                 href={query ? `${t.href}?${query}` : t.href}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "-mb-px inline-flex border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                  active && "border-primary text-foreground",
-                )}
+                className="ui-tab"
               >
                 {t.label}
               </Link>

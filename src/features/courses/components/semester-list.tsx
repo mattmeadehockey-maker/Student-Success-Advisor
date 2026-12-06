@@ -130,7 +130,7 @@ export function SemesterList({ items }: { items: SemesterItem[] }) {
         </p>
       )}
       {shown.length === 0 && (
-        <div className="rounded-lg border p-6 text-sm">
+        <div className="ui-empty-page">
           <p className="font-medium">No semesters yet.</p>
           <p className="mt-1 text-muted-foreground">
             Add one above (for example &ldquo;Fall 2027&rdquo;), then upload a syllabus inside it.

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function NoData() {
   return (
-    <div className="rounded-lg border p-6 text-sm">
+    <div className="ui-empty-page">
       Your data couldn&apos;t be loaded. Reload the page, or sign out and back in from Settings → Account.
     </div>
   );
@@ -16,7 +16,7 @@ export function Loading({ label }: { label: string }) {
 export function NoCourses() {
   const link = "font-medium underline underline-offset-4";
   return (
-    <div className="rounded-lg border p-6 text-sm">
+    <div className="ui-empty-page">
       <p className="font-medium">No courses yet.</p>
       <p className="mt-1 text-muted-foreground">
         Add one by{" "}

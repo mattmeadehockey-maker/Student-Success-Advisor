@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
 import { EntryForm, type DialogCourse } from "@/features/journal/components/journal-dialog";
 import { deleteJournalEntry } from "@/features/journal/lib/actions";
+import { SectionHeader } from "@/shared/components/section-header";
 
 /** What shows after a quick entry is saved: what it's used for, the payoff so far, and Add another / Undo / Done. */
 export function SavedNotice({
@@ -82,10 +83,8 @@ export function JournalQuickAdd({
     setForm((n) => n + 1);
   };
   return (
-    <section aria-labelledby="journal-add-title" className="rounded-md border bg-card p-4">
-      <h2 id="journal-add-title" className="mb-3 text-base font-semibold">
-        Add an entry
-      </h2>
+    <section aria-labelledby="journal-add-title" className="ui-box">
+      <SectionHeader id="journal-add-title" title="Add an entry" />
       {saved ? (
         <SavedNotice payoff={payoff} savedId={saved.id} onAnother={fresh} onUndone={fresh} />
       ) : (

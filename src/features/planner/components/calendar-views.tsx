@@ -66,7 +66,7 @@ function ItemChip({ item, today }: { item: TimelineItem; today: string }) {
       href={`/courses/${item.course.id}`}
       className={cn(
         "block shrink-0 truncate rounded-sm border-l-[3px] bg-muted/40 px-1.5 text-xs leading-[18px] hover:bg-muted",
-        (past || done) && "opacity-60",
+        (past || done) && "opacity-75",
         item.isExam && "font-semibold",
         item.kind === "key-date" && "italic",
       )}

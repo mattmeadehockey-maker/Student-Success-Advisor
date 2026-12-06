@@ -114,7 +114,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                     {r.code}
                   </Link>
                   {first?.courseId === r.courseId && (
-                    <Badge className="ml-2 bg-primary/10 text-primary" title="The same course as Do this on Home">
+                    <Badge className="ml-2 bg-accent text-accent-foreground" title="The same course as Do this on Home">
                       Do this first
                     </Badge>
                   )}

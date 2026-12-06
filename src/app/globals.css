@@ -96,6 +96,35 @@
   /* The dark navigation column down the left edge. */
   --rail: #2d3b45;
   --rail-foreground: #ffffff;
+
+  /*
+   * Design tokens beyond colour. Shared parts (the stat box, section header, chart frame, empty states and tab bars,
+   * as the ui-* utilities below) read these, so a change here changes every page the same way.
+   */
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  /* Type: sizes and line heights */
+  --type-caption: 0.75rem; /* box titles, notes, empty-state lines */
+  --type-caption-leading: 1rem;
+  --type-body: 0.875rem; /* text inside boxes, section descriptions */
+  --type-body-leading: 1.25rem;
+  --type-lead: 1rem; /* a box's finding, section titles */
+  --type-lead-leading: 1.5rem;
+  --type-title: 1.375rem; /* page titles */
+  /* Corners (--radius above is the base the radius scale is built on) */
+  --radius-box: calc(var(--radius) * 0.8);
+  --radius-panel: var(--radius);
+  /* Shadows: the look is flat; only things that float over the page get one. */
+  --shadow-box: none;
+  --shadow-float: 0 4px 12px rgb(45 59 69 / 0.16);
+  /* Chart heights */
+  --chart-lg: 16rem;
+  --chart-md: 14rem;
+  --chart-sm: 12rem;
 }
 
 /* Dark theme: cool slate with the same blue, lightened to stay readable. */
@@ -134,6 +163,7 @@
   --sidebar-ring: #6bb4e0;
   --rail: #0e1317;
   --rail-foreground: #e6e9eb;
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 0.5);
 }
 
 /* Status ramps: a clear green for on-track, an orange for warnings. */
@@ -201,6 +231,132 @@ html[data-nav="closed"] [data-slot="app-nav"] {
 @utility figure {
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
+}
+
+/* ---- Shared parts, built on the tokens ---------------------------------------------------------------------- */
+
+/* The frame every box sits in: stat boxes, section panels. */
+@utility ui-box {
+  min-width: 0;
+  border-width: 1px;
+  border-color: var(--border);
+  border-radius: var(--radius-box);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-box);
+  scroll-margin-top: 4rem;
+}
+
+/* A box's contents, one under the other. */
+@utility ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A stat box's small title. */
+@utility ui-box-title {
+  font-size: var(--type-caption);
+  line-height: var(--type-caption-leading);
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+/* A box's one-sentence finding. */
+@utility ui-finding {
+  font-size: var(--type-lead);
+  line-height: var(--type-lead-leading);
+  font-weight: 700;
+}
+
+/* A section's heading and the line under it. */
+@utility ui-section-title {
+  font-size: var(--type-lead);
+  line-height: var(--type-lead-leading);
+  font-weight: 700;
+}
+/* A panel's heading inside a section (the Planner's scorecard, exam prep dates…). */
+@utility ui-panel-title {
+  font-size: var(--type-body);
+  line-height: var(--type-body-leading);
+  font-weight: 700;
+}
+@utility ui-section-description {
+  font-size: var(--type-caption);
+  line-height: var(--type-caption-leading);
+  color: var(--muted-foreground);
+}
+
+/* A page's title. */
+@utility ui-page-title {
+  font-family: var(--font-heading);
+  font-size: var(--type-title);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* An empty state that stands in for a whole page or section. */
+@utility ui-empty-page {
+  border-width: 1px;
+  border-color: var(--border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-6);
+  font-size: var(--type-body);
+  line-height: var(--type-body-leading);
+}
+
+/* An empty state that stands in for one box: one dashed, muted line. */
+@utility ui-empty-line {
+  border-width: 1px;
+  border-style: dashed;
+  border-color: var(--border);
+  border-radius: var(--radius-box);
+  font-size: var(--type-caption);
+  line-height: var(--type-caption-leading);
+  color: var(--muted-foreground);
+}
+
+/* A chart's frame: it scrolls sideways rather than squeezing, and its height is one of the chart tokens. */
+@utility ui-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* A tab bar where each tab is a page: stays at the top while the page scrolls. */
+@utility ui-tab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-inline: calc(var(--space-1) * -1);
+  margin-bottom: var(--space-4);
+  border-bottom-width: 1px;
+  border-color: var(--border);
+  background-color: var(--background);
+  padding-inline: var(--space-1);
+}
+@utility ui-tab {
+  display: inline-flex;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--type-body);
+  line-height: var(--type-body-leading);
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition: color 150ms;
+  &:hover {
+    color: var(--foreground);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+  }
+  &[aria-current="page"] {
+    border-bottom-color: var(--primary);
+    color: var(--foreground);
+  }
 }
 
 /* Spacer between a label and its number (the dotted ledger line is gone). */
