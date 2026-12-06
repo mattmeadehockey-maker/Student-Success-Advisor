@@ -5,7 +5,13 @@ import { scoresByWeekday } from "@/features/insights/lib/weekday";
 import { TimingBox, WeekdayBox } from "./canvas-boxes";
 import { CourseLink, Figure, GapBar, pct, signed } from "./driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
-import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP, JOURNAL_WINDOW_DAYS } from "@/shared/config";
+import {
+  BUSY_WEEK_EXAMS,
+  BUSY_WEEK_HOURS,
+  CONFIDENCE_THRESHOLDS,
+  DRIVER_MIN_GROUP,
+  JOURNAL_WINDOW_DAYS,
+} from "@/shared/config";
 
 const NOT_ENOUGH = "Not enough scores on both sides to compare yet.";
 
@@ -42,8 +48,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A busy week is one the Planner marks: 18 or more hours of work, or 2 or more exams. {crunch.busyWeeks} of
-              this semester&apos;s weeks {crunch.busyWeeks === 1 ? "is" : "are"} busy.
+              A busy week is one the Planner marks: {BUSY_WEEK_HOURS} or more hours of work, or {BUSY_WEEK_EXAMS} or
+              more exams. {crunch.busyWeeks} of this semester&apos;s weeks {crunch.busyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
         ) : (

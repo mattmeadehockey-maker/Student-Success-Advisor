@@ -26,6 +26,7 @@ import {
 import { CourseDot } from "@/shared/components/course-chip";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { cn } from "@/shared/lib/utils";
+import { BUSY_WEEK_EXAMS, BUSY_WEEK_HOURS } from "@/shared/config";
 import { groupByDay, type JournalEntryView } from "@/features/journal/lib/journal-view";
 import type { ArcWeek, RunningLine } from "@/features/insights/lib/trajectory";
 import { MarkerPanel, type CourseLabel } from "@/features/journal/components/journal-parts";
@@ -449,8 +450,8 @@ export function SemesterArcChart({
     <div className="space-y-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden /> Busy week (18+ hours of work or
-          2+ exams)
+          <span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden /> Busy week ({BUSY_WEEK_HOURS}+
+          hours of work or {BUSY_WEEK_EXAMS}+ exams)
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm bg-primary/40" aria-hidden /> Lighter week

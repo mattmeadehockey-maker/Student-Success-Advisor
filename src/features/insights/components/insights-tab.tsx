@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
 import { getSemesterChoice, statsScopeId } from "@/shared/semester/server";
+import { EmptySemester } from "@/shared/semester/empty-semester";
+import { getStatisticsContext } from "@/shared/data/statistics";
+import { ALL_SEMESTERS } from "@/shared/stats/scope";
 import { BoxGrid } from "./box-grid";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -41,5 +44,9 @@ async function TabBody({
   render: (semesterId: string | undefined) => React.ReactNode;
 }) {
   const semesterId = statsScopeId(await getSemesterChoice(await searchParams));
+  if (semesterId !== ALL_SEMESTERS) {
+    const ctx = await getStatisticsContext(semesterId);
+    if (ctx.courses.length === 0) return <EmptySemester name={ctx.selected?.name ?? null} />;
+  }
   return <BoxGrid twoColumns={twoColumns}>{render(semesterId)}</BoxGrid>;
 }

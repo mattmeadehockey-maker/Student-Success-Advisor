@@ -2,6 +2,9 @@ import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import type { HeadedRow, WhereHeaded, WorthMost } from "@/features/planner/lib/outlook";
 import { ConfidenceLabel } from "@/shared/components/confidence-label";
+import { confidenceFor } from "@/shared/stats/confidence";
+import { ShowDetail } from "@/shared/components/show-detail";
+import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
 import { pct } from "@/features/insights/components/driver-parts";
 
 /** The frame the Overview's cards share. */
@@ -25,7 +28,12 @@ function Box({
         <ConfidenceLabel sampleSize={sample} quietWhenStrong />
       </header>
       {takeaway && <p className="text-sm font-bold">{takeaway}</p>}
-      {children}
+      {takeaway ? <ShowDetail boxId={id}>{children}</ShowDetail> : children}
+      {confidenceFor(sample) === "hidden" && (
+        <p className="text-xs text-muted-foreground">
+          Needs at least {CONFIDENCE_THRESHOLDS.low} graded scores; there {sample === 1 ? "is" : "are"} {sample} so far.
+        </p>
+      )}
     </article>
   );
 }

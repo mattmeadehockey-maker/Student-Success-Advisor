@@ -4,6 +4,7 @@ import { StatBoxSkeleton } from "@/shared/components/stat-box";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
+import { EmptySemester } from "@/shared/semester/empty-semester";
 import { OverviewExtras } from "@/features/home/components/headline-section";
 import { GpaPath } from "@/features/planner/components/gpa-path";
 import { NextSection } from "@/features/planner/components/next-section";
@@ -32,6 +33,7 @@ async function FocusContent({
   const semesterId = singleSemesterId(await getSemesterChoice(await searchParams));
   const ctx = await getStatisticsContext(semesterId);
   const top = Math.max(...ctx.scaleRows.map((r) => r.points), 0) || 4;
+  if (ctx.courses.length === 0) return <EmptySemester name={ctx.selected?.name ?? null} />;
   return (
     <div className="space-y-4">
       <BoxGrid>

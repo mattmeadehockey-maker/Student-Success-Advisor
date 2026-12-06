@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getStatisticsContext } from "@/shared/data/statistics";
+import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP } from "@/shared/config";
 import { cn } from "@/shared/lib/utils";
 import { gradebookAudit } from "@/features/data/lib/audit";
 import { submissionTiming } from "@/features/insights/lib/canvas-data";
@@ -133,7 +134,8 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
         ) : (
           <p className="text-sm text-muted-foreground">
             No habit stands out yet. Patterns in when you hand work in, busy weeks and your journal show up here once
-            there are enough scores to compare.
+            one has at least {CONFIDENCE_THRESHOLDS.low} graded scores, with {DRIVER_MIN_GROUP} on each side of the
+            comparison.
           </p>
         )}
       </article>

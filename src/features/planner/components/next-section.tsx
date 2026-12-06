@@ -7,6 +7,7 @@ import { computeStanding } from "@/features/home/lib/standing";
 import { cn } from "@/shared/lib/utils";
 import { CourseLink, pct } from "@/features/insights/components/driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
+import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
 
 const REALISM: Record<Realism, { label: string; className: string; note: string }> = {
   within: {
@@ -75,8 +76,9 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         title="Points needed for the next letter"
         subtitle="What it takes to move up a letter, what it takes to hold the one you have, and what each would do to your GPA. Pass / Fail courses show what it takes to stay passing."
         sampleSize={focus.sample}
+        detailOpen
         emptyMessage="Nothing to rank yet"
-        emptyHint="This needs graded work in at least one course that has a letter target."
+        emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores in courses with a letter target or a pass line; there ${focus.sample === 1 ? "is" : "are"} ${focus.sample} so far.`}
         takeaway={focus.takeaway ?? undefined}
         link={{ href: "/planner/semester", label: "See your plan for the semester" }}
       >
@@ -216,7 +218,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         subtitle="What a drop-lowest rule means for your next score"
         sampleSize={nets.sample}
         emptyMessage="No dropped scores yet"
-        emptyHint="A course with a drop-lowest rule and enough graded work to drop a score shows here."
+        emptyHint={`This needs a category whose drop-lowest rule has already dropped a score, and at least ${CONFIDENCE_THRESHOLDS.low} graded scores in its course.`}
         takeaway={nets.takeaway ?? undefined}
       >
         <ul className="space-y-3">

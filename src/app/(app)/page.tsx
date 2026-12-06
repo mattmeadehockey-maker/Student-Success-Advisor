@@ -6,6 +6,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
+import { EmptySemester } from "@/shared/semester/empty-semester";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
 import { HeadlineSection, HeadlineSkeleton } from "@/features/home/components/headline-section";
@@ -47,10 +48,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
     <div className="flex flex-col gap-6">
       {setup && <SetupChecklist {...setup} />}
       {ctx.courses.length === 0 ? (
-        <p className="rounded-lg border p-6 text-sm">
-          {ctx.selected ? `${ctx.selected.name} has no courses yet.` : "This semester has no courses yet."} Pick another
-          semester at the top, or add courses to this one on the Courses page.
-        </p>
+        <EmptySemester name={ctx.selected?.name ?? null} />
       ) : (
         <>
           <Suspense fallback={<HeadlineSkeleton />}>

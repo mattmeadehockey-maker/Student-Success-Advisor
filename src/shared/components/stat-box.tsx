@@ -4,12 +4,13 @@ import { Hint } from "@/shared/ui/hint";
 import { confidenceFor } from "@/shared/stats/confidence";
 import { cn } from "@/shared/lib/utils";
 import { ConfidenceLabel } from "./confidence-label";
+import { ShowDetail } from "./show-detail";
 import { EmptyInsight } from "@/features/insights/components/empty-insights";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
 
 /**
  * The one box every statistic sits in: a small title (its subtitle is one hover away on the info icon), the bold
- * plain-English takeaway as the headline, the chart or number as the evidence, and an optional link to the page where
+ * plain-English takeaway as the headline (the box's top finding), the chart or number as the evidence behind "Show detail", and an optional link to the page where
  * you can act on it. A confidence label appears only when the data is thin. With too few graded scores the box
  * shrinks to one muted line saying what it is waiting for, and moves below the real insights, so a thin sample never
  * looks like a finding and never takes up a box's worth of space.
@@ -24,6 +25,7 @@ export function StatBox({
   emptyMessage,
   emptyHint,
   wide = false,
+  detailOpen = false,
   className,
   children,
 }: {
@@ -42,6 +44,8 @@ export function StatBox({
   emptyHint?: string;
   /** Spans every column of the grid. */
   wide?: boolean;
+  /** Shows the evidence from the start: for a box that is a tool to work with (the Planner's focus table), not a finding. */
+  detailOpen?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -80,8 +84,14 @@ export function StatBox({
         <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
       </header>
       {takeaway && <p className="text-base font-bold">{takeaway}</p>}
-      {/* Wide tables and charts scroll sideways inside the box instead of widening the page. */}
-      <div className="min-w-0 overflow-x-auto text-sm">{children}</div>
+      {/* The finding first; the evidence behind "Show detail" (open from the start for a box that is a tool rather
+          than a finding). A box with no one-line finding shows its content. Wide tables and charts scroll sideways
+          inside the box instead of widening the page. */}
+      {takeaway && children && !detailOpen ? (
+        <ShowDetail boxId={id}>{children}</ShowDetail>
+      ) : (
+        <div className="min-w-0 overflow-x-auto text-sm">{children}</div>
+      )}
       {link && (
         <Link href={link.href} className="text-xs text-primary hover:underline">
           {link.label} →
