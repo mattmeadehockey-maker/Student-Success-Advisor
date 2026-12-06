@@ -4,24 +4,66 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
 import { deleteJournalEntry } from "@/features/journal/lib/actions";
-import { entriesForList, tagsIn, type JournalEntryView } from "@/features/journal/lib/journal-view";
+import {
+  coursesIn,
+  entriesForList,
+  entryAnchor,
+  tagsIn,
+  type EntryFilter,
+  type JournalEntryView,
+} from "@/features/journal/lib/journal-view";
+import { IMPACT_LABEL } from "@/features/journal/lib/limits";
+import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import { JournalEntryDialog, type DialogCourse } from "./journal-dialog";
 import { EntryCard, type CourseLabel } from "./journal-parts";
 
-/** Every entry, newest first, with a tag filter and edit / delete on each. */
+function FilterChip({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        pressed ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+const IMPACTS = ["positive", "neutral", "negative", "none"] as const;
+
+/**
+ * Every entry, newest first, with a tag filter and edit / delete on each. `fullFilters` (the Journal page) adds
+ * filters by course and by how it affected you, and gives each entry an anchor that chart markers link to.
+ */
 export function JournalList({
   entries,
   courses,
   currentSemesterId,
   timeZone,
+  fullFilters = false,
 }: {
   entries: JournalEntryView[];
   courses: DialogCourse[];
   currentSemesterId: string | null;
   timeZone: string;
+  fullFilters?: boolean;
 }) {
   const [tag, setTag] = useState<string | null>(null);
+  const [courseId, setCourseId] = useState<string | null>(null);
+  const [impact, setImpact] = useState<EntryFilter["impact"]>(null);
   // The entry stays set while the box fades out, so its title doesn't flip to "New journal entry".
   const [editing, setEditing] = useState<JournalEntryView | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -33,7 +75,14 @@ export function JournalList({
   const tags = tagsIn(entries);
   // If the chosen tag disappears (its last entry was deleted or re-tagged), show everything again.
   const activeTag = tag !== null && tags.includes(tag) ? tag : null;
-  const shown = entriesForList(entries, activeTag);
+  const entryCourses = fullFilters ? coursesIn(entries).filter((id) => labels.has(id)) : [];
+  const activeCourse = courseId !== null && entryCourses.includes(courseId) ? courseId : null;
+  const shown = entriesForList(entries, {
+    tag: activeTag,
+    courseId: activeCourse,
+    impact: fullFilters ? impact : null,
+  });
+  const filtered = activeTag !== null || activeCourse !== null || (fullFilters && impact !== null);
 
   function remove(id: string) {
     setError(null);
@@ -47,8 +96,15 @@ export function JournalList({
   if (entries.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No entries yet. Use the <strong className="text-foreground">Add</strong> view to note a busy week, a trip, or
-        anything else that may affect your grades. Each entry gets a numbered marker on the Statistics charts.
+        {fullFilters ? (
+          <>No entries yet. Add one above: a busy week, a trip, or anything else that may affect your grades.</>
+        ) : (
+          <>
+            No entries yet. Use the <strong className="text-foreground">Add</strong> view to note a busy week, a trip,
+            or anything else that may affect your grades.
+          </>
+        )}{" "}
+        Each entry gets a numbered marker on the Statistics charts.
       </p>
     );
   }
@@ -58,26 +114,49 @@ export function JournalList({
       {tags.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tag">
           {[null, ...tags].map((t) => (
-            <button
-              key={t ?? "all"}
-              type="button"
-              aria-pressed={activeTag === t}
-              onClick={() => setTag(t)}
-              className={cn(
-                "inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                activeTag === t
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background hover:bg-muted",
-              )}
-            >
+            <FilterChip key={t ?? "all"} pressed={activeTag === t} onClick={() => setTag(t)}>
               {t ?? "All"}
-            </button>
+            </FilterChip>
           ))}
         </div>
       )}
+      {entryCourses.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by course">
+          <FilterChip pressed={activeCourse === null} onClick={() => setCourseId(null)}>
+            Any course
+          </FilterChip>
+          {entryCourses.map((id) => (
+            <FilterChip key={id} pressed={activeCourse === id} onClick={() => setCourseId(id)}>
+              <CourseDot color={labels.get(id)!.color} />
+              {labels.get(id)!.code}
+            </FilterChip>
+          ))}
+        </div>
+      )}
+      {fullFilters && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by how it affected you">
+          <FilterChip pressed={impact === null} onClick={() => setImpact(null)}>
+            Any effect
+          </FilterChip>
+          {IMPACTS.map((i) => (
+            <FilterChip key={i} pressed={impact === i} onClick={() => setImpact(i)}>
+              {i === "none" ? "Not set" : IMPACT_LABEL[i]}
+            </FilterChip>
+          ))}
+        </div>
+      )}
+      {filtered && (
+        <p className="text-xs text-muted-foreground" role="status">
+          Showing {shown.length} of {entries.length} entries.
+        </p>
+      )}
       <ul className="divide-y">
         {shown.map((entry) => (
-          <li key={entry.id} className="py-3 first:pt-0 last:pb-0">
+          <li
+            key={entry.id}
+            id={fullFilters ? entryAnchor(entry.number) : undefined}
+            className="scroll-mt-16 py-3 first:pt-0 last:pb-0 target:rounded-md target:bg-primary/10 target:px-2"
+          >
             <EntryCard
               entry={entry}
               courses={labels}

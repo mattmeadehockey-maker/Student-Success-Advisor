@@ -8,6 +8,7 @@
  * effect, and are named in constants.ts.
  */
 
+import { oldStatsHref } from "@/features/insights/old-statistics";
 import { addDays, formatDay, startOfWeek, ymdInTz } from "@/shared/lib/dates";
 import { itemShareOfFinal } from "@/shared/grades";
 import { isExamTitle } from "@/features/planner/plan/load";
@@ -47,10 +48,8 @@ const aOr = (letter: string | null, capital = false) => {
 };
 const later = (a: string, b: string) => (a > b ? a : b);
 export const fmtDay = (ymd: string) => formatDay(ymd, { weekday: "short", month: "short", day: "numeric" });
-export const stat = (tab: string, id: string, label: string) => ({
-  href: `/insights/statistics?tab=${tab}#${id}`,
-  label,
-});
+/** A link to a stat box, named by its old Statistics tab and its anchor; oldStatsHref knows where the box is now. */
+export const stat = (tab: string, id: string, label: string) => ({ href: oldStatsHref(tab, id), label });
 export const ev = (signal: string, label: string, value: number, unit: Evidence["unit"]): Evidence => ({
   signal,
   label,

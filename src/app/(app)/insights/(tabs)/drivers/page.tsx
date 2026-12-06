@@ -1,13 +1,29 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/shared/app-shell/page-header";
+import { AcrossSemestersNote } from "@/features/insights/components/career-section";
+import { ExamWarningSection } from "@/features/insights/components/exam-boxes";
+import { HabitsSection } from "@/features/insights/components/habits-section";
+import { InsightsTab } from "@/features/insights/components/insights-tab";
+import { isAllSemesters } from "@/shared/stats/scope";
 
 export const metadata: Metadata = { title: "Drivers" };
 
-export default function Page() {
+/**
+ * Insights → Drivers: the six diagnostic boxes (day of the week, how early you submit, busy weeks, one class
+ * affecting another, life events from the journal, and the exam warning).
+ */
+export default function DriversPage({ searchParams }: PageProps<"/insights/drivers">) {
   return (
-    <ComingSoon
-      what="Drivers (the six diagnostic boxes) is being built."
-      links={[{ href: "/insights/statistics?tab=habits", label: "Statistics → What affects your scores" }]}
+    <InsightsTab
+      searchParams={searchParams}
+      render={(semesterId) => (
+        <>
+          {isAllSemesters(semesterId) && (
+            <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
+          )}
+          <HabitsSection semesterId={semesterId} />
+          <ExamWarningSection semesterId={semesterId} />
+        </>
+      )}
     />
   );
 }

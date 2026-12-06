@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
@@ -75,6 +75,7 @@ export function EntryForm({
   const [eventEnd, setEventEnd] = useState(entry?.endDay ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const noteId = useId();
 
   // This semester's courses, plus any course the entry already points at.
   const shown = courses.filter((c) => c.semesterId === currentSemesterId || courseIds.includes(c.id));
@@ -97,11 +98,11 @@ export function EntryForm({
 
   const noteField = (
     <div className="space-y-1.5">
-      <label htmlFor="journal-note" className="label-caps">
+      <label htmlFor={noteId} className="label-caps">
         {compact ? "Note (optional with a tag)" : "What happened?"}
       </label>
       <textarea
-        id="journal-note"
+        id={noteId}
         className={cn(FIELD, compact ? "min-h-16" : "min-h-24", "resize-y")}
         value={note}
         maxLength={JOURNAL_NOTE_MAX}

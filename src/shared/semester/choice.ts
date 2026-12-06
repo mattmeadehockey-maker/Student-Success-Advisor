@@ -45,15 +45,17 @@ export function semesterQuery(choice: { semesterId?: string | null; all?: boolea
   return choice.semesterId ? `${SEMESTER_PARAM}=${encodeURIComponent(choice.semesterId)}` : "";
 }
 
-/** Pages under the semester-aware sections that show every semester anyway (the Calendar lists every course). */
-const EVERY_SEMESTER = ["/planner/calendar"];
+/**
+ * Pages under the semester-aware sections that don't follow the choice: the Calendar lists every course, and the plan
+ * pages are always for the current semester.
+ */
+const EVERY_SEMESTER = ["/planner/calendar", "/planner/week", "/planner/month", "/planner/semester"];
 
 /** Pages whose content depends on the semester; the picker shows on these, and menu links to them keep the choice. */
 export function isSemesterAware(pathname: string): boolean {
   if (EVERY_SEMESTER.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
   return (
-    pathname === "/" ||
-    ["/insights", "/planner", "/data", "/journal"].some((p) => pathname === p || pathname.startsWith(`${p}/`))
+    pathname === "/" || ["/insights", "/planner", "/data"].some((p) => pathname === p || pathname.startsWith(`${p}/`))
   );
 }
 

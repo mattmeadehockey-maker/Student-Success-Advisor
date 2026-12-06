@@ -1,13 +1,29 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/shared/app-shell/page-header";
+import { AcrossSemestersNote } from "@/features/insights/components/career-section";
+import { ExamsVsHomeworkSection } from "@/features/insights/components/exam-boxes";
+import { InsightsTab } from "@/features/insights/components/insights-tab";
+import { LeaksSection } from "@/features/insights/components/leaks-section";
+import { isAllSemesters } from "@/shared/stats/scope";
 
 export const metadata: Metadata = { title: "Lost points" };
 
-export default function Page() {
+/**
+ * Insights → Lost points: the GPA waterfall (GPA lost by class), the points-lost leaderboard (assignments that cost
+ * you the most) and performance by kind of work (scores by assignment type, exams vs homework).
+ */
+export default function LostPointsPage({ searchParams }: PageProps<"/insights/lost-points">) {
   return (
-    <ComingSoon
-      what="Lost points (the waterfall, the points-lost leaderboard and performance by kind of work) is being built."
-      links={[{ href: "/insights/statistics?tab=costs", label: "Statistics → Where you lose points" }]}
+    <InsightsTab
+      searchParams={searchParams}
+      render={(semesterId) => (
+        <>
+          {isAllSemesters(semesterId) && (
+            <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
+          )}
+          <LeaksSection semesterId={semesterId} />
+          <ExamsVsHomeworkSection semesterId={semesterId} />
+        </>
+      )}
     />
   );
 }

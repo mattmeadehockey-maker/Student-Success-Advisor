@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, NoCourses, NoData } from "@/shared/app-shell/no-data";
-import { PageHeader } from "@/shared/app-shell/page-header";
 import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
 import { NeedsReviewPanel } from "@/features/data/canvas/components/needs-review";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -18,7 +17,6 @@ export default function CalendarPage({ searchParams }: PageProps<"/planner/calen
     <Suspense
       fallback={
         <>
-          <PageHeader title="Calendar" />
           <Loading label="your calendar" />
         </>
       }
@@ -38,7 +36,6 @@ async function CalendarContent({
   if (!timeline || !student) {
     return (
       <>
-        <PageHeader title="Calendar" />
         <NoData />
       </>
     );
@@ -46,7 +43,6 @@ async function CalendarContent({
   if (timeline.courses.length === 0) {
     return (
       <>
-        <PageHeader title="Calendar" />
         <NoCourses />
       </>
     );
@@ -60,7 +56,6 @@ async function CalendarContent({
 
   return (
     <>
-      <PageHeader title="Calendar" />
       <NeedsReviewPanel items={reviews} />
       <div className="flex flex-1 flex-col gap-3">
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">

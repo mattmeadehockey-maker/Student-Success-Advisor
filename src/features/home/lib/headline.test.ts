@@ -4,7 +4,7 @@ import { gradebookAudit } from "@/features/data/lib/audit";
 import { submissionTiming } from "@/features/insights/lib/canvas-data";
 import { crunchPenalty, earlyWarning, journalInsights } from "@/features/insights/lib/drivers";
 import { buildHeadline, whatsWorking, type HeadlineInputs } from "./headline";
-import { focusRanking } from "@/features/planner/lib/next";
+import { focusRanking, topPriority } from "@/features/planner/lib/next";
 import { personalRecords } from "@/features/insights/lib/records";
 import { computeStanding } from "./standing";
 import {
@@ -95,8 +95,8 @@ describe("buildHeadline", () => {
     const up = simple("up", [60, 62, 64, 85, 90, 95, null, null]);
     const down = simple("down", [95, 92, 90, 88, 80, 70, 65, null]);
     const h = buildHeadline(inputsFor([up, down]), 13);
-    expect(h.win!.action).toEqual({ href: "/insights/statistics?tab=trends#grade-over-time", label: "See the climb" });
-    expect(h.heads!.action).toEqual({ href: "/courses?tab=week", label: "See your plan" });
+    expect(h.win!.action).toEqual({ href: "/insights/trends#grade-over-time", label: "See the climb" });
+    expect(h.heads!.action).toEqual({ href: "/planner/week", label: "See your plan" });
     // Do this already carries the ranking link, and that is its action.
     expect(h.doThis!.action).toEqual(h.doThis!.link);
   });
@@ -155,5 +155,32 @@ describe("outliers in the summary", () => {
     const h = buildHeadline(inputs, 8);
     expect(h.heads?.kind).not.toBe("audit");
     expect(h.heads?.title ?? "").not.toMatch(/far below/i);
+  });
+});
+
+describe("one priority ranking for Home and Planner", () => {
+  // topPriority is the one pick both use: Home's Do this card and the Planner's focus list.
+  const semesters: [string, StatsCourse[]][] = [
+    ["the shared fixture semester", buildSemester()],
+    [
+      "a within-reach course and a stretch course",
+      [simple("a", [60, 80, 90, 90, 90, null, null]), simple("b", [70, 72, 75, 78, 80, 82, null])],
+    ],
+    ["too few scores anywhere", [simple("a", [80, 85]), simple("b", [90])]],
+    ["an empty semester", buildEmptySemester()],
+  ];
+
+  for (const [name, courses] of semesters) {
+    it(`names the same top course on both for ${name}`, () => {
+      const inputs = inputsFor(courses);
+      const doThis = buildHeadline(inputs, 99).doThis;
+      const top = topPriority(inputs.focus);
+      expect(doThis?.courseId ?? null).toBe(top?.courseId ?? null);
+      if (top) expect(doThis!.title).toBe(`Aim for a ${top.nextLetter} in ${top.code}`);
+    });
+  }
+
+  it("has a top course to compare on the fixture semesters that have enough scores", () => {
+    expect(topPriority(inputsFor(semesters[1][1]).focus)).not.toBeNull();
   });
 });

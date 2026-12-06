@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/shared/app-shell/page-header";
+import { CareerStanding, CareerSummary, CareerTrends } from "@/features/insights/components/career-section";
+import { HowYouGotHere } from "@/features/insights/components/how-you-got-here";
+import { InsightsTab } from "@/features/insights/components/insights-tab";
+import { ALL_SEMESTERS, isAllSemesters } from "@/shared/stats/scope";
 
 export const metadata: Metadata = { title: "Trends" };
 
-export default function Page() {
+/** Insights → Trends. For All semesters: the career summary, term by term and GPA by term. */
+export default function TrendsPage({ searchParams }: PageProps<"/insights/trends">) {
   return (
-    <ComingSoon
-      what="Trends (running grade by course, the semester's arc, GPA trajectory and journal markers) is being built."
-      links={[{ href: "/insights/statistics?tab=trends", label: "Statistics → Trends" }]}
+    <InsightsTab
+      searchParams={searchParams}
+      twoColumns
+      render={(semesterId) =>
+        isAllSemesters(semesterId) ? (
+          <>
+            <CareerSummary semesterId={ALL_SEMESTERS} />
+            <CareerStanding semesterId={ALL_SEMESTERS} />
+            <CareerTrends semesterId={ALL_SEMESTERS} />
+          </>
+        ) : (
+          <HowYouGotHere semesterId={semesterId} />
+        )
+      }
     />
   );
 }

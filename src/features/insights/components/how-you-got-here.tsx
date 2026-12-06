@@ -1,6 +1,6 @@
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { improvingOrSlipping } from "@/features/insights/lib/direction";
-import { entriesBetween } from "@/features/journal/lib/journal-view";
+import { entriesBetween, entriesByWeek } from "@/features/journal/lib/journal-view";
 import {
   gpaByWeek,
   gpaImpact,
@@ -8,13 +8,17 @@ import {
   mergeRunningLines,
   runningGrades,
   runningTakeaway,
+  semesterArc,
 } from "@/features/insights/lib/trajectory";
 import { DirectionList } from "./direction-list";
-import { GpaTrajectoryChart, RunningGradeChart } from "./trajectory-charts";
+import { GpaTrajectoryChart, RunningGradeChart, SemesterArcChart } from "./trajectory-charts";
 import { StatBox } from "@/shared/components/stat-box";
 import { DIRECTION_MIN_SCORES } from "@/shared/config";
 
-/** The trends: every class's grade over time, the GPA week by week, and which classes are improving or slipping. */
+/**
+ * Insights → Trends: every class's grade over time, the semester's arc (average score by week), the GPA week by week,
+ * and which classes are improving or slipping. Journal entries are numbered markers on the first two charts.
+ */
 export async function HowYouGotHere({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   const now = new Date();
@@ -27,6 +31,12 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
   const firstGrade = Math.min(...lines.flatMap((l) => l.points.map((p) => p.t)));
   const runningEntries = Number.isFinite(firstGrade) ? entriesBetween(ctx.journal, firstGrade, now.getTime()) : [];
   const courseLabels = ctx.allCourses.map((c) => ({ id: c.id, code: c.code, color: c.color }));
+  const arc = semesterArc(ctx.courses, ctx.examDates, scored);
+  const arcWeeks = new Set(arc.weeks.map((w) => w.week));
+  const arcMarkers = [...entriesByWeek(ctx.journal, scored)]
+    .filter(([week]) => arcWeeks.has(week))
+    .map(([week, entries]) => ({ week, entries }))
+    .sort((a, b) => a.week - b.week);
 
   const direction = improvingOrSlipping(ctx.courses, scored);
   const current = gpaByWeek(ctx.courses, ctx.scaleRows, scored, now);
@@ -73,12 +83,27 @@ export async function HowYouGotHere({ semesterId }: { semesterId: string | undef
       </StatBox>
 
       <StatBox
+        id="weekly-average"
+        title="Average score by week"
+        subtitle="Average score by week, across every class"
+        sampleSize={ctx.scoredCount}
+        takeaway={arc.takeaway ?? undefined}
+        link={{ href: "/planner/month", label: "See your weeks in the Planner" }}
+      >
+        {arc.weeks.some((w) => w.avg !== null) ? (
+          <SemesterArcChart weeks={arc.weeks} markers={arcMarkers} courses={courseLabels} timeZone={ctx.timeZone} />
+        ) : (
+          <p className="text-muted-foreground">No graded work to average yet.</p>
+        )}
+      </StatBox>
+
+      <StatBox
         id="gpa-over-time"
         title="GPA over time"
         subtitle="This semester's GPA at the end of each week"
         sampleSize={ctx.scoredCount}
         takeaway={gpaImpactTakeaway(gpaImpact(ctx.courses, ctx.scaleRows, now)) ?? undefined}
-        link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
+        link={{ href: "/courses", label: "See your GPA on Courses" }}
       >
         {current.points.length > 0 && ctx.selected ? (
           <GpaTrajectoryChart

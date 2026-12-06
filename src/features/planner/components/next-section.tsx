@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { focusRanking, safetyNets, type KeepStatus, type Realism } from "@/features/planner/lib/next";
+import { focusRanking, safetyNets, topPriority, type KeepStatus, type Realism } from "@/features/planner/lib/next";
 import { computeStanding } from "@/features/home/lib/standing";
 import { cn } from "@/shared/lib/utils";
 import { CourseLink, pct } from "@/features/insights/components/driver-parts";
@@ -63,6 +63,8 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const focus = focusRanking(ctx.courses, ctx.scaleRows, scored);
   const nets = safetyNets(ctx.courses, scored);
+  // The same pick as Home's Do this card.
+  const first = topPriority(focus);
   const graded = new Map(computeStanding(ctx.courses, scored).rows.map((r) => [r.courseId, r.gradedShare]));
 
   return (
@@ -76,7 +78,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         emptyMessage="Nothing to rank yet"
         emptyHint="This needs graded work in at least one class that has a letter target."
         takeaway={focus.takeaway ?? undefined}
-        link={{ href: "/courses?tab=semester", label: "See your plan on the Dashboard" }}
+        link={{ href: "/planner/semester", label: "See your plan for the semester" }}
       >
         <Table>
           <TableHeader>
@@ -109,6 +111,11 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
                     {r.code}
                   </Link>
+                  {first?.courseId === r.courseId && (
+                    <Badge className="ml-2 bg-primary/10 text-primary" title="The same course as Do this on Home">
+                      Do this first
+                    </Badge>
+                  )}
                 </TableCell>
                 <TableCell className="whitespace-normal tabular-nums">
                   {r.letter} · {r.percent.toFixed(1)}%

@@ -33,7 +33,7 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
         emptyHint={`This needs at least ${DRIVER_MIN_GROUP} graded scores due in busy weeks and ${DRIVER_MIN_GROUP} in light weeks, as the Dashboard's This month tab marks them.`}
         takeaway={crunch.takeaway ?? undefined}
-        link={{ href: "/courses?tab=month", label: "See your busy weeks on your Dashboard" }}
+        link={{ href: "/planner/month", label: "See your busy weeks in the Planner" }}
       >
         {crunch.heavy && crunch.light ? (
           <div className="space-y-3">
@@ -61,7 +61,7 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
         emptyMessage="No class-to-class pattern yet"
         emptyHint={`Two classes need at least ${DRIVER_MIN_GROUP} graded scores in the other's busy weeks and ${DRIVER_MIN_GROUP} in its other weeks.`}
         takeaway={spill.takeaway ?? undefined}
-        link={{ href: "/courses?tab=month", label: "See your weeks on your Dashboard" }}
+        link={{ href: "/planner/month", label: "See your weeks in the Planner" }}
       >
         <ul className="space-y-3">
           {spill.pairs.map((p) => (

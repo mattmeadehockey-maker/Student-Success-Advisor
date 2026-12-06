@@ -11,7 +11,7 @@ import { confidenceFor, type Confidence } from "@/shared/stats/confidence";
 import type { Audit } from "@/features/data/lib/audit";
 import type { SubmissionTiming } from "@/features/insights/lib/canvas-data";
 import type { Crunch, EarlyWarning, JournalInsights } from "@/features/insights/lib/drivers";
-import type { FocusRanking } from "@/features/planner/lib/next";
+import { topPriority, type FocusRanking } from "@/features/planner/lib/next";
 import type { PersonalRecords } from "@/features/insights/lib/records";
 import type { StandingResult } from "./standing";
 import {
@@ -192,13 +192,13 @@ function headsUpCandidates(i: HeadlineInputs, scored: number): Candidate[] {
   return out;
 }
 
-/** The first course within reach of its next letter, else the first within a stretch (the ranking's own order). */
+/** The ranking's top priority (topPriority, shared with the Planner's focus list). */
 function doThisCard(focus: FocusRanking): HeadlineCard | null {
-  for (const realism of ["within", "stretch"] as const) {
-    const row = focus.rows.find((r) => r.realism === realism && r.nextLetter !== null && r.needed !== null);
-    if (!row) continue;
-    const confidence = confidenceFor(row.scores);
-    if (confidence === "hidden") continue;
+  const row = topPriority(focus);
+  if (row) {
+    const realism = row.realism as "within" | "stretch";
+    // topPriority never returns a row whose confidence is hidden.
+    const confidence = confidenceFor(row.scores) as Exclude<Confidence, "hidden">;
     return {
       kind: realism === "within" ? "within-reach" : "stretch",
       title: `Aim for a ${row.nextLetter} in ${row.code}`,
@@ -209,7 +209,7 @@ function doThisCard(focus: FocusRanking): HeadlineCard | null {
       confidence,
       sample: row.scores,
       courseId: row.courseId,
-      link: { href: "/insights/statistics?tab=targets#next-letter", label: "See the full ranking" },
+      link: { href: "/planner#next-letter", label: "See the full ranking" },
     };
   }
   return null;
@@ -269,17 +269,17 @@ export function whatsWorking(i: Pick<HeadlineInputs, "timing" | "crunch" | "jour
  * most specific next step, so it wins; otherwise the card points at the statistic behind it or at Plan.
  */
 const ACTIONS: Record<string, { href: string; label: string }> = {
-  improved: { href: "/insights/statistics?tab=trends#grade-over-time", label: "See the climb" },
-  rising: { href: "/insights/statistics?tab=trends#grade-over-time", label: "See the climb" },
-  slipping: { href: "/courses?tab=week", label: "See your plan" },
-  "early-warning": { href: "/courses?tab=month", label: "Plan for the exam" },
+  improved: { href: "/insights/trends#grade-over-time", label: "See the climb" },
+  rising: { href: "/insights/trends#grade-over-time", label: "See the climb" },
+  slipping: { href: "/planner/week", label: "See your plan" },
+  "early-warning": { href: "/planner/month", label: "Plan for the exam" },
 };
 
 export function withAction(card: HeadlineCard | null): HeadlineCard | null {
   if (!card) return null;
   return {
     ...card,
-    action: card.link ?? ACTIONS[card.kind] ?? { href: "/insights/statistics?tab=targets", label: "See your targets" },
+    action: card.link ?? ACTIONS[card.kind] ?? { href: "/planner", label: "See your targets" },
   };
 }
 

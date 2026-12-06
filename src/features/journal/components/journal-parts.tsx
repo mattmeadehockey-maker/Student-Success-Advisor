@@ -6,7 +6,8 @@ import { CourseDot } from "@/shared/components/course-chip";
 import { Badge } from "@/shared/ui/badge";
 import { formatDay, formatTime, ymdInTz } from "@/shared/lib/dates";
 import { IMPACT_LABEL } from "@/features/journal/lib/limits";
-import type { JournalEntryView } from "@/features/journal/lib/journal-view";
+import Link from "next/link";
+import { journalEntryHref, type JournalEntryView } from "@/features/journal/lib/journal-view";
 import { cn } from "@/shared/lib/utils";
 
 export interface CourseLabel {
@@ -106,7 +107,12 @@ export function MarkerPanel({
   return (
     <div className="space-y-3 rounded-sm border bg-muted/40 p-3" role="region" aria-label="Journal entry">
       {entries.map((e) => (
-        <EntryCard key={e.id} entry={e} courses={courses} timeZone={timeZone} />
+        <div key={e.id} className="space-y-1">
+          <EntryCard entry={e} courses={courses} timeZone={timeZone} />
+          <Link href={journalEntryHref(e.number)} className="ml-9 inline-block text-xs text-primary hover:underline">
+            Open entry {e.number} in the Journal →
+          </Link>
+        </div>
       ))}
       <button type="button" onClick={onClose} className="text-xs text-primary hover:underline">
         Close

@@ -2,13 +2,15 @@
 
 import { NotebookPen } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { EntryForm } from "@/features/journal/components/journal-dialog";
 import { JournalList } from "@/features/journal/components/journal-list";
 import type { JournalPanelData } from "@/features/journal/data/journal-panel";
-import { deleteJournalEntry, getJournalPayoff } from "@/features/journal/lib/actions";
+import { getJournalPayoff } from "@/features/journal/lib/actions";
+import { SavedNotice } from "@/features/journal/components/journal-quick-add";
 import { cn } from "@/shared/lib/utils";
 
 /** Other parts of the app open the panel with `window.dispatchEvent(new CustomEvent(JOURNAL_OPEN_EVENT, { detail }))`. */
@@ -35,8 +37,6 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
   const [form, setForm] = useState(0); // bumped to start a fresh form
   const [start, setStart] = useState<string | undefined>();
   const [saved, setSaved] = useState<{ id: string | undefined } | null>(null);
-  const [undoError, setUndoError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   // What the journal shows so far: read each time the panel opens, so logging gives something back.
   const [payoff, setPayoff] = useState<string | null>(null);
   useEffect(() => {
@@ -69,17 +69,6 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
     setSaved(null);
     setForm((n) => n + 1);
     setOpen(true);
-  };
-
-  const undo = (id: string) => {
-    setUndoError(null);
-    startTransition(async () => {
-      const result = await deleteJournalEntry(id);
-      if (result.ok) {
-        setSaved(null);
-        setForm((n) => n + 1);
-      } else setUndoError(result.message);
-    });
   };
 
   return (
@@ -117,39 +106,20 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
           </div>
           {view === "add" ? (
             saved ? (
-              <div className="space-y-3" role="status">
-                <p className="text-sm font-medium">Saved to your journal.</p>
-                <p className="text-xs text-muted-foreground">
-                  It counts in your plan and appears as a marker on the Statistics charts.
-                </p>
-                {payoff && <p className="text-sm">{payoff} A pattern, not proof of cause.</p>}
-                {undoError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {undoError}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setSaved(null);
-                      setStart(undefined);
-                      setForm((n) => n + 1);
-                    }}
-                  >
-                    Add another
-                  </Button>
-                  {saved.id && (
-                    <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => undo(saved.id!)}>
-                      {pending ? "Undoing…" : "Undo"}
-                    </Button>
-                  )}
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-                    Done
-                  </Button>
-                </div>
-              </div>
+              <SavedNotice
+                payoff={payoff}
+                savedId={saved.id}
+                onAnother={() => {
+                  setSaved(null);
+                  setStart(undefined);
+                  setForm((n) => n + 1);
+                }}
+                onUndone={() => {
+                  setSaved(null);
+                  setForm((n) => n + 1);
+                }}
+                onDone={() => setOpen(false)}
+              />
             ) : (
               <EntryForm
                 key={form}
@@ -166,6 +136,16 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
             )
           ) : (
             <div className={cn("max-h-[60dvh] overflow-y-auto pr-1")}>
+              <p className="mb-2 text-sm">
+                <Link
+                  href="/journal"
+                  onClick={() => setOpen(false)}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Open the Journal page
+                </Link>{" "}
+                <span className="text-muted-foreground">for filters by course and effect.</span>
+              </p>
               {payoff && <p className="mb-2 rounded-md bg-muted/40 p-2 text-sm">{payoff}</p>}
               <JournalList
                 entries={entries}

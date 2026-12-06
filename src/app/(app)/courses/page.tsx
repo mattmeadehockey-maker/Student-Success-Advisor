@@ -7,15 +7,7 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { CourseDot } from "@/shared/components/course-chip";
 import { StandingBadge } from "@/shared/components/standing-badge";
-import { DashboardTabBar } from "@/features/courses/components/dashboard-tab-bar";
-import { dashboardTabFromParam, isPlanTab } from "@/features/courses/components/dashboard-tabs";
 import { GpaCards } from "@/features/courses/components/gpa-cards";
-import { FocusOfWeek } from "@/features/planner/components/focus-of-week";
-import { MonthTab } from "@/features/planner/components/month-tab";
-import { PlanStatusBar } from "@/features/planner/components/plan-status-bar";
-import { SemesterTab } from "@/features/planner/components/semester-tab";
-import { WeekTab } from "@/features/planner/components/week-tab";
-import { StatBoxSkeleton } from "@/shared/components/stat-box";
 import { SemesterList, type SemesterItem } from "@/features/courses/components/semester-list";
 import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
 import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
@@ -28,10 +20,9 @@ import { anthropicConfigured } from "@/features/courses/syllabus/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const DESCRIPTION =
-  "Your GPA and your classes by semester, and what to do next this week, this month and this semester.";
+const DESCRIPTION = "Your GPA and your classes by semester. What to do next is in the Planner.";
 
-export default function CoursesPage({ searchParams }: PageProps<"/courses">) {
+export default function CoursesPage() {
   return (
     <Suspense
       fallback={
@@ -41,52 +32,18 @@ export default function CoursesPage({ searchParams }: PageProps<"/courses">) {
         </>
       }
     >
-      <DashboardContent searchParams={searchParams} />
+      <DashboardContent />
     </Suspense>
   );
 }
 
-async function DashboardContent({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const sp = await searchParams;
-  const tab = dashboardTabFromParam(sp.tab);
+async function DashboardContent() {
   return (
     <>
       <PageHeader title="Dashboard" description={DESCRIPTION} />
-      <DashboardTabBar active={tab.id} />
-      <div
-        id="dashboard-tab-panel"
-        role="tabpanel"
-        aria-labelledby={`dashboard-tab-${tab.id}`}
-        tabIndex={-1}
-        className="outline-none"
-      >
-        {isPlanTab(tab) ? (
-          <>
-            <Suspense fallback={<div className="mb-3 h-6" />}>
-              <PlanStatusBar />
-            </Suspense>
-            <Suspense
-              fallback={
-                <div className="mb-4 h-20 animate-pulse rounded-md bg-muted" role="status" aria-label="Loading" />
-              }
-            >
-              <FocusOfWeek />
-            </Suspense>
-            <p className="mb-3 text-sm text-muted-foreground">{tab.blurb}</p>
-            <Suspense fallback={<StatBoxSkeleton wide />}>
-              {tab.id === "month" ? <MonthTab /> : tab.id === "semester" ? <SemesterTab /> : <WeekTab />}
-            </Suspense>
-          </>
-        ) : (
-          <Suspense fallback={<Loading label="your classes" />}>
-            <Semesters />
-          </Suspense>
-        )}
-      </div>
+      <Suspense fallback={<Loading label="your classes" />}>
+        <Semesters />
+      </Suspense>
     </>
   );
 }

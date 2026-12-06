@@ -20,6 +20,7 @@ import { addRecommendationToTasks, clearFeedback, setFeedback } from "./store";
 
 function refreshPlan() {
   revalidatePath("/courses");
+  revalidatePath("/planner", "layout");
   revalidatePath("/", "layout");
   refresh();
 }

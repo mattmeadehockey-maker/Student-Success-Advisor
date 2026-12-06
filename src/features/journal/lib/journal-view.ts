@@ -8,6 +8,7 @@
 
 import { instantInTz, ymdInTz } from "@/shared/lib/dates";
 import type { JournalImpact, StoredEntry } from "@/features/journal/lib/journal";
+import { weekOfSemester } from "@/shared/stats/scored-items";
 
 export interface JournalEntryView {
   id: string;
@@ -47,14 +48,56 @@ export function tagsIn(entries: readonly JournalEntryView[]): string[] {
   return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b));
 }
 
-/** Newest first, for the list. A null tag means every entry. */
-export function entriesForList(entries: readonly JournalEntryView[], tag: string | null): JournalEntryView[] {
-  return entries.filter((e) => tag === null || e.tag === tag).sort((a, b) => b.at - a.at || b.number - a.number);
+/** What the Journal page's list can be narrowed to. A null field means "any". */
+export interface EntryFilter {
+  tag: string | null;
+  courseId?: string | null;
+  impact?: JournalImpact | "none" | null;
 }
+
+/** Newest first, for the list, keeping the entries that match every set filter. A null tag means every entry. */
+export function entriesForList(
+  entries: readonly JournalEntryView[],
+  filter: string | null | EntryFilter,
+): JournalEntryView[] {
+  const f: EntryFilter = typeof filter === "object" && filter !== null ? filter : { tag: filter };
+  return entries
+    .filter((e) => f.tag == null || e.tag === f.tag)
+    .filter((e) => f.courseId == null || e.courseIds.includes(f.courseId))
+    .filter((e) => f.impact == null || (f.impact === "none" ? e.impact === null : e.impact === f.impact))
+    .sort((a, b) => b.at - a.at || b.number - a.number);
+}
+
+/** The courses entries are about, most used first: the course filter's choices. */
+export function coursesIn(entries: readonly JournalEntryView[]): string[] {
+  const counts = new Map<string, number>();
+  for (const e of entries) for (const id of e.courseIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b));
+}
+
+/** The element id of an entry on the Journal page; chart markers link to it. */
+export const entryAnchor = (number: number) => `entry-${number}`;
+
+/** Where a chart marker's entry is on the Journal page. */
+export const journalEntryHref = (number: number) => `/journal#${entryAnchor(number)}`;
 
 /** Entries written between two moments, for markers on a time axis. */
 export function entriesBetween(entries: readonly JournalEntryView[], fromMs: number, toMs: number): JournalEntryView[] {
   return entries.filter((e) => e.at >= fromMs && e.at <= toMs);
+}
+
+/** Entries grouped by the week of the semester their event starts in, for markers on the weekly chart. */
+export function entriesByWeek(
+  entries: readonly JournalEntryView[],
+  ctx: { timeZone: string; semesterStart: string | null },
+): Map<number, JournalEntryView[]> {
+  const out = new Map<number, JournalEntryView[]>();
+  if (!ctx.semesterStart) return out;
+  for (const e of entries) {
+    const week = weekOfSemester(e.day, ctx.semesterStart);
+    out.set(week, [...(out.get(week) ?? []), e]);
+  }
+  return out;
 }
 
 /**

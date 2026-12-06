@@ -8,6 +8,8 @@ import { SCOPE_PARAM, SEMESTER_PARAM } from "@/shared/semester/choice";
 export interface RouteTab {
   href: string;
   label: string;
+  /** Active only on exactly this address (a section's first tab, whose address is the section's own). */
+  exact?: boolean;
 }
 
 /**
@@ -42,7 +44,7 @@ export function RouteTabLinks({
     <nav aria-label={ariaLabel} className="sticky top-0 z-20 -mx-1 mb-4 border-b bg-background px-1">
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t) => {
-          const active = pathname === t.href || (pathname?.startsWith(`${t.href}/`) ?? false);
+          const active = pathname === t.href || (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false));
           return (
             <li key={t.href} className="shrink-0">
               <Link

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { oldStatsRedirects } from "./src/features/insights/old-statistics";
 import { securityHeaders } from "./src/shared/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -7,22 +8,25 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Don't announce the framework and version on every response.
   poweredByHeader: false,
-  // Old addresses: the timeline became the Calendar, syllabi are uploaded in Settings, and Plan moved to the Dashboard.
-  // The Calendar moved from / to Planner (/planner/calendar) when / became Home, and Statistics moved under Insights.
-  // Query strings (?view=list, ?course=…, ?tab=…, ?semester=…) carry over.
+  // Old addresses keep working. The timeline became the Calendar, which moved from / to the Planner when / became
+  // Home; syllabi are uploaded in Settings; Plan became the Dashboard's tabs and then the Planner's; Statistics was
+  // split between Home, Insights, the Planner and Data (old-statistics.ts says where each tab and box went).
+  // Query strings (?view=list, ?course=…, ?semester=…) carry over.
   async redirects() {
+    const planTab = { type: "query" as const, key: "tab", value: "(?<tab>week|month|semester)" };
     return [
       { source: "/timeline", destination: "/planner/calendar", permanent: false },
       // Old Calendar links: "/?view=list" and "/?month=2026-09" still open the Calendar. A bare "/" is Home.
       { source: "/", has: [{ type: "query", key: "view" }], destination: "/planner/calendar", permanent: false },
       { source: "/", has: [{ type: "query", key: "month" }], destination: "/planner/calendar", permanent: false },
       { source: "/calendar", destination: "/planner/calendar", permanent: false },
-      { source: "/statistics", destination: "/insights/statistics", permanent: false },
-      { source: "/insights", destination: "/insights/trends", permanent: false },
       { source: "/syllabus/new", destination: "/settings/syllabi", permanent: false },
-      // Plan became three tabs on the Dashboard. A bare /plan opens This week; /plan?tab=month keeps its tab.
-      { source: "/plan", missing: [{ type: "query", key: "tab" }], destination: "/courses?tab=week", permanent: false },
-      { source: "/plan", destination: "/courses", permanent: false },
+      // The plan tabs: /courses?tab=week (Dashboard) and /plan?tab=month (older) open the Planner's page for them.
+      { source: "/courses", has: [planTab], destination: "/planner/:tab", permanent: false },
+      { source: "/plan", has: [planTab], destination: "/planner/:tab", permanent: false },
+      { source: "/plan", destination: "/planner/week", permanent: false },
+      ...oldStatsRedirects(),
+      { source: "/insights", destination: "/insights/trends", permanent: false },
     ];
   },
   async headers() {
