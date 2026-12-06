@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { addDays, ymdInTz } from "@/shared/lib/dates";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import type { JournalEntryView } from "@/features/journal/lib/journal-view";
-import { at, buildSemester, course, FIXTURE_START, FIXTURE_TIME_ZONE, type ItemSpec } from "@/shared/stats/test-fixtures";
+import {
+  at,
+  buildSemester,
+  course,
+  FIXTURE_START,
+  FIXTURE_TIME_ZONE,
+  type ItemSpec,
+} from "@/shared/stats/test-fixtures";
 import { buildPlan } from "./build";
 import { daysBetween, rankCandidates, scored, urgencyOf } from "./rank";
 import { upcomingWork } from "./recipes";
@@ -202,7 +209,7 @@ describe("buildPlan", () => {
     expect(c.payoff.points).toBeGreaterThan(0);
     expect(c.confidence).not.toBe("high"); // 10 scores behind it
     expect(c.source).toBe("this-semester");
-    expect(c.link.href).toBe("/statistics?tab=habits#busy-weeks");
+    expect(c.link.href).toBe("/insights/statistics?tab=habits#busy-weeks");
     expect(c.evidence.map((e) => e.signal)).toContain("busy-weeks");
     expect(c.task).toMatchObject({ courseId: "c1", date: c.targetDate });
     expect(c.key).toBe(`start-early:c1:${c.targetDate}`);

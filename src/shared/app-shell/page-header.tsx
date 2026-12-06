@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function PageHeader({
   title,
   description,
@@ -18,11 +20,27 @@ export function PageHeader({
   );
 }
 
-export function ComingSoon({ section, children }: { section: string; children: React.ReactNode }) {
+/**
+ * Stands in for a page of the new site map until it is built: says so, and links to where its content lives today.
+ */
+export function ComingSoon({ what, links }: { what: string; links: readonly { href: string; label: string }[] }) {
   return (
-    <div className="rounded-lg border border-dashed p-8 text-sm text-muted-foreground">
-      <p className="font-medium text-foreground">Built in {section}.</p>
-      <p className="mt-1">{children}</p>
+    <div className="rounded-lg border border-dashed p-6 text-sm" data-slot="coming-soon">
+      <p className="font-medium">{what}</p>
+      {links.length > 0 && (
+        <>
+          <p className="mt-2 text-muted-foreground">Until then, it&apos;s here:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="font-medium underline underline-offset-4">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

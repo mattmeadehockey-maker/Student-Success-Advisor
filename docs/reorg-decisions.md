@@ -468,3 +468,43 @@ new path; page text of all 37 checked addresses, Stage 3 vs Stage 4, on the copy
 A mistake in my own checking was caught and fixed here: the first build and comparison copied only unstaged files
 into the throwaway checkout, so they ran the old code; both were redone on the full tree. (Stages 2 and 3 were not
 affected: their changes were unstaged when compared.)
+
+## Stage 5: Navigation and routes
+
+**Audit (actual code before this stage).** Menu: Dashboard `/courses`, Calendar `/`, Statistics `/statistics`,
+Settings `/settings` (`src/shared/app-shell/nav.tsx`, order saved in localStorage key `nav-order`). The Calendar was the
+landing page at `/` (with the setup checklist and the Canvas "needs review" panel). Statistics had six `?tab=` tabs and
+its own semester dropdown (`?semester=` / `?scope=all`, address only, nothing remembered). Existing redirects:
+`/timeline` → `/`, `/syllabus/new` → `/settings/syllabi`, `/plan` → `/courses?tab=week|…`. Internal links to the old
+addresses: the Calendar's own month/list links, Settings → Canvas "needs review" link, the Overview cards' links and the
+plan-advice `stat()` links (`/statistics?tab=…#box`), and the journal action's `revalidatePath("/statistics")`.
+
+**Decisions.**
+
+| Choice | Taken | Why |
+| --- | --- | --- |
+| Menu | Home `/`, Courses `/courses`, Insights `/insights`, Journal `/journal`, Planner `/planner`, Data `/data`, then Settings | Site map order. Settings is not in the site map but is still needed (account, syllabi, grading), so it stays as the last link. |
+| Saved menu order | localStorage key renamed `nav-order` → `nav-order-v2` | An order saved for the old four links would otherwise put the new links at the end, out of the site map's order. Dragging to reorder still works. |
+| Where the Calendar goes | `/planner/calendar` (Planner section, menu shows Planner active) | `/` becomes Home. The Calendar is planning, so it lives under Planner. Its page is unchanged apart from its own links. |
+| Where the old Statistics page goes | `/insights/statistics`, unchanged except that it reads the shared semester choice and its dropdown moved to the top bar | "Keep the current Statistics page working" until Stage 7 gives every section a new home. |
+| Insights tabs | Separate routes `/insights/trends`, `/drivers`, `/lost-points`, `/records` in a route group with one layout (title + link tab bar, `RouteTabs`) | The brief asks for a separate route per tab. `/insights` redirects to Trends; the menu links straight to Trends. |
+| Placeholder pages | Home, Journal, Planner, Data and the four Insights tabs say what will be built and link to where that content lives today | No dead ends while the new pages are built (Stages 6–7). |
+| Shared semester choice | `src/shared/semester/`: `choice.ts` (pure: address first, then cookie, then the default; malformed ids ignored), `server.ts` (reads the cookie), `semester-select.tsx` + `semester-bar.tsx` (one dropdown in the top bar) | "A shared place, persisted and in the URL." The address wins so links are exact; the `semester` cookie (400 days, path `/`, SameSite=Lax) remembers the last choice when the address has none. Opening a link that names a semester also updates the remembered choice. |
+| Which pages show the dropdown | Home, Insights, Journal, Planner, Data (not the Calendar, Courses, Settings, transcript) | Those are the pages whose content depends on the semester. The Calendar lists every course's dates whatever the semester, so a dropdown there would do nothing. |
+| All semesters | Offered on Insights only; elsewhere a remembered "All semesters" shows the default semester | Only the Insights (Statistics) views have career-wide versions. |
+| Menu and tab links | Links to semester-aware pages carry the current `?semester=` (or `?scope=all` to Insights only) | The choice survives moving between pages even with cookies blocked. |
+| Logo link | `/` (Home) instead of `/courses` | Home is the landing page in the site map. |
+| Sign-in landing | Left at `/courses` for now | Home is a placeholder until Stage 6, which switches sign-in and "already signed in" to land on Home. |
+| Redirects (all keep the query string) | `/statistics` → `/insights/statistics`; `/insights` → `/insights/trends`; `/timeline` and `/calendar` → `/planner/calendar`; `/?view=…` and `/?month=…` → `/planner/calendar` (old Calendar links); `/plan` unchanged | Old bookmarks and links keep working. Per-tab redirects for `/insights/statistics?tab=…` come in Stage 7 when each tab has its new page. |
+| Journal action revalidation | `revalidatePath("/statistics")` → `revalidatePath("/insights", "layout")` | Covers every Insights page, including the moved Statistics page. |
+| Theme | No theme switch exists yet (the `.dark` colours exist but nothing applies them); dark mode was tested by adding the `dark` class | A real light/dark switch belongs to Stage 10 (design tokens). |
+
+**Stage 5 result.** `tsc`, lint and all tests pass (67 files, 983 tests: 11 new for the semester choice); `next build`
+succeeds with 29 routes. On the copy of the real data, all 37 checked addresses (old addresses, followed through the new
+redirects) were compared with Stage 4: the only differences are the menu's labels and the semester dropdown's position
+(now in the top bar); every number is identical. The Calendar at `/planner/calendar` matches the old `/` apart from the
+menu. Browser checks on a throwaway copy of the demo data (a second, empty semester added to it): picking a semester
+updates the address and the cookie; menu and Insights tab links carry it; leaving the address empty uses the remembered
+semester (Statistics showed the empty semester); old links `/statistics?tab=costs&semester=…`, `/?view=list` and
+`/insights` land on the right page and tab; "All semesters" is offered on Insights only and a Planner visit afterwards
+shows the default semester; pages checked in light and dark and at phone width.

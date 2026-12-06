@@ -1,22 +1,39 @@
 "use client";
 
-import { BarChart3, CalendarDays, LayoutDashboard, Menu, Settings } from "lucide-react";
+import { BookOpen, ChartLine, Database, House, ListTodo, Menu, NotebookPen, Settings } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from "react";
 import { cn } from "@/shared/lib/utils";
+import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
 import { moveHref, NAV_ORDER_KEY, NAV_STORAGE_KEY, orderedHrefs } from "./nav-state";
 
+/**
+ * The six main pages in the site map's order, then Settings. `href` names the section (and is what a saved order
+ * stores); `to` is where the link goes when that differs (Insights opens its first tab without a redirect).
+ */
 const LINKS = [
-  { href: "/courses", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/", label: "Calendar", icon: CalendarDays },
-  { href: "/statistics", label: "Statistics", icon: BarChart3 },
+  { href: "/", label: "Home", icon: House },
+  { href: "/courses", label: "Courses", icon: BookOpen },
+  { href: "/insights", to: "/insights/trends", label: "Insights", icon: ChartLine },
+  { href: "/journal", label: "Journal", icon: NotebookPen },
+  { href: "/planner", label: "Planner", icon: ListTodo },
+  { href: "/data", label: "Data", icon: Database },
   { href: "/settings", label: "Settings", icon: Settings },
-] as const;
+] as const satisfies readonly { href: string; to?: string; label: string; icon: unknown }[];
 
 function isActive(pathname: string | null, href: string) {
   if (pathname === null) return false;
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Where a link goes, carrying the semester in the address over to the semester-aware pages. */
+function linkTarget(link: (typeof LINKS)[number], query: URLSearchParams | null): string {
+  const to = "to" in link ? link.to : link.href;
+  if (!query || !isSemesterAware(to)) return to;
+  const choice = semesterChoice(Object.fromEntries(query.entries()), undefined);
+  const q = semesterQuery(choice.all && !allowsAllSemesters(to) ? { semesterId: null } : choice);
+  return q ? `${to}?${q}` : to;
 }
 
 /** What a link does when it is dragged or moved with the keyboard; without it the links are plain. */
@@ -34,10 +51,13 @@ interface Reorder {
  */
 export function NavLinks({
   pathname,
+  query = null,
   order,
   reorder,
 }: {
   pathname: string | null;
+  /** The current address's query, to carry the chosen semester; null for none. */
+  query?: URLSearchParams | null;
   order?: readonly string[];
   reorder?: Reorder;
 }) {
@@ -50,12 +70,13 @@ export function NavLinks({
           Drag a link, or press Alt with the up or down arrow, to move it.
         </p>
       )}
-      {shown.map(({ href, label, icon: Icon }) => {
+      {shown.map((link) => {
+        const { href, label, icon: Icon } = link;
         const active = isActive(pathname, href);
         return (
           <Link
             key={href}
-            href={href}
+            href={linkTarget(link, query)}
             data-nav-href={href}
             aria-current={active ? "page" : undefined}
             aria-describedby={reorder ? "nav-reorder-help" : undefined}
@@ -175,7 +196,8 @@ export function Nav() {
     },
   };
 
-  return <NavLinks pathname={usePathname()} order={order} reorder={reorder} />;
+  const query = useSearchParams();
+  return <NavLinks pathname={usePathname()} query={query} order={order} reorder={reorder} />;
 }
 
 // ---------------------------------------------------------------------------

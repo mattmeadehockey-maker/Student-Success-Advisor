@@ -18,18 +18,22 @@ export function MonthNav({ month, today }: { month: string; today: string }) {
   return (
     <div className="flex items-center gap-1">
       <Link
-        href={`/?month=${addMonths(month, -1)}`}
+        href={`/planner/calendar?month=${addMonths(month, -1)}`}
         className="rounded-md p-1 hover:bg-muted"
         aria-label="Previous month"
       >
         <ChevronLeft className="size-4" />
       </Link>
       <h2 className="min-w-36 text-center text-sm font-semibold">{monthLabel}</h2>
-      <Link href={`/?month=${addMonths(month, 1)}`} className="rounded-md p-1 hover:bg-muted" aria-label="Next month">
+      <Link
+        href={`/planner/calendar?month=${addMonths(month, 1)}`}
+        className="rounded-md p-1 hover:bg-muted"
+        aria-label="Next month"
+      >
         <ChevronRight className="size-4" />
       </Link>
       {month !== monthOf(today) && (
-        <Link href="/" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
+        <Link href="/planner/calendar" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
           This month
         </Link>
       )}
@@ -167,7 +171,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
     <ScrollArea label="Deadlines by week" innerClassName="space-y-3">
       {pastCount > 0 && (
         <Link
-          href={showPast ? "/?view=list" : "/?view=list&past=1"}
+          href={showPast ? "/planner/calendar?view=list" : "/planner/calendar?view=list&past=1"}
           className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           {showPast ? "Hide earlier weeks" : `Show ${pastCount} earlier week${pastCount > 1 ? "s" : ""}`}

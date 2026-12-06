@@ -1,8 +1,11 @@
 /** localStorage key for the menu's open/closed state (shared by the layout's script and NavToggle). */
 export const NAV_STORAGE_KEY = "nav";
 
-/** localStorage key for the order of the menu's links (a JSON array of their addresses). */
-export const NAV_ORDER_KEY = "nav-order";
+/**
+ * localStorage key for the order of the menu's links (a JSON array of their addresses). "-v2" since the menu became
+ * Home, Courses, Insights, Journal, Planner, Data: an order saved for the old four links starts over from the new one.
+ */
+export const NAV_ORDER_KEY = "nav-order-v2";
 
 /**
  * The menu's links in the order the student chose. Saved addresses that are no longer links are dropped, repeats are

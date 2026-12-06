@@ -18,7 +18,7 @@ import {
 } from "./journal";
 
 function refreshStatistics() {
-  revalidatePath("/statistics");
+  revalidatePath("/insights", "layout");
   revalidatePath("/courses");
   refresh();
 }

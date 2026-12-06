@@ -47,7 +47,10 @@ const aOr = (letter: string | null, capital = false) => {
 };
 const later = (a: string, b: string) => (a > b ? a : b);
 export const fmtDay = (ymd: string) => formatDay(ymd, { weekday: "short", month: "short", day: "numeric" });
-export const stat = (tab: string, id: string, label: string) => ({ href: `/statistics?tab=${tab}#${id}`, label });
+export const stat = (tab: string, id: string, label: string) => ({
+  href: `/insights/statistics?tab=${tab}#${id}`,
+  label,
+});
 export const ev = (signal: string, label: string, value: number, unit: Evidence["unit"]): Evidence => ({
   signal,
   label,

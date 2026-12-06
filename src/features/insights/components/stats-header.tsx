@@ -3,7 +3,6 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import Link from "next/link";
 import { formatDay, formatTime, ymdInTz } from "@/shared/lib/dates";
 import type { GradesNotice } from "@/features/data/canvas/freshness";
-import { SemesterPicker } from "@/shared/components/semester-picker";
 
 /** One line, only when Canvas grades may be out of date; Settings → Canvas has the details and the Sync button. */
 function noticeText(n: GradesNotice, timeZone: string): string {
@@ -17,16 +16,13 @@ function noticeText(n: GradesNotice, timeZone: string): string {
 }
 
 /**
- * Title, the one semester dropdown, and (only when grades may be stale) a one-line notice.
+ * Title and (only when grades may be stale) a one-line notice. The semester dropdown is in the top bar.
  */
 export async function StatsHeader({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   return (
     <>
-      <PageHeader
-        title="Statistics"
-        actions={<SemesterPicker semesters={ctx.semesters} selectedId={ctx.selected?.id ?? null} scope={ctx.scope} />}
-      />
+      <PageHeader title="Statistics" />
       {ctx.gradesNotice && (
         <p role="status" className="-mt-2 mb-3 text-xs text-amber-700 dark:text-amber-500">
           {noticeText(ctx.gradesNotice, ctx.timeZone)}{" "}

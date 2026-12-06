@@ -22,12 +22,13 @@ import {
   CareerTrends,
 } from "@/features/insights/components/career-section";
 import { ALL_SEMESTERS } from "@/shared/stats/scope";
+import { getSemesterChoice, statsScopeId } from "@/shared/semester/server";
 
 export const metadata: Metadata = { title: "Statistics" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function StatisticsPage({ searchParams }: PageProps<"/statistics">) {
+export default function StatisticsPage({ searchParams }: PageProps<"/insights/statistics">) {
   return (
     <Suspense
       fallback={
@@ -44,9 +45,11 @@ export default function StatisticsPage({ searchParams }: PageProps<"/statistics"
 
 async function StatisticsContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  const picked = typeof sp.semester === "string" ? sp.semester : undefined;
-  // "All semesters" replaces the semester for every section; the tab bar still counts the picked semester's flags.
-  const semesterId = sp.scope === "all" ? ALL_SEMESTERS : picked;
+  // The shared choice: the address, else the remembered one. "All semesters" replaces the semester for every section;
+  // the tab bar still counts the picked semester's flags.
+  const choice = await getSemesterChoice(sp);
+  const picked = choice.semesterId;
+  const semesterId = statsScopeId(choice);
   const tab = tabFromParam(sp.tab);
   return (
     <>

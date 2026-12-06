@@ -27,7 +27,7 @@ export function StatBox({
   className,
   children,
 }: {
-  /** Stable id other pages link to, e.g. /statistics?tab=habits#busy-weeks. */
+  /** Stable id other pages link to, e.g. /insights/statistics?tab=habits#busy-weeks. */
   id?: string;
   title: string;
   subtitle?: string;

@@ -95,7 +95,7 @@ describe("buildHeadline", () => {
     const up = simple("up", [60, 62, 64, 85, 90, 95, null, null]);
     const down = simple("down", [95, 92, 90, 88, 80, 70, 65, null]);
     const h = buildHeadline(inputsFor([up, down]), 13);
-    expect(h.win!.action).toEqual({ href: "/statistics?tab=trends#grade-over-time", label: "See the climb" });
+    expect(h.win!.action).toEqual({ href: "/insights/statistics?tab=trends#grade-over-time", label: "See the climb" });
     expect(h.heads!.action).toEqual({ href: "/courses?tab=week", label: "See your plan" });
     // Do this already carries the ranking link, and that is its action.
     expect(h.doThis!.action).toEqual(h.doThis!.link);

@@ -1,6 +1,6 @@
 /**
  * The Statistics page's tabs, in order. The tab bar and the page both read this list. The id is what
- * goes in the address (/statistics?tab=costs); a missing or unknown id shows Overview.
+ * goes in the address (/insights/statistics?tab=costs); a missing or unknown id shows Overview.
  */
 
 export interface StatsTab {
