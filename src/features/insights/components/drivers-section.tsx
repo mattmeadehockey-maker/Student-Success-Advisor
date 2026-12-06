@@ -10,7 +10,7 @@ import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP, JOURNAL_WINDOW_DAYS } from "@/
 const NOT_ENOUGH = "Not enough scores on both sides to compare yet.";
 
 /** The habits and circumstances that move your scores, most actionable first. */
-export async function HabitsSection({ semesterId }: { semesterId: string | undefined }) {
+export async function DriversSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
 
@@ -28,38 +28,38 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
       <StatBox
         id="busy-weeks"
         title="Busy weeks vs light weeks"
-        subtitle="Work due in heavy weeks vs light weeks"
+        subtitle="Work due in busy weeks vs light weeks"
         sampleSize={crunch.sample}
-        emptyMessage={crunch.heavyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
-        emptyHint={`This needs at least ${DRIVER_MIN_GROUP} graded scores due in busy weeks and ${DRIVER_MIN_GROUP} in light weeks, as the Dashboard's This month tab marks them.`}
+        emptyMessage={crunch.busyWeeks === 0 ? "No busy weeks yet" : "Not enough scores to compare"}
+        emptyHint={`This needs at least ${DRIVER_MIN_GROUP} graded scores due in busy weeks and ${DRIVER_MIN_GROUP} in light weeks, as the Planner's Month tab marks them.`}
         takeaway={crunch.takeaway ?? undefined}
         link={{ href: "/planner/month", label: "See your busy weeks in the Planner" }}
       >
-        {crunch.heavy && crunch.light ? (
+        {crunch.busy && crunch.light ? (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Figure label="Busy weeks" value={pct(crunch.heavy.avg)} note={`${crunch.heavy.n} scores`} />
+              <Figure label="Busy weeks" value={pct(crunch.busy.avg)} note={`${crunch.busy.n} scores`} />
               <Figure label="Light weeks" value={pct(crunch.light.avg)} note={`${crunch.light.n} scores`} />
             </div>
             <p className="text-xs text-muted-foreground">
-              A busy week is one the Dashboard marks: 18 or more hours of work, or 2 or more exams. {crunch.heavyWeeks}{" "}
-              of this semester&apos;s weeks {crunch.heavyWeeks === 1 ? "is" : "are"} busy.
+              A busy week is one the Planner marks: 18 or more hours of work, or 2 or more exams. {crunch.busyWeeks} of
+              this semester&apos;s weeks {crunch.busyWeeks === 1 ? "is" : "are"} busy.
             </p>
           </div>
         ) : (
           <p className="text-muted-foreground">
-            {crunch.heavyWeeks === 0 ? "No week is marked busy yet, so there is nothing to compare." : NOT_ENOUGH}
+            {crunch.busyWeeks === 0 ? "No week is marked busy yet, so there is nothing to compare." : NOT_ENOUGH}
           </p>
         )}
       </StatBox>
 
       <StatBox
         id="class-spillover"
-        title="How one class affects another"
-        subtitle="One class's busy weeks against another class's scores"
+        title="How one course affects another"
+        subtitle="One course's busy weeks against another course's scores"
         sampleSize={spill.sample}
-        emptyMessage="No class-to-class pattern yet"
-        emptyHint={`Two classes need at least ${DRIVER_MIN_GROUP} graded scores in the other's busy weeks and ${DRIVER_MIN_GROUP} in its other weeks.`}
+        emptyMessage="No course-to-course pattern yet"
+        emptyHint={`Two courses need at least ${DRIVER_MIN_GROUP} graded scores in the other's busy weeks and ${DRIVER_MIN_GROUP} in its other weeks.`}
         takeaway={spill.takeaway ?? undefined}
         link={{ href: "/planner/month", label: "See your weeks in the Planner" }}
       >
@@ -78,15 +78,15 @@ export async function HabitsSection({ semesterId }: { semesterId: string | undef
             </li>
           ))}
           <li className="text-xs text-muted-foreground">
-            A class is busy in weeks with an exam, or with more work due than usual for that class.
+            A course is busy in weeks with an exam, or with more work due than usual for that course.
           </li>
         </ul>
       </StatBox>
 
       <StatBox
         id="life-events"
-        title="How life events affect your scores"
-        subtitle={`Scores on work due in the ${JOURNAL_WINDOW_DAYS} days after an entry, against your normal in that class`}
+        title="How journal entries affect your scores"
+        subtitle={`Scores on work due in the ${JOURNAL_WINDOW_DAYS} days after an entry, against your normal in that course`}
         sampleSize={journal.sample}
         emptyMessage="Not enough journal entries yet"
         emptyHint={

@@ -11,7 +11,7 @@
 
 import { currentGrade, isUngraded } from "@/shared/grades";
 import { daysBetween, startOfWeek, ymdInTz } from "@/shared/lib/dates";
-import { assignmentTypeOf } from "./assignment-type";
+import { kindOfWork } from "./kind-of-work";
 import type { ScoredItem, StatsCourse } from "./types";
 import { SUSPECT_DROP, SUSPECT_DROP_PARTICIPATION, SUSPECT_MIN_OTHERS } from "@/shared/config";
 
@@ -53,7 +53,7 @@ export function scoredItems(course: StatsCourse, ctx: ScoredItemContext): Scored
       courseCode: course.code,
       title: item.title,
       categoryName: item.categoryName,
-      type: assignmentTypeOf(item.categoryName),
+      type: kindOfWork(item.categoryName),
       percent: (earned / item.pointsPossible) * 100,
       earned,
       possible: item.pointsPossible,

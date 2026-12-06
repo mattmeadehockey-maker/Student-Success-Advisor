@@ -2,7 +2,7 @@
  * Section 3, "What drives your grades": patterns in the scores that point at habits worth changing.
  *
  * Five views, all built on the shared rules (src/lib/stats/scored-items.ts): exam vs homework, the cost of
- * heavy weeks, one course's load spilling into another, an early warning before exams, and what the
+ * busy weeks, one course's load spilling into another, an early warning before exams, and what the
  * journal says about the week after an entry.
  *
  * Every comparison needs a minimum number of scores on each side (DRIVER_MIN_GROUP); a group smaller
@@ -116,49 +116,49 @@ export function examVsHomework(courses: readonly StatsCourse[], ctx: ScoredItemC
 // Crunch penalty
 
 export interface Crunch {
-  /** Average score on work due in heavy weeks (the Calendar's rule), or null with too few scores. */
-  heavy: GroupAvg | null;
+  /** Average score on work due in busy weeks (the Calendar's rule), or null with too few scores. */
+  busy: GroupAvg | null;
   light: GroupAvg | null;
-  /** Heavy minus light; negative = heavy weeks cost points. */
+  /** Busy minus light; negative = busy weeks cost points. */
   gap: number | null;
-  /** How many weeks of the semester are heavy. */
-  heavyWeeks: number;
+  /** How many weeks of the semester are busy. */
+  busyWeeks: number;
   takeaway: string | null;
   sample: number;
 }
 
-/** `examDates` are the courses' exam key dates, which the Calendar counts toward heavy weeks. */
+/** `examDates` are the courses' exam key dates, which the Calendar counts toward busy weeks. */
 export function crunchPenalty(
   courses: readonly StatsCourse[],
   examDates: readonly string[],
   ctx: ScoredItemContext,
 ): Crunch {
   const arc = semesterArc(courses, examDates, ctx);
-  const heavyWeeks = new Set(arc.weeks.filter((w) => w.heavy).map((w) => w.week));
-  const heavy: number[] = [];
+  const busyWeeks = new Set(arc.weeks.filter((w) => w.busy).map((w) => w.week));
+  const busy: number[] = [];
   const light: number[] = [];
   for (const s of regular(allInsightItems(courses, ctx))) {
     if (s.week === null) continue;
-    (heavyWeeks.has(s.week) ? heavy : light).push(s.percent);
+    (busyWeeks.has(s.week) ? busy : light).push(s.percent);
   }
-  const enough = heavy.length >= DRIVER_MIN_GROUP && light.length >= DRIVER_MIN_GROUP;
-  const h = enough ? groupOf(heavy) : null;
+  const enough = busy.length >= DRIVER_MIN_GROUP && light.length >= DRIVER_MIN_GROUP;
+  const h = enough ? groupOf(busy) : null;
   const l = enough ? groupOf(light) : null;
   const gap = h && l ? h.avg - l.avg : null;
   let takeaway: string | null = null;
   if (gap !== null) {
     takeaway =
       Math.abs(gap) < 1
-        ? "Heavy weeks haven't changed your scores."
-        : `Work due in heavy weeks scores ${points(gap)} ${gap < 0 ? "lower" : "higher"}.`;
+        ? "Busy weeks haven't changed your scores."
+        : `Work due in busy weeks scores ${points(gap)} ${gap < 0 ? "lower" : "higher"}.`;
   }
   return {
-    heavy: h,
+    busy: h,
     light: l,
     gap,
-    heavyWeeks: heavyWeeks.size,
+    busyWeeks: busyWeeks.size,
     takeaway,
-    sample: enough ? heavy.length + light.length : 0,
+    sample: enough ? busy.length + light.length : 0,
   };
 }
 
@@ -184,7 +184,7 @@ export interface Spillover {
 
 /**
  * A course is "loaded" in a week when it has an exam due, or more estimated hours of work due than in
- * its usual week (above that course's median). The Calendar's heavy-week rule looks at the whole
+ * its usual week (above that course's median). The Calendar's busy-week rule looks at the whole
  * schedule, so it can't say which course is the busy one; this does.
  */
 export function loadedWeeks(course: StatsCourse, ctx: ScoredItemContext): Set<number> {
@@ -230,7 +230,7 @@ export function spillover(courses: readonly StatsCourse[], ctx: ScoredItemContex
   if (top) {
     takeaway =
       Math.abs(top.gap) < SPILLOVER_CLEAR_GAP
-        ? "No class's busy weeks clearly affect your other classes."
+        ? "No course's busy weeks clearly affect your other courses."
         : `Your ${top.to.code} scores run ${points(top.gap)} ${top.gap < 0 ? "lower" : "higher"} in weeks when ${top.from.code} is loaded.`;
   }
   // The scores the shown pairs compare (each course counted once).

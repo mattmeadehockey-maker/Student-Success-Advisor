@@ -89,7 +89,7 @@ function cand(over: Partial<Candidate>): Candidate {
 const previous = (name = "Spring 2026") => ({ name, courses: [lastSemesterCourse()], semesterStart: FIXTURE_START });
 
 describe("earlyState", () => {
-  it("is early for a class with fewer than 5 graded items", () => {
+  it("is early for a course with fewer than 5 graded items", () => {
     const state = earlyState(inputs([newCourse()]));
     expect(state.active).toBe(true);
     expect(state.courseIds.has("c1")).toBe(true);
@@ -101,7 +101,7 @@ describe("earlyState", () => {
     expect(earlyState(inputs([lastSemesterCourse()])).active).toBe(false);
   });
 
-  it("is early for every class before week 3, however many items are graded", () => {
+  it("is early for every course before week 3, however many items are graded", () => {
     const state = earlyState(inputs([lastSemesterCourse()], {}, 2));
     expect(state.beforeWeek3).toBe(true);
     expect(state.active).toBe(true);
@@ -115,13 +115,13 @@ describe("earlyState", () => {
 });
 
 describe("applyEarlyMode", () => {
-  it("leaves the lists alone when no class is early", () => {
+  it("leaves the lists alone when no course is early", () => {
     const i = inputs([lastSemesterCourse()]);
     const lists = { week: [cand({})], month: [], semester: [] };
     expect(applyEarlyMode(i, computeSignals(i), lists).lists).toBe(lists);
   });
 
-  it("drops this-semester patterns for an early class and keeps facts from its grades and calendar", () => {
+  it("drops this-semester patterns for an early course and keeps facts from its grades and calendar", () => {
     const i = inputs([newCourse()]);
     const lists = {
       week: [
@@ -174,7 +174,7 @@ describe("syllabusRecipes", () => {
     { name: "Participation", weight: 10 },
   ];
 
-  it("flags an early class that puts far more weight on one kind of work than the others do", () => {
+  it("flags an early course that puts far more weight on one kind of work than the others do", () => {
     const i = inputs([
       newCourse("c1", heavy),
       course("c2", "XYZ 200", "#222", { credits: 3, categories: light, items: [] }),
@@ -189,7 +189,7 @@ describe("syllabusRecipes", () => {
     expect(card.evidence.map((e) => e.value)).toEqual([60, 45]);
   });
 
-  it("says nothing when the classes look alike, or with one class", () => {
+  it("says nothing when the courses look alike, or with one course", () => {
     const alike = inputs([
       newCourse("c1", light),
       course("c2", "XYZ 200", "#222", { credits: 3, categories: light, items: [] }),
@@ -201,11 +201,11 @@ describe("syllabusRecipes", () => {
 });
 
 describe("earlyNote", () => {
-  it("is null when no class is early", () => {
+  it("is null when no course is early", () => {
     expect(earlyNote(earlyState(inputs([lastSemesterCourse()])))).toBeNull();
   });
 
-  it("names last semester and the classes with few grades", () => {
+  it("names last semester and the courses with few grades", () => {
     const note = earlyNote(earlyState(inputs([newCourse()], { previous: previous() })))!;
     expect(note).toContain("ABC 100 has fewer than 5 graded items");
     expect(note).toContain("last semester (Spring 2026), your syllabi and your calendar");

@@ -28,7 +28,7 @@ async function PlanDetails() {
       <CardHeader>
         <CardTitle>Daily study cap</CardTitle>
         <CardDescription className="text-xs">
-          The most study time planned for one day; extra work rolls to the next day, but never past a deadline. Time
+          The most study time planned for one day; extra work rolls to the next day, but never past a due date. Time
           zone: {student.timezone}.
         </CardDescription>
       </CardHeader>

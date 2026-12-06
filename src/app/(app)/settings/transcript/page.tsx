@@ -33,7 +33,7 @@ async function TranscriptContent({
     <>
       {sp.applied && data.applied && (
         <p role="status" className="rounded-lg border border-emerald-600/30 bg-emerald-600/5 p-3 text-sm">
-          Imported {data.applied.terms} terms and {data.applied.courses} courses.{" "}
+          Imported {data.applied.terms} semesters and {data.applied.courses} courses.{" "}
           <Link href="/transcript" className={link}>
             See your history
           </Link>
@@ -46,7 +46,7 @@ async function TranscriptContent({
           <CardHeader>
             <CardTitle>Your transcript</CardTitle>
             <CardDescription className="text-xs">
-              {data.applied.terms} terms, {data.applied.courses} courses
+              {data.applied.terms} semesters, {data.applied.courses} courses
               {data.applied.program ? ` · ${data.applied.program}` : ""}
               {data.applied.appliedAt ? ` · imported ${data.applied.appliedAt.toLocaleDateString()}` : ""}
             </CardDescription>

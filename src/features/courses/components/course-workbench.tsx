@@ -220,7 +220,7 @@ export function CourseWorkbench({
   const upcomingNote = (itemId: string): string => {
     const a = byId.get(itemId);
     if (!a) return "no work entered yet";
-    if (rows[itemId]?.status === "submitted") return "submitted, waiting on a grade";
+    if (rows[itemId]?.status === "submitted") return "submitted, waiting for a score";
     return a.dueAt ? `due ${formatDay(ymdInTz(a.dueAt, timeZone))}` : "no due date";
   };
 
@@ -480,7 +480,7 @@ export function CourseWorkbench({
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {c.percent === null ? (
-                              <span className="text-muted-foreground">Not graded yet</span>
+                              <span className="text-muted-foreground">Not started</span>
                             ) : (
                               formatPercent(c.percent)
                             )}
@@ -511,7 +511,7 @@ export function CourseWorkbench({
               </ScrollArea>
               {current.categories.length > shownCategories.length && (
                 <p className="marginalia mt-2 text-xs">
-                  Not shown: {current.categories.length - shownCategories.length} unused Canvas group
+                  Not shown: {current.categories.length - shownCategories.length} unused Canvas assignment group
                   {current.categories.length - shownCategories.length === 1 ? "" : "s"} with no weight.
                 </p>
               )}

@@ -104,7 +104,7 @@ export function JournalList({
             or anything else that may affect your grades.
           </>
         )}{" "}
-        Each entry gets a numbered marker on the Statistics charts.
+        Each entry gets a numbered marker on the Insights charts.
       </p>
     );
   }

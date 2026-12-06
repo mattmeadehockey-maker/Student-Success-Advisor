@@ -24,7 +24,11 @@ async function SyllabusNote({ courseId }: { courseId: string }) {
   const docs = await getCourseSyllabi(courseId);
   const latest = docs.find((d) => d.status === "confirmed") ?? docs[0];
   if (!latest)
-    return <span className="text-xs text-muted-foreground">No syllabus yet. Grades follow Canvas&apos;s groups.</span>;
+    return (
+      <span className="text-xs text-muted-foreground">
+        No syllabus yet. Grades follow Canvas&apos;s assignment groups.
+      </span>
+    );
   return (
     <Link
       href={`/syllabus/${latest.id}`}
@@ -59,7 +63,7 @@ async function CourseDetailContent({
     <div className="flex flex-1 flex-col gap-3">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: s.code }]} />
+          <Breadcrumb trail={[{ label: "Courses", href: "/courses" }, { label: s.code }]} />
           <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
             <CourseDot color={s.color} className="size-3 self-center" />
             {s.code} <span className="truncate font-normal text-muted-foreground">{officialLine(s)}</span>

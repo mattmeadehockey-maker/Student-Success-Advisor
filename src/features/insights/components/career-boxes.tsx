@@ -45,12 +45,12 @@ export function CareerSummaryBox({ career, sample }: { career: Career; sample: n
       title="Your college career so far"
       subtitle={
         career.hasTranscript
-          ? "Your transcript plus this semester's classes at today's standings"
+          ? "Your transcript plus this semester's courses at today's standings"
           : "Your semesters in the app, at today's standings. Import your transcript for the full history."
       }
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded courses across your semesters.`}
       takeaway={s.takeaway ?? undefined}
       link={career.hasTranscript ? undefined : { href: "/settings/transcript", label: "Import your transcript" }}
     >
@@ -64,11 +64,11 @@ export function CareerSummaryBox({ career, sample }: { career: Career; sample: n
           <dd className="figure text-2xl">{s.creditsEarned ?? "—"}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Terms</dt>
+          <dt className="text-xs text-muted-foreground">Semesters</dt>
           <dd className="font-medium">{s.terms}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Best term</dt>
+          <dt className="text-xs text-muted-foreground">Best semester</dt>
           <dd className="font-medium">{s.best ? `${s.best.name} (${gpa(s.best.gpa)})` : "—"}</dd>
         </div>
       </dl>
@@ -96,20 +96,20 @@ export function TermByTermBox({ career, sample }: { career: Career; sample: numb
     <StatBox
       wide
       id="terms"
-      title="Term by term"
-      subtitle="Each term's GPA, the credits earned, and your cumulative GPA after it"
+      title="Semester by semester"
+      subtitle="Each semester's GPA, the credits earned, and your cumulative GPA after it"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded courses across your semesters.`}
       link={career.hasTranscript ? { href: "/transcript", label: "Open your transcript history" } : undefined}
     >
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Term</TableHead>
-            <TableHead>Classes</TableHead>
+            <TableHead>Semester</TableHead>
+            <TableHead>Courses</TableHead>
             <TableHead>Credits earned</TableHead>
-            <TableHead>Term GPA</TableHead>
+            <TableHead>Semester GPA</TableHead>
             <TableHead>Cumulative GPA</TableHead>
           </TableRow>
         </TableHeader>
@@ -139,17 +139,17 @@ export function CareerGpaBox({ career, scaleMax, sample }: { career: Career; sca
     <StatBox
       wide
       id="gpa-by-term"
-      title="GPA by term"
-      subtitle="Your GPA in each term and the cumulative GPA after it, across your whole college career"
+      title="GPA by semester"
+      subtitle="Your GPA in each semester and the cumulative GPA after it, across your whole college career"
       sampleSize={sample}
       emptyMessage="Not enough history yet"
-      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded classes across your semesters.`}
-      link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
+      emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded courses across your semesters.`}
+      link={{ href: "/courses", label: "See your GPA on Courses" }}
     >
       {points.filter((p) => p.term !== null).length >= 2 ? (
         <CareerGpaChart points={points} scaleMax={scaleMax} />
       ) : (
-        <p className="text-muted-foreground">A trend needs at least two terms with a GPA.</p>
+        <p className="text-muted-foreground">A trend needs at least two semesters with a GPA.</p>
       )}
     </StatBox>
   );

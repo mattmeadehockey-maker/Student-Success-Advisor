@@ -131,7 +131,7 @@ describe("real Canvas shapes", () => {
     expect(remoteFromApi({ course: hidden, groups: [] }).currentScore).toBeNull();
   });
 
-  it("reads subject + number out of term-prefixed codes", () => {
+  it("reads subject + number out of semester-prefixed codes", () => {
     expect(courseCodeKey("2026Fall-MKT2000-01")).toBe("mkt2000");
     expect(courseCodeKey("MKT 2000")).toBe("mkt2000");
     expect(courseCodeKey("CHEM-201-01")).toBe("chem201");

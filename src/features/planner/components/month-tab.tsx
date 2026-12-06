@@ -34,7 +34,7 @@ export async function MonthTab() {
                 key={monday}
                 className={cn(
                   "flex flex-col gap-1.5 rounded-md border p-3 text-sm",
-                  load?.heavy && "border-amber-500/50 bg-amber-500/[0.07]",
+                  load?.busy && "border-amber-500/50 bg-amber-500/[0.07]",
                 )}
               >
                 <div className="flex items-baseline justify-between gap-2">
@@ -45,7 +45,7 @@ export async function MonthTab() {
                   {monday === first && <span className="label-caps">Now</span>}
                 </div>
                 <div className="flex items-center gap-1">
-                  {load?.heavy && <Flame className="size-3.5 text-amber-600" aria-hidden />}
+                  {load?.busy && <Flame className="size-3.5 text-amber-600" aria-hidden />}
                   <LoadLabel load={load} />
                 </div>
                 {exams.length > 0 ? (

@@ -47,7 +47,7 @@ const build = (history: HistoryTermInput[], semesters: AppTermInput[]) =>
   });
 
 describe("careerTerms", () => {
-  it("lines the transcript's completed terms up oldest first, with a running GPA that ends at the transcript's 3.76", () => {
+  it("lines the transcript's completed semesters up oldest first, with a running GPA that ends at the transcript's 3.76", () => {
     const terms = build(historyTerms(), []);
     expect(terms.map((t) => [t.name, t.gpa, t.creditsEarned])).toEqual([
       ["Spring 2024", 3.71, 14],
@@ -112,7 +112,7 @@ describe("careerTerms", () => {
     ]);
   });
 
-  it("takes a term's season and year from its courses when the semester's name has neither", () => {
+  it("takes a semester's season and year from its courses when the semester's name has neither", () => {
     const t = careerTerms({
       history: historyTerms(),
       app: [app("x", "My semester", [{ term: "Fall 2024" } as never])],
@@ -133,11 +133,11 @@ describe("careerSummary", () => {
   const terms = build(history, []);
   const s = careerSummary(terms, rows, scale);
 
-  it("reports the cumulative GPA, credits earned, best and weakest terms and the trend in plain words", () => {
+  it("reports the cumulative GPA, credits earned, best and weakest semesters and the trend in plain words", () => {
     expect(s).toMatchObject({ terms: 4, cumulativeGpa: 3.76, creditsEarned: 50 });
     expect(s.best).toEqual({ name: "Spring 2025", gpa: 3.86 });
     expect(s.worst).toEqual({ name: "Summer 2024", gpa: 3.67 });
-    expect(s.takeaway).toContain("Your best term was Spring 2025 (3.86) and your lowest was Summer 2024 (3.67).");
+    expect(s.takeaway).toContain("Your best semester was Spring 2025 (3.86) and your lowest was Summer 2024 (3.67).");
     expect(s.takeaway).toContain("moved from 3.71 in Spring 2024 to 3.86 in Spring 2025");
   });
 
@@ -153,7 +153,7 @@ describe("careerSummary", () => {
     expect(careerSummary(terms, odd, scale).withdrawals).toBe(1);
   });
 
-  it("says nothing about a trend with fewer than two terms, and has no credits without a transcript", () => {
+  it("says nothing about a trend with fewer than two semesters, and has no credits without a transcript", () => {
     const one = careerSummary(build([historyTerms()[0]], []), historyTerms()[0].rows.slice(), scale);
     expect(one.takeaway).toBeNull();
     expect(careerSummary([], [], scale)).toMatchObject({ cumulativeGpa: null, creditsEarned: null, terms: 0 });

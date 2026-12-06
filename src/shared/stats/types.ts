@@ -4,7 +4,7 @@
  */
 
 import type { AssignmentStatus, CourseGradeInput } from "@/shared/grades";
-import type { AssignmentType } from "./assignment-type";
+import type { WorkKind } from "./kind-of-work";
 
 /** How the whole class scored on one assignment, in the assignment's own points. Canvas shows it only when the instructor allows. */
 export interface ClassStats {
@@ -30,7 +30,7 @@ export interface StatsItem {
   dueAt: Date | null;
   /** When the score was posted. */
   gradedAt: Date | null;
-  /** The study-time estimate the Calendar uses for its heavy weeks; null when there is none. */
+  /** The study-time estimate the Calendar uses for its busy weeks; null when there is none. */
   estimatedHours: number | null;
   /** When it was handed in (Canvas); null for work never submitted, graded by the instructor, or with no Canvas link. */
   submittedAt: Date | null;
@@ -72,7 +72,7 @@ export interface ScoredItem {
   courseCode: string;
   title: string;
   categoryName: string;
-  type: AssignmentType;
+  type: WorkKind;
   /** Points earned / points possible, 0–100 (above 100 with a bonus). */
   percent: number;
   earned: number;

@@ -17,7 +17,7 @@ export function NoCourses() {
   const link = "font-medium underline underline-offset-4";
   return (
     <div className="rounded-lg border p-6 text-sm">
-      <p className="font-medium">No classes yet.</p>
+      <p className="font-medium">No courses yet.</p>
       <p className="mt-1 text-muted-foreground">
         Add one by{" "}
         <Link href="/settings/syllabi" className={link}>

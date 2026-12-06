@@ -189,7 +189,7 @@ describe("gradebookAudit", () => {
   });
 });
 
-describe("late penalties and ungraded work (Canvas submission times)", () => {
+describe("late penalties and work waiting for a score (Canvas submission times)", () => {
   const base = (items: ItemSpec[]) =>
     course("s", "S 100", "#000", { credits: 3, categories: [{ name: "Homework", weight: 100 }], items });
   const NOW = new Date(at(14, 0));
@@ -239,12 +239,12 @@ describe("late penalties and ungraded work (Canvas submission times)", () => {
       { ...ctx, now: NOW },
     );
     const stale = audit.findings.filter((f) => f.check === "ungraded");
-    expect(stale.map((f) => f.title)).toEqual(["Old still has no grade"]);
+    expect(stale.map((f) => f.title)).toEqual(["Old is still waiting for a score"]);
     expect(stale[0].severity).toBe("high");
     expect(find(audit, "ungraded")).toMatchObject({ ran: true, findings: 1 });
   });
 
-  it("grades the severity of an ungraded item by how long it has waited", () => {
+  it("grades the severity of an item waiting for a score by how long it has waited", () => {
     const audit = gradebookAudit(
       [
         base([
@@ -270,7 +270,7 @@ describe("late penalties and ungraded work (Canvas submission times)", () => {
     expect(find(audit, "ungraded").note).toMatch(/submission times/);
   });
 
-  it("skips the ungraded check when it isn't told today's date", () => {
+  it("skips the waiting-for-a-score check when it isn't told today's date", () => {
     const audit = gradebookAudit(
       [base([{ title: "Old", category: "Homework", percent: null, status: "submitted", week: 1, daysEarly: 0 }])],
       ctx,

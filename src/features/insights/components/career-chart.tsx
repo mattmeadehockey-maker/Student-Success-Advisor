@@ -24,13 +24,13 @@ export function CareerGpaChart({ points, scaleMax }: { points: CareerPoint[]; sc
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block w-4 border-t-2 border-dashed border-muted-foreground" aria-hidden /> That
-          term&apos;s GPA
+          semester&apos;s GPA
         </li>
       </ul>
       <div
         className="h-56"
         role="img"
-        aria-label={`GPA by term: ${points.map((p) => `${p.name} ${p.term?.toFixed(2) ?? "none"}, cumulative ${p.cumulative?.toFixed(2) ?? "none"}`).join("; ")}`}
+        aria-label={`GPA by semester: ${points.map((p) => `${p.name} ${p.term?.toFixed(2) ?? "none"}, cumulative ${p.cumulative?.toFixed(2) ?? "none"}`).join("; ")}`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={points} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
@@ -44,7 +44,7 @@ export function CareerGpaChart({ points, scaleMax }: { points: CareerPoint[]; sc
                     <p className="font-bold">{label}</p>
                     {payload.map((p) => (
                       <p key={String(p.dataKey)}>
-                        {p.dataKey === "cumulative" ? "Cumulative" : "Term"}:{" "}
+                        {p.dataKey === "cumulative" ? "Cumulative" : "Semester"}:{" "}
                         {typeof p.value === "number" ? p.value.toFixed(2) : "—"}
                       </p>
                     ))}

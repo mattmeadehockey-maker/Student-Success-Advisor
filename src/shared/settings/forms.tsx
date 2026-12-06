@@ -96,7 +96,7 @@ export function DisplayNameForm({
         <Result state={state} />
       </div>
       <p id={`${inputId}-help`} className="text-xs text-muted-foreground">
-        What you call this course. Shown on your dashboard and across the app.
+        What you call this course. Shown on Courses and across the app.
       </p>
     </form>
   );
@@ -206,7 +206,7 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
         </div>
         <div className="space-y-0.5">
           <Label htmlFor={`term-${course.id}`} className="text-xs text-muted-foreground">
-            Term start
+            Semester start
           </Label>
           <Input
             id={`term-${course.id}`}

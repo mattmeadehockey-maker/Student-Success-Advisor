@@ -18,8 +18,8 @@ import {
 
 const scale = DEFAULT_SCALE_ROWS;
 
-describe("term names and codes", () => {
-  it("reads a season and year and orders terms oldest first", () => {
+describe("semester names and codes", () => {
+  it("reads a season and year and orders semesters oldest first", () => {
     expect(termKeyOf("Fall 2024")).toEqual({ key: "2024-fall", sort: 20243 });
     expect(termKeyOf("2024 Summer Session")?.key).toBe("2024-summer");
     expect(termKeyOf("Autumn 2023")?.key).toBe("2023-fall");
@@ -53,7 +53,7 @@ describe("the fake transcript", () => {
 describe("extractionToDraft and the totals self-check", () => {
   const draft = extractionToDraft(fakeExtraction());
 
-  it("title-cases titles, keeps terms oldest first and drops the grade of an in-progress course", () => {
+  it("title-cases titles, keeps semesters oldest first and drops the grade of an in-progress course", () => {
     expect(draft.terms.map((t) => t.name)).toEqual([
       "Spring 2024",
       "Summer 2024",
@@ -81,13 +81,13 @@ describe("extractionToDraft and the totals self-check", () => {
     expect(check.terms[4].cumulative.gpa).toBe(3.76);
   });
 
-  it("flags a term whose rows no longer add up to what the transcript printed", () => {
+  it("flags a semester whose rows no longer add up to what the transcript printed", () => {
     const bad = structuredClone(draft);
     bad.terms[2].courses[1].grade = "A"; // B+ became A: grade points and GPA no longer match
     const flagged = checkTranscriptDraft(bad, scale);
     expect(flagged.errors).toEqual([]); // flagged, not blocked
     const d = flagged.terms[2].differences;
-    expect(d.some((x) => x.startsWith("Term grade points"))).toBe(true);
+    expect(d.some((x) => x.startsWith("Semester grade points"))).toBe(true);
     expect(d.some((x) => x.startsWith("Running total GPA"))).toBe(true);
     expect(flagged.terms[0].differences).toEqual([]);
   });
@@ -101,8 +101,8 @@ describe("extractionToDraft and the totals self-check", () => {
     expect(checkTranscriptDraft(bare, scale).terms.every((t) => !t.compared && t.differences.length === 0)).toBe(true);
   });
 
-  it("refuses a draft with no terms, a letter that isn't on the scale, or more credits earned than attempted", () => {
-    expect(checkTranscriptDraft({ program: null, terms: [] }, scale).errors).toContain("Add at least one term.");
+  it("refuses a draft with no semesters, a letter that isn't on the scale, or more credits earned than attempted", () => {
+    expect(checkTranscriptDraft({ program: null, terms: [] }, scale).errors).toContain("Add at least one semester.");
     const odd = structuredClone(draft);
     odd.terms[0].courses[0].grade = "Z";
     odd.terms[0].courses[1].creditsEarned = 9;
@@ -111,7 +111,7 @@ describe("extractionToDraft and the totals self-check", () => {
     expect(errors.some((e) => e.includes("more than credits attempted"))).toBe(true);
   });
 
-  it("refuses the same term twice, and suggests a repeat when a course shows up twice", () => {
+  it("refuses the same semester twice, and suggests a repeat when a course shows up twice", () => {
     const twice = structuredClone(draft);
     twice.terms.push({ ...twice.terms[0] });
     expect(checkTranscriptDraft(twice, scale).errors.some((e) => e.includes("listed twice"))).toBe(true);
@@ -240,7 +240,7 @@ describe("applyTranscriptDraft", () => {
   }
   const draft = () => extractionToDraft(fakeExtraction());
 
-  it("writes the terms and courses oldest first and marks the import applied", () => {
+  it("writes the semesters and courses oldest first and marks the import applied", () => {
     const { db, studentId, imp } = setup();
     const row = imp();
     expect(applyTranscriptDraft(db, { studentId, importId: row.id, draft: draft() })).toEqual({

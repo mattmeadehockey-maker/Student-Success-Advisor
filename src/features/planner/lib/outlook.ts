@@ -84,7 +84,7 @@ export function stillWorthMost(
   const sample = courses.reduce((s, c) => s + scoredItems(c, ctx).length, 0);
   const top = items[0];
   const takeaway = top
-    ? `${top.title} in ${top.code} is worth ${pctText(top.share)} of that class's grade, the most of anything left.`
+    ? `${top.title} in ${top.code} is worth ${pctText(top.share)} of that course's grade, the most of anything left.`
     : null;
   return { items, takeaway, sample };
 }
@@ -178,9 +178,9 @@ export function whereHeaded(
       const word = later > now ? "up to" : later < now ? "down to" : "at";
       takeaway = `If your recent scoring continues, your semester GPA ends ${word} ${later.toFixed(2)} (it is ${now.toFixed(2)} now).`;
     } else if (moving.length > 0) {
-      takeaway = `${moving.length} ${moving.length === 1 ? "class changes" : "classes change"} letter if your recent scoring continues.`;
+      takeaway = `${moving.length} ${moving.length === 1 ? "course changes" : "courses change"} letter if your recent scoring continues.`;
     } else {
-      takeaway = "Every class finishes at the letter it has now if your recent scoring continues.";
+      takeaway = "Every course finishes at the letter it has now if your recent scoring continues.";
     }
   }
   return {

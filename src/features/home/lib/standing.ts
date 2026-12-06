@@ -22,7 +22,7 @@ import {
   type GradeScaleEntry,
 } from "@/shared/grades";
 import { courseFullName } from "@/shared/lib/course-name";
-import { assignmentTypeOf, type AssignmentType } from "@/shared/stats/assignment-type";
+import { kindOfWork, type WorkKind } from "@/shared/stats/kind-of-work";
 import type { ScoredItem, StatsCourse } from "@/shared/stats/types";
 import {
   ALL_GRADED_PERCENT,
@@ -76,7 +76,7 @@ export interface StandingResult {
   /** Across every course with graded-able work; null with none. */
   total: { gradedShare: number; pendingShare: number } | null;
   /** What is left, by kind of work, as a share of all final grades (0–100), biggest first. */
-  remainingByType: { type: AssignmentType; share: number }[];
+  remainingByKind: { type: WorkKind; share: number }[];
   takeaway: string | null;
 }
 
@@ -209,7 +209,7 @@ export function consistencyOf(percents: readonly number[]): StandingRow["consist
 // ---------------------------------------------------------------------------
 // The takeaway
 
-const TYPE_PHRASE: Record<AssignmentType, { noun: string; verb: string }> = {
+const TYPE_PHRASE: Record<WorkKind, { noun: string; verb: string }> = {
   exam: { noun: "exams", verb: "make up" },
   quiz: { noun: "quizzes", verb: "make up" },
   homework: { noun: "homework", verb: "makes up" },
@@ -219,7 +219,7 @@ const TYPE_PHRASE: Record<AssignmentType, { noun: string; verb: string }> = {
 };
 
 /** One plain sentence: how much of your grade is in, and what most of the rest is. */
-export function standingTakeaway(gradedShare: number, remaining: readonly { type: AssignmentType; share: number }[]) {
+export function standingTakeaway(gradedShare: number, remaining: readonly { type: WorkKind; share: number }[]) {
   const percent = Math.round(gradedShare);
   if (gradedShare >= ALL_GRADED_PERCENT) return "All of your grades are in.";
   const top = [...remaining].sort((a, b) => b.share - a.share)[0];
@@ -237,7 +237,7 @@ export function standingTakeaway(gradedShare: number, remaining: readonly { type
 export function computeStanding(courses: readonly StatsCourse[], ctx: ScoredItemContext): StandingResult {
   const rows: StandingRow[] = [];
   const counted: Progress[] = [];
-  const remainingByType = new Map<AssignmentType, number>();
+  const remainingByKind = new Map<WorkKind, number>();
 
   for (const course of courses) {
     const input = course.input;
@@ -251,8 +251,8 @@ export function computeStanding(courses: readonly StatsCourse[], ctx: ScoredItem
     if (progress) {
       counted.push(progress);
       for (const r of progress.remaining) {
-        const type = assignmentTypeOf(r.name);
-        remainingByType.set(type, (remainingByType.get(type) ?? 0) + r.share);
+        const type = kindOfWork(r.name);
+        remainingByKind.set(type, (remainingByKind.get(type) ?? 0) + r.share);
       }
     }
 
@@ -299,14 +299,14 @@ export function computeStanding(courses: readonly StatsCourse[], ctx: ScoredItem
           gradedShare: counted.reduce((s, c) => s + c.gradedShare, 0) / n,
           pendingShare: counted.reduce((s, c) => s + c.pendingShare, 0) / n,
         };
-  const remaining = [...remainingByType]
+  const remaining = [...remainingByKind]
     .map(([type, sum]) => ({ type, share: sum / Math.max(n, 1) }))
     .sort((a, b) => b.share - a.share);
 
   return {
     rows,
     total,
-    remainingByType: remaining,
+    remainingByKind: remaining,
     takeaway: total ? standingTakeaway(total.gradedShare, remaining) : null,
   };
 }

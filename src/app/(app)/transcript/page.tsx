@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Transcript history" };
 export default function TranscriptHistoryPage() {
   return (
     <>
-      <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: "Transcript history" }]} />
+      <Breadcrumb trail={[{ label: "Courses", href: "/courses" }, { label: "Transcript history" }]} />
       <PageHeader
         title="Transcript history"
         description="Your past semesters from your transcript. Grades here are read-only; you can give a course your own name."
@@ -42,7 +42,7 @@ async function History() {
     <div className="max-w-4xl space-y-4">
       {summary && (
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Through your completed terms</p>
+          <p className="text-sm text-muted-foreground">Through your completed semesters</p>
           <p className="figure text-3xl leading-9">{summary.gpa === null ? "—" : summary.gpa.toFixed(2)}</p>
           <p className="text-sm text-muted-foreground">
             cumulative GPA · {summary.creditsEarned} credits earned · {summary.gpaCredits} credits in the GPA

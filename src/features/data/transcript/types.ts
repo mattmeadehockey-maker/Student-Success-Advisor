@@ -19,7 +19,7 @@ export type TranscriptGradeType = (typeof TRANSCRIPT_GRADE_TYPES)[number];
 
 /** Plain-language names for the grade types, as shown in the review screen. */
 export const GRADE_TYPE_LABELS: Record<TranscriptGradeType, string> = {
-  letter: "Letter grade",
+  letter: "Letter",
   "pass-fail": "Pass / fail",
   withdrawal: "Withdrawal",
   incomplete: "Incomplete",

@@ -30,8 +30,8 @@ export type ScaleCheck = { ok: true; rows: GradeScaleRow[] } | { ok: false; mess
 
 /** Checks a scale typed in Settings and returns it sorted from the highest cutoff down. */
 export function checkGradeScale(input: unknown): ScaleCheck {
-  if (!Array.isArray(input) || input.length < 2) return { ok: false, message: "Add at least two letter grades." };
-  if (input.length > MAX_SCALE_ROWS) return { ok: false, message: `Use ${MAX_SCALE_ROWS} letter grades or fewer.` };
+  if (!Array.isArray(input) || input.length < 2) return { ok: false, message: "Add at least two letters." };
+  if (input.length > MAX_SCALE_ROWS) return { ok: false, message: `Use ${MAX_SCALE_ROWS} letters or fewer.` };
 
   const rows: GradeScaleRow[] = [];
   const letters = new Set<string>();

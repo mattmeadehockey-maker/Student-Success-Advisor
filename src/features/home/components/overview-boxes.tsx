@@ -60,7 +60,7 @@ export function WorthMostBox({ worth, timeZone }: { worth: WorthMost; timeZone: 
               </span>
               <span
                 className="shrink-0 tabular-nums font-bold"
-                title="Share of that class's final grade this one piece is worth"
+                title="Share of that course's final grade this one piece is worth"
               >
                 {item.share >= 10 ? Math.round(item.share) : item.share.toFixed(1)}%
               </span>
@@ -83,7 +83,7 @@ export function HeadedBox({ headed }: { headed: WhereHeaded }) {
   return (
     <Box id="where-headed" title="Where you're headed" sample={headed.sample} takeaway={headed.takeaway}>
       {headed.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No class has a graded score yet.</p>
+        <p className="text-sm text-muted-foreground">No course has a graded score yet.</p>
       ) : (
         <>
           <ul className="space-y-2 text-sm">
@@ -122,7 +122,7 @@ export function HeadedBox({ headed }: { headed: WhereHeaded }) {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            Assumes the rest of each class scores like your recent work on that kind of assignment. Hover a row for the
+            Assumes the rest of each course scores like your recent scores on that kind of work. Hover a row for the
             number used.
           </p>
         </>

@@ -58,12 +58,12 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
 
       <div aria-live="polite" className="min-h-10">
         {path === null && (
-          <p className="text-muted-foreground">Enter both numbers to see the term GPA you would need.</p>
+          <p className="text-muted-foreground">Enter both numbers to see the semester GPA you would need.</p>
         )}
         {path?.status === "invalid" && <p className="text-destructive">{path.message}</p>}
         {path?.status === "reachable" && (
           <p className="text-base">
-            You would need a term GPA of <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across
+            You would need a semester GPA of <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across
             those credits. Straight {top.toFixed(2)}s would take you to {path.best.toFixed(2)}.
           </p>
         )}
@@ -75,7 +75,7 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
         )}
         {path?.status === "out-of-reach" && (
           <p className="text-base">
-            That target is out of reach over those credits: it needs a term GPA of {path.needed.toFixed(2)}, and the
+            That target is out of reach over those credits: it needs a semester GPA of {path.needed.toFixed(2)}, and the
             most you can earn is {top.toFixed(2)}, which gets you to <strong>{path.best.toFixed(2)}</strong>.
           </p>
         )}

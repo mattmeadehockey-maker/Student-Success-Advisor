@@ -88,7 +88,7 @@ describe("focusRanking", () => {
     expect(ranked).toEqual(["EASY", "HARD", "SAFE"]);
   });
 
-  it("shows Pass / Fail courses with the passing line, after the letter classes, and leaves out ungraded ones", () => {
+  it("shows Pass / Fail courses with the passing line, after the letter courses, and leaves out ones with no grade yet", () => {
     const result = focusRanking(buildSemester(), rows, ctx).rows;
     const codes = result.map((r) => r.code);
     expect(codes).not.toContain("NEW 101");
@@ -183,7 +183,7 @@ describe("safetyNets", () => {
 describe("gpaPath", () => {
   const base = { gpa: 3.2, credits: 60, qualityPoints: 192 };
 
-  it("works out the term GPA needed to reach a target", () => {
+  it("works out the semester GPA needed to reach a target", () => {
     const path = gpaPath(base, 3.5, 60, 4);
     expect(path.status).toBe("reachable");
     expect(path).toMatchObject({ needed: expect.closeTo(3.8, 6), best: expect.closeTo(3.6, 6) });

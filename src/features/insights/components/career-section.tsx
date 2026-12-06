@@ -49,21 +49,6 @@ export async function CareerTrends({ semesterId }: { semesterId: string }) {
   );
 }
 
-export function CareerTargets() {
-  return (
-    <HistoryNote>Targets look ahead from where your classes stand today, so they are in This semester.</HistoryNote>
-  );
-}
-
-export function CareerErrors() {
-  return (
-    <HistoryNote>
-      Checks look at grades that are still open, so they are in This semester. The number on the tab counts that
-      semester&apos;s flags.
-    </HistoryNote>
-  );
-}
-
 /** Said above the boxes that do work across semesters, so it is clear they use all of them. */
 export function AcrossSemestersNote({ what }: { what: string }) {
   return <HistoryNote>{what}</HistoryNote>;

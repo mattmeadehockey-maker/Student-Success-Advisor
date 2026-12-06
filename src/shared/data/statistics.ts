@@ -45,7 +45,7 @@ export interface StatisticsContext {
   semesterStart: string | null;
   /** The student's letter cutoffs and GPA points (their own, or the defaults). */
   scaleRows: GradeScaleRow[];
-  /** Exam dates ("YYYY-MM-DD") from the semester's key dates; the Calendar counts them toward heavy weeks. */
+  /** Exam dates ("YYYY-MM-DD") from the semester's key dates; the Calendar counts them toward busy weeks. */
   examDates: string[];
   /** The same exams with their course and title, for the early warning before an exam. */
   examKeyDates: { courseId: string; title: string; date: string }[];

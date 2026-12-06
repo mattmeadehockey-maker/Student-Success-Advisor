@@ -11,7 +11,7 @@ import { buildPlan } from "./build";
 import { needsRegeneration, stateKey, triggerStateOf, type TriggerState } from "./refresh";
 import type { PlanInputs } from "./signals";
 import { latestSnapshot, saveSnapshot } from "./store";
-import type { Candidate, ClassTarget, ExamPrepDate, PlanResult } from "./types";
+import type { Candidate, CourseTarget, ExamPrepDate, PlanResult } from "./types";
 import { PlanWriterError, writeCards } from "./writer";
 
 export interface SavedPlan {
@@ -161,7 +161,7 @@ export function loadSavedPlan(db: Conn, studentId: string): SavedPlan | null {
       month: m.cards as Candidate[],
       semester: s.cards as Candidate[],
       examPrep: m.examPrep as ExamPrepDate[],
-      classTargets: s.classTargets as ClassTarget[],
+      classTargets: s.classTargets as CourseTarget[],
       focus: typeof w.focus === "string" ? w.focus : null,
     },
   };

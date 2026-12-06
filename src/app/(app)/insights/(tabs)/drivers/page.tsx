@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AcrossSemestersNote } from "@/features/insights/components/career-section";
 import { ExamWarningSection } from "@/features/insights/components/exam-boxes";
-import { HabitsSection } from "@/features/insights/components/habits-section";
+import { DriversSection } from "@/features/insights/components/drivers-section";
 import { InsightsTab } from "@/features/insights/components/insights-tab";
 import { isAllSemesters } from "@/shared/stats/scope";
 
@@ -20,7 +20,7 @@ export default function DriversPage({ searchParams }: PageProps<"/insights/drive
           {isAllSemesters(semesterId) && (
             <AcrossSemestersNote what="Uses every semester in the app. Transcript-only semesters have no assignments, so they aren't included." />
           )}
-          <HabitsSection semesterId={semesterId} />
+          <DriversSection semesterId={semesterId} />
           <ExamWarningSection semesterId={semesterId} />
         </>
       )}

@@ -91,19 +91,19 @@ describe("semesterArc", () => {
     expect(week(7).avg!).toBeLessThan(100);
   });
 
-  it("marks the Calendar's heavy weeks: two exams in a week", () => {
+  it("marks the Calendar's busy weeks: two exams in a week", () => {
     expect(week(8).exams).toBe(2); // ECON midterm and FIN midterm
-    expect(week(8).heavy).toBe(true);
-    expect(week(15).heavy).toBe(true);
-    expect(week(2).heavy).toBe(false);
+    expect(week(8).busy).toBe(true);
+    expect(week(15).busy).toBe(true);
+    expect(week(2).busy).toBe(false);
   });
 
   it("adds exam dates from the key dates, as the Calendar does", () => {
-    expect(week(3).heavy).toBe(false);
+    expect(week(3).busy).toBe(false);
     const withExams = semesterArc(courses, ["2026-09-14", "2026-09-16"], ctx);
     const w3 = withExams.weeks.find((w) => w.week === 3)!;
     expect(w3.exams).toBe(2);
-    expect(w3.heavy).toBe(true);
+    expect(w3.busy).toBe(true);
   });
 
   it("names the best and toughest weeks", () => {
@@ -163,7 +163,7 @@ describe("gpaByWeek", () => {
     expect(gpaByWeek(courses, DEFAULT_SCALE_ROWS, { ...ctx, semesterStart: null }, now).points).toEqual([]);
   });
 
-  it("names the class that moved the semester GPA the most", () => {
+  it("names the course that moved the semester GPA the most", () => {
     const impact = gpaImpact(courses, DEFAULT_SCALE_ROWS, now);
     expect(impact).not.toBeNull();
     const mkt = byCode("MKT 201");
@@ -186,7 +186,7 @@ describe("gpaImpactTakeaway", () => {
     to: { percent: 87.2, letter: "B+" },
     gpaEffect: -0.19,
   };
-  it("says what the class did and what it did to the semester GPA", () => {
+  it("says what the course did and what it did to the semester GPA", () => {
     expect(gpaImpactTakeaway(base)).toBe(
       "Security Valuation fell from 100% to 87.2% (A to B+), which lowered your semester GPA by about 0.19.",
     );

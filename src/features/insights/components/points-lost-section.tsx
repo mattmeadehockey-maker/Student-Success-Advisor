@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { gpaWaterfall, performanceByType, pointsLost, type GpaWaterfall } from "@/features/insights/lib/leaks";
+import { gpaWaterfall, performanceByKind, pointsLost, type GpaWaterfall } from "@/features/insights/lib/points-lost";
 import { CourseLink, pct } from "./driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
@@ -116,25 +116,25 @@ function WaterfallRow({
 }
 
 /** Section 4: where the GPA and the final grades lose points. */
-export async function LeaksSection({ semesterId }: { semesterId: string | undefined }) {
+export async function PointsLostSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const waterfall = gpaWaterfall(ctx.courses, ctx.scaleRows, scored);
   const lost = pointsLost(ctx.courses, scored);
-  const byType = performanceByType(ctx.courses, scored);
+  const byType = performanceByKind(ctx.courses, scored);
 
   return (
     <>
       <StatBox
         className="md:col-span-2 xl:col-span-2"
         id="gpa-lost"
-        title="GPA lost by class"
-        subtitle="From the top of your scale down to this semester's GPA, one class at a time"
+        title="GPA lost by course"
+        subtitle="From the top of your scale down to this semester's GPA, one course at a time"
         sampleSize={waterfall.sample}
         emptyMessage="No semester GPA yet"
-        emptyHint={`This needs a class with credits and at least ${CONFIDENCE_THRESHOLDS.low} graded scores in the classes that count.`}
+        emptyHint={`This needs a course with credits and at least ${CONFIDENCE_THRESHOLDS.low} graded scores in the courses that count.`}
         takeaway={waterfall.takeaway ?? undefined}
-        link={{ href: "/courses", label: "See your GPA on the Dashboard" }}
+        link={{ href: "/courses", label: "See your GPA on Courses" }}
       >
         {waterfall.gpa !== null && <Waterfall data={waterfall} />}
       </StatBox>
@@ -142,7 +142,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
       <StatBox
         className="md:col-span-2 xl:col-span-1"
         id="assignment-types"
-        title="Scores by assignment type"
+        title="Scores by kind of work"
         subtitle="Your average, and how many of your lost points sit in each"
         sampleSize={byType.sample}
         takeaway={byType.takeaway ?? undefined}
@@ -150,7 +150,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
+              <TableHead>Kind of work</TableHead>
               <TableHead>Average</TableHead>
               <TableHead title="Share of all the points you've lost">Lost</TableHead>
             </TableRow>
@@ -185,7 +185,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
         wide
         id="costliest-assignments"
         title="Assignments that cost you the most"
-        subtitle="The graded assignments that cost the most of their class's final grade"
+        subtitle="The graded assignments that cost the most of their course's final grade"
         sampleSize={lost.top.length > 0 ? lost.sample : 0}
         emptyMessage="No lost points to rank yet"
         emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores, with some points lost on them.`}
@@ -196,10 +196,10 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
             <TableRow>
               <TableHead className="w-8">#</TableHead>
               <TableHead>Assignment</TableHead>
-              <TableHead>Class</TableHead>
+              <TableHead>Course</TableHead>
               <TableHead>Score</TableHead>
-              <TableHead title="Share of the class's final grade this assignment is worth">Worth</TableHead>
-              <TableHead title="Points of the class's final grade it cost you">Points lost</TableHead>
+              <TableHead title="Share of the course's final grade this assignment is worth">Worth</TableHead>
+              <TableHead title="Points of the course's final grade it cost you">Points lost</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -210,7 +210,7 @@ export async function LeaksSection({ semesterId }: { semesterId: string | undefi
                   <Link
                     href={`/courses/${item.courseId}?tab=assignments`}
                     className="font-bold hover:text-primary hover:underline"
-                    title="Open this class's assignments"
+                    title="Open this course's assignments"
                   >
                     {item.title}
                   </Link>

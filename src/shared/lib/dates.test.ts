@@ -111,7 +111,7 @@ describe("wall-clock to instant", () => {
 });
 
 describe("resolveTermWeek", () => {
-  it("counts weeks from the Monday of the term-start week", () => {
+  it("counts weeks from the Monday of the semester-start week", () => {
     // Term starts Wed Aug 26 2026; week 1 is Aug 24–30.
     expect(resolveTermWeek("2026-08-26", 1, "fri")).toBe("2026-08-28");
     expect(resolveTermWeek("2026-08-26", 1, "mon")).toBe("2026-08-24");

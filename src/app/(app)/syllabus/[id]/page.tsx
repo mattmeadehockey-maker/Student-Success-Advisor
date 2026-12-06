@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Review syllabus" };
 export default function ReviewSyllabusPage({ params }: PageProps<"/syllabus/[id]">) {
   return (
     <>
-      <Breadcrumb trail={[{ label: "Dashboard", href: "/courses" }, { label: "Review syllabus" }]} />
+      <Breadcrumb trail={[{ label: "Courses", href: "/courses" }, { label: "Review syllabus" }]} />
       <Suspense fallback={<Loading label="syllabus" />}>
         <ReviewContent params={params} />
       </Suspense>

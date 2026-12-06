@@ -368,7 +368,7 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
     if (!c.code.trim()) errors.push("Enter a course code.");
     if (!c.name.trim()) errors.push("Enter a course name.");
   }
-  if (!isValidYmd(c.termStartDate)) errors.push("Enter the term start date.");
+  if (!isValidYmd(c.termStartDate)) errors.push("Enter the semester start date.");
   if (!isValidTarget(c.targetGrade, draftLetters(draft)))
     errors.push("Pick a target grade from the scale, or Pass / Fail.");
   if (c.passingPercent !== null && !(c.passingPercent >= 0 && c.passingPercent <= 100))

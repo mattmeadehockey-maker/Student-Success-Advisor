@@ -10,7 +10,7 @@ import { CheckIn } from "./check-in";
 import { LoadLabel } from "./load-label";
 import { RecommendationList } from "./recommendation-card";
 import { WeekRecap } from "./week-recap";
-import { HEAVY_WEEK_EXAMS, HEAVY_WEEK_HOURS } from "@/shared/config";
+import { BUSY_WEEK_EXAMS, BUSY_WEEK_HOURS } from "@/shared/config";
 
 /** This week: the one-line summary, the Monday to Sunday strip with each day's load, and today's tasks. */
 export async function WeekTab() {
@@ -43,7 +43,7 @@ export async function WeekTab() {
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             Week load: <LoadLabel load={load} />
             <span>
-              · Heavy: {HEAVY_WEEK_HOURS}+ hours due or {HEAVY_WEEK_EXAMS}+ exams
+              · Busy week: {BUSY_WEEK_HOURS}+ hours due or {BUSY_WEEK_EXAMS}+ exams
             </span>
           </p>
         </div>

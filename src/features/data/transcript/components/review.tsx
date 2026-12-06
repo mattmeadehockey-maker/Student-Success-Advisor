@@ -87,8 +87,8 @@ export function TranscriptReview({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Check each term against your transcript. Fix anything that was misread, then import. Nothing is saved until you
-        do.
+        Check each semester against your transcript. Fix anything that was misread, then import. Nothing is saved until
+        you do.
       </p>
 
       <div className="rounded-lg border p-3 text-sm">
@@ -98,20 +98,20 @@ export function TranscriptReview({
             earned {money(last.cumulative.creditsEarned)} · GPA credits {money(last.cumulative.gpaCredits)}
           </p>
         ) : (
-          <p className="text-muted-foreground">No terms yet. Add one below.</p>
+          <p className="text-muted-foreground">No semesters yet. Add one below.</p>
         )}
         {flagged > 0 ? (
           <p className="mt-1 flex items-start gap-1.5 text-amber-700 dark:text-amber-500">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {flagged === 1 ? "1 term doesn't" : `${flagged} terms don't`} match the totals your transcript printed. Look
-            at the flagged terms.
+            {flagged === 1 ? "1 semester doesn't" : `${flagged} semesters don't`} match the totals your transcript
+            printed. Look at the flagged semesters.
           </p>
         ) : (
           last &&
           check.terms.some((t) => t.compared) && (
             <p className="mt-1 flex items-center gap-1.5 text-emerald-700 dark:text-emerald-500">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-              Every term matches the totals your transcript printed.
+              Every semester matches the totals your transcript printed.
             </p>
           )
         )}
@@ -142,7 +142,7 @@ export function TranscriptReview({
           >
             <div className="flex flex-wrap items-center gap-2">
               <Input
-                aria-label="Term name"
+                aria-label="Semester name"
                 value={t.name}
                 onChange={(e) => setTerm(ti, { name: e.target.value })}
                 className="max-w-48 font-medium"
@@ -158,7 +158,7 @@ export function TranscriptReview({
                 className="ml-auto"
                 onClick={() => setDraft((d) => ({ ...d, terms: d.terms.filter((_, i) => i !== ti) }))}
               >
-                <Trash2 aria-hidden /> Remove term
+                <Trash2 aria-hidden /> Remove semester
               </Button>
             </div>
 
@@ -296,7 +296,7 @@ export function TranscriptReview({
             </Button>
             {(t.statedPeriod || t.statedCumulative) && (
               <p className="text-xs text-muted-foreground">
-                Printed on the transcript: term {money(t.statedPeriod?.creditsEarned ?? null)} credits earned, GPA{" "}
+                Printed on the transcript: semester {money(t.statedPeriod?.creditsEarned ?? null)} credits earned, GPA{" "}
                 {money(t.statedPeriod?.gpa ?? null)} · running GPA {money(t.statedCumulative?.gpa ?? null)}
               </p>
             )}
@@ -315,7 +315,7 @@ export function TranscriptReview({
           }))
         }
       >
-        <Plus aria-hidden /> Add a term
+        <Plus aria-hidden /> Add a semester
       </Button>
 
       {(check.errors.length > 0 || serverErrors.length > 0 || message) && (

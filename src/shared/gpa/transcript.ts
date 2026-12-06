@@ -186,7 +186,7 @@ export function checkTranscriptTotals(
     const period = transcriptTotals(t.rows, scale);
     const cumulative = transcriptTotals(so_far, scale);
     const differences = [
-      ...(t.statedPeriod ? compareTotals("Term", period, t.statedPeriod) : []),
+      ...(t.statedPeriod ? compareTotals("Semester", period, t.statedPeriod) : []),
       ...(t.statedCumulative ? compareTotals("Running total", cumulative, t.statedCumulative) : []),
     ];
     return { name: t.name, period, cumulative, differences, compared: !!(t.statedPeriod || t.statedCumulative) };

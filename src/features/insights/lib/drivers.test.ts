@@ -80,42 +80,42 @@ describe("examVsHomework", () => {
 });
 
 describe("crunchPenalty", () => {
-  it("compares work due in the Calendar's heavy weeks with the rest", () => {
-    // Week 8 holds two exams (ECON and FIN midterms), so it is heavy: scores 84, 90 and 80 are due then.
+  it("compares work due in the Calendar's busy weeks with the rest", () => {
+    // Week 8 holds two exams (ECON and FIN midterms), so it is busy: scores 84, 90 and 80 are due then.
     const result = crunchPenalty(buildSemester(), [], ctx);
-    expect(result.heavyWeeks).toBeGreaterThanOrEqual(1);
-    expect(result.heavy).toEqual({ avg: (84 + 90 + 80) / 3, n: 3 });
+    expect(result.busyWeeks).toBeGreaterThanOrEqual(1);
+    expect(result.busy).toEqual({ avg: (84 + 90 + 80) / 3, n: 3 });
     expect(result.light!.n).toBe(result.sample - 3);
-    expect(result.gap).toBeCloseTo(result.heavy!.avg - result.light!.avg);
+    expect(result.gap).toBeCloseTo(result.busy!.avg - result.light!.avg);
   });
 
-  it("counts exam key dates toward a heavy week, as the Calendar does", () => {
+  it("counts exam key dates toward a busy week, as the Calendar does", () => {
     const semester = [simple("a", "Homework", [90, 90, 90, 70, 70, 70, 90, 90])];
-    // Nothing is heavy by itself: one item a week.
-    expect(crunchPenalty(semester, [], ctx).heavy).toBeNull();
-    // Two exam key dates in week 4 make it heavy; but 1 score is under the minimum group, so still null.
-    expect(crunchPenalty(semester, ["2026-09-22", "2026-09-23"], ctx).heavy).toBeNull();
+    // Nothing is busy by itself: one item a week.
+    expect(crunchPenalty(semester, [], ctx).busy).toBeNull();
+    // Two exam key dates in week 4 make it busy; but 1 score is under the minimum group, so still null.
+    expect(crunchPenalty(semester, ["2026-09-22", "2026-09-23"], ctx).busy).toBeNull();
   });
 
   it("needs enough scores on both sides", () => {
-    expect(crunchPenalty(buildEmptySemester(), [], ctx)).toMatchObject({ heavy: null, light: null, gap: null });
+    expect(crunchPenalty(buildEmptySemester(), [], ctx)).toMatchObject({ busy: null, light: null, gap: null });
     expect(crunchPenalty(buildSemester().slice(4), [], ctx).takeaway).toBeNull();
   });
 
   it("phrases a drop and a tie", () => {
-    // Items 1 hour each; 20 estimated-hour items in weeks 3, 4, 5 make those weeks heavy.
+    // Items 1 hour each; 20 estimated-hour items in weeks 3, 4, 5 make those weeks busy.
     const items: ItemSpec[] = [];
     for (let w = 1; w <= 8; w++) {
-      const heavy = w >= 3 && w <= 5;
-      for (let k = 0; k < (heavy ? 18 : 1); k++) {
-        items.push({ title: `Task ${w}-${k}`, category: "Homework", percent: heavy ? 70 : 90, week: w });
+      const busy = w >= 3 && w <= 5;
+      for (let k = 0; k < (busy ? 18 : 1); k++) {
+        items.push({ title: `Task ${w}-${k}`, category: "Homework", percent: busy ? 70 : 90, week: w });
       }
     }
     const busy = [course("b", "B", "#000", { credits: 3, categories: [{ name: "Homework", weight: 100 }], items })];
     const result = crunchPenalty(busy, [], ctx);
-    expect(result.heavyWeeks).toBe(3);
+    expect(result.busyWeeks).toBe(3);
     expect(result.gap).toBeCloseTo(-20);
-    expect(result.takeaway).toBe("Work due in heavy weeks scores 20.0 pts lower.");
+    expect(result.takeaway).toBe("Work due in busy weeks scores 20.0 pts lower.");
   });
 });
 
@@ -155,7 +155,7 @@ describe("spillover", () => {
 
   it("calls a small gap no clear effect", () => {
     const flat = [pair()[0], simple("b", "Homework", [80, 80, 80, 80, 80, 80, 80, 80])];
-    expect(spillover(flat, ctx).takeaway).toBe("No class's busy weeks clearly affect your other classes.");
+    expect(spillover(flat, ctx).takeaway).toBe("No course's busy weeks clearly affect your other courses.");
   });
 });
 

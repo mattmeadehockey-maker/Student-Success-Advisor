@@ -89,7 +89,7 @@ export interface ExamPrepDate {
   reasons: string[];
 }
 
-export interface ClassTarget {
+export interface CourseTarget {
   courseId: string;
   code: string;
   color: string;
@@ -103,7 +103,7 @@ export interface PlanResult {
   month: Candidate[];
   semester: Candidate[];
   examPrep: ExamPrepDate[];
-  classTargets: ClassTarget[];
+  classTargets: CourseTarget[];
   /** The template "focus of the week" sentence, or null with nothing to focus on. */
   focus: string | null;
 }

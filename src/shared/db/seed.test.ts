@@ -11,7 +11,7 @@ const NOW = new Date(2026, 11, 2, 12, 0);
 describe("demo seed data", () => {
   const data = buildSeedData(NOW);
 
-  it("puts now in week 15 of a term that starts on a Monday", () => {
+  it("puts now in week 15 of a semester that starts on a Monday", () => {
     const start = demoTermStart(NOW);
     expect(start.getDay()).toBe(1);
     expect(ymd(start)).toBe("2026-08-24");
@@ -106,7 +106,7 @@ describe("starting fresh", () => {
     }
   });
 
-  it("counts classes the student added, so they aren't wiped by accident", () => {
+  it("counts courses the student added, so they aren't wiped by accident", () => {
     const db = openDb(":memory:");
     const { studentId } = writeFresh(db, "America/New_York");
     expect(db.select().from(students).get()?.dailyHoursCap).toBe(3); // default when there was no student

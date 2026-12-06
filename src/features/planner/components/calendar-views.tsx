@@ -168,7 +168,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
   const weeks = showPast ? allWeeks : allWeeks.filter((w) => w >= thisWeek);
 
   return (
-    <ScrollArea label="Deadlines by week" innerClassName="space-y-3">
+    <ScrollArea label="Due dates by week" innerClassName="space-y-3">
       {pastCount > 0 && (
         <Link
           href={showPast ? "/planner/calendar?view=list" : "/planner/calendar?view=list&past=1"}

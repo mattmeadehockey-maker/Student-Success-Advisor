@@ -2,10 +2,10 @@ import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import type { ClassTarget } from "@/features/planner/plan-advice/types";
+import type { CourseTarget } from "@/features/planner/plan-advice/types";
 import { cn } from "@/shared/lib/utils";
 
-const STANCE: Record<Exclude<ClassTarget["stance"], "none">, { label: string; className: string; note: string }> = {
+const STANCE: Record<Exclude<CourseTarget["stance"], "none">, { label: string; className: string; note: string }> = {
   push: {
     label: "Push",
     className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -24,15 +24,15 @@ const STANCE: Record<Exclude<ClassTarget["stance"], "none">, { label: string; cl
 };
 
 /** Per class: push, protect or accept, with the number behind it. */
-export function ClassTargets({ targets }: { targets: ClassTarget[] }) {
+export function CourseTargets({ targets }: { targets: CourseTarget[] }) {
   return (
     <section
-      id="class-targets"
-      aria-labelledby="class-targets-title"
+      id="course-targets"
+      aria-labelledby="course-targets-title"
       className="scroll-mt-16 rounded-md border bg-card p-4"
     >
-      <h3 id="class-targets-title" className="text-sm font-bold">
-        Targets by class
+      <h3 id="course-targets-title" className="text-sm font-bold">
+        Targets by course
       </h3>
       <p className="text-xs text-muted-foreground">
         Where extra effort is likely to pay off, and where to hold steady.

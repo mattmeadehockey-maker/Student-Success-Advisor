@@ -57,7 +57,7 @@ export function FocusList({ entries }: { entries: TodayEntry[] }) {
                     aria-label={`Mark "${e.title}" ${e.done ? "not done" : "done"}`}
                   />
                 ) : (
-                  <CalendarClock className="size-4 text-muted-foreground" aria-label="Deadline" />
+                  <CalendarClock className="size-4 text-muted-foreground" aria-label="Due date" />
                 )}
               </div>
               <div className="min-w-0 flex-1">

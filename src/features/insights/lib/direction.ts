@@ -66,7 +66,7 @@ export function improvingOrSlipping(courses: readonly StatsCourse[], ctx: Scored
       takeaway = `${best.code} is improving: your newer scores average ${one(best.change)} pts higher than your older ones.`;
     else if (worst.kind === "slipping")
       takeaway = `${worst.code} is slipping: your newer scores average ${one(Math.abs(worst.change))} pts lower than your older ones.`;
-    else takeaway = "Your scores are steady in every class.";
+    else takeaway = "Your scores are steady in every course.";
   }
   return { rows, takeaway, sample };
 }

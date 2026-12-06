@@ -22,7 +22,7 @@ import {
   OUTLIER_MIN_DROP,
   OUTLIER_MIN_SCORES,
   OUTLIER_SD,
-  UNGRADED_AFTER_DAYS,
+  WAITING_FOR_SCORE_DAYS,
   UNGRADED_HIGH_DAYS,
   UNGRADED_MEDIUM_DAYS,
   WEIGHT_HIGH,
@@ -75,7 +75,7 @@ function penaltySeverity(share: number): Severity {
   return share >= LATE_PENALTY_HIGH_SHARE ? "high" : share >= LATE_PENALTY_MEDIUM_SHARE ? "medium" : "low";
 }
 
-function ungradedSeverity(days: number): Severity {
+function waitingSeverity(days: number): Severity {
   return days >= UNGRADED_HIGH_DAYS ? "high" : days >= UNGRADED_MEDIUM_DAYS ? "medium" : "low";
 }
 
@@ -190,7 +190,7 @@ function latePenaltyFindings(courses: readonly StatsCourse[]): { findings: Audit
           hoursEarly < 1
             ? "just before"
             : `about ${Math.round(hoursEarly)} ${Math.round(hoursEarly) === 1 ? "hour" : "hours"} before`
-        } the deadline. Ask your instructor to look at it, in case the due date or the submission time is wrong.`,
+        } the due date. Ask your instructor to look at it, in case the due date or the submission time is wrong.`,
         link: { href: `/courses/${course.id}?tab=assignments`, label: "Check the assignment" },
       });
     }
@@ -198,23 +198,23 @@ function latePenaltyFindings(courses: readonly StatsCourse[]): { findings: Audit
   return { findings, checked: covered.length };
 }
 
-function ungradedFindings(courses: readonly StatsCourse[], now: Date | undefined) {
+function waitingFindings(courses: readonly StatsCourse[], now: Date | undefined) {
   const findings: AuditFinding[] = [];
   const covered = now ? withSubmissionTimes(courses) : [];
   for (const course of covered) {
     for (const item of course.items) {
       if (item.status !== "submitted" || !item.submittedAt || item.pointsPossible <= 0) continue;
       const days = (now!.getTime() - item.submittedAt.getTime()) / DAY;
-      if (days < UNGRADED_AFTER_DAYS) continue;
+      if (days < WAITING_FOR_SCORE_DAYS) continue;
       const whole = Math.floor(days);
       findings.push({
         id: `ungraded:${item.id}`,
         check: "ungraded",
-        severity: ungradedSeverity(days),
+        severity: waitingSeverity(days),
         courseId: course.id,
         code: course.code,
         color: course.color,
-        title: `${item.title} still has no grade`,
+        title: `${item.title} is still waiting for a score`,
         detail: `You handed it in ${whole} days ago and it is worth ${pts(item.pointsPossible)} points. It counts for nothing until it is graded, so it's worth asking your instructor where it stands.`,
         link: { href: `/courses/${course.id}?tab=assignments`, label: "Check the assignment" },
       });
@@ -227,7 +227,7 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
   const w = weightFindings(courses);
   const o = outlierFindings(courses, ctx);
   const l = latePenaltyFindings(courses);
-  const u = ungradedFindings(courses, ctx.now);
+  const u = waitingFindings(courses, ctx.now);
   const findings = [...w.findings, ...o.findings, ...l.findings, ...u.findings].sort(
     (a, b) =>
       SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
@@ -242,8 +242,8 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: w.checked > 0,
       note:
         w.checked > 0
-          ? `Compared ${w.checked} class${w.checked === 1 ? "" : "s"} where Canvas weights its groups.`
-          : "Canvas isn't weighting any of your classes by group, so there is nothing to compare.",
+          ? `Compared ${w.checked} course${w.checked === 1 ? "" : "s"} where Canvas weights its assignment groups.`
+          : "Canvas isn't weighting any of your courses by assignment group, so there is nothing to compare.",
       findings: w.findings.length,
     },
     {
@@ -252,8 +252,8 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: o.checked > 0,
       note:
         o.checked > 0
-          ? `Looked at ${o.checked} class${o.checked === 1 ? "" : "s"} with at least ${OUTLIER_MIN_SCORES} scores.`
-          : `No class has ${OUTLIER_MIN_SCORES} graded scores yet.`,
+          ? `Looked at ${o.checked} course${o.checked === 1 ? "" : "s"} with at least ${OUTLIER_MIN_SCORES} scores.`
+          : `No course has ${OUTLIER_MIN_SCORES} graded scores yet.`,
       findings: o.findings.length,
     },
     {
@@ -262,17 +262,17 @@ export function gradebookAudit(courses: readonly StatsCourse[], ctx: ScoredItemC
       ran: l.checked > 0,
       note:
         l.checked > 0
-          ? `Looked at ${l.checked} class${l.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
+          ? `Looked at ${l.checked} course${l.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
           : "Needs the submission times Canvas reports, and none of your work has them yet. They arrive with the next Canvas sync.",
       findings: l.findings.length,
     },
     {
       id: "ungraded",
-      label: `Work handed in and still ungraded after ${UNGRADED_AFTER_DAYS} days`,
+      label: `Work handed in and still waiting for a score after ${WAITING_FOR_SCORE_DAYS} days`,
       ran: u.checked > 0,
       note:
         u.checked > 0
-          ? `Looked at ${u.checked} class${u.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
+          ? `Looked at ${u.checked} course${u.checked === 1 ? "" : "s"} where Canvas reports when you handed work in.`
           : "Needs the submission times Canvas reports, and none of your work has them yet. They arrive with the next Canvas sync.",
       findings: u.findings.length,
     },

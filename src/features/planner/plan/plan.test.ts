@@ -80,7 +80,7 @@ describe("priorityReasons", () => {
 });
 
 describe("weekLoad", () => {
-  it("flags heavy weeks by hours or exam count", () => {
+  it("flags busy weeks by hours or exam count", () => {
     expect(isExamTitle("Final Exam")).toBe(true);
     expect(isExamTitle("Midterm 2")).toBe(true);
     expect(isExamTitle("Finalize outline")).toBe(false);
@@ -93,15 +93,15 @@ describe("weekLoad", () => {
     ).toEqual({
       hours: 17.5,
       exams: 0,
-      heavy: false,
+      busy: false,
     });
     expect(
       weekLoad([
         { title: "PA8", estimatedHours: 10 },
         { title: "Essay", estimatedHours: 8 },
-      ]).heavy,
+      ]).busy,
     ).toBe(true);
-    expect(weekLoad([{ title: "Exam 3", estimatedHours: 6 }]).heavy).toBe(false); // one exam isn't enough
+    expect(weekLoad([{ title: "Exam 3", estimatedHours: 6 }]).busy).toBe(false); // one exam isn't enough
     expect(
       weekLoad([
         { title: "Exam 3", estimatedHours: null },
@@ -110,7 +110,7 @@ describe("weekLoad", () => {
     ).toEqual({
       hours: 2,
       exams: 2,
-      heavy: true,
+      busy: true,
     });
   });
 });

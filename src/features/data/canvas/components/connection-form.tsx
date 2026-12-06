@@ -116,7 +116,7 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
         placeholder={view.tokenSet ? "Paste a new token to replace it" : "Paste a token"}
         help={
           <>
-            Adds your scores and course grading groups. In Canvas: your picture → <b>Settings</b> →{" "}
+            Adds your scores and each course&apos;s assignment groups. In Canvas: your picture → <b>Settings</b> →{" "}
             <b>New Access Token</b>. It can do what you can do in Canvas, so treat it like a password.
           </>
         }

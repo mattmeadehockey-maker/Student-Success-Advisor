@@ -10,7 +10,7 @@
 
 import { computeGpa, pointsFor, type GradeScaleRow } from "@/shared/gpa";
 import { currentGrade, itemShareOfFinal, letterFor, whatIf } from "@/shared/grades";
-import { ASSIGNMENT_TYPES, ASSIGNMENT_TYPE_LABEL, type AssignmentType } from "@/shared/stats/assignment-type";
+import { WORK_KINDS, WORK_KIND_LABEL, type WorkKind } from "@/shared/stats/kind-of-work";
 import type { ScoredItem, StatsCourse } from "@/shared/stats/types";
 import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/shared/config";
 import { mean } from "@/shared/stats/numbers";
@@ -103,9 +103,9 @@ export function gpaWaterfall(
   if (result.gpa !== null && steps.length > 0) {
     const gap = top - result.gpa;
     const worst = steps[0];
-    if (gap < 0.005) takeaway = `Every class that counts is at the top of your scale (${top.toFixed(2)}).`;
+    if (gap < 0.005) takeaway = `Every course that counts is at the top of your scale (${top.toFixed(2)}).`;
     else if (steps[1] && steps[1].loss < 0.005)
-      takeaway = `${worst.code} (${worst.letter}) is the only class below the top of your scale, costing ${worst.loss.toFixed(2)} GPA points.`;
+      takeaway = `${worst.code} (${worst.letter}) is the only course below the top of your scale, costing ${worst.loss.toFixed(2)} GPA points.`;
     else if (steps.length === 1)
       takeaway = `${worst.code} (${worst.letter}) is your whole GPA: ${result.gpa.toFixed(2)}.`;
     else
@@ -133,7 +133,7 @@ export interface LostItem {
   color: string;
   title: string;
   categoryName: string;
-  type: AssignmentType;
+  type: WorkKind;
   percent: number;
   /** Share of the course's final grade the assignment is worth, 0 to 100 (before any drop). */
   share: number;
@@ -191,7 +191,7 @@ export function pointsLost(courses: readonly StatsCourse[], ctx: ScoredItemConte
   if (top.length > 0) {
     const first = top[0];
     const topShare = (top.reduce((s, i) => s + i.lost, 0) / total) * 100;
-    takeaway = `${first.title} in ${first.code} cost the most: ${points(first.lost)} pts of that class's final grade. The top ${top.length} hold ${Math.round(topShare)}% of everything you've lost.`;
+    takeaway = `${first.title} in ${first.code} cost the most: ${points(first.lost)} pts of that course's final grade. The top ${top.length} hold ${Math.round(topShare)}% of everything you've lost.`;
   }
   return { top, total, sample, takeaway };
 }
@@ -199,8 +199,8 @@ export function pointsLost(courses: readonly StatsCourse[], ctx: ScoredItemConte
 // ---------------------------------------------------------------------------
 // Performance by assignment type
 
-export interface TypeRow {
-  type: AssignmentType;
+export interface KindRow {
+  type: WorkKind;
   label: string;
   /** Average score on this kind of work, across all courses. */
   avg: number;
@@ -211,34 +211,34 @@ export interface TypeRow {
   lostShare: number;
 }
 
-export interface PerformanceByType {
-  rows: TypeRow[];
+export interface PerformanceByKind {
+  rows: KindRow[];
   takeaway: string | null;
   sample: number;
 }
 
-export function performanceByType(courses: readonly StatsCourse[], ctx: ScoredItemContext): PerformanceByType {
-  const scores = new Map<AssignmentType, number[]>();
+export function performanceByKind(courses: readonly StatsCourse[], ctx: ScoredItemContext): PerformanceByKind {
+  const scores = new Map<WorkKind, number[]>();
   for (const c of courses) {
     for (const s of scoredItems(c, ctx) as ScoredItem[]) {
       if (s.isExtraCredit) continue;
       scores.set(s.type, [...(scores.get(s.type) ?? []), s.percent]);
     }
   }
-  const lostByType = new Map<AssignmentType, number>();
+  const lostByKind = new Map<WorkKind, number>();
   for (const c of courses) {
-    for (const item of lostItems(c, ctx)) lostByType.set(item.type, (lostByType.get(item.type) ?? 0) + item.lost);
+    for (const item of lostItems(c, ctx)) lostByKind.set(item.type, (lostByKind.get(item.type) ?? 0) + item.lost);
   }
-  const totalLost = [...lostByType.values()].reduce((s, v) => s + v, 0);
+  const totalLost = [...lostByKind.values()].reduce((s, v) => s + v, 0);
 
-  const rows: TypeRow[] = ASSIGNMENT_TYPES.flatMap((type) => {
+  const rows: KindRow[] = WORK_KINDS.flatMap((type) => {
     const list = scores.get(type);
     if (!list || list.length === 0) return [];
-    const lost = lostByType.get(type) ?? 0;
+    const lost = lostByKind.get(type) ?? 0;
     return [
       {
         type,
-        label: ASSIGNMENT_TYPE_LABEL[type],
+        label: WORK_KIND_LABEL[type],
         avg: mean(list)!,
         count: list.length,
         lost,
@@ -249,14 +249,14 @@ export function performanceByType(courses: readonly StatsCourse[], ctx: ScoredIt
 
   const sample = rows.reduce((s, r) => s + r.count, 0);
   let takeaway: string | null = null;
-  const leakiest = [...rows].sort((a, b) => b.lost - a.lost)[0];
-  if (leakiest && totalLost > 0) {
+  const biggestLoss = [...rows].sort((a, b) => b.lost - a.lost)[0];
+  if (biggestLoss && totalLost > 0) {
     const weakest = [...rows].sort((a, b) => a.avg - b.avg)[0];
-    const share = Math.round(leakiest.lostShare);
+    const share = Math.round(biggestLoss.lostShare);
     takeaway =
-      weakest.type === leakiest.type || rows.length < 2
-        ? `The biggest share of your lost points (${share}%) is in ${leakiest.label.toLowerCase()}, which is also where your average is lowest (${Math.round(leakiest.avg)}%).`
-        : `The biggest share of your lost points (${share}%) is in ${leakiest.label.toLowerCase()}, though your lowest average (${Math.round(weakest.avg)}%) is in ${weakest.label.toLowerCase()}.`;
+      weakest.type === biggestLoss.type || rows.length < 2
+        ? `The biggest share of your lost points (${share}%) is in ${biggestLoss.label.toLowerCase()}, which is also where your average is lowest (${Math.round(biggestLoss.avg)}%).`
+        : `The biggest share of your lost points (${share}%) is in ${biggestLoss.label.toLowerCase()}, though your lowest average (${Math.round(weakest.avg)}%) is in ${weakest.label.toLowerCase()}.`;
   }
   return { rows, takeaway, sample };
 }

@@ -192,13 +192,13 @@ export function careerSummary(
     takeaway =
       best.name === worst.name
         ? null
-        : `Your best term was ${best.name} (${best.gpa!.toFixed(2)}) and your lowest was ${worst.name} (${worst.gpa!.toFixed(2)}).`;
+        : `Your best semester was ${best.name} (${best.gpa!.toFixed(2)}) and your lowest was ${worst.name} (${worst.gpa!.toFixed(2)}).`;
     if (first && latest && first.name !== latest.name) {
       const change = round2(latest.gpa! - first.gpa!);
       const trend =
         change === 0
-          ? `Your term GPA is about where it started (${first.gpa!.toFixed(2)}).`
-          : `Your term GPA moved from ${first.gpa!.toFixed(2)} in ${first.name} to ${latest.gpa!.toFixed(2)} in ${latest.name}.`;
+          ? `Your semester GPA is about where it started (${first.gpa!.toFixed(2)}).`
+          : `Your semester GPA moved from ${first.gpa!.toFixed(2)} in ${first.name} to ${latest.gpa!.toFixed(2)} in ${latest.name}.`;
       takeaway = takeaway ? `${takeaway} ${trend}` : trend;
     }
   }

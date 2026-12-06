@@ -40,10 +40,10 @@ async function FocusContent({
       <OverviewExtras semesterId={semesterId} />
       <section id="gpa-goal" aria-labelledby="gpa-goal-title" className="scroll-mt-16 rounded-md border bg-card p-4">
         <h2 id="gpa-goal-title" className="text-sm font-bold">
-          Path to your GPA goal
+          Path to your GPA target
         </h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          The term GPA you would need to reach a target cumulative GPA.
+          The semester GPA you would need to reach a target cumulative GPA.
         </p>
         <div className="text-sm">
           <GpaPath base={ctx.cumulative} top={top} />

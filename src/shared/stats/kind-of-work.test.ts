@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { assignmentTypeOf } from "./assignment-type";
+import { kindOfWork } from "./kind-of-work";
 
-describe("assignmentTypeOf", () => {
+describe("kindOfWork", () => {
   it.each([
     ["Exam 1", "exam"],
     ["Midterm", "exam"],
@@ -18,11 +18,11 @@ describe("assignmentTypeOf", () => {
     ["Uncategorized", "other"],
     ["Extra Credit", "other"],
   ])("puts %s under %s", (name, type) => {
-    expect(assignmentTypeOf(name)).toBe(type);
+    expect(kindOfWork(name)).toBe(type);
   });
 
   it("reads 'Final Project' as a project and 'Final Exam' as an exam", () => {
-    expect(assignmentTypeOf("Final Project")).toBe("project");
-    expect(assignmentTypeOf("Final Exam")).toBe("exam");
+    expect(kindOfWork("Final Project")).toBe("project");
+    expect(kindOfWork("Final Exam")).toBe("exam");
   });
 });

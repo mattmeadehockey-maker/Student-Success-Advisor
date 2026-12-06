@@ -110,7 +110,7 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
       <Card
         tone="doThis"
         card={headline.doThis}
-        empty="No class is close enough to its next letter to suggest one."
+        empty="No course is close enough to its next letter to suggest one."
         courses={courses}
       />
       <article
@@ -132,7 +132,7 @@ export async function HeadlineSection({ semesterId }: { semesterId: string | und
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            No habit stands out yet. Patterns in when you hand work in, heavy weeks and your journal show up here once
+            No habit stands out yet. Patterns in when you hand work in, busy weeks and your journal show up here once
             there are enough scores to compare.
           </p>
         )}

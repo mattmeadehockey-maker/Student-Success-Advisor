@@ -255,7 +255,7 @@ export function RunningGradeChart({
               href={`/courses/${selected.courseId}?tab=assignments`}
               className="text-xs text-primary hover:underline"
             >
-              Open class →
+              Open course →
             </Link>
             <button
               type="button"
@@ -266,10 +266,10 @@ export function RunningGradeChart({
             </button>
           </>
         ) : (
-          "Click a line, or a class above, to pick it."
+          "Click a line, or a course above, to pick it."
         )}
       </div>
-      <div className="h-64" role="img" aria-label={`Running grade by class. ${summary}`}>
+      <div className="h-64" role="img" aria-label={`Running grade by course. ${summary}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={shownRows} margin={{ top: groups.length ? MARKER_TOP : 8, right: 64, bottom: 4, left: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
@@ -319,7 +319,7 @@ export function RunningGradeChart({
                           {l.name} {row[l.courseId].toFixed(1)}%
                         </div>
                       ))}
-                    <div className="mt-1 text-muted-foreground">Click a line to pick that class</div>
+                    <div className="mt-1 text-muted-foreground">Click a line to pick that course</div>
                   </TooltipBox>
                 );
               }}
@@ -404,7 +404,7 @@ export function RunningGradeChart({
       </div>
       {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
       <DataTable
-        caption="Running grade by class"
+        caption="Running grade by course"
         head={["Date", ...drawn.map((l) => l.code)]}
         rows={shownRows.map((r) => [
           fmtDate(r.t),
@@ -419,7 +419,7 @@ export function RunningGradeChart({
 
 // ---------------------------------------------------------------------------
 
-/** The average score in each week, with the heavy weeks drawn darker. */
+/** The average score in each week, with the busy weeks drawn darker. */
 export function SemesterArcChart({
   weeks,
   markers,
@@ -435,21 +435,21 @@ export function SemesterArcChart({
   const router = useRouter();
   const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const [open, setOpen] = useState<JournalEntryView[] | null>(null);
-  const heavy = weeks.filter((w) => w.heavy);
+  const busy = weeks.filter((w) => w.busy);
   const fmtWeek = (w: ArcWeek) =>
     new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
       new Date(`${w.weekStart}T00:00:00Z`),
     );
   const summary = weeks
     .filter((w) => w.avg !== null)
-    .map((w) => `week ${w.week} ${Math.round(w.avg!)}%${w.heavy ? " (heavy)" : ""}`)
+    .map((w) => `week ${w.week} ${Math.round(w.avg!)}%${w.busy ? " (busy)" : ""}`)
     .join(", ");
 
   return (
     <div className="space-y-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden /> Heavy week (18+ hours of work or
+          <span className="inline-block size-2.5 rounded-sm bg-primary" aria-hidden /> Busy week (18+ hours of work or
           2+ exams)
         </li>
         <li className="flex items-center gap-1.5">
@@ -486,7 +486,7 @@ export function SemesterArcChart({
                 />
               );
             })}
-            {heavy.map((w) => (
+            {busy.map((w) => (
               <ReferenceArea key={w.week} x1={w.week} x2={w.week} fill="var(--muted)" fillOpacity={0.7} stroke="none" />
             ))}
             <XAxis
@@ -529,7 +529,7 @@ export function SemesterArcChart({
                     </div>
                     <div className="text-muted-foreground">
                       {w.due} due{w.exams > 0 ? `, ${w.exams} exam${w.exams === 1 ? "" : "s"}` : ""}
-                      {w.heavy ? " · heavy week" : ""}
+                      {w.busy ? " · busy week" : ""}
                     </div>
                     <div className="mt-1 text-muted-foreground">Click the bar to open that month in the Calendar</div>
                   </TooltipBox>
@@ -547,7 +547,7 @@ export function SemesterArcChart({
               }}
             >
               {weeks.map((w) => (
-                <Cell key={w.week} fill="var(--primary)" fillOpacity={w.heavy ? 1 : 0.4} />
+                <Cell key={w.week} fill="var(--primary)" fillOpacity={w.busy ? 1 : 0.4} />
               ))}
             </Bar>
           </BarChart>
@@ -556,14 +556,14 @@ export function SemesterArcChart({
       {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
       <DataTable
         caption="Average score by week"
-        head={["Week", "Starts", "Average", "Scores", "Due", "Heavy"]}
+        head={["Week", "Starts", "Average", "Scores", "Due", "Busy"]}
         rows={weeks.map((w) => [
           w.week,
           fmtWeek(w),
           w.avg === null ? "–" : `${w.avg.toFixed(1)}%`,
           w.scores,
           w.due,
-          w.heavy ? "Yes" : "",
+          w.busy ? "Yes" : "",
         ])}
       />
     </div>

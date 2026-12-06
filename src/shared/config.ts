@@ -134,7 +134,7 @@ export const EARLY_WARNING_DROP = 3;
 /** What's working: the best timing group must beat the weakest group by this many points. */
 export const WORKING_MIN_GAP = 2;
 /** What's working: busy weeks count as harmless when they cost no more than this many points. */
-export const WORKING_HEAVY_TOLERANCE = 2;
+export const WORKING_BUSY_TOLERANCE = 2;
 /** What's working: a journal tag counts when the week after it beats your normal by this many points. */
 export const WORKING_MIN_JOURNAL_DELTA = 2;
 
@@ -162,7 +162,7 @@ export const MOSTLY_GRADED_PERCENT = 85;
 // Gradebook audit
 
 /** Handed-in work still waiting for a score after this many days is flagged; the later two raise severity. */
-export const UNGRADED_AFTER_DAYS = 14;
+export const WAITING_FOR_SCORE_DAYS = 14;
 export const UNGRADED_MEDIUM_DAYS = 21;
 export const UNGRADED_HIGH_DAYS = 28;
 /** A weight difference (syllabus vs Canvas) this many points or more is Medium; the second number makes it High. */
@@ -195,9 +195,9 @@ export const TIMING_FEW_DAYS_HOURS = 72;
 /** Work due within this many days after a journal entry counts as "after" it. */
 export const JOURNAL_WINDOW_DAYS = 7;
 /** A week is busy when the estimated hours of everything due in it reach this (a typical 4-course week runs ~9–13)... */
-export const HEAVY_WEEK_HOURS = 18;
+export const BUSY_WEEK_HOURS = 18;
 /** ...or it holds this many exams or more. */
-export const HEAVY_WEEK_EXAMS = 2;
+export const BUSY_WEEK_EXAMS = 2;
 /** Estimated hours for an assignment with no estimate. */
 export const DEFAULT_ITEM_HOURS = 1;
 

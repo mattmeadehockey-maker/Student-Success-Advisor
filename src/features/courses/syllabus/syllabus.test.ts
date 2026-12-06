@@ -234,7 +234,7 @@ describe("buildDraft", () => {
     expect(d.rules[0].include).toBe(true);
   });
 
-  it("follows a new term start only for dates that weren't hand-edited", () => {
+  it("follows a new semester start only for dates that weren't hand-edited", () => {
     const d = buildDraft(EXTRACTION, null);
     d.assignments[2] = {
       ...d.assignments[2],
@@ -317,7 +317,7 @@ describe("checkDraft", () => {
     };
     const { errors } = checkDraft(bad);
     expect(errors).toContain("Enter a course code.");
-    expect(errors).toContain("Enter the term start date.");
+    expect(errors).toContain("Enter the semester start date.");
     expect(errors).toContain("Pick a target grade from the scale, or Pass / Fail.");
     expect(errors).toContain("Some due times aren't valid (use HH:MM).");
     expect(errors.join(" ")).toContain("Enter points for 1 assignment");

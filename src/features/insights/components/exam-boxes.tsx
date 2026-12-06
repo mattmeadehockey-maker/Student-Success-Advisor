@@ -39,17 +39,17 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
       wide
       id="quiz-vs-exam"
       title="Exam warning"
-      subtitle="Compares your quiz and homework average with how your exams actually went, and flags a class whose recent quizzes slipped with an exam still ahead"
+      subtitle="Compares your quiz and homework average with how your exams actually went, and flags a course whose recent quizzes slipped with an exam still ahead"
       sampleSize={early.sample}
       emptyMessage="No exam warning yet"
-      emptyHint={`This needs a graded exam with at least ${EARLY_WARNING_MIN_BEFORE} quiz or homework scores before it, or ${EARLY_WARNING_RECENT_QUIZZES} quizzes in a class with an exam ahead.`}
+      emptyHint={`This needs a graded exam with at least ${EARLY_WARNING_MIN_BEFORE} quiz or homework scores before it, or ${EARLY_WARNING_RECENT_QUIZZES} quizzes in a course with an exam ahead.`}
       takeaway={early.takeaway ?? undefined}
       link={{ href: "/planner/month", label: "See upcoming exams in the Planner" }}
     >
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Class</TableHead>
+            <TableHead>Course</TableHead>
             <TableHead>Next exam</TableHead>
             <TableHead title="Your average on quizzes and homework so far">Quiz and homework average</TableHead>
             <TableHead title="How your graded exams compared with the quiz and homework average before each one">
@@ -152,14 +152,14 @@ export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: strin
       subtitle="Your average on exams minus your average on homework"
       sampleSize={exams.sample}
       emptyMessage="No exam-versus-homework comparison yet"
-      emptyHint={`A class needs at least ${EXAM_HOMEWORK_MIN_EXAMS} graded exam and ${EXAM_HOMEWORK_MIN_HOMEWORK} graded homework scores, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
+      emptyHint={`A course needs at least ${EXAM_HOMEWORK_MIN_EXAMS} graded exam and ${EXAM_HOMEWORK_MIN_HOMEWORK} graded homework scores, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
       takeaway={exams.takeaway ?? undefined}
-      link={{ href: "/courses", label: "Open a class to see its categories" }}
+      link={{ href: "/courses", label: "Open a course to see its categories" }}
     >
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Class</TableHead>
+            <TableHead>Course</TableHead>
             <TableHead>Exams</TableHead>
             <TableHead>Homework</TableHead>
             <TableHead title="Exam average minus homework average, in points">Gap</TableHead>
@@ -188,7 +188,7 @@ export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: strin
           ))}
           {exams.overall && (
             <TableRow className="bg-muted/40 font-bold">
-              <TableCell>All classes</TableCell>
+              <TableCell>All courses</TableCell>
               <TableCell className="tabular-nums">
                 {pct(exams.overall.exam.avg)}{" "}
                 <span className="font-normal text-muted-foreground">({exams.overall.exam.n})</span>
@@ -201,7 +201,7 @@ export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: strin
                 <GapBar
                   value={exams.overall.gap}
                   max={gapScale}
-                  label={`All classes: exams ${signed(exams.overall.gap)} points compared with homework`}
+                  label={`All courses: exams ${signed(exams.overall.gap)} points compared with homework`}
                 />
               </TableCell>
             </TableRow>

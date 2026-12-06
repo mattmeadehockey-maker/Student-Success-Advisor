@@ -59,8 +59,8 @@ const DEFAULTS: Record<string, unknown> = {
   FALLBACK_PASSING_PERCENT: 60,
   GRADES_STALE_MS: 86400000,
   HEADLINE_MIN_STREAK: 3,
-  HEAVY_WEEK_EXAMS: 2,
-  HEAVY_WEEK_HOURS: 18,
+  BUSY_WEEK_EXAMS: 2,
+  BUSY_WEEK_HOURS: 18,
   IMPACT_MIN_MOVE: 2,
   IMPACT_START_SCORES: 3,
   JOURNAL_WINDOW_DAYS: 7,
@@ -118,7 +118,7 @@ const DEFAULTS: Record<string, unknown> = {
   TIMING_FEW_DAYS_HOURS: 72,
   TIMING_LAST_MINUTE_HOURS: 2,
   TIMING_SAME_DAY_HOURS: 24,
-  UNGRADED_AFTER_DAYS: 14,
+  WAITING_FOR_SCORE_DAYS: 14,
   UNGRADED_HIGH_DAYS: 28,
   UNGRADED_MEDIUM_DAYS: 21,
   WATCH_MARGIN: 3,
@@ -128,7 +128,7 @@ const DEFAULTS: Record<string, unknown> = {
   WEIGHT_MEDIUM: 3,
   WEIGHT_TOLERANCE: 0.5,
   WITHIN_REACH_MARGIN: 2,
-  WORKING_HEAVY_TOLERANCE: 2,
+  WORKING_BUSY_TOLERANCE: 2,
   WORKING_MIN_GAP: 2,
   WORKING_MIN_JOURNAL_DELTA: 2,
 };
@@ -153,7 +153,7 @@ describe("config defaults", () => {
   it("keeps the confidence levels and audit severities in rising order", () => {
     const { low, medium, high } = config.CONFIDENCE_THRESHOLDS;
     expect(low < medium && medium < high).toBe(true);
-    expect(config.UNGRADED_AFTER_DAYS < config.UNGRADED_MEDIUM_DAYS).toBe(true);
+    expect(config.WAITING_FOR_SCORE_DAYS < config.UNGRADED_MEDIUM_DAYS).toBe(true);
     expect(config.UNGRADED_MEDIUM_DAYS < config.UNGRADED_HIGH_DAYS).toBe(true);
     expect(config.OUTLIER_SD < config.OUTLIER_MEDIUM_SD && config.OUTLIER_MEDIUM_SD < config.OUTLIER_HIGH_SD).toBe(
       true,

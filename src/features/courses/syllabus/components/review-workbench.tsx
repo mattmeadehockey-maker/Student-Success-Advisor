@@ -289,7 +289,7 @@ export function ReviewWorkbench({
                 title={isNew ? "New course" : `Updating ${courseLabel ?? "course"}`}
                 description={
                   isNew
-                    ? "Check the details Claude found. Week-numbered dates below follow the term start date."
+                    ? "Check the details Claude found. Week-numbered dates below follow the semester start date."
                     : "Existing categories with the same name are updated. Nothing already in the course is deleted, and items it already has aren't imported again."
                 }
               />
@@ -314,7 +314,7 @@ export function ReviewWorkbench({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="term">Term</Label>
+                      <Label htmlFor="term">Semester</Label>
                       <Input
                         id="term"
                         value={draft.course.term}
@@ -333,7 +333,7 @@ export function ReviewWorkbench({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="termStart">Term start date</Label>
+                  <Label htmlFor="termStart">Semester start date</Label>
                   <Input
                     id="termStart"
                     type="date"
@@ -790,7 +790,7 @@ export function ReviewWorkbench({
           <Card size="sm" className="min-h-0">
             <SectionHeader
               title="Key dates"
-              description="Breaks, no-class days and deadlines. They show on the timeline."
+              description="Breaks, no-class days and due dates. They show on the timeline."
               onAdd={() =>
                 set({
                   keyDates: [

@@ -68,7 +68,7 @@ export function GradeScaleForm({
                     value={r.letter}
                     onChange={(e) => edit(r.key, "letter", e.target.value)}
                     maxLength={4}
-                    aria-label="Letter grade"
+                    aria-label="Letter"
                     className="h-8"
                   />
                 </td>

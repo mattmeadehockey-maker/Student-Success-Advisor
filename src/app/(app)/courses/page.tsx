@@ -18,30 +18,30 @@ import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
 import { anthropicConfigured } from "@/features/courses/syllabus/service";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Courses" };
 
-const DESCRIPTION = "Your GPA and your classes by semester. What to do next is in the Planner.";
+const DESCRIPTION = "Your GPA and your courses by semester. What to do next is in the Planner.";
 
 export default function CoursesPage() {
   return (
     <Suspense
       fallback={
         <>
-          <PageHeader title="Dashboard" description={DESCRIPTION} />
-          <Loading label="your dashboard" />
+          <PageHeader title="Courses" description={DESCRIPTION} />
+          <Loading label="your courses" />
         </>
       }
     >
-      <DashboardContent />
+      <CoursesContent />
     </Suspense>
   );
 }
 
-async function DashboardContent() {
+async function CoursesContent() {
   return (
     <>
-      <PageHeader title="Dashboard" description={DESCRIPTION} />
-      <Suspense fallback={<Loading label="your classes" />}>
+      <PageHeader title="Courses" description={DESCRIPTION} />
+      <Suspense fallback={<Loading label="your courses" />}>
         <Semesters />
       </Suspense>
     </>

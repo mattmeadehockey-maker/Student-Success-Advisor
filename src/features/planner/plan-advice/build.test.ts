@@ -346,7 +346,7 @@ describe("buildPlan", () => {
     expect(plan.week.filter((x) => x.type === "event-ahead")).toEqual([]);
   });
 
-  it("gives every class a stance: push, protect, accept or none", () => {
+  it("gives every course a stance: push, protect, accept or none", () => {
     const plan = buildPlan(inputs(buildSemester(), { now: at(10, 3) }));
     expect(plan.classTargets.map((t) => t.code)).toEqual(buildSemester().map((c) => c.code));
     for (const t of plan.classTargets) {

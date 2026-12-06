@@ -166,7 +166,7 @@ describe("computeStanding on the test semester", () => {
   });
 
   it("tallies what is left by kind of work, and says it in one sentence", () => {
-    const left = result.remainingByType.reduce((s, r) => s + r.share, 0);
+    const left = result.remainingByKind.reduce((s, r) => s + r.share, 0);
     expect(left).toBeCloseTo(100 - result.total!.gradedShare);
     expect(result.takeaway).toMatch(/^Only \d+% of your grades are in, and .+ (make|makes) up /);
   });

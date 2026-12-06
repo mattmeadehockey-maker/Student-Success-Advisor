@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CareerStanding, CareerSummary, CareerTrends } from "@/features/insights/components/career-section";
-import { HowYouGotHere } from "@/features/insights/components/how-you-got-here";
+import { TrendsSection } from "@/features/insights/components/trends-section";
 import { InsightsTab } from "@/features/insights/components/insights-tab";
 import { ALL_SEMESTERS, isAllSemesters } from "@/shared/stats/scope";
 
@@ -20,7 +20,7 @@ export default function TrendsPage({ searchParams }: PageProps<"/insights/trends
             <CareerTrends semesterId={ALL_SEMESTERS} />
           </>
         ) : (
-          <HowYouGotHere semesterId={semesterId} />
+          <TrendsSection semesterId={semesterId} />
         )
       }
     />

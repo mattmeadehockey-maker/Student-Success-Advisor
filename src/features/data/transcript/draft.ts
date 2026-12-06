@@ -49,7 +49,7 @@ export const DraftCourseSchema = z.object({
 });
 
 export const DraftTermSchema = z.object({
-  name: z.string().trim().min(1, "Every term needs a name.").max(40),
+  name: z.string().trim().min(1, "Every semester needs a name.").max(40),
   statedPeriod: totalsSchema,
   statedCumulative: totalsSchema,
   courses: z.array(DraftCourseSchema).max(MAX_COURSES_PER_TERM),
@@ -127,7 +127,7 @@ export interface DraftCheck {
 export function checkTranscriptDraft(draft: TranscriptDraft, scale: readonly GradeScaleRow[]): DraftCheck {
   const errors: string[] = [];
   const notes: string[] = [];
-  if (draft.terms.length === 0) errors.push("Add at least one term.");
+  if (draft.terms.length === 0) errors.push("Add at least one semester.");
 
   const seenTerms = new Set<string>();
   for (const t of draft.terms) {

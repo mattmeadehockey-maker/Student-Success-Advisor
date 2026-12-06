@@ -1,5 +1,5 @@
 import { getPlanView } from "@/features/planner/data/plan";
-import { ClassTargets } from "./class-targets";
+import { CourseTargets } from "./course-targets";
 import { RecommendationList } from "./recommendation-card";
 import { Scorecard } from "./scorecard";
 
@@ -9,7 +9,7 @@ export async function SemesterTab() {
 
   return (
     <div className="space-y-6">
-      <ClassTargets targets={plan.plan.classTargets} />
+      <CourseTargets targets={plan.plan.classTargets} />
 
       <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-2">
         <h3 id="recommendations-title" className="text-sm font-bold">

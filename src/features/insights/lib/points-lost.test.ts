@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeGpa, DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { currentGrade, letterFor } from "@/shared/grades";
-import { gpaWaterfall, lostItems, performanceByType, pointsLost } from "./leaks";
+import { gpaWaterfall, lostItems, performanceByKind, pointsLost } from "./points-lost";
 import {
   buildEmptySemester,
   buildSemester,
@@ -72,7 +72,7 @@ describe("gpaWaterfall", () => {
       });
     const r = gpaWaterfall([make("a", 100), make("b", 85)], rows, ctx);
     expect(r.steps[0].code).toBe("B");
-    expect(r.takeaway).toBe("B (B) is the only class below the top of your scale, costing 0.50 GPA points.");
+    expect(r.takeaway).toBe("B (B) is the only course below the top of your scale, costing 0.50 GPA points.");
   });
 
   it("says so when every course is at the top", () => {
@@ -85,7 +85,7 @@ describe("gpaWaterfall", () => {
     ];
     const r = gpaWaterfall(perfect, rows, ctx);
     expect(r.gpa).toBe(4);
-    expect(r.takeaway).toBe("Every class that counts is at the top of your scale (4.00).");
+    expect(r.takeaway).toBe("Every course that counts is at the top of your scale (4.00).");
   });
 });
 
@@ -177,8 +177,8 @@ describe("pointsLost", () => {
   });
 });
 
-describe("performanceByType", () => {
-  const result = performanceByType(buildSemester(), ctx);
+describe("performanceByKind", () => {
+  const result = performanceByKind(buildSemester(), ctx);
   const row = (type: string) => result.rows.find((r) => r.type === type)!;
 
   it("averages each kind of work across courses, leaving out extra credit", () => {
@@ -199,6 +199,6 @@ describe("performanceByType", () => {
   });
 
   it("has nothing for an empty semester", () => {
-    expect(performanceByType(buildEmptySemester(), ctx)).toEqual({ rows: [], takeaway: null, sample: 0 });
+    expect(performanceByKind(buildEmptySemester(), ctx)).toEqual({ rows: [], takeaway: null, sample: 0 });
   });
 });

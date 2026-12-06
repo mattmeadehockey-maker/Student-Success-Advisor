@@ -17,7 +17,7 @@ import type { StandingResult } from "./standing";
 import {
   DRIVER_MIN_GROUP,
   HEADLINE_MIN_STREAK,
-  WORKING_HEAVY_TOLERANCE,
+  WORKING_BUSY_TOLERANCE,
   WORKING_MIN_GAP,
   WORKING_MIN_JOURNAL_DELTA,
 } from "@/shared/config";
@@ -231,16 +231,10 @@ export function whatsWorking(i: Pick<HeadlineInputs, "timing" | "crunch" | "jour
     }
   }
 
-  const { heavy, light, gap } = i.crunch;
-  if (
-    heavy &&
-    light &&
-    gap !== null &&
-    gap >= -WORKING_HEAVY_TOLERANCE &&
-    confidenceFor(i.crunch.sample) !== "hidden"
-  ) {
-    phrases.push("heavy weeks haven't dragged your scores down");
-    figures.push({ label: "Heavy vs lighter weeks", value: `${r0(heavy.avg)}% vs ${r0(light.avg)}%` });
+  const { busy, light, gap } = i.crunch;
+  if (busy && light && gap !== null && gap >= -WORKING_BUSY_TOLERANCE && confidenceFor(i.crunch.sample) !== "hidden") {
+    phrases.push("busy weeks haven't dragged your scores down");
+    figures.push({ label: "Busy vs lighter weeks", value: `${r0(busy.avg)}% vs ${r0(light.avg)}%` });
     samples.push(i.crunch.sample);
   }
 

@@ -33,7 +33,7 @@ function homework(id: string, scores: number[], left: number, options: { target?
 }
 
 describe("stillWorthMost", () => {
-  it("lists the biggest remaining work across classes by share of the grade", () => {
+  it("lists the biggest remaining work across courses by share of the grade", () => {
     const exam = course("e", "EXAM", "#111", {
       credits: 3,
       categories: [
@@ -65,7 +65,7 @@ describe("stillWorthMost", () => {
 });
 
 describe("whereHeaded", () => {
-  it("projects each class using what the rest of the work is likely to score", () => {
+  it("projects each course using what the rest of the work is likely to score", () => {
     // 60, 80, 90, 90, 90 = 82 (B-); two left, recent average 90 -> (410 + 180) / 7 = 84.3 (B).
     const result = whereHeaded([homework("a", [60, 80, 90, 90, 90], 2)], rows, ctx);
     const row = result.rows[0];
@@ -87,7 +87,7 @@ describe("whereHeaded", () => {
     expect(result.takeaway).toContain("3.00");
   });
 
-  it("shows Pass or Fail for a Pass / Fail class and leaves it out of the GPA", () => {
+  it("shows Pass or Fail for a Pass / Fail course and leaves it out of the GPA", () => {
     const result = whereHeaded([homework("p", [80, 80, 80, 80], 2, { target: "Pass" })], rows, ctx);
     expect(result.rows[0]).toMatchObject({ passFail: true, projectedLabel: "Pass" });
     expect(result.gpaNow).toBeNull();

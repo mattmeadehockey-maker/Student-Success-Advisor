@@ -18,7 +18,7 @@ export default function GradingSettingsPage() {
   return (
     <SettingsScreen
       title="Grade scale & GPA"
-      description="The letter cutoffs and GPA points your dashboard uses. The starting values are Babson College's."
+      description="The letter cutoffs and GPA points the app uses. The starting values are Babson College's."
     >
       <Suspense fallback={<Loading label="your grade scale" />}>
         <GradingDetails />
@@ -37,7 +37,7 @@ async function GradingDetails() {
     <>
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Letter grades</CardTitle>
+          <CardTitle>Letters</CardTitle>
           <CardDescription className="text-xs">
             Each letter has the lowest percent that earns it and the GPA points it is worth. A course whose syllabus
             gave its own cutoffs keeps them; this scale covers every other course, and its points turn any letter into
@@ -56,7 +56,7 @@ async function GradingDetails() {
         <CardHeader>
           <CardTitle>Earlier grades</CardTitle>
           <CardDescription className="text-xs">
-            Your cumulative GPA from before the courses on your Dashboard, and the graded credits it is based on. It is
+            Your cumulative GPA from before the courses in this app, and the graded credits it is based on. It is
             blended into your cumulative GPA, weighted by those credits. Only count credits that are not already in a
             course here, and leave both empty if you have none.
           </CardDescription>

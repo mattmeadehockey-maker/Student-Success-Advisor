@@ -171,7 +171,7 @@ describe("earlier grades (prior GPA)", () => {
     expect(r).toMatchObject({ gpa: 3.25, credits: 64, counted: 1, priorCredits: 60 }); // (3.2*60 + 4*4) / 64
   });
 
-  it("is just the earlier GPA when nothing this term counts", () => {
+  it("is just the earlier GPA when nothing this semester counts", () => {
     expect(computeGpa([], rows, { gpa: 3.42, credits: 30 })).toMatchObject({ gpa: 3.42, credits: 30, counted: 0 });
   });
 

@@ -73,20 +73,20 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         wide
         id="next-letter"
         title="Points needed for the next letter"
-        subtitle="What it takes to move up a letter, what it takes to hold the one you have, and what each would do to your GPA. Pass / Fail classes show what it takes to stay passing."
+        subtitle="What it takes to move up a letter, what it takes to hold the one you have, and what each would do to your GPA. Pass / Fail courses show what it takes to stay passing."
         sampleSize={focus.sample}
         emptyMessage="Nothing to rank yet"
-        emptyHint="This needs graded work in at least one class that has a letter target."
+        emptyHint="This needs graded work in at least one course that has a letter target."
         takeaway={focus.takeaway ?? undefined}
         link={{ href: "/planner/semester", label: "See your plan for the semester" }}
       >
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Class</TableHead>
+              <TableHead>Course</TableHead>
               <TableHead>Grade now</TableHead>
-              <TableHead title="The next letter up, how far away it is, and the average you'd need on all the work still to come to finish there">
-                Next letter up
+              <TableHead title="The next letter, how far away it is, and the average you'd need on all the work still to come to finish there">
+                Next letter
               </TableHead>
               <TableHead title="The lowest average on the work still to come that still finishes at your current letter (or a pass)">
                 To keep what you have
@@ -94,7 +94,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
               <TableHead title="How likely the next letter is, based on what you've been scoring lately">
                 Outlook
               </TableHead>
-              <TableHead title="How much your semester GPA changes if this class finishes one letter higher (gain) or one letter lower (loss)">
+              <TableHead title="How much your semester GPA changes if this course finishes one letter higher (gain) or one letter lower (loss)">
                 Possible GPA Gain / Loss
               </TableHead>
             </TableRow>
@@ -106,7 +106,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
                   <Link
                     href={`/courses/${r.courseId}?tab=plan`}
                     className="inline-flex items-center gap-2 font-bold hover:text-primary hover:underline"
-                    title="Open this class's summary and plan"
+                    title="Open this course's summary and plan"
                   >
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden />
                     {r.code}
@@ -216,7 +216,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         subtitle="What a drop-lowest rule means for your next score"
         sampleSize={nets.sample}
         emptyMessage="No dropped scores yet"
-        emptyHint="A class with a drop-lowest rule and enough graded work to drop a score shows here."
+        emptyHint="A course with a drop-lowest rule and enough graded work to drop a score shows here."
         takeaway={nets.takeaway ?? undefined}
       >
         <ul className="space-y-3">

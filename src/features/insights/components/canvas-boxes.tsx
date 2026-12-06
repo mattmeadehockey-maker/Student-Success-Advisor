@@ -12,7 +12,7 @@ export function TimingBox({ timing }: { timing: SubmissionTiming }) {
     <StatBox
       id="early-submission"
       title="Scores by how early you submit"
-      subtitle="Your average score by how long before the deadline you handed the work in"
+      subtitle="Your average score by how long before the due date you handed the work in"
       sampleSize={timing.sample}
       emptyMessage="No timing pattern yet"
       emptyHint={`This needs at least 2 timing groups with ${DRIVER_MIN_GROUP} graded assignments each, from Canvas submission times, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}

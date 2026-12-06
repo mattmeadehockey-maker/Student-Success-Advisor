@@ -16,7 +16,7 @@ import { confidenceFor } from "@/shared/stats/confidence";
 import type { StatsCourse, StatsItem } from "@/shared/stats/types";
 import type { PlanInputs, Signals } from "./signals";
 import { TASK_TITLE_MAX } from "./task-limits";
-import type { Candidate, ClassTarget, Evidence, ExamPrepDate, PlanConfidence, RecipeType, TimeFrame } from "./types";
+import type { Candidate, CourseTarget, Evidence, ExamPrepDate, PlanConfidence, RecipeType, TimeFrame } from "./types";
 import {
   DRIVER_MIN_GROUP,
   PLAN_EXAM_GAP,
@@ -159,13 +159,13 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
   const upcoming = upcomingWork(i);
   const weekEnd = addDays(i.today, PLAN_WEEK_DAYS - 1);
   const inWeek = upcoming.filter((u) => u.day <= weekEnd);
-  const heavyWeeks = new Map(s.arc.weeks.filter((w) => w.heavy).map((w) => [w.weekStart, w]));
+  const busyWeeks = new Map(s.arc.weeks.filter((w) => w.busy).map((w) => [w.weekStart, w]));
 
-  // Start early: a heavy week is coming, and busy weeks have cost this student points.
+  // Start early: a busy week is coming, and busy weeks have cost this student points.
   const gap = s.crunch.gap;
   if (gap !== null && gap <= -PLAN_MIN_EFFECT) {
     for (const u of upcoming.filter((x) => x.day <= addDays(i.today, 13))) {
-      const week = heavyWeeks.get(startOfWeek(u.day));
+      const week = busyWeeks.get(startOfWeek(u.day));
       if (!week) continue;
       const ideal = addDays(u.day, -3);
       const target = later(i.today, ideal);
@@ -259,7 +259,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         payoffLabel: `Up to ${pts(-pair.gap)} in ${to.code}`,
         evidence: [ev("class-spillover", `${to.code} drops in ${from.code}'s busy weeks`, r1(-pair.gap), "pts")],
         sample: s.spillover.sample,
-        link: stat("habits", "class-spillover", "How one class affects another"),
+        link: stat("habits", "class-spillover", "How one course affects another"),
         task: { title: `Finish ${top.item.title}`, minutes: 60 },
       }),
     );
@@ -304,7 +304,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         sample: insight ? insight.scores : 0,
         confidence: insight ? undefined : "low",
         source: insight ? "this-semester" : "calendar",
-        link: stat("habits", "life-events", "How life events affect your scores"),
+        link: stat("habits", "life-events", "How journal entries affect your scores"),
         task: { title: `Finish ${top.item.title}`, minutes: 60 },
       }),
     );
@@ -366,7 +366,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         why: `A score below ${r0(net.floor)}% on it counts the same as ${r0(net.floor)}%.`,
         focus: `keep ${next.item.title} quick`,
         payoffPoints: PLAN_FLAT_PAYOFF.dropped,
-        payoffLabel: "Time back for other classes",
+        payoffLabel: "Time back for other courses",
         evidence: [ev("dropped-scores", "Score floor", r0(net.floor), "%")],
         sample: s.safety.sample,
         link: stat("targets", "dropped-scores", "Dropped scores"),
@@ -392,14 +392,14 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
           f.severity === "high"
             ? "It looks like a clear mistake or a long wait for a grade."
             : "It's worth a quick check.",
-        focus: `follow up on ${f.check === "ungraded" ? "ungraded work" : "a possible grading error"} in ${course.code}`,
+        focus: `follow up on ${f.check === "ungraded" ? "work waiting for a score" : "a possible grading error"} in ${course.code}`,
         payoffPoints: f.severity === "high" ? PLAN_FLAT_PAYOFF.auditHigh : PLAN_FLAT_PAYOFF.auditMedium,
         payoffLabel: "A possible grade correction",
         evidence: [ev("grading-errors", "Open flags", s.audit.findings.length, "count")],
         sample: 0,
         confidence: f.severity === "high" ? "high" : "medium",
         source: "this-semester",
-        link: stat("errors", "grading-errors", "Possible grading errors"),
+        link: stat("errors", "grading-errors", "Gradebook audit"),
         task: { title: `Email ${course.code} professor: ${f.title}`, minutes: 15 },
       }),
     );
@@ -468,7 +468,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
   const gap = s.crunch.gap;
   const gapReal = gap !== null && gap <= -PLAN_MIN_EFFECT;
   for (const w of s.arc.weeks) {
-    if (!w.heavy || w.weekStart <= thisMonday || w.weekStart > monthEnd) continue;
+    if (!w.busy || w.weekStart <= thisMonday || w.weekStart > monthEnd) continue;
     const due = upcoming.filter((u) => startOfWeek(u.day) === w.weekStart);
     const share = due.reduce((a, u) => a + u.share, 0);
     const effect = gapReal ? -gap : PLAN_FLAT_PAYOFF.noHistory;
@@ -552,7 +552,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         timeFrame: "month",
         course: i.courses.find((c) => c.id === within.courseId) ?? null,
         targetDate: thisMonday,
-        text: `Make ${within.code} your focus class this month: ${aOr(within.nextLetter)} ${within.nextLetter} is within reach.`,
+        text: `Make ${within.code} your focus course this month: ${aOr(within.nextLetter)} ${within.nextLetter} is within reach.`,
         why: `You're ${r1(within.gapToNext!)} pts from ${aOr(within.nextLetter)} ${within.nextLetter} and need ${r0(within.needed!)}% on what's left${within.recent !== null ? `; you've been averaging ${r0(within.recent)}%` : ""}.`,
         focus: `put extra time into ${within.code}`,
         payoffPoints: gain * PLAN_GPA_TO_POINTS,
@@ -593,7 +593,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         sample: 0,
         confidence: "medium",
         source: "this-semester",
-        link: stat("habits", "life-events", "How life events affect your scores"),
+        link: stat("habits", "life-events", "How journal entries affect your scores"),
         task: null,
       }),
     );
@@ -605,7 +605,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
 // This semester
 
 /** One stance per class: push, protect or accept. */
-export function classTargets(i: PlanInputs, s: Signals): ClassTarget[] {
+export function classTargets(i: PlanInputs, s: Signals): CourseTarget[] {
   return i.courses.map((c) => {
     const row = s.focus.rows.find((r) => r.courseId === c.id);
     const base = { courseId: c.id, code: c.code, color: c.color };
@@ -694,7 +694,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
         why: `Holding the ${safe.letter} needs ${r0(safe.keepNeeded!)}% on what's left${safe.recent !== null ? `, and you've been averaging ${r0(safe.recent)}%` : ""}.`,
         focus: `ease off in ${safe.code}`,
         payoffPoints: 1,
-        payoffLabel: "Time back for classes that need it",
+        payoffLabel: "Time back for courses that need it",
         evidence: [
           ev("next-letter", "Average needed to keep it", r0(safe.keepNeeded!), "%"),
           ...(safe.recent !== null ? [ev("next-letter", "Recent average", r0(safe.recent), "%")] : []),
@@ -804,7 +804,7 @@ export function semesterRecipes(i: PlanInputs, s: Signals): Candidate[] {
             ev("weekly-average", "Latest average", r0(last), "%"),
           ],
           sample: scoredWeeks.reduce((a, w) => a + w.scores, 0),
-          link: stat("trends", "grade-over-time", "Grade by class over time"),
+          link: stat("trends", "grade-over-time", "Grade by course over time"),
           task: null,
         }),
       );

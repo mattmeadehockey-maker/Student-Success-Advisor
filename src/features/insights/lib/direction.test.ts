@@ -41,7 +41,7 @@ describe("improvingOrSlipping", () => {
     expect(result.takeaway).toContain("DOWN is slipping");
   });
 
-  it("needs at least four scores in a class", () => {
+  it("needs at least four scores in a course", () => {
     expect(improvingOrSlipping([homework("a", [70, 80, 90])], ctx).rows).toEqual([]);
     expect(improvingOrSlipping(buildEmptySemester(), ctx)).toMatchObject({ rows: [], takeaway: null });
   });

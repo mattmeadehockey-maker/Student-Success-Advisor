@@ -2,7 +2,7 @@
  * Section 2, "How you got here": how grades moved over the semester.
  *
  * Three views, all built on the same rules as everything else here: the running grade of every course
- * (the grade engine's own history), the average score in each week (with the Calendar's own heavy-week
+ * (the grade engine's own history), the average score in each week (with the Calendar's own busy-week
  * rule marking the busy ones), and the semester GPA week by week (the app's own GPA function).
  */
 
@@ -94,7 +94,7 @@ export interface ArcWeek {
   hours: number;
   exams: number;
   /** The Calendar's rule: 18+ estimated hours of work, or 2+ exams. */
-  heavy: boolean;
+  busy: boolean;
 }
 
 export interface SemesterArc {
@@ -106,7 +106,7 @@ export interface SemesterArc {
 
 /**
  * `examDates` are the exam dates from the courses' key dates ("YYYY-MM-DD"). The Calendar counts them
- * on top of the exams it finds by title, so this does too and the two agree on which weeks are heavy.
+ * on top of the exams it finds by title, so this does too and the two agree on which weeks are busy.
  */
 export function semesterArc(
   courses: readonly StatsCourse[],
@@ -154,7 +154,7 @@ export function semesterArc(
       due: due.get(week)?.length ?? 0,
       hours: load.hours,
       exams: load.exams,
-      heavy: load.heavy,
+      busy: load.busy,
     });
   }
 

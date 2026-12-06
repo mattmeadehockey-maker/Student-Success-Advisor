@@ -116,7 +116,7 @@ describe("whatsWorking", () => {
     sample: 13,
     takeaway: null,
   });
-  const noCrunch = { heavy: null, light: null, gap: null, heavyWeeks: 0, takeaway: null, sample: 0 };
+  const noCrunch = { busy: null, light: null, gap: null, busyWeeks: 0, takeaway: null, sample: 0 };
   const noJournal = { tags: [], takeaway: null, sample: 0 };
 
   it("is null when no pattern clears its bar", () => {
@@ -126,24 +126,24 @@ describe("whatsWorking", () => {
   it("combines timing, workload and journal patterns, with the smallest sample", () => {
     const w = whatsWorking({
       timing: timing(90, 97),
-      crunch: { ...noCrunch, heavy: { avg: 91, n: 8 }, light: { avg: 92, n: 12 }, gap: -1, sample: 20 },
+      crunch: { ...noCrunch, busy: { avg: 91, n: 8 }, light: { avg: 92, n: 12 }, gap: -1, sample: 20 },
       journal: { tags: [{ tag: "Slept well", entries: 4, scores: 6, delta: 3.4 }], takeaway: null, sample: 6 },
     });
     expect(w!.sentence).toBe(
-      'You score best when you hand work in 3+ days early; heavy weeks haven\'t dragged your scores down; the week after a "Slept well" entry runs above your normal.',
+      'You score best when you hand work in 3+ days early; busy weeks haven\'t dragged your scores down; the week after a "Slept well" entry runs above your normal.',
     );
     expect(w!.figures.map((f) => f.value)).toEqual(["97%", "91% vs 92%", "+3.4 pts"]);
     expect(w!.sample).toBe(6);
     expect(w!.confidence).toBe("low");
   });
 
-  it("leaves out heavy weeks when they cost real points", () => {
+  it("leaves out busy weeks when they cost real points", () => {
     const w = whatsWorking({
       timing: timing(90, 97),
-      crunch: { ...noCrunch, heavy: { avg: 80, n: 8 }, light: { avg: 92, n: 12 }, gap: -12, sample: 20 },
+      crunch: { ...noCrunch, busy: { avg: 80, n: 8 }, light: { avg: 92, n: 12 }, gap: -12, sample: 20 },
       journal: noJournal,
     });
-    expect(w!.sentence).not.toContain("heavy");
+    expect(w!.sentence).not.toContain("busy");
   });
 });
 
