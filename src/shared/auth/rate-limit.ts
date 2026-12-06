@@ -23,6 +23,18 @@ export const SIGN_IN_FAILURES: Limit = { name: "sign-in", max: 20, windowMs: 15 
 /** Sign-up attempts (good or bad, so guessing invite codes is slowed too) from one address. */
 export const SIGN_UPS: Limit = { name: "sign-up", max: 10, windowMs: 60 * 60_000 };
 
+/** "Send the link again" for one account: once a minute, and a few times an hour. */
+export const VERIFY_RESEND_MINUTE: Limit = { name: "verify-minute", max: 1, windowMs: 60_000 };
+export const VERIFY_RESEND_HOUR: Limit = { name: "verify-hour", max: 5, windowMs: 60 * 60_000 };
+/** "Forgot password" requests, per address and per email typed, so nobody can flood an inbox. */
+export const RESET_REQUESTS_IP: Limit = { name: "reset-ip", max: 10, windowMs: 60 * 60_000 };
+export const RESET_REQUESTS_EMAIL: Limit = { name: "reset-email", max: 3, windowMs: 60 * 60_000 };
+/** Tries at a link's token (verify or reset) from one address. */
+export const TOKEN_TRIES: Limit = { name: "token", max: 30, windowMs: 15 * 60_000 };
+
+/** The longest window above; buckets older than this can be forgotten. */
+const LONGEST_WINDOW_MS = 60 * 60_000;
+
 const keyOf = (limit: Limit, who: string) => `${limit.name}|${who}`;
 
 /** Milliseconds until the address may try again, or 0 when it may now. */
@@ -34,8 +46,7 @@ export function limitedFor(limit: Limit, who: string, now: number = Date.now()):
 
 export function recordHit(limit: Limit, who: string, now: number = Date.now()): void {
   if (buckets.size > PRUNE_ABOVE) {
-    for (const [k, w] of buckets)
-      if (now - w.startedAt >= Math.max(SIGN_IN_FAILURES.windowMs, SIGN_UPS.windowMs)) buckets.delete(k);
+    for (const [k, w] of buckets) if (now - w.startedAt >= LONGEST_WINDOW_MS) buckets.delete(k);
   }
   const key = keyOf(limit, who);
   const w = buckets.get(key);

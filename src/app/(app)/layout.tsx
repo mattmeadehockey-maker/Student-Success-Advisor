@@ -1,7 +1,8 @@
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Nav, NavLinks, NavToggle } from "@/shared/app-shell/nav";
+import { AdminNavLink, Nav, NavLinks, NavToggle } from "@/shared/app-shell/nav";
+import { isAdminSession } from "@/shared/auth/admin";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { SemesterBar } from "@/shared/semester/semester-bar";
@@ -34,6 +35,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<NavLinks pathname={null} />}>
           <Nav />
         </Suspense>
+        <Suspense fallback={null}>
+          <AdminLink />
+        </Suspense>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
@@ -57,4 +61,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** Shown to admins only. Reads the session cookie, so it sits in its own <Suspense>. */
+async function AdminLink() {
+  return (await isAdminSession()) ? <AdminNavLink /> : null;
 }

@@ -24,11 +24,14 @@ import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, typ
 
 /**
  * The signed-in student. Every page, action and route reads data through this, so it is the one place
- * that decides whose data is shown: no valid session cookie sends the browser to the sign-in page.
+ * that decides whose data is shown: no valid session cookie sends the browser to the sign-in page, and an
+ * unconfirmed email to /verify-email.
  * Reads cookies, so callers render inside <Suspense>.
  */
 export async function getCurrentStudent(): Promise<Student> {
   const session = await currentSession();
+  // An account whose email isn't confirmed yet sees only the "check your inbox" page.
+  if (session && !session.emailVerified) redirect("/verify-email");
   const student = session ? db.select().from(students).where(eq(students.id, session.studentId)).get() : undefined;
   if (!student) redirect("/login");
   return student;

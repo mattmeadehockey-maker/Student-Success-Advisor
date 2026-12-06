@@ -17,6 +17,7 @@
     "db:studio": "drizzle-kit studio",
     "account:reset": "tsx src/shared/auth/reset-cli.ts",
     "invite": "tsx src/shared/auth/invites-cli.ts",
+    "admin": "tsx src/shared/auth/admin-cli.ts",
     "backup": "tsx src/features/data/lib/backup-cli.ts"
   },
   "dependencies": {

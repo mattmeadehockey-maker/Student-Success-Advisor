@@ -10,17 +10,18 @@ Written 2026-12-03 from the state of the code at that point. File names below ar
 
 Already done and in the code:
 
-| Piece | State |
-| --- | --- |
-| Accounts (username, email, password), long-lived sign-in | Done. Each account owns one `students` row. |
-| Per-student data | Courses, grades, tasks, syllabi, Canvas courses and review items are all keyed to `student_id`. Pages read through `getCurrentStudent()`. |
-| Semesters | Done (per student). |
-| **Canvas connection per account** | **Done in this change.** Settings → Canvas: paste feed link / Canvas address / token. Stored in `student_integrations`, link and token encrypted (AES-256-GCM, key in `APP_ENCRYPTION_KEY` or `data/secret.key`). Sync locks and retry clocks are now per student. Links are validated (https only, no IPs/localhost/private names, no redirects) because the server fetches them. |
-| Claude API key | **Done.** Settings → Syllabi: paste your own key (checked with Anthropic, stored encrypted). Syllabus reading and plan suggestions use the signed-in student's key; only the first account falls back to `.env.local`. |
-| Sign-up | Open to anyone who can reach the site. |
-| Password reset | None (no email sending). |
-| Time zone | Fixed at the default (`America/New_York`) for every new account; no picker. |
-| Empty-account experience | `NoData` / `NoCourses` text still talks about `db:fresh`. |
+| Piece                                                    | State                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts (username, email, password), long-lived sign-in | Done. Each account owns one `students` row.                                                                                                                                                                                                                                                                                                                                        |
+| Per-student data                                         | Courses, grades, tasks, syllabi, Canvas courses and review items are all keyed to `student_id`. Pages read through `getCurrentStudent()`.                                                                                                                                                                                                                                          |
+| Semesters                                                | Done (per student).                                                                                                                                                                                                                                                                                                                                                                |
+| **Canvas connection per account**                        | **Done in this change.** Settings → Canvas: paste feed link / Canvas address / token. Stored in `student_integrations`, link and token encrypted (AES-256-GCM, key in `APP_ENCRYPTION_KEY` or `data/secret.key`). Sync locks and retry clocks are now per student. Links are validated (https only, no IPs/localhost/private names, no redirects) because the server fetches them. |
+| Claude API key                                           | **Done.** Settings → Syllabi: paste your own key (checked with Anthropic, stored encrypted). Syllabus reading and plan suggestions use the signed-in student's key; only the first account falls back to `.env.local`.                                                                                                                                                             |
+| Sign-up                                                  | **Updated 2026-12-06:** open to anyone with the link, with email confirmation (Resend); an admin can switch it to invite only or closed on Admin → Site.                                                                                                                                                                                                                           |
+| Password reset                                           | **Updated 2026-12-06:** emailed reset link (Forgot password?), plus admin one-time passwords.                                                                                                                                                                                                                                                                                      |
+| Admin                                                    | **Updated 2026-12-06:** Admin page (users, sign-up switch, invites, counts, audit log); `npm run admin`. Day-to-day guide: `docs/running-the-site.md`.                                                                                                                                                                                                                             |
+| Time zone                                                | Done: picker in Settings → Account (2.5).                                                                                                                                                                                                                                                                                                                                          |
+| Empty-account experience                                 | Done: Getting started card (2.5).                                                                                                                                                                                                                                                                                                                                                  |
 
 ---
 
@@ -28,18 +29,18 @@ Already done and in the code:
 
 Everything else depends on this. Three options:
 
-| | A. Each friend runs their own copy | B. You host one copy for everyone | C. Container they run themselves |
-| --- | --- | --- | --- |
-| How | They install Node and run the app (the Windows launcher exists) | One small server with a public https address | Docker image + one command |
-| Their data | Stays on their computer | **On your server** | Stays on their machine |
-| Their Canvas token / Claude key | Never leaves their machine | **You hold the encrypted copies, and you (the operator) hold the key, so you can technically read them** | Never leaves their machine |
-| Setup for them | Hard (Node, npm, terminal) | Easy (sign up in a browser) | Medium |
-| Cost / upkeep for you | None | Hosting (~$5/mo), backups, updates, being on call | Packaging work |
-| Risk to you | Low | You become custodian of friends' grades and tokens | Low |
+|                                 | A. Each friend runs their own copy                              | B. You host one copy for everyone                                                                        | C. Container they run themselves |
+| ------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| How                             | They install Node and run the app (the Windows launcher exists) | One small server with a public https address                                                             | Docker image + one command       |
+| Their data                      | Stays on their computer                                         | **On your server**                                                                                       | Stays on their machine           |
+| Their Canvas token / Claude key | Never leaves their machine                                      | **You hold the encrypted copies, and you (the operator) hold the key, so you can technically read them** | Never leaves their machine       |
+| Setup for them                  | Hard (Node, npm, terminal)                                      | Easy (sign up in a browser)                                                                              | Medium                           |
+| Cost / upkeep for you           | None                                                            | Hosting (~$5/mo), backups, updates, being on call                                                        | Packaging work                   |
+| Risk to you                     | Low                                                             | You become custodian of friends' grades and tokens                                                       | Low                              |
 
 **Recommendation:** B if your friends are not technical (it is the only option where "just send them a link" works), but go in knowing the trust implication: you will be able to see their data and decrypt their tokens. Say so plainly to them, and keep the surface small (see section 4: feed link first, token optional). If you would rather not hold anyone's secrets, pick C (or A with a one-click installer) and skip sections 3-5.
 
-The rest of the plan assumes **B**, invite-only, a handful of friends (under ~20). Sections marked *(B only)* can be skipped for A/C.
+The rest of the plan assumes **B**, invite-only, a handful of friends (under ~20). Sections marked _(B only)_ can be skipped for A/C.
 
 ---
 
@@ -69,7 +70,7 @@ Every read and write must be scoped to the signed-in student. The pattern is alr
 
 **Result:** `src/lib/isolation.test.ts` (two students, same course code and same Canvas course id) calls every server action, the PDF route and every id-based reader as A with B's ids, and checks a whole-database snapshot is unchanged. Controls prove the owner can do the same things, and breaking an ownership check on purpose makes the suite fail. No cross-account read or write was found. Hardening done anyway: the Today and Timeline queries for tasks and key dates are now scoped in SQL (they were filtered after reading every student's rows), uploads moved to `data/uploads/<studentId>/` with reads and deletes refused outside the caller's folder (older flat files still open), and a test fails if anything under `src/` imports the seed/reset script or deletes the students table. The `db:*` scripts are local command-line tools for one machine; do not run them on a hosted copy.
 
-### 2.3 Sign-up control (S-M) *(B only)* - DONE
+### 2.3 Sign-up control (S-M) _(B only)_ - DONE
 
 Shipped: invite-only by default once an account exists. `ALLOW_SIGNUPS` (`true` open, `false` closed, unset invite). Single-use hashed codes in an `invites` table (7-day default expiry) from `npm run invite -- create|list|revoke`. Per-address limits (20 wrong sign-ins / 15 min, 10 sign-ups / hour) with `TRUST_PROXY=true` to read the proxy's X-Forwarded-For. I skipped the shared `SIGNUP_CODE` env var: one mechanism is easier to reason about, and a shared code can't be revoked per person. The policy is enforced inside the account-creation transaction (`createAccount(..., access)`), and the code is spent only when nothing else can fail. Tests: `src/lib/auth/signup.test.ts`. Limits are in memory, so a restart clears them; move them into the database if that matters.
 
@@ -100,9 +101,10 @@ A brand-new account lands on empty screens that mention the command line.
 
 **Result:** Settings → Account has a time zone picker (validated against the runtime's zone list, with a one-click "use this device's time zone"; saving rebuilds the plan). New accounts see a four-step Getting started card on the Calendar (time zone, Canvas, Claude key, first syllabus) until done or hidden. `students.timezone_set` and `setup_hidden` (migration `0009`) mark progress; every existing student is backfilled as set up. The empty-state copy no longer mentions `db:fresh`/`db:seed`. The student name is already taken from the username at sign-up and is not shown anywhere, so no display-name field was added.
 
-### 2.6 Hardening for a public address (M) *(B only)* - DONE
+### 2.6 Hardening for a public address (M) _(B only)_ - DONE
 
 Shipped (tests in `src/lib/security.test.ts`, plus an upload-limit case in the isolation suite):
+
 - **Headers** (`src/lib/security-headers.ts`, used by `next.config.ts`): `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and in production builds a Content-Security-Policy and HSTS (180 days, this host only). `X-Powered-By` is off. The CSP allows inline scripts (`script-src 'self' 'unsafe-inline'`) because a nonce would force every page to render per request and lose the static shell; everything else is locked to this site (no framing, no plugins, forms and fetches to self only). The syllabus PDF route is excluded from the site-wide set because built-in PDF viewers dislike a strict policy, and sets its own nosniff / frame / resource-policy headers. Checked on a real `next build` + `next start`: sign-in, Dashboard, Calendar and Settings work with no policy violations.
 - **Outbound addresses** (`src/lib/canvas/outbound.ts`): in production, plain http and localhost are refused for Canvas and the calendar feed, and the host is looked up and refused if it resolves to a loopback, private, link-local (cloud metadata), shared or multicast address, so a pasted link can't point the server at itself or its network. Not covered: a hostile DNS server answering differently the second time (needs pinning the connection to the checked address). The paste-time check for IP literals and `.local`-style names was already there.
 - **Upload limits** (`src/lib/syllabus/limits.ts`): 20 uploads per account per rolling day and 60 stored per account, on top of the 10 MB and `%PDF` checks. Extraction failure text was already sanitised (tests exist).
@@ -117,7 +119,7 @@ Shipped (tests in `src/lib/security.test.ts`, plus an upload-limit case in the i
 - `npm audit` and dependency updates on a schedule.
 - Cookies: already `httpOnly`, `sameSite=lax`, `secure` in production. Needs https in front (below).
 
-### 2.7 Deploy and operate (L) *(B only)* - PREPARED, NOT YET DEPLOYED
+### 2.7 Deploy and operate (L) _(B only)_ - PREPARED, NOT YET DEPLOYED
 
 Host chosen: Fly.io. Written and checked here: `Dockerfile`, `.dockerignore`, `fly.toml`, `deploy/docker-entrypoint.sh` (fixes volume ownership, applies a requested restore, starts the daily backup loop and `next start` as the unprivileged `node` user), `deploy/restore-pending.sh`, a `/healthz` route (public, database check only), `src/lib/backup.ts` + `npm run backup` (`VACUUM INTO`, atomic, newest 7 kept), `TRUST_PROXY=fly` (reads Fly's `Fly-Client-IP`), `tsx` moved to runtime dependencies so the invite/reset/backup commands run on the server, and the runbook `docs/deploy.md` (setup, data move, invites, backups on three layers, restore, uptime monitor, troubleshooting). Tests: `src/lib/backup.test.ts`, `src/lib/deploy.test.ts`. Verified without Docker or Fly by building a clean copy with `npm ci --ignore-scripts`, `next build`, `npm prune --omit=dev`, then `next start` on an empty data folder (health check, migrations, backup and invite commands all work). **Not verified:** the Docker image itself and a real Fly deploy (no `flyctl` or Docker on this machine), and Fly's `Fly-Client-IP` behaviour. Still the owner's: create the Fly account and card, set `APP_ENCRYPTION_KEY`, run `fly deploy`, set an uptime monitor, test one restore, and do one pull of an off-site copy.
 
@@ -125,7 +127,7 @@ Original notes:
 
 - Host: one small VM or a platform with a **persistent volume** (Fly.io, Railway, a $5 VPS). The app uses SQLite and local files, so it must run as **a single instance** (the sign-in throttle and sync locks are in memory). Don't scale horizontally.
 - `next build && next start` behind https (Caddy or the platform's proxy). Set `APP_ENCRYPTION_KEY` in the host's secret store, **not** on the data volume, so a stolen disk/backup doesn't contain both the ciphertext and the key.
-- Volume layout: `data/app.db` (+ WAL), `data/uploads/`. 
+- Volume layout: `data/app.db` (+ WAL), `data/uploads/`.
 - **Backups:** nightly `VACUUM INTO` copy of the database plus the uploads folder, kept off the server; test a restore once. Back up the encryption key separately, because without it every saved token is unreadable (people just paste them again, but know it).
 - Long requests: syllabus reading runs inside the upload request (up to about a minute). Check the platform's request timeout; if it bites, move extraction to a background job with a status page (L).
 - Uptime check and an alert if the process dies; a one-page runbook (restart, restore, rotate key).

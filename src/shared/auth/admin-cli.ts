@@ -1,0 +1,38 @@
+/**
+ *   npm run admin -- grant <username>    lets that account open the Admin page
+ *   npm run admin -- revoke <username>   takes it away
+ *   npm run admin -- list                who is an admin
+ * For when no admin can sign in (run on the server: fly ssh console -u node, then cd /app).
+ */
+
+import path from "node:path";
+import { openDb } from "@/shared/db/connection";
+import { grantAdminByUsername, listUsers } from "./admin-store";
+
+const USAGE = `Usage:
+  npm run admin -- grant <username>
+  npm run admin -- revoke <username>
+  npm run admin -- list`;
+
+function main() {
+  const [command, username] = process.argv.slice(2);
+  const db = openDb();
+  if (command === "list") {
+    const admins = listUsers(db).filter((u) => u.isAdmin);
+    console.log(admins.length ? admins.map((u) => `${u.username} <${u.email}>`).join("\n") : "No admins.");
+    return;
+  }
+  if ((command !== "grant" && command !== "revoke") || !username?.trim()) {
+    console.error(USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  if (!grantAdminByUsername(db, username, command === "grant")) {
+    console.error(`No account named "${username}".`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(command === "grant" ? `${username} is now an admin.` : `${username} is no longer an admin.`);
+}
+
+if (process.argv[1]?.split(path.sep).join("/").endsWith("src/shared/auth/admin-cli.ts")) main();

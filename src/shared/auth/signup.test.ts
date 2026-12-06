@@ -30,6 +30,7 @@ vi.mock("./session", () => ({
 }));
 
 import { signIn, signUp } from "./actions";
+import { setTransportForTests } from "@/shared/email/send";
 import { addressFrom } from "./client-ip";
 import { consumeInvite, createInvite, inviteIsValid, listInvites, normalizeCode, revokeInvite } from "./invites";
 import { createAccount, countAccounts } from "./accounts";
@@ -65,6 +66,7 @@ beforeEach(() => {
   resetThrottle();
   delete process.env.ALLOW_SIGNUPS;
   delete process.env.TRUST_PROXY;
+  setTransportForTests(async () => ({ ok: true }));
 });
 
 describe("sign-up policy", () => {
@@ -234,7 +236,7 @@ describe("the sign-up action", () => {
     expect(countAccounts(h.db)).toBe(1);
 
     const { code } = createInvite(h.db, { label: "Sam" });
-    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
+    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/verify-email$/);
     expect(countAccounts(h.db)).toBe(2);
     expect(await signUp(null, signUpForm("pat", code))).toMatchObject({ fields: { invite: expect.any(String) } });
   });
@@ -246,7 +248,7 @@ describe("the sign-up action", () => {
     expect(await signUp(null, signUpForm("sam", code))).toMatchObject({ message: "Sign-ups are closed." });
     expect(countAccounts(h.db)).toBe(1);
     process.env.ALLOW_SIGNUPS = "true";
-    await expect(signUp(null, signUpForm("sam"))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
+    await expect(signUp(null, signUpForm("sam"))).rejects.toThrow(/^NEXT_REDIRECT \/verify-email$/);
   });
 
   it("stops one address after too many attempts, but not another", async () => {
@@ -260,7 +262,7 @@ describe("the sign-up action", () => {
     });
     expect(countAccounts(h.db)).toBe(1);
     h.forwardedFor = "2.2.2.2";
-    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
+    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/^NEXT_REDIRECT \/verify-email$/);
   });
 });
 

@@ -1,0 +1,115 @@
+# Running the site
+
+The day-to-day guide for the person who runs the hosted copy (`ssadvisor` on Fly.io). First-time setup, backups and restoring are in [deploy.md](deploy.md). Run every command below in PowerShell from the project folder.
+
+## 1. Ship an update
+
+Every change goes the same way: commit it, back up the live database, then deploy.
+
+```powershell
+git checkout master
+git merge site-reorg
+fly ssh console -u node -C "npm run backup"
+fly deploy --ha=false
+```
+
+Then check that it's healthy:
+
+```powershell
+fly status
+fly logs
+```
+
+Open `https://ssadvisor.fly.dev/healthz`; it should say `ok`. Database changes (migrations) run by themselves when the app starts.
+
+**Roll back a bad deploy:** `fly releases --image` lists earlier images; deploy the last good one with `fly deploy --image <image> --ha=false`. The database only moves forward, so if the bad release changed it, restore the backup you made before deploying ([deploy.md](deploy.md), section 5).
+
+## 2. Secrets and settings
+
+| What                                                    | Where                 | How to change                                                                   |
+| ------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------- |
+| `APP_ENCRYPTION_KEY`                                    | Fly secret            | `fly secrets set APP_ENCRYPTION_KEY=...` (keep a copy in your password manager) |
+| `RESEND_API_KEY`                                        | Fly secret            | `fly secrets set RESEND_API_KEY=...`                                            |
+| `APP_URL`, `EMAIL_FROM`, `ALLOW_SIGNUPS`, `TRUST_PROXY` | `[env]` in `fly.toml` | Edit, commit, `fly deploy --ha=false`                                           |
+| Who can sign up                                         | **Admin → Site**      | Takes effect at once; wins over `ALLOW_SIGNUPS`                                 |
+
+`fly secrets list` shows which secrets are set, never their values. Setting a secret restarts the app by itself.
+
+## 3. Email (Resend)
+
+The site sends two emails: "confirm your email" after sign-up and "reset your password". They go through [Resend](https://resend.com) (free up to 3,000 a month).
+
+1. **Buy a domain** (for example at Cloudflare or Namecheap, about $10 a year).
+2. **Create a Resend account**, open **Domains → Add domain**, and enter the domain. A subdomain such as `mail.yourdomain.com` keeps the email records apart from the website's.
+3. **Add the DNS records Resend shows** (an MX record and TXT records for SPF and DKIM) at your domain registrar. Wait until Resend marks the domain **Verified**; usually minutes, up to a day.
+4. **Make an API key:** in Resend, **API Keys → Create API key** with **Sending access**, limited to that domain. Copy it, then:
+   ```powershell
+   fly secrets set RESEND_API_KEY=PASTE_KEY
+   ```
+5. **Set the sender** in `fly.toml` under `[env]` (remove the `#`), commit, and deploy:
+   ```toml
+   EMAIL_FROM = "Student Success Advisor <no-reply@mail.yourdomain.com>"
+   ```
+6. **Test it:** sign up with a second email address of yours, confirm it from the email, then use **Forgot password?** with it. **Admin → Site** shows "Email sending: Set up".
+
+Until the domain is verified, Resend's test sender only delivers to the email address you signed up to Resend with, so other people's confirmation emails won't arrive. Your own account is already confirmed, so you're never locked out. While email isn't working, you can let someone in from **Admin → Users → Manage → Mark email confirmed**.
+
+If emails don't arrive: check `fly logs` for `[email] Resend refused the message` (it gives Resend's reason, such as an unverified domain), and the **Emails** log in Resend's dashboard.
+
+## 4. Use your own domain for the site (optional)
+
+```powershell
+fly certs add app.yourdomain.com
+fly certs show app.yourdomain.com
+```
+
+Add the DNS records `fly certs show` asks for (a CNAME to `ssadvisor.fly.dev`, or A/AAAA records). When the certificate says **Issued**, change `APP_URL` in `fly.toml` to `https://app.yourdomain.com` and deploy, so email links point to the new address. The `.fly.dev` address keeps working.
+
+## 5. The Admin page
+
+Admins see **Admin** in the menu. The first account is the admin.
+
+- **Users:** every account, with whether its email is confirmed, sign-up date, last active and number of courses. **Manage** on a row can:
+  - resend the confirmation email, or mark the email confirmed
+  - email a password reset link, or make a one-time password to hand over yourself
+  - make or remove an admin
+  - turn the account off (signs them out and blocks sign-in) or back on
+  - delete the account and all of its data (type the username to confirm)
+
+  You can't turn off, demote or delete your own account here, and the last admin can't be removed.
+
+- **Site:** who can sign up (open, invite only or closed), invite codes, counts, whether email is set up, the latest backup, and a log of what admins did.
+
+**Locked out of the Admin page?** Make an account admin from the server:
+
+```powershell
+fly ssh console -u node -C "npm run admin -- grant <username>"
+```
+
+(`revoke` and `list` work the same way.)
+
+## 6. If sign-ups get abused
+
+1. **Admin → Site → Who can sign up → Invite only** (or **Closed**). This takes effect immediately.
+2. **Admin → Users:** turn off or delete the junk accounts. Accounts that never confirm their email are removed by themselves after 7 days.
+3. Limits already in place, per connection: 10 sign-up attempts an hour, 20 wrong passwords per 15 minutes, 1 confirmation email a minute per account, and 3 reset emails an hour per address.
+
+## 7. Cost and usage
+
+- **Fly:** `fly dashboard` opens billing and metrics. One `shared-cpu-1x` 1 GB machine plus a 1 GB volume is a few dollars a month. Don't add machines: the app must run on exactly one (see [deploy.md](deploy.md)).
+- **Resend:** the free plan's 3,000 emails a month (100 a day) is plenty for sign-ups and resets.
+- **Claude:** each person uses their own API key, so syllabus reading costs you nothing.
+- **Disk:** `fly ssh console -u node -C "df -h /app/data"`. If it gets full, grow it with `fly volumes extend <volume-id> --size 3`.
+
+## 8. Quick reference
+
+| Need                | Command                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| Deploy              | `fly deploy --ha=false`                                           |
+| Logs (live)         | `fly logs`                                                        |
+| Status              | `fly status`                                                      |
+| Shell on the server | `fly ssh console -u node`                                         |
+| Back up now         | `fly ssh console -u node -C "npm run backup"`                     |
+| List backups        | `fly ssh console -u node -C "ls /app/data/backups"`               |
+| Volume snapshots    | `fly volumes list`, then `fly volumes snapshots list <volume-id>` |
+| Restart             | `fly apps restart ssadvisor`                                      |

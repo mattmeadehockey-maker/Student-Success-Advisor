@@ -268,8 +268,10 @@ describe("source scan", () => {
   const read = (p: string) => fs.readFileSync(p, "utf8");
 
   it("the app never logs: no console calls outside the command-line tools", () => {
+    // The email sender is the one exception: it reports why Resend refused a message (status and Resend's words,
+    // for fly logs), and in development only prints the message so its links can be clicked. See send.test.ts.
     const offenders = files
-      .filter((p) => !/-cli\.ts$|db\/seed\.ts$/.test(rel(p)))
+      .filter((p) => !/-cli\.ts$|db\/seed\.ts$|^shared\/email\/send\.ts$/.test(rel(p)))
       .filter((p) => /\bconsole\.(log|info|warn|error|debug|trace)\b/.test(read(p)))
       .map(rel);
     expect(offenders).toEqual([]);

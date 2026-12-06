@@ -4,7 +4,7 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
 import { accounts, sessions, students } from "@/shared/db/schema";
@@ -88,6 +88,8 @@ export function createAccount(
           username,
           email,
           passwordHash: input.passwordHash,
+          // The person setting the app up runs it: no email to confirm (mail may not be set up yet), and admin rights.
+          ...(anyAccount ? {} : { emailVerifiedAt: now, isAdmin: true }),
         })
         .returning({ id: accounts.id })
         .get().id;
@@ -144,17 +146,26 @@ export function createSession(db: Db, accountId: string): string {
 /** Sessions don't expire; a day is how stale "last used" may get before it's refreshed. */
 const TOUCH_AFTER_MS = 24 * 3_600_000;
 
-export function findSession(
-  db: Db,
-  token: string,
-  now: Date,
-): { accountId: string; studentId: string; username: string } | null {
+export interface SessionInfo {
+  accountId: string;
+  studentId: string;
+  username: string;
+  /** False until the address is confirmed; the app sends such a browser to /verify-email. */
+  emailVerified: boolean;
+  isAdmin: boolean;
+}
+
+/** The session's account, or null. A disabled account's sessions are ended here, so disabling takes effect at once. */
+export function findSession(db: Db, token: string, now: Date): SessionInfo | null {
   const id = hashToken(token);
   const row = db
     .select({
       accountId: accounts.id,
       studentId: accounts.studentId,
       username: accounts.username,
+      emailVerifiedAt: accounts.emailVerifiedAt,
+      isAdmin: accounts.isAdmin,
+      disabledAt: accounts.disabledAt,
       lastUsedAt: sessions.lastUsedAt,
     })
     .from(sessions)
@@ -162,12 +173,18 @@ export function findSession(
     .where(eq(sessions.id, id))
     .get();
   if (!row) return null;
+  if (row.disabledAt) {
+    deleteSessionsFor(db, row.accountId);
+    return null;
+  }
   if (now.getTime() - row.lastUsedAt.getTime() > TOUCH_AFTER_MS)
     db.update(sessions).set({ lastUsedAt: now }).where(eq(sessions.id, id)).run();
   return {
     accountId: row.accountId,
     studentId: row.studentId,
     username: row.username,
+    emailVerified: row.emailVerifiedAt !== null,
+    isAdmin: row.isAdmin,
   };
 }
 
@@ -221,5 +238,32 @@ export function deleteAccountAndData(db: Db, accountId: string): string | null {
     if (!account) return null;
     tx.delete(students).where(eq(students.id, account.studentId)).run(); // everything else cascades
     return account.studentId;
+  });
+}
+
+/** How long a sign-up may sit unconfirmed before it is removed (freeing its username and email). */
+export const UNVERIFIED_GRACE_MS = 7 * 86_400_000;
+
+/**
+ * Removes accounts whose email was never confirmed within the grace period, with their (empty) data, so a typo
+ * or someone signing up with another person's address doesn't hold that name or address forever. Returns the
+ * student ids removed, for their upload folders.
+ */
+export function deleteStaleUnverified(db: Db, now: Date = new Date()): string[] {
+  return db.transaction((tx) => {
+    const stale = tx
+      .select({ studentId: accounts.studentId })
+      .from(accounts)
+      .where(
+        and(
+          isNull(accounts.emailVerifiedAt),
+          eq(accounts.isAdmin, false),
+          lt(accounts.createdAt, new Date(now.getTime() - UNVERIFIED_GRACE_MS)),
+        ),
+      )
+      .all()
+      .map((r) => r.studentId);
+    if (stale.length > 0) tx.delete(students).where(inArray(students.id, stale)).run();
+    return stale;
   });
 }

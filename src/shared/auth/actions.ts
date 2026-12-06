@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/shared/db/client";
-import { createAccount, findAccountByUsername } from "./accounts";
+import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
+import { createAccount, deleteStaleUnverified, findAccountById, findAccountByUsername } from "./accounts";
 import { clientAddress } from "./client-ip";
 import { decoyHash, hashPassword, verifyPassword } from "./password";
 import { limitedFor, recordHit, SIGN_IN_FAILURES, SIGN_UPS, waitText } from "./rate-limit";
 import { endSession, startSession } from "./session";
-import { signupPolicy } from "./signup-policy";
+import { sendVerificationEmail } from "./mailer";
+import { currentSignupPolicy } from "./site-settings";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
 import { validateSignUp, type SignUpField } from "./validate";
 
@@ -49,6 +51,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const check = validateSignUp(input);
   if (!check.ok) return { fields: check.errors, values };
 
+  // Sign-ups never confirmed within a week give their username and email back.
+  for (const studentId of deleteStaleUnverified(db)) await deleteStudentUploads(studentId);
+
   const created = createAccount(
     db,
     {
@@ -56,7 +61,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       email: check.value.email,
       passwordHash: await hashPassword(check.value.password),
     },
-    { policy: signupPolicy(process.env.ALLOW_SIGNUPS), inviteCode: text(formData, "invite") },
+    { policy: currentSignupPolicy(db), inviteCode: text(formData, "invite") },
   );
   if (!created.ok)
     return created.field === "form"
@@ -65,7 +70,12 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
   await startSession(created.accountId);
   forgetCachedPages();
-  redirect("/");
+  // Everyone but the first account confirms their address before using the app. If the email can't go out now,
+  // the next page says so and offers to send it again.
+  // (The first account, the person setting the app up, starts confirmed.)
+  if (findAccountById(db, created.accountId)?.emailVerifiedAt) redirect("/");
+  const sent = await sendVerificationEmail(created.accountId);
+  redirect(sent.ok ? "/verify-email" : "/verify-email?unsent=1");
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -94,9 +104,13 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     return { message: "Wrong username or password.", values };
   }
 
+  if (account.disabledAt)
+    return { message: "This account has been turned off. Ask the person who runs this site.", values };
+
   recordSuccess(username);
   await startSession(account.id);
   forgetCachedPages();
+  if (!account.emailVerifiedAt) redirect("/verify-email");
   // After an admin reset the person is taken straight to the change-password form.
   redirect(account.mustChangePassword ? "/settings/account" : "/");
 }

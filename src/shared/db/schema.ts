@@ -112,6 +112,12 @@ export const accounts = sqliteTable(
     passwordHash: text("password_hash").notNull(),
     /** Set by the admin reset command: the next sign-in is sent to change the password. */
     mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
+    /** When the owner of the address clicked the link we emailed; null until then (the app is closed to them). */
+    emailVerifiedAt: integer("email_verified_at", { mode: "timestamp_ms" }),
+    /** May use the Admin page (users, sign-up switch, invites). */
+    isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+    /** Set by an admin: the account can't sign in and its sessions end. */
+    disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -759,3 +765,48 @@ export const invites = sqliteTable("invites", {
   usedAt: integer("used_at", { mode: "timestamp_ms" }),
   usedByAccountId: text("used_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
 });
+
+export const EMAIL_TOKEN_PURPOSES = ["verify", "reset"] as const;
+export type EmailTokenPurpose = (typeof EMAIL_TOKEN_PURPOSES)[number];
+
+/**
+ * A link we emailed: confirm an address, or reset a password. `id` is the SHA-256 of the token in the link,
+ * so a copy of the database can't be used to follow one. Single use, and short-lived.
+ */
+export const emailTokens = sqliteTable(
+  "email_tokens",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    purpose: text("purpose", { enum: EMAIL_TOKEN_PURPOSES }).notNull(),
+    /** The address the link was sent to; a verify link only counts while the account still has that address. */
+    email: text("email").notNull(),
+    createdAt: createdAt(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("email_tokens_account_idx").on(t.accountId, t.purpose)],
+);
+
+/** Settings the admin changes from the Admin page, so they take effect without a redeploy. */
+export const siteSettings = sqliteTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+/** What admins did on the Admin page, newest first there. `target` is a username or setting, kept as text. */
+export const adminEvents = sqliteTable(
+  "admin_events",
+  {
+    id: id(),
+    actorAccountId: text("actor_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    actorName: text("actor_name").notNull(),
+    action: text("action").notNull(),
+    target: text("target"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("admin_events_created_idx").on(t.createdAt)],
+);

@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignUpForm } from "@/shared/auth/auth-forms";
 import { countAccounts } from "@/shared/auth/accounts";
-import { signupMode, signupPolicy } from "@/shared/auth/signup-policy";
+import { signupMode } from "@/shared/auth/signup-policy";
+import { currentSignupPolicy } from "@/shared/auth/site-settings";
 import { db } from "@/shared/db/client";
 import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
@@ -27,7 +28,7 @@ export default function SignUpPage() {
 /** Shows the form, with an invite-code field when one is needed, or says sign-ups are closed. */
 async function SignUpGate() {
   await connection(); // the answer depends on the database and the environment, not on the build
-  const mode = signupMode(signupPolicy(process.env.ALLOW_SIGNUPS), countAccounts(db));
+  const mode = signupMode(currentSignupPolicy(db), countAccounts(db));
   if (mode === "closed")
     return (
       <div className="space-y-4 text-sm">

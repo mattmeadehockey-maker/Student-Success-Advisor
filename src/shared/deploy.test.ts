@@ -68,6 +68,17 @@ describe("deployment files agree with each other", () => {
     expect(entrypoint).toContain("backup-cli.ts --loop");
   });
 
+  it("only runs scripts that exist (a moved file would quietly stop the backups)", () => {
+    const scripts = [...entrypoint.matchAll(/tsx\s+(\S+\.ts)/g)].map((m) => m[1]);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const f of scripts) expect(fs.existsSync(path.join(root, f)), f).toBe(true);
+    const pkg = JSON.parse(read("package.json")).scripts as Record<string, string>;
+    for (const [name, cmd] of Object.entries(pkg)) {
+      const file = /^tsx\s+(\S+\.ts)/.exec(cmd)?.[1];
+      if (file) expect(fs.existsSync(path.join(root, file)), `${name}: ${file}`).toBe(true);
+    }
+  });
+
   it("keeps shell scripts on LF line endings, which the container needs", () => {
     for (const f of ["deploy/docker-entrypoint.sh", "deploy/restore-pending.sh"])
       expect(read(f).includes(CR), `${f} has CRLF line endings`).toBe(false);
@@ -76,7 +87,7 @@ describe("deployment files agree with each other", () => {
 
   it("has the command-line tools the runbook tells you to run", () => {
     const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
-    for (const name of ["invite", "account:reset", "backup"]) expect(scripts[name], name).toBeTruthy();
+    for (const name of ["invite", "account:reset", "backup", "admin"]) expect(scripts[name], name).toBeTruthy();
     // They run through tsx on the server, so it must be a runtime dependency, not a dev one.
     expect(JSON.parse(read("package.json")).dependencies.tsx).toBeTruthy();
   });

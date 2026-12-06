@@ -1,0 +1,79 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+/** Plain-language privacy notice, linked from the sign-up page. Open to everyone. */
+export default function PrivacyPage() {
+  return (
+    <div className="min-h-dvh bg-muted px-4 py-10">
+      <article className="mx-auto max-w-2xl space-y-5 rounded-md border bg-card p-6 text-sm leading-relaxed shadow-sm">
+        <h1 className="font-heading text-2xl font-semibold">Privacy</h1>
+        <p>
+          Student Success Advisor is a small study tool run by one student for friends and classmates. It is not
+          affiliated with any school. Here is what it keeps and why.
+        </p>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">What is stored</h2>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              Your username, email address and a scrambled (hashed) copy of your password. Nobody can read the password.
+            </li>
+            <li>
+              What you add or sync: courses, assignments, grades, syllabi you upload (the PDF files too), journal
+              entries, plans and settings.
+            </li>
+            <li>
+              Your Canvas address, Canvas token or calendar link, and your Claude API key, if you add them. These are
+              stored encrypted and are never shown again or written to logs.
+            </li>
+            <li>A cookie that keeps you signed in. There are no ads, trackers or analytics.</li>
+          </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">How it is used</h2>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Your email is used only to confirm your address and to send password-reset links you ask for.</li>
+            <li>Canvas is read with your own token or link, only to bring your courses and grades in.</li>
+            <li>
+              Syllabi and transcripts you upload are sent to Anthropic&apos;s Claude, using your own API key, to read
+              out grading rules and dates. Nothing is sold or shared with anyone else.
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">Who can see it</h2>
+          <p>
+            Other users can&apos;t see your data. The person who runs the site has access to the server, so they can
+            technically read what is stored there, including your saved keys (they hold the encryption key), but never
+            your password. They don&apos;t look at it except to fix problems you ask about. The site is hosted on Fly.io
+            in the United States, and the database is backed up daily; backups are kept about a week on the server and
+            up to 30 days in Fly&apos;s disk snapshots.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">Deleting your data</h2>
+          <p>
+            <b>Settings → Account → Delete my account and data</b> removes your account, courses, grades, syllabi and
+            saved keys right away. Copies in backups age out within 30 days. Sign-ups never confirmed are removed after
+            7 days.
+          </p>
+        </section>
+
+        <p className="text-muted-foreground">
+          <Link href="/signup" className="underline underline-offset-4 hover:text-foreground">
+            Create an account
+          </Link>{" "}
+          ·{" "}
+          <Link href="/login" className="underline underline-offset-4 hover:text-foreground">
+            Sign in
+          </Link>
+        </p>
+      </article>
+    </div>
+  );
+}

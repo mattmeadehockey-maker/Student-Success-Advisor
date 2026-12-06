@@ -1,0 +1,159 @@
+"use server";
+
+/**
+ * What an admin can do from the Admin page. Each action checks admin rights itself (requireAdmin), acts on one
+ * account named by id, never on the admin's own account where that could lock them out, and is logged.
+ */
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/shared/db/client";
+import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
+import { clearStatsCache } from "@/shared/stats/memo";
+import { deleteAccountAndData, findAccountById } from "./accounts";
+import { adminCount, logAdminEvent, setAdmin, setDisabled } from "./admin-store";
+import { requireAdmin } from "./admin";
+import { markEmailVerified } from "./email-tokens";
+import { createInvite, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, revokeInvite } from "./invites";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./mailer";
+import { resetPassword } from "./reset";
+import { isSignupPolicy, setSignupPolicy } from "./site-settings";
+
+export type AdminResult = { ok: boolean; message: string; secret?: string } | null;
+
+const text = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+};
+
+function done(message: string, secret?: string): AdminResult {
+  revalidatePath("/admin", "layout");
+  return { ok: true, message, secret };
+}
+
+/** The admin and the account they picked. Refuses the admin's own account when `notSelf`. */
+async function target(formData: FormData, notSelf: boolean) {
+  const admin = await requireAdmin();
+  const account = findAccountById(db, text(formData, "accountId"));
+  if (!account) return { ok: false, admin, error: "That account no longer exists." } as const;
+  if (notSelf && account.id === admin.accountId)
+    return { ok: false, admin, error: "You can't do that to your own account here." } as const;
+  return { ok: true, admin, account } as const;
+}
+
+const log = (admin: { accountId: string; username: string }, action: string, targetName?: string) =>
+  logAdminEvent(db, { actorAccountId: admin.accountId, actorName: admin.username, action, target: targetName });
+
+export async function adminResendVerification(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  if (t.account.emailVerifiedAt) return { ok: false, message: `${t.account.username}'s email is already confirmed.` };
+  const sent = await sendVerificationEmail(t.account.id);
+  if (!sent.ok) return sent;
+  log(t.admin, "sent confirmation email", t.account.username);
+  return done(`Sent a new confirmation link to ${t.account.email}.`);
+}
+
+export async function adminMarkVerified(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  markEmailVerified(db, t.account.id);
+  log(t.admin, "marked email confirmed", t.account.username);
+  return done(`${t.account.username}'s email is marked confirmed.`);
+}
+
+export async function adminSendReset(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  const sent = await sendPasswordResetEmail(t.account.id);
+  if (!sent.ok) return sent;
+  log(t.admin, "sent password reset email", t.account.username);
+  return done(`Sent a password reset link to ${t.account.email}.`);
+}
+
+export async function adminOneTimePassword(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, true);
+  if (!t.ok) return { ok: false, message: t.error };
+  const result = await resetPassword(db, t.account.username);
+  if (!result.ok) return { ok: false, message: "That account no longer exists." };
+  log(t.admin, "made a one-time password", t.account.username);
+  return done(
+    `One-time password for ${t.account.username}. Give it to them privately; it's shown only now. They're signed out everywhere and asked to change it.`,
+    result.password,
+  );
+}
+
+export async function adminSetDisabled(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, true);
+  if (!t.ok) return { ok: false, message: t.error };
+  const disable = text(formData, "disable") === "yes";
+  if (disable && t.account.isAdmin && adminCount(db) <= 1)
+    return { ok: false, message: "That's the last admin; make someone else admin first." };
+  setDisabled(db, t.account.id, disable);
+  log(t.admin, disable ? "turned off account" : "turned on account", t.account.username);
+  return done(
+    disable ? `${t.account.username} is turned off and signed out.` : `${t.account.username} can sign in again.`,
+  );
+}
+
+export async function adminSetAdmin(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, true);
+  if (!t.ok) return { ok: false, message: t.error };
+  const makeAdmin = text(formData, "admin") === "yes";
+  if (makeAdmin && !t.account.emailVerifiedAt)
+    return { ok: false, message: "Confirm their email first; only confirmed accounts can be admins." };
+  setAdmin(db, t.account.id, makeAdmin);
+  log(t.admin, makeAdmin ? "made admin" : "removed admin", t.account.username);
+  return done(makeAdmin ? `${t.account.username} is now an admin.` : `${t.account.username} is no longer an admin.`);
+}
+
+export async function adminDeleteAccount(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, true);
+  if (!t.ok) return { ok: false, message: t.error };
+  if (text(formData, "confirmUsername").trim() !== t.account.username)
+    return { ok: false, message: `Type ${t.account.username} exactly to confirm.` };
+  if (t.account.isAdmin && adminCount(db) <= 1)
+    return { ok: false, message: "That's the last admin; make someone else admin first." };
+  const studentId = deleteAccountAndData(db, t.account.id);
+  if (studentId) {
+    await deleteStudentUploads(studentId);
+    clearStatsCache(studentId);
+  }
+  log(t.admin, "deleted account and data", t.account.username);
+  return done(`Deleted ${t.account.username} and all of their data.`);
+}
+
+export async function adminSetSignupMode(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const mode = text(formData, "mode");
+  if (!isSignupPolicy(mode)) return { ok: false, message: "Pick open, invite only or closed." };
+  setSignupPolicy(db, mode);
+  log(admin, "set sign-ups", mode);
+  revalidatePath("/signup");
+  return done(
+    mode === "open"
+      ? "Anyone with the link can sign up."
+      : mode === "invite"
+        ? "Sign-ups need an invite code."
+        : "Sign-ups are closed.",
+  );
+}
+
+export async function adminCreateInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const label = text(formData, "label").trim();
+  const days = Number(text(formData, "days") || DEFAULT_INVITE_DAYS);
+  if (!label) return { ok: false, message: "Say who it's for." };
+  if (!Number.isInteger(days) || days < 1 || days > MAX_INVITE_DAYS)
+    return { ok: false, message: `Days must be a whole number from 1 to ${MAX_INVITE_DAYS}.` };
+  const { code, expiresAt } = createInvite(db, { label, days });
+  log(admin, "made invite", label);
+  return done(`Invite for ${label}, good until ${expiresAt.toLocaleDateString("en-US")}. Shown only now:`, code);
+}
+
+export async function adminRevokeInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const removed = revokeInvite(db, text(formData, "inviteId"));
+  if (!removed) return { ok: false, message: "That invite was already used or removed." };
+  log(admin, "revoked invite");
+  return done("Invite revoked.");
+}

@@ -1,7 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 
-const PUBLIC_PATHS = new Set(["/login", "/signup", "/healthz"]);
+/** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/signup",
+  "/healthz",
+  "/verify",
+  "/forgot-password",
+  "/reset-password",
+  "/privacy",
+]);
 
 /**
  * Sends anyone without a session cookie to the sign-in page, and renews the cookie on every visit

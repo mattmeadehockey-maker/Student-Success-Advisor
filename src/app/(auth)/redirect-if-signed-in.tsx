@@ -3,6 +3,7 @@ import { currentSession } from "@/shared/auth/session";
 
 /** Someone already signed in has no use for these pages. Reads cookies, so render it inside <Suspense>. */
 export async function RedirectIfSignedIn() {
-  if (await currentSession()) redirect("/");
+  const session = await currentSession();
+  if (session) redirect(session.emailVerified ? "/" : "/verify-email");
   return null;
 }

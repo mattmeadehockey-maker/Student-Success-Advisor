@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChartLine, Database, House, ListTodo, Menu, NotebookPen, Settings } from "lucide-react";
+import { BookOpen, ChartLine, Database, House, ListTodo, Menu, NotebookPen, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from "react";
@@ -121,6 +121,25 @@ export function NavLinks({
         );
       })}
     </nav>
+  );
+}
+
+/** The Admin link, under the others; the layout only renders it for admins (the page checks again). */
+export function AdminNavLink() {
+  const active = isActive(usePathname(), "/admin");
+  return (
+    <Link
+      href="/admin"
+      aria-current={active ? "page" : undefined}
+      title="Admin"
+      className={cn(
+        "flex flex-col items-center gap-1 rounded-md px-1 py-2.5 text-[11px] leading-none font-bold text-rail-foreground/85 transition-colors hover:bg-rail-foreground/15 hover:text-rail-foreground focus-visible:outline-2 focus-visible:outline-rail-foreground",
+        active && "bg-rail-foreground text-rail hover:bg-rail-foreground hover:text-rail",
+      )}
+    >
+      <ShieldCheck className="size-6" aria-hidden />
+      <span className="max-md:sr-only">Admin</span>
+    </Link>
   );
 }
 

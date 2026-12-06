@@ -1,0 +1,215 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import type { AdminResult } from "@/shared/auth/admin-actions";
+import {
+  adminCreateInvite,
+  adminDeleteAccount,
+  adminMarkVerified,
+  adminOneTimePassword,
+  adminResendVerification,
+  adminRevokeInvite,
+  adminSendReset,
+  adminSetAdmin,
+  adminSetDisabled,
+  adminSetSignupMode,
+} from "@/shared/auth/admin-actions";
+import { nativeSelectClass } from "@/shared/ui/native-select";
+import type { SignupPolicy } from "@/shared/auth/signup-policy";
+
+type Action = (prev: AdminResult, fd: FormData) => Promise<AdminResult>;
+
+function Result({ state }: { state: AdminResult }) {
+  if (!state) return null;
+  return (
+    <div role={state.ok ? "status" : "alert"} className="space-y-1 text-xs">
+      <p className={state.ok ? "text-foreground" : "text-destructive"}>{state.message}</p>
+      {state.secret && (
+        <code className="block rounded bg-muted px-2 py-1 font-mono text-sm break-all select-all">{state.secret}</code>
+      )}
+    </div>
+  );
+}
+
+/** One button that runs one admin action on one account. */
+function ActionButton({
+  action,
+  accountId,
+  label,
+  fields = {},
+  variant = "outline",
+}: {
+  action: Action;
+  accountId: string;
+  label: string;
+  fields?: Record<string, string>;
+  variant?: "outline" | "destructive";
+}) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(action, null);
+  return (
+    <form action={run} className="space-y-1">
+      <input type="hidden" name="accountId" value={accountId} />
+      {Object.entries(fields).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
+      <Button type="submit" size="sm" variant={variant} disabled={pending}>
+        {pending ? "Working…" : label}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+function DeleteAccount({ accountId, username }: { accountId: string; username: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminDeleteAccount, null);
+  return (
+    <form action={run} className="space-y-2 rounded-md border border-destructive/40 p-3">
+      <input type="hidden" name="accountId" value={accountId} />
+      <label htmlFor={`confirm-${accountId}`} className="block text-xs">
+        Delete the account and all of its data. This can&apos;t be undone (except from a backup). Type <b>{username}</b>{" "}
+        to confirm.
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id={`confirm-${accountId}`}
+          name="confirmUsername"
+          autoComplete="off"
+          className="h-8 w-48"
+          spellCheck={false}
+        />
+        <Button type="submit" size="sm" variant="destructive" disabled={pending}>
+          {pending ? "Deleting…" : "Delete account"}
+        </Button>
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export interface ManagedUser {
+  id: string;
+  username: string;
+  verified: boolean;
+  isAdmin: boolean;
+  disabled: boolean;
+  self: boolean;
+}
+
+/** The actions for one account, opened from its row. */
+export function ManageUser({ user }: { user: ManagedUser }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button type="button" size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? "Close" : "Manage"}
+      </Button>
+      {open && (
+        <div className="mt-2 flex w-72 flex-col gap-2">
+          {!user.verified && (
+            <>
+              <ActionButton action={adminResendVerification} accountId={user.id} label="Resend confirmation email" />
+              <ActionButton action={adminMarkVerified} accountId={user.id} label="Mark email confirmed" />
+            </>
+          )}
+          <ActionButton action={adminSendReset} accountId={user.id} label="Email a password reset link" />
+          {user.self ? (
+            <p className="text-xs text-muted-foreground">
+              This is you. Use Settings → Account for your own password or to delete your account.
+            </p>
+          ) : (
+            <>
+              <ActionButton action={adminOneTimePassword} accountId={user.id} label="Make a one-time password" />
+              <ActionButton
+                action={adminSetAdmin}
+                accountId={user.id}
+                label={user.isAdmin ? "Remove admin" : "Make admin"}
+                fields={{ admin: user.isAdmin ? "no" : "yes" }}
+              />
+              <ActionButton
+                action={adminSetDisabled}
+                accountId={user.id}
+                label={user.disabled ? "Turn account back on" : "Turn account off"}
+                fields={{ disable: user.disabled ? "no" : "yes" }}
+                variant={user.disabled ? "outline" : "destructive"}
+              />
+              <DeleteAccount accountId={user.id} username={user.username} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MODES: { value: SignupPolicy; label: string; hint: string }[] = [
+  { value: "open", label: "Open", hint: "Anyone with the link can sign up (they confirm their email first)." },
+  { value: "invite", label: "Invite only", hint: "New accounts need a one-time invite code from below." },
+  { value: "closed", label: "Closed", hint: "Nobody new can sign up." },
+];
+
+export function SignupModeForm({ mode }: { mode: SignupPolicy }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSetSignupMode, null);
+  return (
+    <form action={run} className="space-y-3">
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Who can sign up</legend>
+        {MODES.map((m) => (
+          <label key={m.value} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="mode" value={m.value} defaultChecked={m.value === mode} className="mt-1" />
+            <span>
+              <span className="font-medium">{m.label}</span>
+              <span className="block text-xs text-muted-foreground">{m.hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Saving…" : "Save"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function CreateInviteForm() {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminCreateInvite, null);
+  return (
+    <form action={run} className="space-y-2">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="space-y-1 text-xs">
+          <span className="block">Who it&apos;s for</span>
+          <Input name="label" required maxLength={60} className="h-8 w-48" />
+        </label>
+        <label className="space-y-1 text-xs">
+          <span className="block">Good for</span>
+          <select name="days" defaultValue="7" className={`${nativeSelectClass} h-8`}>
+            {[1, 3, 7, 14, 30, 90].map((d) => (
+              <option key={d} value={d}>
+                {d} day{d === 1 ? "" : "s"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Making…" : "Make invite"}
+        </Button>
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function RevokeInviteButton({ inviteId }: { inviteId: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminRevokeInvite, null);
+  return (
+    <form action={run}>
+      <input type="hidden" name="inviteId" value={inviteId} />
+      <Button type="submit" size="sm" variant="ghost" disabled={pending}>
+        Revoke
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}

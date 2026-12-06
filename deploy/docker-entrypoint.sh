@@ -11,6 +11,6 @@ run_as_node() { setpriv --reuid=node --regid=node --clear-groups "$@"; }
 run_as_node sh /usr/local/bin/restore-pending.sh
 
 # Daily database backup, in the background; it exits with the container.
-run_as_node node_modules/.bin/tsx src/lib/backup-cli.ts --loop &
+run_as_node node_modules/.bin/tsx src/features/data/lib/backup-cli.ts --loop &
 
 exec setpriv --reuid=node --regid=node --clear-groups node_modules/.bin/next start -H 0.0.0.0 -p 8080

@@ -7,8 +7,16 @@ primary_region = "ewr"
 [env]
   # Fly's edge sets Fly-Client-IP itself; this lets the per-address sign-in and sign-up limits use it.
   TRUST_PROXY = "fly"
-  # Sign-up needs an invite code. "false" closes it completely, "true" opens it to anyone.
-  ALLOW_SIGNUPS = "invite"
+  # Who may sign up until an admin picks on Admin → Site (that choice then wins): "open" = anyone with the link
+  # (they confirm their email first), "invite" = an invite code is needed, "closed" = nobody.
+  ALLOW_SIGNUPS = "open"
+  # The site's public address. Links in emails (confirm your email, reset your password) point here.
+  # Change it when you add your own domain (docs/running-the-site.md).
+  APP_URL = "https://ssadvisor.fly.dev"
+  # Who emails come from. The domain must be verified in Resend; until then Resend's test sender is used, which
+  # can only deliver to the email address of your own Resend account.
+  # EMAIL_FROM = "Student Success Advisor <no-reply@yourdomain.com>"
+  # RESEND_API_KEY is a secret: fly secrets set RESEND_API_KEY=... (never put it in this file).
 
 # The database, uploaded PDFs and backups live on this volume (created once with `fly volumes create data`).
 [mounts]

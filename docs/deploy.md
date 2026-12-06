@@ -1,6 +1,6 @@
 # Running it on Fly.io
 
-One small always-on machine runs the app, with a disk (a Fly *volume*) that holds the database, uploaded PDFs and backups. Friends sign in at `https://<your-app>.fly.dev` with an invite code from you. Rough cost: a 1 GB shared machine plus a 1 GB volume is a few dollars a month; check [Fly's pricing](https://fly.io/docs/about/pricing/) for today's numbers.
+One small always-on machine runs the app, with a disk (a Fly _volume_) that holds the database, uploaded PDFs and backups. People sign up at `https://<your-app>.fly.dev` and confirm their email. **For day-to-day running (shipping updates, email, your own domain, the Admin page) see [running-the-site.md](running-the-site.md).** Rough cost: a 1 GB shared machine plus a 1 GB volume is a few dollars a month; check [Fly's pricing](https://fly.io/docs/about/pricing/) for today's numbers.
 
 The rules the setup follows, so you don't undo them by accident:
 
@@ -41,9 +41,9 @@ The rules the setup follows, so you don't undo them by accident:
 
 ## 2. First sign-in
 
-The server starts empty. Open the site and **Create an account**: the first account needs no invite code and becomes yours. Everyone after needs a code (below).
+The server starts empty. Open the site and **Create an account**: the first account needs no invite code or email confirmation, becomes yours, and is the admin. Everyone after confirms their email (and needs a code while sign-ups are invite only).
 
-**Want your current data on the server?** Do this *before* creating the account. Your local database comes across with your username and password; only saved Canvas and Claude keys have to be pasted again, because the server's key differs from your laptop's.
+**Want your current data on the server?** Do this _before_ creating the account. Your local database comes across with your username and password; only saved Canvas and Claude keys have to be pasted again, because the server's key differs from your laptop's.
 
 ```powershell
 # on your computer, in the project folder: a consistent copy of the database
@@ -56,7 +56,9 @@ fly ssh sftp shell
 fly ssh console -u node -C "sh -c 'echo app-YYYY-MM-DD.db > /app/data/RESTORE_FROM'"
 fly apps restart ssadvisor
 ```
+
 (Use today's date for `YYYY-MM-DD`.) The PDFs you uploaded are separate files. Bundle and unpack them:
+
 ```powershell
 tar czf uploads.tgz -C data uploads
 fly ssh sftp shell
@@ -65,24 +67,25 @@ fly ssh sftp shell
 fly ssh console -C "sh -c 'tar xzf /app/data/uploads.tgz -C /app/data && rm /app/data/uploads.tgz && chown -R node:node /app/data'"
 ```
 
-## 3. Inviting friends
+## 3. Who can sign up
+
+Sign-ups are open by default (`ALLOW_SIGNUPS = "open"` in `fly.toml`). Change it any time on **Admin → Site** (open, invite only, closed); that takes effect at once and wins over `fly.toml`. Invite codes are made on the same page, or from the command line:
 
 ```powershell
 fly ssh console -u node -C "npm run invite -- create Sam"
 ```
-It prints a code once; send it privately. They enter it on the Create account page. It works once and expires in 7 days. `npm run invite -- list` and `-- revoke <id>` work the same way. Always add `-u node`: running these as root could leave root-owned files on the disk that the app can't open.
 
-To stop new sign-ups entirely, set `ALLOW_SIGNUPS = "false"` in `fly.toml` and `fly deploy --ha=false`.
+Always add `-u node` to these commands: running them as root could leave root-owned files on the disk that the app can't open.
 
 ## 4. Everyday commands
 
-| Need | Command |
-| --- | --- |
-| Is it up? | `fly status`, `fly logs` |
-| Someone forgot their password | `fly ssh console -u node -C "npm run account:reset -- <username>"` (prints a one-time password; give it to them privately) |
-| Ship new code | `fly ssh console -u node -C "npm run backup"` first, then `fly deploy --ha=false` |
-| Roll back a bad deploy | `fly releases`, then `fly deploy --image <the earlier image> --ha=false`. The database only ever moves forward, so if the bad release changed it, restore a backup too (section 5). |
-| Look at the disk | `fly ssh console -u node -C "ls -la /app/data"` |
+| Need                          | Command                                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is it up?                     | `fly status`, `fly logs`                                                                                                                                                                            |
+| Someone forgot their password | They use **Forgot password?** on the sign-in page. Or Admin → Users → Manage → email a reset link / make a one-time password. Or `fly ssh console -u node -C "npm run account:reset -- <username>"` |
+| Ship new code                 | `fly ssh console -u node -C "npm run backup"` first, then `fly deploy --ha=false`                                                                                                                   |
+| Roll back a bad deploy        | `fly releases`, then `fly deploy --image <the earlier image> --ha=false`. The database only ever moves forward, so if the bad release changed it, restore a backup too (section 5).                 |
+| Look at the disk              | `fly ssh console -u node -C "ls -la /app/data"`                                                                                                                                                     |
 
 Fly's proxy and the app don't record request bodies, so passwords and tokens never reach the logs. Keep it that way: don't add request logging.
 
@@ -90,13 +93,14 @@ Fly's proxy and the app don't record request bodies, so passwords and tokens nev
 
 Three layers, because each covers something the others don't:
 
-| Layer | Made | Kept | Covers |
-| --- | --- | --- | --- |
+| Layer                                  | Made                                                            | Kept                  | Covers                                     |
+| -------------------------------------- | --------------------------------------------------------------- | --------------------- | ------------------------------------------ |
 | Database copies in `/app/data/backups` | The app makes one every day (`VACUUM INTO`, safe while it runs) | newest 7, on the disk | a bad deploy, a deleted account, a mistake |
-| Fly volume snapshots | Fly, daily | 30 days (set above) | the disk itself failing |
-| A copy on **your** computer | You, with the commands below | until you delete it | Fly itself being the problem |
+| Fly volume snapshots                   | Fly, daily                                                      | 30 days (set above)   | the disk itself failing                    |
+| A copy on **your** computer            | You, with the commands below                                    | until you delete it   | Fly itself being the problem               |
 
 **Pull a copy to your computer** (do this now and then, for example monthly, and before anything risky):
+
 ```powershell
 fly ssh console -u node -C "ls /app/data/backups"
 fly ssh sftp get /app/data/backups/app-YYYY-MM-DD.db offsite-app-YYYY-MM-DD.db
@@ -104,14 +108,17 @@ fly ssh console -u node -C "tar czf /app/data/uploads.tgz -C /app/data uploads"
 fly ssh sftp get /app/data/uploads.tgz offsite-uploads.tgz
 fly ssh console -u node -C "rm /app/data/uploads.tgz"
 ```
+
 Keep these somewhere private: they contain everyone's data (saved keys inside are encrypted, but grades and syllabi are not).
 
 **Restore a database copy** (from the server's folder, or one you uploaded with `sftp put` into `/app/data/backups/` under its `app-YYYY-MM-DD.db` name):
+
 ```powershell
 fly ssh console -u node -C "sh -c 'echo app-YYYY-MM-DD.db > /app/data/RESTORE_FROM'"
 fly apps restart ssadvisor
 fly logs
 ```
+
 The log says `Restored app-YYYY-MM-DD.db`. The database it replaced is kept in `/app/data/replaced/`, never deleted. Everyone's sessions inside that copy come back too.
 
 **Test a restore once** before you rely on it: make a backup, then restore it as above and sign in. Do it while you're the only user.

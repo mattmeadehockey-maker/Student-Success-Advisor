@@ -66,6 +66,14 @@ export function SignInForm() {
         spellCheck={false}
       />
       <Field id="password" label="Password" type="password" autoComplete="current-password" />
+      <p className="-mt-2 text-right text-xs">
+        <Link
+          href="/forgot-password"
+          className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          Forgot password or username?
+        </Link>
+      </p>
       {state?.message && (
         <p role="alert" className="text-sm text-destructive">
           {state.message}
@@ -111,7 +119,14 @@ export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
         autoCapitalize="none"
         spellCheck={false}
       />
-      <Field id="email" label="Email" type="email" error={f.email} autoComplete="email" />
+      <Field
+        id="email"
+        label="Email"
+        type="email"
+        error={f.email}
+        hint="We'll send a link to confirm it before you can start."
+        autoComplete="email"
+      />
       <Field
         id="password"
         label="Password"
@@ -129,6 +144,13 @@ export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        By creating an account you agree to how we handle your data:{" "}
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+          privacy
+        </Link>
+        .
+      </p>
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
