@@ -11,8 +11,9 @@ primary_region = "ewr"
   # (they confirm their email first), "invite" = an invite code is needed, "closed" = nobody.
   ALLOW_SIGNUPS = "open"
   # The site's public address. Links in emails (confirm your email, reset your password) point here.
-  # Change it when you add your own domain (docs/running-the-site.md).
-  APP_URL = "https://ssadvisor.fly.dev"
+  APP_URL = "https://studentsuccessadvisor.com"
+  # Visitors on these addresses are sent to APP_URL (same page), so everyone signs in on one address.
+  REDIRECT_FROM_HOSTS = "ssadvisor.fly.dev,www.studentsuccessadvisor.com"
   # Who emails come from. The domain must be verified in Resend; until then Resend's test sender is used, which
   # can only deliver to the email address of your own Resend account.
   EMAIL_FROM = "Student Success Advisor <no-reply@mail.studentsuccessadvisor.com>"

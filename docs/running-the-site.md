@@ -63,7 +63,9 @@ fly certs add app.yourdomain.com
 fly certs show app.yourdomain.com
 ```
 
-Add the DNS records `fly certs show` asks for (a CNAME to `ssadvisor.fly.dev`, or A/AAAA records). When the certificate says **Issued**, change `APP_URL` in `fly.toml` to `https://app.yourdomain.com` and deploy, so email links point to the new address. The `.fly.dev` address keeps working.
+Add the DNS records `fly certs show` asks for (a CNAME to `ssadvisor.fly.dev`, or A/AAAA records), with Cloudflare's proxy **off** (grey cloud, DNS only). When the certificate says **Issued**, change `APP_URL` in `fly.toml` to the new address and deploy, so email links point to it.
+
+**This site's setup (done 2026-12-06):** `studentsuccessadvisor.com` has an A record (`66.241.124.43`) and an AAAA record (`2a09:8280:1::23a:18d:0`), and `www` is a CNAME to `58ekr1q.ssadvisor.fly.dev`, all DNS only. `APP_URL` is `https://studentsuccessadvisor.com`, and `REDIRECT_FROM_HOSTS` sends visitors on `ssadvisor.fly.dev` and `www.` to it, keeping the page they asked for. To turn the redirect off, delete the `REDIRECT_FROM_HOSTS` line and deploy. Some school and work networks block newly registered domains for a while; test from a phone on mobile data if it won't load on campus.
 
 ## 5. The Admin page
 
