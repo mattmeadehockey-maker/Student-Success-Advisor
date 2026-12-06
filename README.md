@@ -1,8 +1,28 @@
 # Student Success Advisor
 
-A local web app that pulls your classes into one dashboard: a month calendar of what's due, a daily plan, and where each grade stands against your target.
+A web app that pulls your courses into one place: where each grade stands against your target, what to do next, a calendar of what's due, and what your scores say about how you work.
 
 Runs on your machine. Data lives in a local SQLite file (`data/app.db`). You sign in with a username and password (see [Accounts](#accounts)).
+
+## Site map
+
+The menu has six pages, then Settings. Pages that show a semester carry it in the address (`?semester=<id>`, or `?scope=all` on Insights), and the semester picker at the top changes it.
+
+| Page           | Address                                                                              | What is on it                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**       | `/`                                                                                  | Getting started (new accounts), the headline strip (**Do this**, **Heads up**, **Win**, **What's working**) and **Course standing**                                                                  |
+| **Courses**    | `/courses`                                                                           | GPA cards, semesters with their courses, uploaded syllabi                                                                                                                                            |
+| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Summary & plan**, **Grade breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                                                |
+| **Insights**   | `/insights` → `/insights/trends`                                                     | Tabs: **Trends**, **Drivers** (`/insights/drivers`), **Lost points** (`/insights/lost-points`), **Records** (`/insights/records`)                                                                    |
+| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                                                          |
+| **Planner**    | `/planner`                                                                           | Tabs: **Focus** (`/planner`), **This week** (`/planner/week`), **This month** (`/planner/month`), **This semester** (`/planner/semester`), **Calendar** (`/planner/calendar`, with **Needs review**) |
+| **Data**       | `/data`                                                                              | **Gradebook audit**, **Canvas sync**, **Backups**                                                                                                                                                    |
+| **Settings**   | `/settings`                                                                          | Account, Syllabi, Transcript, Canvas, Grade scale & GPA, Daily plan, and one screen per course (`/settings/courses/<id>`)                                                                            |
+| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                                                       |
+
+Old addresses (`/calendar`, `/plan`, `/courses?tab=week`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
+
+**Names.** Every label, heading, message and code identifier uses the words in [docs/glossary.md](docs/glossary.md) (course, semester, score, grade, category, kind of work…). Its second table maps the old page and section names to the new ones. Why each page and name was chosen is in [docs/reorg-decisions.md](docs/reorg-decisions.md).
 
 ## Setup
 
@@ -15,7 +35,7 @@ npm run db:seed     # loads a demo student with 4 made-up courses, to look aroun
 npm run dev         # http://localhost:3000
 ```
 
-When you're ready for your own classes, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then create your account at http://localhost:3000/signup and add classes by uploading a syllabus (Settings → Syllabi) or linking Canvas courses (Settings → Canvas). You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
+When you're ready for your own courses, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then create your account at http://localhost:3000/signup and add courses by uploading a syllabus (Settings → Syllabi) or linking Canvas courses (Settings → Canvas). You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
 
 The database is created and migrated automatically the first time the app or a script opens it.
 
@@ -27,36 +47,69 @@ Double-click **Launch Dashboard.cmd** in the project folder. It installs package
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server |
-| `npm test` | Unit tests (Vitest) |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript check |
-| `npm run backup` | Write a consistent copy of the database to `data/backups` (the server does this daily) |
-| `npm run invite -- create "Sam"` | Make a one-time sign-up code (also `list`, `revoke <id>`) |
-| `npm run account:reset -- <username>` | Print a one-time password for an account that forgot theirs |
-| `npm run db:seed` | Seed the demo student (only into an empty database) |
-| `npm run db:reset` | Delete all data and reseed the demo |
-| `npm run db:fresh` | Delete the demo and start an empty dashboard for your own classes. Refuses if you've added classes; `npm run db:fresh -- --yes` deletes those too |
-| `npm run db:generate` | Generate a migration after editing `src/lib/db/schema.ts` |
-| `npm run db:studio` | Browse the database in Drizzle Studio |
+| Command                               | What it does                                                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                         | Dev server                                                                                                                                        |
+| `npm run build` / `npm start`         | Production build / serve it                                                                                                                       |
+| `npm test`                            | Unit tests (Vitest); `npm run test:watch` re-runs on save                                                                                         |
+| `npm run lint`                        | ESLint                                                                                                                                            |
+| `npm run typecheck`                   | TypeScript check                                                                                                                                  |
+| `npm run backup`                      | Write a consistent copy of the database to `data/backups` (the server does this daily)                                                            |
+| `npm run invite -- create "Sam"`      | Make a one-time sign-up code (also `list`, `revoke <id>`)                                                                                         |
+| `npm run account:reset -- <username>` | Print a one-time password for an account that forgot theirs                                                                                       |
+| `npm run db:seed`                     | Seed the demo student (only into an empty database)                                                                                               |
+| `npm run db:reset`                    | Delete all data and reseed the demo                                                                                                               |
+| `npm run db:fresh`                    | Delete the demo and start an empty dashboard for your own courses. Refuses if you've added courses; `npm run db:fresh -- --yes` deletes those too |
+| `npm run db:generate`                 | Generate a migration after editing `src/shared/db/schema.ts`                                                                                      |
+| `npm run db:studio`                   | Browse the database in Drizzle Studio                                                                                                             |
+
+## Running the checks
+
+Run all four before committing; each must finish with no errors:
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # ESLint
+npm test            # every *.test.ts under src/
+npm run build       # production build: catches server/client boundary and prerender errors the others miss
+```
+
+Format only the files you touched: `npx prettier --write --print-width 120 <files>`.
+
+Tests sit next to the code they cover (`grade-chart.tsx` → its tests in the same folder). A folder of closely related modules has one test file named after the folder (`canvas/canvas.test.ts`). Tests never touch `data/app.db`: database tests open a throwaway SQLite file, and statistics tests use the made-up semesters in `src/shared/stats/test-fixtures.ts`. `src/shared/config.test.ts` pins every default in the config, so changing one is always deliberate.
 
 ## Environment variables
 
 Put these in `.env.local` (never committed). All are optional; each turns on the feature it is used for.
 
-| Variable                                            | Used for                                                                                                                                                                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_PATH`                                     | SQLite file location. Default `data/app.db`.                                                                                                                             |
-| `ANTHROPIC_API_KEY` | Old way to set the Claude key. Still honoured for the first account until it saves a key in **Settings → Syllabi**; other accounts never use it. |
-| `ANTHROPIC_MODEL` | Model used for everyone's syllabus reading and sub-task suggestions. Default `claude-sonnet-5-5`. |
-| `ALLOW_SIGNUPS` | Who may create an account once the first one exists. Unset = invite code needed (see [Accounts](#accounts)); `true` = anyone; `false` = nobody. |
-| `TRUST_PROXY` | Lets the per-address sign-in and sign-up limits tell visitors apart behind a proxy: `fly` on Fly.io (uses Fly's `Fly-Client-IP`), or `true` for exactly one proxy that appends to `X-Forwarded-For`. Never set it when the app is reachable directly: anyone could fake the headers. |
-| `APP_ENCRYPTION_KEY`                                | Optional. Any string of 16+ characters used to encrypt the Canvas links and tokens saved in the database. Without it, a random key is created once in `data/secret.key`. |
-| `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL` | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → Canvas**; after that they are ignored and can be deleted.    |
+| Variable                                            | Used for                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_PATH`                                     | SQLite file location. Default `data/app.db`.                                                                                                                                                                                                                                         |
+| `ANTHROPIC_API_KEY`                                 | Old way to set the Claude key. Still honoured for the first account until it saves a key in **Settings → Syllabi**; other accounts never use it.                                                                                                                                     |
+| `ANTHROPIC_MODEL`                                   | Model used for everyone's syllabus reading and sub-task suggestions. Default `claude-sonnet-5-5`.                                                                                                                                                                                    |
+| `ALLOW_SIGNUPS`                                     | Who may create an account once the first one exists. Unset = invite code needed (see [Accounts](#accounts)); `true` = anyone; `false` = nobody.                                                                                                                                      |
+| `TRUST_PROXY`                                       | Lets the per-address sign-in and sign-up limits tell visitors apart behind a proxy: `fly` on Fly.io (uses Fly's `Fly-Client-IP`), or `true` for exactly one proxy that appends to `X-Forwarded-For`. Never set it when the app is reachable directly: anyone could fake the headers. |
+| `APP_ENCRYPTION_KEY`                                | Optional. Any string of 16+ characters used to encrypt the Canvas links and tokens saved in the database. Without it, a random key is created once in `data/secret.key`.                                                                                                             |
+| `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL` | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → Canvas**; after that they are ignored and can be deleted.                                                                                                                |
 
 Restart `npm run dev` after changing `.env.local`. Keys are read only on the server; the Settings page shows whether each one is set, never its value.
+
+## Config reference
+
+Every number the analysis uses lives in [src/shared/config.ts](src/shared/config.ts), grouped by section, each with a comment saying what it means and its unit. Change one there and every page, statistic, plan step and empty-state message that uses it follows.
+
+| Section                             | Main settings                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Letter cutoffs and GPA points       | `DEFAULT_GRADE_SCALE` (A ≥ 93 … F), `BABSON_POINTS`, `FALLBACK_PASSING_PERCENT` (60)                                                                   |
+| How many scores a finding needs     | `CONFIDENCE_THRESHOLDS` (5 / 15 / 30 scores for low / medium / high), `DRIVER_MIN_GROUP`, `DIRECTION_MIN_SCORES`, `RECORDS_MIN_PER_HALF`, `STREAK_MIN` |
+| What a score means                  | `STRONG_SCORE_PERCENT` (90), `SUSPECT_DROP` (40 points)                                                                                                |
+| Momentum, consistency and direction | `MOMENTUM_WINDOW`, `MOMENTUM_MARGIN`, `CONSISTENCY_CUTOFF`, `DIRECTION_STEADY_WITHIN`                                                                  |
+| When a difference is real           | `SPILLOVER_CLEAR_GAP`, `WEEKDAY_MIN_GAP`, `WATCH_MARGIN`, `WITHIN_REACH_MARGIN`, the gradebook-audit and outlier limits                                |
+| Timing and busy weeks               | `TIMING_*_HOURS`, `JOURNAL_WINDOW_DAYS`, `BUSY_WEEK_HOURS` (18), `BUSY_WEEK_EXAMS` (2)                                                                 |
+| Planner                             | `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` (the daily plan's ranking), `PLAN_CAPS`, `PLAN_HORIZON_DAYS` (21), `BIG_ITEM_HOURS` (3), `BIG_ITEM_SHARE` (10%) |
+| Freshness                           | `GRADES_STALE_MS` (24 h), `CANVAS_AUTO_SYNC_AFTER_MS` (6 h), `DUE_SOON_WINDOW_MS` (48 h)                                                               |
+
+Input limits, security settings (sign-in throttling, password cost, sessions) and chart padding are kept next to the code they protect, not in the config. The colour and size tokens (`--chart-sm/md/lg`, the light and dark palettes) are in `src/app/globals.css`. The light/dark switch is in the page header; the choice is saved in the browser (`localStorage.theme`); with none saved the app follows the device.
 
 **Canvas is connected in the app, not in `.env.local`:** open **Settings → Canvas**, paste the links below and press **Save and sync**. Each account keeps its own connection. The calendar feed link and the token are stored encrypted (AES-256-GCM, key outside the database) and are never shown again or logged; the page shows only the Canvas host and whether each piece is saved. Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach.
 
@@ -103,7 +156,7 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 
 ## Getting started (a new account)
 
-A new account opens on the Calendar with a **Getting started** card of four steps, each a link to where it is done:
+A new account opens on Home with a **Getting started** card of four steps, each a link to where it is done:
 
 1. **Confirm your time zone** (Settings → Account). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
 2. **Connect Canvas** (Settings → Canvas): paste your calendar feed link.
@@ -114,7 +167,7 @@ The card goes away once all four are done, or sooner with **Hide this**. Account
 
 ## GPA and grade scale
 
-The top of the Dashboard shows two GPAs, both **as of today** from the grades entered so far: the newest semester (the first one in your order that has courses) and the cumulative GPA over every course.
+The top of the Courses page shows two GPAs, both **as of today** from the grades entered so far: the newest semester (the first one in your order that has courses) and the cumulative GPA over every course.
 
 - GPA is credit-weighted: the sum of (graded credits x GPA points) divided by the total credits, rounded to hundredths, which is how Babson College describes it.
 - **Graded credits** are a whole number from 1 to 12 set per course in Settings (the course's row). The box is greyed out when the course's target is **Pass / Fail**, and pass/fail courses are not counted. Courses with no credits set or no grade yet are listed as "Not counted" under the figure.
@@ -124,7 +177,7 @@ The top of the Dashboard shows two GPAs, both **as of today** from the grades en
 
 ## Semesters
 
-The **Dashboard** (the first item in the menu, before Calendar) shows your GPA and then lists courses under semesters ("Fall 2026"). Click a semester to open it: it shows the course previews and a syllabus upload that puts a new course into that semester.
+The **Courses** page shows your GPA and then lists courses under semesters ("Fall 2026"). Click a semester to open it: it shows the course previews and a syllabus upload that puts a new course into that semester.
 
 - **Add** one with the box at the top (a new semester goes to the top of the list).
 - **Rename** by clicking its name; Enter saves, Escape cancels. Names are unique per account, ignoring case.
@@ -134,11 +187,11 @@ The **Dashboard** (the first item in the menu, before Calendar) shows your GPA a
 
 ## Settings
 
-Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Canvas** (connection, sync, linking), **Grade scale & GPA**, **Daily plan** (daily cap), and one row per course (target grade, term start).
+Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Transcript** (your Workday transcript, for the full college history), **Canvas** (connection, sync, linking), **Grade scale & GPA**, **Daily plan** (daily cap), and one row per course (target grade, term start). How healthy the Canvas sync is, the gradebook audit and backups are on the **Data** page.
 
 ## Syllabus upload
 
-**Dashboard → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Syllabi** (pick the semester there), or **Update syllabus** on a course page (opens Settings → Syllabi with that course chosen).
+**Courses → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Syllabi** (pick the semester there), or **Update syllabus** on a course page (opens Settings → Syllabi with that course chosen).
 
 1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/<your student id>/`, where only your account can read it.
 2. Claude returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
@@ -147,11 +200,11 @@ Settings is a list; each row opens its own screen: **Account** (username, email,
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
    - Problems that block importing are listed at the bottom (for example a missing course code, or a points-based course with assignments lacking points), along with softer warnings (weights not adding to 100, assignments with no date or category).
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
-4. Uploads that are read but not imported stay listed at the top of the Dashboard and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
+4. Uploads that are read but not imported stay listed on the Courses page and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
 ## Canvas sync
 
-**Settings → Canvas** shows when each source last synced, any error, and a **Sync now** button. The app also syncs on its own when you open it and the last sync is more than 6 hours old.
+**Settings → Canvas** shows when each source last synced, any error, and a **Sync now** button; **Data → Canvas sync** shows the same health at a glance. The app also syncs on its own when you open it and the last sync is more than 6 hours old.
 
 1. The first sync lists your Canvas courses under **Canvas courses**. Nothing is imported yet.
 2. For each one, choose a course of yours to link it to (a match by course code is preselected), **Create a new course from Canvas**, or **Ignore**. Saving a link syncs that course right away.
@@ -162,7 +215,7 @@ How changes are merged: the app remembers what Canvas said last time.
 
 - If only Canvas changed (a new grade, a moved due date), the app takes it.
 - If only you changed it, your value stays.
-- If both changed and disagree, it goes to **Needs review** at the top of the Calendar page, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
+- If both changed and disagree, it goes to **Needs review** at the top of **Planner → Calendar**, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
 - The first time a course links, empty fields are filled from Canvas. A due date that differs only by time takes Canvas's time; other disagreements go to review.
 - An assignment that disappears from Canvas goes to review with **Delete it** or **Keep it** (keep unlinks it).
 
@@ -172,10 +225,10 @@ With only the calendar feed, sync adds assignments and keeps due dates current. 
 
 ## Daily plan
 
-The Calendar page's one-line summary (what's on your list today, what's due this week) comes from a daily plan: study tasks scheduled for today, plus anything due in the next 48 hours that has no task. It's rebuilt every time the Calendar loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
+The Planner's tabs show a daily plan: study tasks scheduled for each day, plus anything due in the next 48 hours that has no task. It's rebuilt whenever the Planner loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
 
 - **What gets planned:** upcoming assignments with a due date in the next 21 days. Graded, submitted, excused and undated items aren't planned.
-- **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula and its weights are documented at the top of `src/lib/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` to tune it. Each task shows the reasons behind its rank.
+- **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula is documented at the top of `src/features/planner/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` in `src/shared/config.ts` to tune it. Each task shows the reasons behind its rank.
 - **Big items** (estimated over 3 hours, or 10% or more of the final grade) are split into steps counted back from the due date, for example an exam: review notes 5 days before, practice problems 3 days before, practice exam the day before. Items without an hour estimate get one by kind (exam 5h, final 8h, essay or project 6h). Small items get a single task the day before.
 - **Sub-task titles:** with `ANTHROPIC_API_KEY` set, Claude suggests steps specific to each big item (one request covering up to 8 items, asked once per item, then stored). Without a key, or until Claude answers, built-in templates are used. Claude only suggests titles, lead days and minutes; the dates are always worked out by the app.
 - **Daily cap** (Settings → Daily plan, default 3 hours): each day is filled by priority up to the cap and the rest rolls to the next day. Work never rolls past its deadline (the due day for small items, the day before for big ones). If it can't fit by then, it stays on its last possible day and the day is marked **over cap**. Tasks you've checked off stay put and count toward their day.
@@ -187,15 +240,32 @@ The seed is built relative to today: the term always started 14 weeks ago, so yo
 
 ## Project layout
 
+Code is grouped by feature. A page in `src/app` is a thin shell that puts a feature's sections in `<Suspense>`; the feature folder owns the components, data reads and pure logic behind it. `src/shared` is what more than one feature uses.
+
 ```
-src/lib/grades/   Grade engine: pure TypeScript, no DB or UI imports, unit-tested
-src/lib/syllabus/ Syllabus extraction (Claude call + schema), review draft, import
-src/lib/canvas/   Canvas API client, calendar feed parser, reconciliation (pure), sync + review
-src/lib/plan/     Priority score, sub-task templates, scheduler (pure), replanning, Claude sub-tasks
-src/lib/db/       Drizzle schema, connection, seed, DB → engine mapping
-src/lib/auth/     Accounts, sessions, password hashing, sign-in throttle (src/proxy.ts redirects signed-out visitors)
-src/lib/data/     Server-only queries used by pages
-src/app/          Pages (App Router)
-src/components/   UI (shadcn/ui in components/ui)
-drizzle/          SQL migrations
+src/app/                  Pages and routes (App Router). (app)/ needs a signed-in account, (auth)/ is sign-in and sign-up
+src/features/
+  home/                   Home: headline strip, course standing, getting started
+  courses/                Courses and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
+  insights/               Insights tabs: trends, drivers, lost points, records, transcript history; routes.ts lists the tabs
+  journal/                Journal page, quick add, journal analysis
+  planner/                Planner tabs and calendar; plan/ is the daily plan (priority, scheduler, sub-tasks),
+                          plan-advice/ the week, month and semester plans
+  data/                   Data page: gradebook audit, backups; canvas/ is the Canvas client, sync and review,
+                          transcript/ the Workday transcript reader
+  <feature>/components/   UI       <feature>/data/   server-only reads       <feature>/lib/   pure logic, unit-tested
+src/shared/
+  config.ts               Every analysis threshold (see Config reference)
+  grades/                 Grade engine: pure TypeScript, no DB or UI imports
+  gpa/                    GPA and grade scale
+  stats/                  What the statistics share: scored assignments, confidence, kind of work, the stats cache (memo.ts)
+  data/                   Server-only reads used by several features, including the statistics context and cached-stats.ts
+  db/                     Drizzle schema, connection, seed, DB → engine mapping
+  auth/                   Accounts, sessions, password hashing, sign-in throttle (src/proxy.ts redirects signed-out visitors)
+  semester/, semesters/   The semester picker and the semester list
+  app-shell/              Menu, page header, loading and empty states
+  components/, ui/        Shared components (stat box, chart frame, section header) and shadcn/ui
+  claude/, integrations/, secrets/, settings/, theme/, lib/
+drizzle/                  SQL migrations
+docs/                     glossary.md, reorg-decisions.md, deploy.md and the specs
 ```

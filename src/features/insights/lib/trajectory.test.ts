@@ -10,6 +10,7 @@ import {
   runningTakeaway,
   semesterArc,
   type RunningLine,
+  weekStartLabel,
 } from "./trajectory";
 import { at, buildEmptySemester, buildSemester, FIXTURE_START, FIXTURE_TIME_ZONE } from "@/shared/stats/test-fixtures";
 import { DEFAULT_GRADE_SCALE } from "@/shared/config";
@@ -80,6 +81,12 @@ describe("semesterArc", () => {
     expect(arc.weeks.map((w) => w.week)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
     expect(week(1).weekStart).toBe("2026-08-31");
     expect(week(3).weekStart).toBe("2026-09-14");
+  });
+
+  it("labels a week by its Monday, the same in every time zone", () => {
+    expect(weekStartLabel(week(1))).toBe("Aug 31");
+    expect(weekStartLabel(week(3))).toBe("Sep 14");
+    expect(weekStartLabel({ weekStart: "2027-01-04" })).toBe("Jan 4");
   });
 
   it("averages the graded scores in each week and leaves out extra credit", () => {

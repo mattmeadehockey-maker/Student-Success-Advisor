@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLAN_BLURB, PLANNER_TABS } from "./routes";
-import { INSIGHTS_TABS } from "@/features/insights/routes";
 
-describe("section tabs", () => {
+const root = path.resolve(__dirname, "../../..");
+
+describe("Planner tabs", () => {
   it("lists the Planner's tabs in order, Focus first and only active on its own address", () => {
     expect(PLANNER_TABS.map((t) => t.href)).toEqual([
       "/planner",
@@ -15,8 +18,10 @@ describe("section tabs", () => {
     expect(Object.keys(PLAN_BLURB)).toEqual(["week", "month", "semester"]);
   });
 
-  it("lists Insights' tabs in the site map's order", () => {
-    expect(INSIGHTS_TABS.map((t) => t.label)).toEqual(["Trends", "Drivers", "Lost points", "Records"]);
-    expect(INSIGHTS_TABS.every((t) => t.href.startsWith("/insights/"))).toBe(true);
+  it("has a page for every tab", () => {
+    for (const t of PLANNER_TABS) {
+      const page = path.join(root, "src/app/(app)/planner/(tabs)", t.href.replace(/^\/planner\/?/, ""), "page.tsx");
+      expect(fs.existsSync(page), t.href).toBe(true);
+    }
   });
 });

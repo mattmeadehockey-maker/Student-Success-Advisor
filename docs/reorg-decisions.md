@@ -1034,3 +1034,37 @@ semester…" / "Loading course…" lines, now skeletons, on Home and the 12 cour
 browser: a chart in a closed box downloads nothing; opening it shows a skeleton, then the chart (the Recharts code
 arrives only then); a chart below the fold stays a skeleton until scrolled to; screen-reader labels are present before
 the drawing.
+
+## Stage 12: Tests, README and final checks
+
+**Audit.** Every test file sits next to the module it covers, or is named after its folder when it covers a folder of
+closely related modules (`canvas/canvas.test.ts`, `auth/auth.test.ts`, `plan/plan.test.ts`; 14 such files, the same
+14 kinds as at Stage 0). Modules added during the reorganisation that had no test of their own: the chart frame, section
+header and empty-semester message, `stats/gpa-course.ts`, `insights/routes.ts` (its check lived in the Planner's route
+test) and `weekStartLabel` (added in Stage 11). `CanvasError` is exercised by `canvas.test.ts` and `security.test.ts`.
+
+**Decisions.**
+
+| Choice           | Taken                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coverage measure | Module-level: test files, tests, and the share of logic modules (`.ts`) and components (`.tsx`) that have a test file of their own.                                                                                                                                                                                                                                                                                                                                                   | Line coverage needs `@vitest/coverage-v8`, which is not installed, and the brief says not to install packages unasked. Module-level counts can be taken for any commit, so Stage 0 and now are measured the same way. |
+| New tests        | `chart-frame.test.ts` (summary and skeleton served before the chart is on screen, size tokens, exact heights), `section-header.test.ts`, `empty-semester.test.ts`, `stats/gpa-course.test.ts` (fields carried over; letter from the course's own scale, or the default), `insights/routes.test.ts` (tab order, a page for every tab, `/insights` sends to the first tab), a page-for-every-tab check in `planner/routes.test.ts`, and `weekStartLabel` cases in `trajectory.test.ts`. | Each new folder-level module now has a mirrored test. The Insights tab assertions moved, unchanged, from the Planner's route test to the Insights one, so each folder tests its own routes.                           |
+| README           | New sections: Site map (every page, its address and what is on it), Names (glossary link), Running the checks, Config reference. Updated: project layout (`src/app`, `src/features/*`, `src/shared/*`), and every place that still said Dashboard, Calendar page or `src/lib`.                                                                                                                                                                                                        | Default. The README was written before the reorganisation and pointed at pages and folders that no longer exist.                                                                                                      |
+| Click-through    | All 26 pages (every menu page, every tab, a course page and its three tabs, All semesters, every Settings screen, transcript history) in light, dark and mobile (375 × 812), on the throwaway copy. Each load checked for an error screen, a page heading, horizontal overflow, the right theme and nothing still loading.                                                                                                                                                            | Default. The pages with a record id the demo copy lacks (`/syllabus/<id>`, `/transcript/<id>`) were not opened; their tests and the type check cover them.                                                            |
+
+**Results.**
+
+|                                   | Stage 0 (9c876a5) | Stage 12  |
+| --------------------------------- | ----------------- | --------- |
+| Test files                        | 64                | 76        |
+| Tests                             | 870               | 1084      |
+| Logic modules with their own test | 50 of 155         | 58 of 167 |
+| Components with their own test    | 0 of 120          | 4 of 144  |
+| Folder-level test files           | 14                | 14        |
+
+Type check, lint, all 1084 tests and the production build pass. Click-through: 78 page loads (26 pages × light, dark,
+mobile), no error screen, no horizontal scroll on mobile, every page with its heading and the chosen theme. The only
+console errors were the dev server's hot-reload socket, which the throwaway server does not run.
+
+Found and left alone (a behaviour change, outside this reorganisation): a course page's browser tab says only "Student
+Success Advisor", without the course's name. It was the same at Stage 0.
