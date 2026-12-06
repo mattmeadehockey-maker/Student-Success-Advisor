@@ -36,9 +36,12 @@ describe("deployment files agree with each other", () => {
     expect(fs.existsSync(path.join(root, "src/app/healthz/route.ts"))).toBe(true);
   });
 
-  it("tells the app which proxy to trust and keeps sign-up invite-only", () => {
+  it("tells the app which proxy to trust, opens sign-up, and links emails to the real site", () => {
     expect(fly).toContain('TRUST_PROXY = "fly"');
-    expect(fly).toContain('ALLOW_SIGNUPS = "invite"');
+    expect(fly).toContain('ALLOW_SIGNUPS = "open"');
+    expect(fly).toMatch(/^\s*APP_URL = "https:\/\//m);
+    // The Resend key is a secret, never a setting in this file.
+    expect(fly).not.toMatch(/^\s*RESEND_API_KEY\s*=/m);
   });
 
   it("holds no secrets", () => {
