@@ -11,9 +11,12 @@
  * the series color.
  */
 
-import { Line, LineChart, ReferenceArea, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartFrame } from "@/shared/components/chart-frame";
+import dynamic from "next/dynamic";
+import { ChartFrame, ChartSkeleton } from "@/shared/components/chart-frame";
 import type { ChartPoint } from "@/shared/data/courses";
+
+/** The drawing, downloaded when the chart comes on screen. */
+const GradePlot = dynamic(() => import("./grade-plot").then((m) => m.GradePlot), { loading: ChartSkeleton });
 
 export interface Forecast {
   /** End of term (ms since epoch): the last remaining due date. */
@@ -24,7 +27,7 @@ export interface Forecast {
   pace: number | null;
 }
 
-interface Props {
+export interface GradeChartProps {
   points: ChartPoint[];
   color: string;
   targetPercent: number;
@@ -37,15 +40,6 @@ interface Props {
   forecast?: Forecast;
 }
 
-interface Row {
-  t: number;
-  percent?: number;
-  plan?: number | null;
-  pace?: number | null;
-}
-
-const DAY = 86_400_000;
-
 export function GradeChart({
   points,
   color,
@@ -55,7 +49,7 @@ export function GradeChart({
   height = 96,
   showAxes = false,
   forecast,
-}: Props) {
+}: GradeChartProps) {
   if (points.length < 2 && !(forecast && points.length === 1)) {
     return (
       <div className="flex items-center text-xs text-muted-foreground" style={{ height }}>
@@ -63,49 +57,7 @@ export function GradeChart({
       </div>
     );
   }
-
-  const rows: Row[] = points.map((p) => ({ t: p.t, percent: p.percent }));
-  const lastHistory = rows.length - 1;
-  const lastPercent = points[lastHistory].percent;
-  if (forecast) {
-    rows[lastHistory] = { ...rows[lastHistory], plan: lastPercent, pace: lastPercent };
-    rows.push({ t: Math.max(forecast.endT, points[lastHistory].t + DAY), plan: forecast.plan, pace: forecast.pace });
-  }
-  const end = rows.length - 1;
-
-  const values = [
-    ...points.map((p) => p.percent),
-    targetPercent,
-    ...(forecast ? [forecast.plan, forecast.pace].filter((v): v is number => v !== null) : []),
-  ];
-  const lo = Math.max(0, Math.floor(Math.min(...values) - 3));
-  const hi = Math.min(110, Math.ceil(Math.max(...values) + 3));
-  const fmtDate = (t: number) =>
-    new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(new Date(t));
-
-  /** Text drawn at the end of a forecast line (only the last point gets one). */
-  const endLabel = (text: string, below: boolean) => {
-    const render = ({ x, y, index }: { x?: number | string; y?: number | string; index?: number }) =>
-      forecast && index === end && typeof x === "number" && typeof y === "number" ? (
-        <text
-          key={text}
-          x={x - 6}
-          y={below ? y + 14 : y - 7}
-          textAnchor="end"
-          fontSize={10}
-          fill="var(--muted-foreground)"
-        >
-          {text}
-        </text>
-      ) : (
-        <g key={`${text}${index}`} />
-      );
-    return render;
-  };
-
-  const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(0)}%` : "";
-  const paceLabel = forecast?.pace != null ? `Pace ${forecast.pace.toFixed(0)}%` : "";
-  const paceBelow = forecast?.plan == null || forecast?.pace == null || forecast.pace <= forecast.plan;
+  const lastPercent = points[points.length - 1].percent;
 
   return (
     <ChartFrame
@@ -114,114 +66,15 @@ export function GradeChart({
         forecast?.pace != null ? `, ${forecast.pace.toFixed(1)}% at your usual pace` : ""
       }`}
     >
-      <LineChart
-        data={rows}
-        margin={{ top: 8, right: showAxes ? 12 : 8, bottom: showAxes ? 4 : 2, left: showAxes ? 0 : 2 }}
-      >
-        <XAxis
-          dataKey="t"
-          type="number"
-          scale="time"
-          domain={["dataMin", "dataMax"]}
-          hide={!showAxes}
-          tickFormatter={fmtDate}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={{ stroke: "var(--border)" }}
-          minTickGap={40}
-        />
-        <YAxis
-          domain={[lo, hi]}
-          hide={!showAxes}
-          width={36}
-          tickFormatter={(v: number) => `${v}%`}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={false}
-        />
-        {forecast && (
-          <ReferenceArea y1={targetPercent} y2={hi} fill="var(--primary)" fillOpacity={0.06} stroke="none" />
-        )}
-        <ReferenceLine
-          y={targetPercent}
-          stroke="var(--muted-foreground)"
-          strokeOpacity={0.8}
-          strokeDasharray="4 3"
-          strokeWidth={1}
-          label={{
-            value: `Target ${targetLabel ?? `${targetPercent}%`}`,
-            position: "insideTopLeft",
-            fontSize: 10,
-            fill: "var(--muted-foreground)",
-          }}
-        />
-        <Tooltip
-          cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-          isAnimationActive={false}
-          content={({ active, payload }) => {
-            if (!active || !payload?.length) return null;
-            const p = payload[0].payload as Row;
-            return (
-              <div className="rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground">
-                <div className="text-muted-foreground">{fmtDate(p.t)}</div>
-                {p.percent !== undefined ? (
-                  <div className="figure text-sm">{p.percent.toFixed(1)}%</div>
-                ) : (
-                  <>
-                    {p.plan != null && <div className="tabular-nums">Plan {p.plan.toFixed(1)}%</div>}
-                    {p.pace != null && <div className="tabular-nums">Pace {p.pace.toFixed(1)}%</div>}
-                  </>
-                )}
-              </div>
-            );
-          }}
-        />
-        {forecast && forecast.pace !== null && (
-          <Line
-            type="linear"
-            dataKey="pace"
-            stroke="var(--muted-foreground)"
-            strokeWidth={1.5}
-            strokeDasharray="2 3"
-            dot={false}
-            activeDot={false}
-            connectNulls
-            isAnimationActive={false}
-            label={endLabel(paceLabel, paceBelow)}
-          />
-        )}
-        {forecast && forecast.plan !== null && (
-          <Line
-            type="linear"
-            dataKey="plan"
-            stroke={color}
-            strokeWidth={2}
-            strokeDasharray="5 4"
-            dot={false}
-            activeDot={false}
-            connectNulls
-            isAnimationActive={false}
-            label={endLabel(planLabel, false)}
-          />
-        )}
-        <Line
-          type="linear"
-          dataKey="percent"
-          stroke={color}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          isAnimationActive={false}
-          dot={(props: { cx?: number; cy?: number; index?: number }) =>
-            props.index === lastHistory && props.cx !== undefined && props.cy !== undefined ? (
-              <circle key="end" cx={props.cx} cy={props.cy} r={4} fill={color} stroke="var(--card)" strokeWidth={2} />
-            ) : (
-              <g key={`d${props.index}`} />
-            )
-          }
-          activeDot={{ r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2 }}
-        />
-      </LineChart>
+      <GradePlot
+        points={points}
+        color={color}
+        targetPercent={targetPercent}
+        targetLabel={targetLabel}
+        timeZone={timeZone}
+        showAxes={showAxes}
+        forecast={forecast}
+      />
     </ChartFrame>
   );
 }

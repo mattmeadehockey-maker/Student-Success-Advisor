@@ -1,6 +1,5 @@
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { improvingOrSlipping } from "@/features/insights/lib/direction";
-import { entriesBetween, entriesByWeek } from "@/features/journal/lib/journal-view";
+import { entriesBetween } from "@/features/journal/lib/journal-view";
 import {
   gpaByWeek,
   gpaImpact,
@@ -8,12 +7,12 @@ import {
   mergeRunningLines,
   runningGrades,
   runningTakeaway,
-  semesterArc,
 } from "@/features/insights/lib/trajectory";
 import { DirectionList } from "./direction-list";
 import { GpaTrajectoryChart, RunningGradeChart, SemesterArcChart } from "./trajectory-charts";
 import { StatBox } from "@/shared/components/stat-box";
 import { DIRECTION_MIN_SCORES } from "@/shared/config";
+import { arcFor, directionFor, journalByWeekFor } from "@/shared/data/cached-stats";
 
 /**
  * Insights → Trends: every class's grade over time, the semester's arc (average score by week), the GPA week by week,
@@ -31,14 +30,14 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
   const firstGrade = Math.min(...lines.flatMap((l) => l.points.map((p) => p.t)));
   const runningEntries = Number.isFinite(firstGrade) ? entriesBetween(ctx.journal, firstGrade, now.getTime()) : [];
   const courseLabels = ctx.allCourses.map((c) => ({ id: c.id, code: c.code, color: c.color }));
-  const arc = semesterArc(ctx.courses, ctx.examDates, scored);
+  const arc = arcFor(ctx);
   const arcWeeks = new Set(arc.weeks.map((w) => w.week));
-  const arcMarkers = [...entriesByWeek(ctx.journal, scored)]
+  const arcMarkers = [...journalByWeekFor(ctx)]
     .filter(([week]) => arcWeeks.has(week))
     .map(([week, entries]) => ({ week, entries }))
     .sort((a, b) => a.week - b.week);
 
-  const direction = improvingOrSlipping(ctx.courses, scored);
+  const direction = directionFor(ctx);
   const current = gpaByWeek(ctx.courses, ctx.scaleRows, scored, now);
   const others = ctx.otherSemesters
     .map((s) => ({

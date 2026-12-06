@@ -2,7 +2,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { formatDay } from "@/shared/lib/dates";
-import { earlyWarning, examVsHomework } from "@/features/insights/lib/drivers";
+import { earlyWarning } from "@/features/insights/lib/drivers";
 import { CourseLink, GapBar, pct, shortTitle, signed } from "./driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
 import {
@@ -13,6 +13,7 @@ import {
   EXAM_HOMEWORK_MIN_HOMEWORK,
   EXAM_IN_LINE_WITHIN,
 } from "@/shared/config";
+import { examVsHomeworkFor } from "@/shared/data/cached-stats";
 
 /** "5.1 pts lower", "in line", "2.0 pts higher": how exams compare with the work before them. */
 function gapWords(gap: number): string {
@@ -141,7 +142,7 @@ export async function ExamWarningSection({ semesterId }: { semesterId: string | 
 /** Exams against homework, class by class. */
 export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
-  const exams = examVsHomework(ctx.courses, { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart });
+  const exams = examVsHomeworkFor(ctx);
   const gapScale = Math.max(10, ...exams.rows.map((r) => Math.abs(r.gap)), Math.abs(exams.overall?.gap ?? 0));
 
   return (

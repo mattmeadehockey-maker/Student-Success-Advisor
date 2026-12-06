@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { focusRanking, safetyNets, topPriority, type KeepStatus, type Realism } from "@/features/planner/lib/next";
-import { computeStanding } from "@/features/home/lib/standing";
+import { topPriority, type KeepStatus, type Realism } from "@/features/planner/lib/next";
 import { cn } from "@/shared/lib/utils";
 import { CourseLink, pct } from "@/features/insights/components/driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
+import { focusFor, safetyNetsFor, standingFor } from "@/shared/data/cached-stats";
 
 const REALISM: Record<Realism, { label: string; className: string; note: string }> = {
   within: {
@@ -61,12 +61,11 @@ const loss = (n: number) => `\u2212${Math.abs(n).toFixed(2)}`;
 /** Section 5: where effort pays off most, and what different results would do to the GPA. */
 export async function NextSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
-  const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
-  const focus = focusRanking(ctx.courses, ctx.scaleRows, scored);
-  const nets = safetyNets(ctx.courses, scored);
+  const focus = focusFor(ctx);
+  const nets = safetyNetsFor(ctx);
   // The same pick as Home's Do this card.
   const first = topPriority(focus);
-  const graded = new Map(computeStanding(ctx.courses, scored).rows.map((r) => [r.courseId, r.gradedShare]));
+  const graded = new Map(standingFor(ctx).rows.map((r) => [r.courseId, r.gradedShare]));
 
   return (
     <>

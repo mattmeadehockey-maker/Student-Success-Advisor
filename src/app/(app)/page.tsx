@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading, NoCourses } from "@/shared/app-shell/no-data";
+import { NoCourses } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
@@ -22,7 +22,14 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <PageHeader title="Home" />
-      <Suspense fallback={<Loading label="your semester" />}>
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-6">
+            <HeadlineSkeleton />
+            <CourseStandingSkeleton />
+          </div>
+        }
+      >
         <HomeContent searchParams={searchParams} />
       </Suspense>
     </>

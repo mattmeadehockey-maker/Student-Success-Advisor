@@ -1,44 +1,34 @@
 "use client";
 
 /**
- * The three charts of Section 2. Styled like the course page's GradeChart: thin lines, hairline grid,
- * labels in text colors (never the series color), a 2px ring round dots. Each one has a text summary for
- * screen readers, and a table of the same numbers is one click away.
+ * The three Trends charts. Styled like the course page's GradeChart: thin lines, hairline grid, labels in text
+ * colors (never the series color), a 2px ring round dots. Each one has a text summary for screen readers, and a
+ * table of the same numbers is one click away. This file holds the legends, pickers and tables; the drawings are in
+ * trajectory-plots.tsx, downloaded only when a chart comes on screen.
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceLine,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { ChartFrame } from "@/shared/components/chart-frame";
+import dynamic from "next/dynamic";
+import { ChartFrame, ChartSkeleton } from "@/shared/components/chart-frame";
 import { CourseDot } from "@/shared/components/course-chip";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { cn } from "@/shared/lib/utils";
 import { BUSY_WEEK_EXAMS, BUSY_WEEK_HOURS } from "@/shared/config";
 import { groupByDay, type JournalEntryView } from "@/features/journal/lib/journal-view";
-import type { ArcWeek, RunningLine } from "@/features/insights/lib/trajectory";
+import { weekStartLabel, type ArcWeek, type RunningLine } from "@/features/insights/lib/trajectory";
 import { MarkerPanel, type CourseLabel } from "@/features/journal/components/journal-parts";
 
-const AXIS_TICK = { fontSize: 11, fill: "var(--muted-foreground)" };
-const AXIS_LINE = { stroke: "var(--border)" };
-
-function TooltipBox({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm">{children}</div>
-  );
-}
+/** The drawings, downloaded when a chart comes on screen. */
+const RunningGradePlot = dynamic(() => import("./trajectory-plots").then((m) => m.RunningGradePlot), {
+  loading: ChartSkeleton,
+});
+const SemesterArcPlot = dynamic(() => import("./trajectory-plots").then((m) => m.SemesterArcPlot), {
+  loading: ChartSkeleton,
+});
+const GpaTrajectoryPlot = dynamic(() => import("./trajectory-plots").then((m) => m.GpaTrajectoryPlot), {
+  loading: ChartSkeleton,
+});
 
 /** A "Show the numbers" fold under a chart, so nothing is only readable as a picture. */
 function DataTable({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
@@ -76,53 +66,6 @@ function DataTable({ caption, head, rows }: { caption: string; head: string[]; r
 
 // ---------------------------------------------------------------------------
 
-/** A numbered circle at the top of a chart for journal entries; click it (or press Enter) to read them. */
-function MarkerBadge({
-  viewBox,
-  text,
-  label,
-  onSelect,
-}: {
-  viewBox?: { x?: number; y?: number };
-  text: string;
-  label: string;
-  onSelect: () => void;
-}) {
-  const x = viewBox?.x ?? 0;
-  const y = viewBox?.y ?? 0;
-  const width = Math.max(18, text.length * 7 + 8);
-  return (
-    <g
-      role="button"
-      tabIndex={0}
-      aria-label={label}
-      style={{ cursor: "pointer" }}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-    >
-      <rect
-        x={x - width / 2}
-        y={y - 20}
-        width={width}
-        height={16}
-        rx={8}
-        fill="var(--primary)"
-        stroke="var(--card)"
-        strokeWidth={2}
-      />
-      <text x={x} y={y - 8.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--primary-foreground)">
-        {text}
-      </text>
-    </g>
-  );
-}
-
-const MARKER_LINE = { stroke: "var(--muted-foreground)", strokeOpacity: 0.6, strokeDasharray: "3 3" } as const;
 const MARKER_TOP = 28;
 
 function MarkerLegend() {
@@ -271,135 +214,25 @@ export function RunningGradeChart({
         )}
       </div>
       <ChartFrame size="lg" label={`Running grade by course. ${summary}`}>
-        <LineChart data={shownRows} margin={{ top: groups.length ? MARKER_TOP : 8, right: 64, bottom: 4, left: 0 }}>
-          <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
-          <XAxis
-            dataKey="t"
-            type="number"
-            scale="time"
-            domain={["dataMin", (max: number) => Math.max(max, lastMarker)]}
-            tickFormatter={fmtDate}
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={AXIS_LINE}
-            minTickGap={40}
-          />
-          <YAxis
-            domain={[lo, hi]}
-            ticks={ticks}
-            width={40}
-            tickFormatter={(v: number) => `${v}%`}
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={false}
-            allowDataOverflow
-          />
-          <Tooltip
-            cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-            isAnimationActive={false}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const row = payload[0].payload as Record<string, number>;
-              const focus = hoverId ?? selectedId;
-              return (
-                <TooltipBox>
-                  <div className="text-muted-foreground">{fmtDate(row.t)}</div>
-                  {drawn
-                    .filter((l) => row[l.courseId] !== undefined)
-                    .map((l) => (
-                      <div
-                        key={l.courseId}
-                        className={cn(
-                          "flex items-center gap-1.5 tabular-nums",
-                          focus !== null && focus !== l.courseId && "opacity-60",
-                          focus === l.courseId && "font-bold",
-                        )}
-                      >
-                        <CourseDot color={l.color} />
-                        {l.name} {row[l.courseId].toFixed(1)}%
-                      </div>
-                    ))}
-                  <div className="mt-1 text-muted-foreground">Click a line to pick that course</div>
-                </TooltipBox>
-              );
-            }}
-          />
-          {groups.map((g) => {
-            const text = g.entries.map((e) => e.number).join(", ");
-            return (
-              <ReferenceLine
-                key={g.day}
-                x={g.at}
-                {...MARKER_LINE}
-                label={{
-                  position: "top",
-                  content: (p) => (
-                    <MarkerBadge
-                      viewBox={p.viewBox as { x?: number; y?: number } | undefined}
-                      text={text}
-                      label={`Journal ${g.entries.length === 1 ? "entry" : "entries"} ${text}`}
-                      onSelect={() => setOpen(g.entries)}
-                    />
-                  ),
-                }}
-              />
-            );
-          })}
-          {/* The picked line is drawn last so it sits on top of the others. */}
-          {[...drawn]
-            .sort((a, b) => Number(a.courseId === selectedId) - Number(b.courseId === selectedId))
-            .map((l) => {
-              const end = ends.find((e) => e.id === l.courseId)!;
-              const isSelected = l.courseId === selectedId;
-              return (
-                <Line
-                  key={l.courseId}
-                  type="linear"
-                  dataKey={l.courseId}
-                  stroke={l.color}
-                  strokeWidth={isSelected ? 3.5 : 2}
-                  strokeOpacity={faded(l.courseId) ? 0.2 : 1}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  connectNulls
-                  isAnimationActive={false}
-                  dot={false}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => toggle(l.courseId)}
-                  onMouseEnter={() => setHoverId(l.courseId)}
-                  onMouseLeave={() => setHoverId(null)}
-                  label={(p: { x?: number | string; y?: number | string; index?: number }) => {
-                    const row = shownRows[p.index ?? -1];
-                    if (!row || row.t !== end.t || typeof p.x !== "number" || typeof p.y !== "number")
-                      return <g key={p.index} />;
-                    return (
-                      <text
-                        key="end"
-                        x={p.x + 8}
-                        y={p.y + (nudge.get(l.courseId) ?? 0) + 4}
-                        fontSize={11}
-                        fontWeight={isSelected ? 700 : 400}
-                        fill="var(--foreground)"
-                        fillOpacity={faded(l.courseId) ? 0.35 : 1}
-                        style={{ cursor: "pointer" }}
-                        onClick={() => toggle(l.courseId)}
-                      >
-                        {l.code}
-                      </text>
-                    );
-                  }}
-                  activeDot={{
-                    r: 4,
-                    fill: l.color,
-                    stroke: "var(--card)",
-                    strokeWidth: 2,
-                    style: { cursor: "pointer" },
-                    onClick: () => toggle(l.courseId),
-                  }}
-                />
-              );
-            })}
-        </LineChart>
+        <RunningGradePlot
+          shownRows={shownRows}
+          top={groups.length ? MARKER_TOP : 8}
+          groups={groups}
+          lastMarker={lastMarker}
+          fmtDate={fmtDate}
+          faded={faded}
+          lo={lo}
+          hi={hi}
+          ticks={ticks}
+          drawn={drawn}
+          ends={ends}
+          nudge={nudge}
+          selectedId={selectedId}
+          hoverId={hoverId}
+          onHover={setHoverId}
+          onToggle={toggle}
+          onOpenEntries={setOpen}
+        />
       </ChartFrame>
       {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
       <DataTable
@@ -431,14 +264,9 @@ export function SemesterArcChart({
   courses: CourseLabel[];
   timeZone: string;
 }) {
-  const router = useRouter();
   const labels = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const [open, setOpen] = useState<JournalEntryView[] | null>(null);
-  const busy = weeks.filter((w) => w.busy);
-  const fmtWeek = (w: ArcWeek) =>
-    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
-      new Date(`${w.weekStart}T00:00:00Z`),
-    );
+  const fmtWeek = weekStartLabel;
   const summary = weeks
     .filter((w) => w.avg !== null)
     .map((w) => `week ${w.week} ${Math.round(w.avg!)}%${w.busy ? " (busy)" : ""}`)
@@ -457,98 +285,12 @@ export function SemesterArcChart({
         {markers.length > 0 && <MarkerLegend />}
       </ul>
       <ChartFrame size="md" label={`Average score by week of the semester: ${summary}`}>
-        <BarChart
-          data={weeks}
-          margin={{ top: markers.length ? MARKER_TOP : 8, right: 8, bottom: 4, left: 0 }}
-          barCategoryGap="20%"
-        >
-          <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
-          {markers.map((m) => {
-            const text = m.entries.map((e) => e.number).join(", ");
-            return (
-              <ReferenceLine
-                key={m.week}
-                x={m.week}
-                {...MARKER_LINE}
-                label={{
-                  position: "top",
-                  content: (p) => (
-                    <MarkerBadge
-                      viewBox={p.viewBox as { x?: number; y?: number } | undefined}
-                      text={text}
-                      label={`Journal ${m.entries.length === 1 ? "entry" : "entries"} ${text}, week ${m.week}`}
-                      onSelect={() => setOpen(m.entries)}
-                    />
-                  ),
-                }}
-              />
-            );
-          })}
-          {busy.map((w) => (
-            <ReferenceArea key={w.week} x1={w.week} x2={w.week} fill="var(--muted)" fillOpacity={0.7} stroke="none" />
-          ))}
-          <XAxis
-            dataKey="week"
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={AXIS_LINE}
-            label={{
-              value: "Week of the semester",
-              position: "insideBottom",
-              offset: -2,
-              fontSize: 10,
-              fill: "var(--muted-foreground)",
-            }}
-            height={34}
-          />
-          <YAxis
-            domain={[0, 100]}
-            width={40}
-            tickFormatter={(v: number) => `${v}%`}
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={false}
-          />
-          <Tooltip
-            cursor={{ fill: "var(--muted)", fillOpacity: 0.5 }}
-            isAnimationActive={false}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const w = payload[0].payload as ArcWeek;
-              return (
-                <TooltipBox>
-                  <div className="font-bold">
-                    Week {w.week} <span className="font-normal text-muted-foreground">from {fmtWeek(w)}</span>
-                  </div>
-                  <div className="tabular-nums">
-                    {w.avg === null
-                      ? "Nothing graded yet"
-                      : `${w.avg.toFixed(1)}% average on ${w.scores} graded score${w.scores === 1 ? "" : "s"}`}
-                  </div>
-                  <div className="text-muted-foreground">
-                    {w.due} due{w.exams > 0 ? `, ${w.exams} exam${w.exams === 1 ? "" : "s"}` : ""}
-                    {w.busy ? " · busy week" : ""}
-                  </div>
-                  <div className="mt-1 text-muted-foreground">Click the bar to open that month in the Calendar</div>
-                </TooltipBox>
-              );
-            }}
-          />
-          <Bar
-            dataKey="avg"
-            radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
-            style={{ cursor: "pointer" }}
-            onClick={(_, index) => {
-              const w = weeks[index];
-              if (w) router.push(`/planner/calendar?month=${w.weekStart.slice(0, 7)}`);
-            }}
-          >
-            {weeks.map((w) => (
-              <Cell key={w.week} fill="var(--primary)" fillOpacity={w.busy ? 1 : 0.4} />
-            ))}
-          </Bar>
-        </BarChart>
+        <SemesterArcPlot
+          weeks={weeks}
+          top={markers.length ? MARKER_TOP : 8}
+          markers={markers}
+          onOpenEntries={setOpen}
+        />
       </ChartFrame>
       {open && <MarkerPanel entries={open} courses={labels} timeZone={timeZone} onClose={() => setOpen(null)} />}
       <DataTable
@@ -632,90 +374,7 @@ export function GpaTrajectoryChart({
         size="sm"
         label={`Semester GPA by week, ${current.points[0].gpa.toFixed(2)} in week ${current.points[0].week} to ${last.gpa.toFixed(2)} in week ${last.week}`}
       >
-        <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-          <CartesianGrid stroke="var(--border)" strokeOpacity={0.6} vertical={false} />
-          <XAxis
-            dataKey="week"
-            type="number"
-            domain={["dataMin", "dataMax"]}
-            allowDecimals={false}
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={AXIS_LINE}
-            tickFormatter={(w: number) => `W${w}`}
-            minTickGap={16}
-          />
-          <YAxis
-            domain={[lo, hi]}
-            width={36}
-            tickFormatter={(v: number) => v.toFixed(1)}
-            tick={AXIS_TICK}
-            tickLine={false}
-            axisLine={false}
-          />
-          <Tooltip
-            cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-            isAnimationActive={false}
-            content={({ active, payload }) => {
-              if (!active || !payload?.length) return null;
-              const row = payload[0].payload as { week: number; current?: number; compare?: number };
-              return (
-                <TooltipBox>
-                  <div className="text-muted-foreground">Week {row.week}</div>
-                  {row.current !== undefined && (
-                    <div className="tabular-nums">
-                      {current.name} {row.current.toFixed(2)}
-                    </div>
-                  )}
-                  {compare && row.compare !== undefined && (
-                    <div className="tabular-nums text-muted-foreground">
-                      {compare.name} {row.compare.toFixed(2)}
-                    </div>
-                  )}
-                </TooltipBox>
-              );
-            }}
-          />
-          {compare && (
-            <Line
-              type="linear"
-              dataKey="compare"
-              stroke="var(--muted-foreground)"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              dot={false}
-              activeDot={false}
-              connectNulls
-              isAnimationActive={false}
-            />
-          )}
-          <Line
-            type="linear"
-            dataKey="current"
-            stroke="var(--primary)"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            connectNulls
-            isAnimationActive={false}
-            dot={(props: { cx?: number; cy?: number; payload?: { week: number } }) =>
-              props.payload?.week === last.week && props.cx !== undefined && props.cy !== undefined ? (
-                <circle
-                  key="end"
-                  cx={props.cx}
-                  cy={props.cy}
-                  r={4}
-                  fill="var(--primary)"
-                  stroke="var(--card)"
-                  strokeWidth={2}
-                />
-              ) : (
-                <g key={`d${props.payload?.week}`} />
-              )
-            }
-            activeDot={{ r: 4, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
-          />
-        </LineChart>
+        <GpaTrajectoryPlot rows={rows} lo={lo} hi={hi} current={current} compare={compare} last={last} />
       </ChartFrame>
       {history.length >= 3 && (
         <div className="space-y-1.5">

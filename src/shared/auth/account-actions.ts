@@ -11,6 +11,7 @@ import type { ActionResult } from "@/features/courses/actions";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
+import { clearStatsCache } from "@/shared/stats/memo";
 import { deleteAccountAndData, deleteSessionsFor, findAccountById, setPassword } from "./accounts";
 import { hashPassword, verifyPassword } from "./password";
 import { currentSession, currentSessionToken, endSession } from "./session";
@@ -71,7 +72,11 @@ export async function deleteMyAccount(_prev: ActionResult | null, formData: Form
   if (!who.ok) return { ok: false, message: who.message };
 
   const studentId = deleteAccountAndData(db, who.id);
-  if (studentId) await deleteStudentUploads(studentId);
+  if (studentId) {
+    await deleteStudentUploads(studentId);
+    // Their statistics leave the server's memory with their data.
+    clearStatsCache(studentId);
+  }
   await endSession();
   revalidatePath("/", "layout");
   redirect("/login");

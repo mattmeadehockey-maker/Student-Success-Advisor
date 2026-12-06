@@ -31,6 +31,8 @@ import type { StatsCourse } from "@/shared/stats/types";
 import { allScoredItems, semesterStart } from "@/shared/stats/scored-items";
 
 export interface StatisticsContext {
+  /** Whose statistics these are (the cache in stats/memo.ts keeps each student's results apart). */
+  studentId: string;
   /** "all" when the student chose All semesters: `courses` then holds every semester's courses. */
   scope: "this" | "all";
   /** The whole career, term by term, and its totals; null in "this" scope or when there is nothing to show. */
@@ -158,6 +160,7 @@ export const getStatisticsContext = cache(async (semesterId?: string): Promise<S
   }
 
   return {
+    studentId: student.id,
     scope: all ? "all" : "this",
     career,
     timeZone: student.timezone,

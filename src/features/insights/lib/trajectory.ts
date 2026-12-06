@@ -97,6 +97,13 @@ export interface ArcWeek {
   busy: boolean;
 }
 
+/** The day a semester week starts, as the arc chart labels it ("Sep 29"). */
+export function weekStartLabel(w: Pick<ArcWeek, "weekStart">): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
+    new Date(`${w.weekStart}T00:00:00Z`),
+  );
+}
+
 export interface SemesterArc {
   weeks: ArcWeek[];
   best: ArcWeek | null;

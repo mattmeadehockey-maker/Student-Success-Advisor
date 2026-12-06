@@ -2,10 +2,11 @@ import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { gpaWaterfall, performanceByKind, pointsLost, type GpaWaterfall } from "@/features/insights/lib/points-lost";
+import { type GpaWaterfall } from "@/features/insights/lib/points-lost";
 import { CourseLink, pct } from "./driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
+import { byKindFor, pointsLostFor, waterfallFor } from "@/shared/data/cached-stats";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -118,10 +119,9 @@ function WaterfallRow({
 /** Section 4: where the GPA and the final grades lose points. */
 export async function PointsLostSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
-  const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
-  const waterfall = gpaWaterfall(ctx.courses, ctx.scaleRows, scored);
-  const lost = pointsLost(ctx.courses, scored);
-  const byType = performanceByKind(ctx.courses, scored);
+  const waterfall = waterfallFor(ctx);
+  const lost = pointsLostFor(ctx);
+  const byType = byKindFor(ctx);
 
   return (
     <>

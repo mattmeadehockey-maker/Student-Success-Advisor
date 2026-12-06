@@ -1,9 +1,9 @@
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { formatDay } from "@/shared/lib/dates";
 import { RECORDS_MIN_PER_HALF, STREAK_MIN, STRONG_SCORE_PERCENT } from "@/shared/config";
-import { personalRecords } from "@/features/insights/lib/records";
 import { StatBox } from "@/shared/components/stat-box";
 import { CourseLink, Figure, pct } from "./driver-parts";
+import { recordsFor } from "@/shared/data/cached-stats";
 
 const day = (ymd: string) => formatDay(ymd, { month: "short", day: "numeric" });
 
@@ -13,7 +13,7 @@ const day = (ymd: string) => formatDay(ymd, { month: "short", day: "numeric" });
  */
 export async function RecordsSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
-  const records = personalRecords(ctx.courses, { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart });
+  const records = recordsFor(ctx);
   const { best, streak, mostImproved } = records;
 
   return (

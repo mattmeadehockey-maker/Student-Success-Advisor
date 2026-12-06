@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
+import { cn } from "@/shared/lib/utils";
 import { getSemesterChoice, statsScopeId } from "@/shared/semester/server";
 import { EmptySemester } from "@/shared/semester/empty-semester";
 import { getStatisticsContext } from "@/shared/data/statistics";
@@ -24,8 +25,11 @@ export function InsightsTab({
   return (
     <Suspense
       fallback={
-        <div className="grid gap-4">
+        // The tab's grid with its first boxes, so the page keeps its shape while the numbers load.
+        <div className={cn("grid gap-4 md:grid-cols-2", !twoColumns && "xl:grid-cols-3")}>
           <StatBoxSkeleton wide />
+          <StatBoxSkeleton />
+          <StatBoxSkeleton />
         </div>
       }
     >

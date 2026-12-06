@@ -1,7 +1,4 @@
 import { getStatisticsContext } from "@/shared/data/statistics";
-import { crunchPenalty, journalInsights, spillover } from "@/features/insights/lib/drivers";
-import { submissionTiming } from "@/features/insights/lib/canvas-data";
-import { scoresByWeekday } from "@/features/insights/lib/weekday";
 import { TimingBox, WeekdayBox } from "./canvas-boxes";
 import { CourseLink, Figure, GapBar, pct, signed } from "./driver-parts";
 import { StatBox } from "@/shared/components/stat-box";
@@ -12,19 +9,19 @@ import {
   DRIVER_MIN_GROUP,
   JOURNAL_WINDOW_DAYS,
 } from "@/shared/config";
+import { crunchFor, journalInsightsFor, spilloverFor, timingFor, weekdayFor } from "@/shared/data/cached-stats";
 
 const NOT_ENOUGH = "Not enough scores on both sides to compare yet.";
 
 /** The habits and circumstances that move your scores, most actionable first. */
 export async function DriversSection({ semesterId }: { semesterId: string | undefined }) {
   const ctx = await getStatisticsContext(semesterId);
-  const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
 
-  const timing = submissionTiming(ctx.courses, scored);
-  const weekday = scoresByWeekday(ctx.courses, scored);
-  const crunch = crunchPenalty(ctx.courses, ctx.examDates, scored);
-  const spill = spillover(ctx.courses, scored);
-  const journal = journalInsights(ctx.courses, ctx.journal, scored);
+  const timing = timingFor(ctx);
+  const weekday = weekdayFor(ctx);
+  const crunch = crunchFor(ctx);
+  const spill = spilloverFor(ctx);
+  const journal = journalInsightsFor(ctx);
 
   return (
     <>

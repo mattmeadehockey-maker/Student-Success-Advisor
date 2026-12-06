@@ -4,16 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
-import { Loading } from "@/shared/app-shell/no-data";
 import { CourseDot } from "@/shared/components/course-chip";
 import { CourseWorkbench } from "@/features/courses/components/course-workbench";
+import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
 import { getCourseDetail } from "@/shared/data/courses";
 import { getCourseSyllabi } from "@/features/courses/data/syllabus";
 
 export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
   return (
-    <Suspense fallback={<Loading label="course" />}>
+    <Suspense fallback={<CourseSkeleton />}>
       <CourseDetailContent params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -935,3 +935,102 @@ snapshotted on the real-data copy before and after; see the line below.
 
 Visible text of all 36 pages on the real-data copy, before (Stage 9 commit) and after: 0 differing lines, so no number or
 word changed.
+
+## Stage 11: Performance
+
+**Audit.** Every page section is already its own async server component inside `<Suspense>`. Each reads one shared,
+request-scoped context (`getStatisticsContext`, wrapped in React `cache()`). Only the open Insights tab renders, and since
+Stage 9 a closed "Show detail" draws nothing. What was left:
+
+- **Repeated work.** Every request worked every analysis out again, and analyses that several pages show (course standing,
+  records, focus ranking, submission timing, busy weeks, the journal) were computed separately by Home, the Insights tabs and
+  the Planner.
+- **Chart code.** Recharts shipped in the first JavaScript of every page that could show a chart, about 140 KB gzipped,
+  even when every chart was closed or below the fold.
+- **Placeholders.** Home and the course page showed a bare "Loading…" line while they loaded, and an Insights tab showed one
+  grey box.
+
+**How it was measured.** All runs use copies of the real data (4 courses, 96 assignments, 1 semester).
+
+- _Compute:_ each section's calls, run 40–50 times in a Vitest harness (scratchpad only, not committed), median taken.
+- _Load time:_ the full streamed response from a production build (`next start`), median of 21 requests after 3 warm-up
+  requests.
+- _Bundle:_ every `<script src>` the page's HTML loads, gzipped.
+
+The machine's speed changed by about 3× during the session, because of other load on it. So the final load-time comparison
+runs the Stage 10 build and the Stage 11 build side by side and alternates requests between them. Each run's own medians are
+given, rather than numbers taken at different times.
+
+**Decisions.**
+
+| Choice                          | Taken                                                                                                                                                                                                                                                                                                                                                      | Why                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Per-section, on-demand compute  | Each section asks for only the analyses it shows, through named functions in `src/shared/data/cached-stats.ts` (`standingFor`, `recordsFor`, `timingFor`, …), called when the section renders.                                                                                                                                                             | Sections were already rendered on demand (Suspense, only the open tab, nothing behind a closed Show detail). Named per-analysis functions make each one a unit that can be cached and shared.   |
+| Memoization key                 | One slot per **student × semester (or All semesters) × analysis**. The slot holds the result together with a **fingerprint**: a SHA-1 of everything the analyses read (courses, scores, journal, key dates, scale, time zone…). `src/shared/stats/memo.ts`.                                                                                                | Default. The key is tied to the data itself, so it can never serve stale numbers: any change (a Canvas sync, an edited score, a new journal entry, a syllabus applied) gives a new fingerprint. |
+| Invalidation                    | Automatic: a different fingerprint replaces the slot. Explicit: deleting an account clears that student's slots. Bounded: at most 500 slots, least recently used dropped first.                                                                                                                                                                            | No write path has to remember to clear the cache. Memory stays bounded. A deleted student's results leave memory together with their data.                                                      |
+| What is not cached              | Analyses that read the clock: running grades, GPA by week and GPA impact (Trends), the gradebook audit, the exam warning, what is still worth the most.                                                                                                                                                                                                    | Their results change as time passes even when the data doesn't, so caching them would mean either keying on the exact time (useless) or showing slightly old numbers (a behaviour change).      |
+| Safety net                      | Outside production a cached result is frozen, so code that tried to change a shared result would fail in dev and tests. In production nothing is frozen, so there is no cost.                                                                                                                                                                              | Two pages share one result object, so a page that sorted it in place would change what the other page shows. The dev click-through and the 36-page comparison ran with the freeze on.           |
+| Lazy chart code                 | Each chart is split. The frame, legend, picker, screen-reader summary and "Show the numbers" table stay in `*-chart(s).tsx` and render on the server as before. The Recharts drawing moved to `trajectory-plots.tsx`, `career-plot.tsx` and `grade-plot.tsx`, loaded with `next/dynamic`.                                                                  | Recharts is no longer in any page's first JavaScript. Nothing a screen reader or the number table shows moved behind the lazy load.                                                             |
+| Charts render only when visible | `ChartFrame` watches itself with an IntersectionObserver and draws its plot once it is within 200 px of the screen. Until then it shows a skeleton of the chart's exact height.                                                                                                                                                                            | Default. Charts below the fold or in a closed box cost nothing, and the page doesn't jump when a chart appears.                                                                                 |
+| Skeleton loaders                | Charts: a pulsing block of the chart's height (`ChartSkeleton`), also used while the chart code downloads. Home: the headline strip and course standing skeletons in place of "Loading your semester…". Insights tabs: the tab's grid with three box skeletons. Course page: a header-and-boxes skeleton (`CourseSkeleton`) in place of "Loading course…". | Each page keeps its shape while it loads. Settings and other form pages keep their one-line "Loading…", because they load in a few milliseconds and have no statistics.                         |
+
+**Before / after.**
+
+Stats compute per page (ms, median, production mode, same run; uncached = cache emptied before every run; cached = a repeat
+visit with unchanged data):
+
+| Page                   | Before | After, uncached | After, cached |
+| ---------------------- | ------ | --------------- | ------------- |
+| Home                   | 58     | 60              | 10            |
+| Insights → Trends      | 26     | 26              | 11            |
+| Insights → Drivers     | 36     | 38              | 5             |
+| Insights → Lost points | 21     | 23              | 1.5           |
+| Insights → Records     | 9      | 9               | 0.7           |
+
+The context load (database reads and shaping) is 7–10 ms for a semester and 25 ms for All semesters, unchanged. "Uncached"
+adds about 1–2 ms for the fingerprint. Trends keeps 11 ms because its running-grade and GPA-by-week charts read the clock.
+The Home figure also warms Drivers and Records, which share five of its analyses.
+
+Load time, production build, before and after alternated request by request (ms, median of 21; two runs, because the
+machine's load differed between them):
+
+| Page                             | Run 1 before | Run 1 after | Run 2 before | Run 2 after | Change (runs 1, 2) |
+| -------------------------------- | ------------ | ----------- | ------------ | ----------- | ------------------ |
+| Home                             | 122.3        | 49.1        | 109.8        | 43.8        | -60%, -60%         |
+| Insights → Trends                | 209.8        | 129.8       | 59.8         | 43.7        | -38%, -27%         |
+| Insights → Drivers               | 227.4        | 96.4        | 226.4        | 105         | -58%, -54%         |
+| Insights → Lost points           | 146.8        | 79.7        | 61.7         | 46          | -46%, -25%         |
+| Insights → Records               | 107.3        | 79.8        | 36           | 26.5        | -26%, -26%         |
+| Insights → Trends, All semesters | 161.4        | 157.3       | 51.4         | 46.3        | -3%, -10%          |
+| A course page                    | 110.6        | 111.8       | 33           | 29.6        | 1%, -10%           |
+| Planner → Focus                  | 171.9        | 84.9        | 64.3         | 34.2        | -51%, -47%         |
+
+The course page and All semesters use no cached analysis, so they did not change, which is expected.
+
+JavaScript in the page's first load (gzipped KB). Recharts is no longer in any page's first load. Where a chart is on screen
+when the page opens (the course page), its code still arrives, but after the page is interactive, as a separate download:
+
+| Page                             | Before | After | Change |
+| -------------------------------- | ------ | ----- | ------ |
+| Home                             | 247.3  | 248   | +0.7   |
+| Insights → Trends                | 389.6  | 253.7 | -135.9 |
+| Insights → Drivers               | 373.7  | 249.9 | -123.8 |
+| Insights → Lost points           | 373.7  | 249.9 | -123.8 |
+| Insights → Records               | 246.6  | 247.3 | +0.7   |
+| Insights → Trends, All semesters | 389.6  | 253.7 | -135.9 |
+| A course page                    | 377.8  | 273.7 | -104.1 |
+| Planner → Focus                  | 251.4  | 252.2 | +0.8   |
+
+**Cached = uncached.** `src/shared/data/cached-stats.test.ts` checks all 17 cached analyses on three made-up semesters (full,
+one course, empty). Each must equal the same calculation done directly, both when first worked out and when served from the
+cache. The file also checks that a changed score or a new journal entry is reflected at once, and that one student never
+gets another's results. `src/shared/stats/memo.test.ts` covers hits, invalidation, keeping students and semesters apart, the
+size bound and the freeze. On the real-data copy, the measurement harness also checked that every section's result was the
+same before Stage 11, after it uncached, and after it cached.
+
+**Stage 11 result.** `tsc`, lint and all tests pass (71 files, 1,069 tests: 63 new for the cache); `next build` succeeds.
+Visible text of the 36 real-data pages before (Stage 10) and after: the only differences are the "Loading your
+semester…" / "Loading course…" lines, now skeletons, on Home and the 12 course pages; every number is the same. In the
+browser: a chart in a closed box downloads nothing; opening it shows a skeleton, then the chart (the Recharts code
+arrives only then); a chart below the fold stays a skeleton until scrolled to; screen-reader labels are present before
+the drawing.

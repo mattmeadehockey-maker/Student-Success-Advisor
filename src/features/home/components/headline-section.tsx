@@ -3,17 +3,22 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import { CONFIDENCE_THRESHOLDS, DRIVER_MIN_GROUP } from "@/shared/config";
 import { cn } from "@/shared/lib/utils";
 import { gradebookAudit } from "@/features/data/lib/audit";
-import { submissionTiming } from "@/features/insights/lib/canvas-data";
-import { crunchPenalty, earlyWarning, journalInsights } from "@/features/insights/lib/drivers";
+import { earlyWarning } from "@/features/insights/lib/drivers";
 import { buildHeadline, type HeadlineCard } from "@/features/home/lib/headline";
-import { focusRanking } from "@/features/planner/lib/next";
-import { stillWorthMost, whereHeaded } from "@/features/planner/lib/outlook";
-import { personalRecords } from "@/features/insights/lib/records";
-import { computeStanding } from "@/features/home/lib/standing";
+import { stillWorthMost } from "@/features/planner/lib/outlook";
 import { ConfidenceLabel } from "@/shared/components/confidence-label";
 import { CourseLink, Figure } from "@/features/insights/components/driver-parts";
 import { HeadedBox, WorthMostBox } from "./overview-boxes";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
+import {
+  crunchFor,
+  focusFor,
+  headedFor,
+  journalInsightsFor,
+  recordsFor,
+  standingFor,
+  timingFor,
+} from "@/shared/data/cached-stats";
 
 /** The strip's cards, in the site map's order (Home): the win, the warning, the one thing to do, then the habit. */
 const TONE = {
@@ -76,14 +81,14 @@ async function headlineFor(semesterId: string | undefined) {
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const headline = buildHeadline(
     {
-      standing: computeStanding(ctx.courses, scored),
-      records: personalRecords(ctx.courses, scored),
+      standing: standingFor(ctx),
+      records: recordsFor(ctx),
       audit: gradebookAudit(ctx.courses, { ...scored, now }),
       earlyWarning: earlyWarning(ctx.courses, ctx.examKeyDates, scored, now),
-      focus: focusRanking(ctx.courses, ctx.scaleRows, scored),
-      timing: submissionTiming(ctx.courses, scored),
-      crunch: crunchPenalty(ctx.courses, ctx.examDates, scored),
-      journal: journalInsights(ctx.courses, ctx.journal, scored),
+      focus: focusFor(ctx),
+      timing: timingFor(ctx),
+      crunch: crunchFor(ctx),
+      journal: journalInsightsFor(ctx),
     },
     ctx.scoredCount,
   );
@@ -149,7 +154,7 @@ export async function OverviewExtras({ semesterId }: { semesterId: string | unde
   const now = new Date();
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
   const worth = stillWorthMost(ctx.courses, scored, now);
-  const headed = whereHeaded(ctx.courses, ctx.scaleRows, scored);
+  const headed = headedFor(ctx);
   return (
     <section aria-label="Summary" className="grid gap-4 md:grid-cols-2">
       <WorthMostBox worth={worth} timeZone={ctx.timeZone} />
