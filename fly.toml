@@ -15,7 +15,7 @@ primary_region = "ewr"
   APP_URL = "https://ssadvisor.fly.dev"
   # Who emails come from. The domain must be verified in Resend; until then Resend's test sender is used, which
   # can only deliver to the email address of your own Resend account.
-  # EMAIL_FROM = "Student Success Advisor <no-reply@yourdomain.com>"
+  EMAIL_FROM = "Student Success Advisor <no-reply@mail.studentsuccessadvisor.com>"
   # RESEND_API_KEY is a secret: fly secrets set RESEND_API_KEY=... (never put it in this file).
 
 # The database, uploaded PDFs and backups live on this volume (created once with `fly volumes create data`).
