@@ -1,9 +1,9 @@
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Nav, NavLinks, NavToggle } from "@/components/app-shell/nav";
-import { AutoSync } from "@/components/canvas/canvas-controls";
-import { JournalFab } from "@/components/journal/journal-fab";
+import { Nav, NavLinks, NavToggle } from "@/shared/app-shell/nav";
+import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
+import { JournalFab } from "@/features/journal/components/journal-fab";
 
 const APP_NAME = "Student Success Advisor";
 

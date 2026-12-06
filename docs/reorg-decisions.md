@@ -100,3 +100,371 @@ back to back so date-relative numbers can't drift. Two snapshots of the same com
   stays pure.
 - Same behaviour: 972 tests pass, and page text of all 37 checked addresses, Stage 2 vs Stage 3, on the copy of the
   real data: 0 lines differ.
+
+## Stage 4: feature folders
+
+Written before any file moved.
+
+- **Layout.** Routes stay in `src/app/` (Next.js needs them there). Everything else moves to
+  `src/features/<feature>/` (`home`, `courses`, `insights`, `journal`, `planner`, `data`) or `src/shared/`. Inside a
+  feature: `components/` for React, `lib/` for pure logic, `data/` for server loaders, and a named folder for a
+  sub-area that already had one (`planner/plan`, `planner/plan-advice`, `courses/syllabus`, `data/canvas`,
+  `data/transcript`). Tests move with their module.
+- **Who owns what (by where the brief's site map puts it, not where it sits today):**
+  - _home_ — the headline strip and Overview boxes, the course-standing math (`standing.ts`), the setup checklist.
+  - _courses_ — the course page and dashboard components, course editing actions, syllabus upload/review/filing.
+  - _insights_ — the Statistics page's components and the trend, driver, lost-points, records and career math.
+  - _journal_ — the journal button and panel, entry list and dialog, journal math and loader.
+  - _planner_ — the plan components, the Calendar's views, the scheduling and plan-advice engines, Targets and the
+    GPA path (`next.ts`), the outlook boxes, the plan/today/timeline loaders.
+  - _data_ — the gradebook audit, Canvas (client, sync, review, controls), transcript import (the backfill tool),
+    backups.
+  - _shared_ — UI kit, app shell, auth and settings forms, database, config, grade engine, GPA, the base statistics
+    every feature reads (scored items, numbers, types, confidence), semesters, Claude key, secrets, cross-feature
+    loaders (courses, account, statistics context, GPA scale), and small helpers (dates, utils, format).
+- **Decisions.** `src/features/` plus `src/shared/` rather than seven folders straight under `src/`, so the routes
+  folder isn't lost among them. Settings and auth have no feature in the brief, so they are _shared_. The
+  `/statistics` page itself stays where it is until Stage 7 retires it; only its parts move. The CLI scripts'
+  "am I run directly" checks, `package.json` scripts, `drizzle.config.ts`, `next.config.ts`, `components.json` and the
+  isolation test's "nothing imports the seed script" check are updated to the new paths (the check's pattern is
+  updated, not loosened).
+
+<details><summary>Every file: old path → new path (325 files)</summary>
+
+| Old                                               | New                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| `src/components/app-shell/breadcrumb.tsx`         | `src/shared/app-shell/breadcrumb.tsx`                           |
+| `src/components/app-shell/nav-state.test.ts`      | `src/shared/app-shell/nav-state.test.ts`                        |
+| `src/components/app-shell/nav-state.ts`           | `src/shared/app-shell/nav-state.ts`                             |
+| `src/components/app-shell/nav.tsx`                | `src/shared/app-shell/nav.tsx`                                  |
+| `src/components/app-shell/no-data.tsx`            | `src/shared/app-shell/no-data.tsx`                              |
+| `src/components/app-shell/page-header.tsx`        | `src/shared/app-shell/page-header.tsx`                          |
+| `src/components/app-shell/url-tabs.tsx`           | `src/shared/app-shell/url-tabs.tsx`                             |
+| `src/components/auth/auth-forms.tsx`              | `src/shared/auth/auth-forms.tsx`                                |
+| `src/components/calendar/calendar-views.tsx`      | `src/features/planner/components/calendar-views.tsx`            |
+| `src/components/canvas/canvas-controls.tsx`       | `src/features/data/canvas/components/canvas-controls.tsx`       |
+| `src/components/canvas/connection-form.tsx`       | `src/features/data/canvas/components/connection-form.tsx`       |
+| `src/components/canvas/needs-review.tsx`          | `src/features/data/canvas/components/needs-review.tsx`          |
+| `src/components/course-chip.tsx`                  | `src/shared/components/course-chip.tsx`                         |
+| `src/components/courses/course-workbench.tsx`     | `src/features/courses/components/course-workbench.tsx`          |
+| `src/components/courses/dashboard-tab-bar.tsx`    | `src/features/courses/components/dashboard-tab-bar.tsx`         |
+| `src/components/courses/dashboard-tabs.test.ts`   | `src/features/courses/components/dashboard-tabs.test.ts`        |
+| `src/components/courses/dashboard-tabs.ts`        | `src/features/courses/components/dashboard-tabs.ts`             |
+| `src/components/courses/gap-bar.tsx`              | `src/features/courses/components/gap-bar.tsx`                   |
+| `src/components/courses/gpa-cards.tsx`            | `src/features/courses/components/gpa-cards.tsx`                 |
+| `src/components/courses/grade-chart.tsx`          | `src/features/courses/components/grade-chart.tsx`               |
+| `src/components/courses/semester-list.tsx`        | `src/features/courses/components/semester-list.tsx`             |
+| `src/components/grades/standing-badge.tsx`        | `src/shared/components/standing-badge.tsx`                      |
+| `src/components/journal/journal-fab.tsx`          | `src/features/journal/components/journal-fab.tsx`               |
+| `src/components/journal/journal-launcher.tsx`     | `src/features/journal/components/journal-launcher.tsx`          |
+| `src/components/plan/check-in.tsx`                | `src/features/planner/components/check-in.tsx`                  |
+| `src/components/plan/class-targets.tsx`           | `src/features/planner/components/class-targets.tsx`             |
+| `src/components/plan/empty-box.tsx`               | `src/features/planner/components/empty-box.tsx`                 |
+| `src/components/plan/exam-prep-dates.tsx`         | `src/features/planner/components/exam-prep-dates.tsx`           |
+| `src/components/plan/focus-of-week.tsx`           | `src/features/planner/components/focus-of-week.tsx`             |
+| `src/components/plan/load-label.tsx`              | `src/features/planner/components/load-label.tsx`                |
+| `src/components/plan/month-tab.tsx`               | `src/features/planner/components/month-tab.tsx`                 |
+| `src/components/plan/plan-status-bar.tsx`         | `src/features/planner/components/plan-status-bar.tsx`           |
+| `src/components/plan/plan-status.tsx`             | `src/features/planner/components/plan-status.tsx`               |
+| `src/components/plan/recommendation-actions.tsx`  | `src/features/planner/components/recommendation-actions.tsx`    |
+| `src/components/plan/recommendation-card.tsx`     | `src/features/planner/components/recommendation-card.tsx`       |
+| `src/components/plan/scorecard.tsx`               | `src/features/planner/components/scorecard.tsx`                 |
+| `src/components/plan/semester-tab.tsx`            | `src/features/planner/components/semester-tab.tsx`              |
+| `src/components/plan/week-recap.tsx`              | `src/features/planner/components/week-recap.tsx`                |
+| `src/components/plan/week-tab.tsx`                | `src/features/planner/components/week-tab.tsx`                  |
+| `src/components/settings/account-forms.tsx`       | `src/shared/settings/account-forms.tsx`                         |
+| `src/components/settings/account-sections.tsx`    | `src/shared/settings/account-sections.tsx`                      |
+| `src/components/settings/forms.tsx`               | `src/shared/settings/forms.tsx`                                 |
+| `src/components/settings/grade-scale-form.tsx`    | `src/shared/settings/grade-scale-form.tsx`                      |
+| `src/components/settings/parts.tsx`               | `src/shared/settings/parts.tsx`                                 |
+| `src/components/settings/prior-gpa-form.tsx`      | `src/shared/settings/prior-gpa-form.tsx`                        |
+| `src/components/statistics/audit-section.tsx`     | `src/features/data/components/audit-section.tsx`                |
+| `src/components/statistics/canvas-boxes.tsx`      | `src/features/insights/components/canvas-boxes.tsx`             |
+| `src/components/statistics/career-boxes.tsx`      | `src/features/insights/components/career-boxes.tsx`             |
+| `src/components/statistics/career-chart.tsx`      | `src/features/insights/components/career-chart.tsx`             |
+| `src/components/statistics/career-section.tsx`    | `src/features/insights/components/career-section.tsx`           |
+| `src/components/statistics/confidence-label.tsx`  | `src/shared/components/confidence-label.tsx`                    |
+| `src/components/statistics/direction-list.tsx`    | `src/features/insights/components/direction-list.tsx`           |
+| `src/components/statistics/driver-parts.tsx`      | `src/features/insights/components/driver-parts.tsx`             |
+| `src/components/statistics/empty-insights.tsx`    | `src/features/insights/components/empty-insights.tsx`           |
+| `src/components/statistics/exam-boxes.tsx`        | `src/features/insights/components/exam-boxes.tsx`               |
+| `src/components/statistics/gpa-path.tsx`          | `src/features/planner/components/gpa-path.tsx`                  |
+| `src/components/statistics/habits-section.tsx`    | `src/features/insights/components/habits-section.tsx`           |
+| `src/components/statistics/headline-section.tsx`  | `src/features/home/components/headline-section.tsx`             |
+| `src/components/statistics/how-you-got-here.tsx`  | `src/features/insights/components/how-you-got-here.tsx`         |
+| `src/components/statistics/journal-dialog.tsx`    | `src/features/journal/components/journal-dialog.tsx`            |
+| `src/components/statistics/journal-list.tsx`      | `src/features/journal/components/journal-list.tsx`              |
+| `src/components/statistics/journal-parts.tsx`     | `src/features/journal/components/journal-parts.tsx`             |
+| `src/components/statistics/leaks-section.tsx`     | `src/features/insights/components/leaks-section.tsx`            |
+| `src/components/statistics/next-section.tsx`      | `src/features/planner/components/next-section.tsx`              |
+| `src/components/statistics/overview-boxes.tsx`    | `src/features/home/components/overview-boxes.tsx`               |
+| `src/components/statistics/semester-picker.tsx`   | `src/shared/components/semester-picker.tsx`                     |
+| `src/components/statistics/stat-box.tsx`          | `src/shared/components/stat-box.tsx`                            |
+| `src/components/statistics/stats-header.tsx`      | `src/features/insights/components/stats-header.tsx`             |
+| `src/components/statistics/stats-tab-bar.tsx`     | `src/features/insights/components/stats-tab-bar.tsx`            |
+| `src/components/statistics/stats-tabs.tsx`        | `src/features/insights/components/stats-tabs.tsx`               |
+| `src/components/statistics/tab-panel.tsx`         | `src/features/insights/components/tab-panel.tsx`                |
+| `src/components/statistics/tabs.test.ts`          | `src/features/insights/components/tabs.test.ts`                 |
+| `src/components/statistics/tabs.ts`               | `src/features/insights/components/tabs.ts`                      |
+| `src/components/statistics/trajectory-charts.tsx` | `src/features/insights/components/trajectory-charts.tsx`        |
+| `src/components/syllabus/claude-key-form.tsx`     | `src/shared/claude/claude-key-form.tsx`                         |
+| `src/components/syllabus/doc-actions.tsx`         | `src/features/courses/syllabus/components/doc-actions.tsx`      |
+| `src/components/syllabus/review-workbench.tsx`    | `src/features/courses/syllabus/components/review-workbench.tsx` |
+| `src/components/syllabus/upload-form.tsx`         | `src/features/courses/syllabus/components/upload-form.tsx`      |
+| `src/components/today/auto-plan.tsx`              | `src/features/planner/components/auto-plan.tsx`                 |
+| `src/components/today/focus-list.tsx`             | `src/features/planner/components/focus-list.tsx`                |
+| `src/components/today/setup-checklist.tsx`        | `src/features/home/components/setup-checklist.tsx`              |
+| `src/components/today/week-strip.tsx`             | `src/features/planner/components/week-strip.tsx`                |
+| `src/components/transcript/earlier-semesters.tsx` | `src/features/data/transcript/components/earlier-semesters.tsx` |
+| `src/components/transcript/mismatch-controls.tsx` | `src/features/data/transcript/components/mismatch-controls.tsx` |
+| `src/components/transcript/past-course-name.tsx`  | `src/features/data/transcript/components/past-course-name.tsx`  |
+| `src/components/transcript/retry-buttons.tsx`     | `src/features/data/transcript/components/retry-buttons.tsx`     |
+| `src/components/transcript/review.tsx`            | `src/features/data/transcript/components/review.tsx`            |
+| `src/components/transcript/upload-form.tsx`       | `src/features/data/transcript/components/upload-form.tsx`       |
+| `src/components/ui/badge.tsx`                     | `src/shared/ui/badge.tsx`                                       |
+| `src/components/ui/button.tsx`                    | `src/shared/ui/button.tsx`                                      |
+| `src/components/ui/card.tsx`                      | `src/shared/ui/card.tsx`                                        |
+| `src/components/ui/checkbox.tsx`                  | `src/shared/ui/checkbox.tsx`                                    |
+| `src/components/ui/dialog.tsx`                    | `src/shared/ui/dialog.tsx`                                      |
+| `src/components/ui/hint.tsx`                      | `src/shared/ui/hint.tsx`                                        |
+| `src/components/ui/input.tsx`                     | `src/shared/ui/input.tsx`                                       |
+| `src/components/ui/label.tsx`                     | `src/shared/ui/label.tsx`                                       |
+| `src/components/ui/native-select.tsx`             | `src/shared/ui/native-select.tsx`                               |
+| `src/components/ui/progress.tsx`                  | `src/shared/ui/progress.tsx`                                    |
+| `src/components/ui/scroll-area.tsx`               | `src/shared/ui/scroll-area.tsx`                                 |
+| `src/components/ui/select.tsx`                    | `src/shared/ui/select.tsx`                                      |
+| `src/components/ui/separator.tsx`                 | `src/shared/ui/separator.tsx`                                   |
+| `src/components/ui/slider.tsx`                    | `src/shared/ui/slider.tsx`                                      |
+| `src/components/ui/table.tsx`                     | `src/shared/ui/table.tsx`                                       |
+| `src/components/ui/tabs.tsx`                      | `src/shared/ui/tabs.tsx`                                        |
+| `src/components/ui/tooltip.tsx`                   | `src/shared/ui/tooltip.tsx`                                     |
+| `src/lib/actions.ts`                              | `src/features/courses/actions.ts`                               |
+| `src/lib/auth/account-actions.ts`                 | `src/shared/auth/account-actions.ts`                            |
+| `src/lib/auth/accounts.ts`                        | `src/shared/auth/accounts.ts`                                   |
+| `src/lib/auth/actions.ts`                         | `src/shared/auth/actions.ts`                                    |
+| `src/lib/auth/auth.test.ts`                       | `src/shared/auth/auth.test.ts`                                  |
+| `src/lib/auth/client-ip.ts`                       | `src/shared/auth/client-ip.ts`                                  |
+| `src/lib/auth/constants.ts`                       | `src/shared/auth/constants.ts`                                  |
+| `src/lib/auth/invites-cli.ts`                     | `src/shared/auth/invites-cli.ts`                                |
+| `src/lib/auth/invites.ts`                         | `src/shared/auth/invites.ts`                                    |
+| `src/lib/auth/password.ts`                        | `src/shared/auth/password.ts`                                   |
+| `src/lib/auth/rate-limit.ts`                      | `src/shared/auth/rate-limit.ts`                                 |
+| `src/lib/auth/recovery.test.ts`                   | `src/shared/auth/recovery.test.ts`                              |
+| `src/lib/auth/reset-cli.ts`                       | `src/shared/auth/reset-cli.ts`                                  |
+| `src/lib/auth/reset.ts`                           | `src/shared/auth/reset.ts`                                      |
+| `src/lib/auth/session.ts`                         | `src/shared/auth/session.ts`                                    |
+| `src/lib/auth/signup-policy.ts`                   | `src/shared/auth/signup-policy.ts`                              |
+| `src/lib/auth/signup.test.ts`                     | `src/shared/auth/signup.test.ts`                                |
+| `src/lib/auth/throttle.ts`                        | `src/shared/auth/throttle.ts`                                   |
+| `src/lib/auth/validate.ts`                        | `src/shared/auth/validate.ts`                                   |
+| `src/lib/backup-cli.ts`                           | `src/features/data/lib/backup-cli.ts`                           |
+| `src/lib/backup.test.ts`                          | `src/features/data/lib/backup.test.ts`                          |
+| `src/lib/backup.ts`                               | `src/features/data/lib/backup.ts`                               |
+| `src/lib/calendar-line.test.ts`                   | `src/features/planner/lib/calendar-line.test.ts`                |
+| `src/lib/calendar-line.ts`                        | `src/features/planner/lib/calendar-line.ts`                     |
+| `src/lib/canvas/actions.ts`                       | `src/features/data/canvas/actions.ts`                           |
+| `src/lib/canvas/canvas.test.ts`                   | `src/features/data/canvas/canvas.test.ts`                       |
+| `src/lib/canvas/client.ts`                        | `src/features/data/canvas/client.ts`                            |
+| `src/lib/canvas/config.ts`                        | `src/features/data/canvas/config.ts`                            |
+| `src/lib/canvas/errors.ts`                        | `src/features/data/canvas/errors.ts`                            |
+| `src/lib/canvas/freshness.test.ts`                | `src/features/data/canvas/freshness.test.ts`                    |
+| `src/lib/canvas/freshness.ts`                     | `src/features/data/canvas/freshness.ts`                         |
+| `src/lib/canvas/governed.test.ts`                 | `src/features/data/canvas/governed.test.ts`                     |
+| `src/lib/canvas/ics.ts`                           | `src/features/data/canvas/ics.ts`                               |
+| `src/lib/canvas/links.ts`                         | `src/features/data/canvas/links.ts`                             |
+| `src/lib/canvas/outbound.ts`                      | `src/features/data/canvas/outbound.ts`                          |
+| `src/lib/canvas/paste.test.ts`                    | `src/features/data/canvas/paste.test.ts`                        |
+| `src/lib/canvas/paste.ts`                         | `src/features/data/canvas/paste.ts`                             |
+| `src/lib/canvas/reconcile.ts`                     | `src/features/data/canvas/reconcile.ts`                         |
+| `src/lib/canvas/review.ts`                        | `src/features/data/canvas/review.ts`                            |
+| `src/lib/canvas/shapes.test.ts`                   | `src/features/data/canvas/shapes.test.ts`                       |
+| `src/lib/canvas/sync.test.ts`                     | `src/features/data/canvas/sync.test.ts`                         |
+| `src/lib/canvas/sync.ts`                          | `src/features/data/canvas/sync.ts`                              |
+| `src/lib/canvas/types.ts`                         | `src/features/data/canvas/types.ts`                             |
+| `src/lib/claude/actions.ts`                       | `src/shared/claude/actions.ts`                                  |
+| `src/lib/claude/claude.test.ts`                   | `src/shared/claude/claude.test.ts`                              |
+| `src/lib/claude/config.ts`                        | `src/shared/claude/config.ts`                                   |
+| `src/lib/claude/key.ts`                           | `src/shared/claude/key.ts`                                      |
+| `src/lib/claude/verify.ts`                        | `src/shared/claude/verify.ts`                                   |
+| `src/lib/config.test.ts`                          | `src/shared/config.test.ts`                                     |
+| `src/lib/config.ts`                               | `src/shared/config.ts`                                          |
+| `src/lib/course-name.test.ts`                     | `src/shared/lib/course-name.test.ts`                            |
+| `src/lib/course-name.ts`                          | `src/shared/lib/course-name.ts`                                 |
+| `src/lib/data/account.ts`                         | `src/shared/data/account.ts`                                    |
+| `src/lib/data/canvas.ts`                          | `src/features/data/data/canvas.ts`                              |
+| `src/lib/data/courses.ts`                         | `src/shared/data/courses.ts`                                    |
+| `src/lib/data/journal-panel.ts`                   | `src/features/journal/data/journal-panel.ts`                    |
+| `src/lib/data/plan.ts`                            | `src/features/planner/data/plan.ts`                             |
+| `src/lib/data/setup.ts`                           | `src/features/home/data/setup.ts`                               |
+| `src/lib/data/statistics.ts`                      | `src/shared/data/statistics.ts`                                 |
+| `src/lib/data/syllabus.ts`                        | `src/features/courses/data/syllabus.ts`                         |
+| `src/lib/data/timeline.ts`                        | `src/features/planner/data/timeline.ts`                         |
+| `src/lib/data/today.ts`                           | `src/features/planner/data/today.ts`                            |
+| `src/lib/data/transcript.ts`                      | `src/features/data/data/transcript.ts`                          |
+| `src/lib/dates.test.ts`                           | `src/shared/lib/dates.test.ts`                                  |
+| `src/lib/dates.ts`                                | `src/shared/lib/dates.ts`                                       |
+| `src/lib/db/client.ts`                            | `src/shared/db/client.ts`                                       |
+| `src/lib/db/connection.ts`                        | `src/shared/db/connection.ts`                                   |
+| `src/lib/db/mappers.test.ts`                      | `src/shared/db/mappers.test.ts`                                 |
+| `src/lib/db/mappers.ts`                           | `src/shared/db/mappers.ts`                                      |
+| `src/lib/db/schema.ts`                            | `src/shared/db/schema.ts`                                       |
+| `src/lib/db/seed-data.ts`                         | `src/shared/db/seed-data.ts`                                    |
+| `src/lib/db/seed.test.ts`                         | `src/shared/db/seed.test.ts`                                    |
+| `src/lib/db/seed.ts`                              | `src/shared/db/seed.ts`                                         |
+| `src/lib/deploy.test.ts`                          | `src/shared/deploy.test.ts`                                     |
+| `src/lib/env.ts`                                  | `src/shared/lib/env.ts`                                         |
+| `src/lib/filing.test.ts`                          | `src/features/courses/syllabus/filing.test.ts`                  |
+| `src/lib/filing.ts`                               | `src/features/courses/syllabus/filing.ts`                       |
+| `src/lib/format.ts`                               | `src/shared/lib/format.ts`                                      |
+| `src/lib/gpa-store.ts`                            | `src/shared/data/gpa-store.ts`                                  |
+| `src/lib/gpa/gpa.test.ts`                         | `src/shared/gpa/gpa.test.ts`                                    |
+| `src/lib/gpa/gpa.ts`                              | `src/shared/gpa/gpa.ts`                                         |
+| `src/lib/gpa/index.ts`                            | `src/shared/gpa/index.ts`                                       |
+| `src/lib/gpa/scale.ts`                            | `src/shared/gpa/scale.ts`                                       |
+| `src/lib/gpa/transcript.ts`                       | `src/shared/gpa/transcript.ts`                                  |
+| `src/lib/grades/drop.ts`                          | `src/shared/grades/drop.ts`                                     |
+| `src/lib/grades/engine.test.ts`                   | `src/shared/grades/engine.test.ts`                              |
+| `src/lib/grades/engine.ts`                        | `src/shared/grades/engine.ts`                                   |
+| `src/lib/grades/history.test.ts`                  | `src/shared/grades/history.test.ts`                             |
+| `src/lib/grades/history.ts`                       | `src/shared/grades/history.ts`                                  |
+| `src/lib/grades/index.ts`                         | `src/shared/grades/index.ts`                                    |
+| `src/lib/grades/insights.test.ts`                 | `src/shared/grades/insights.test.ts`                            |
+| `src/lib/grades/insights.ts`                      | `src/shared/grades/insights.ts`                                 |
+| `src/lib/grades/narrative.ts`                     | `src/shared/grades/narrative.ts`                                |
+| `src/lib/grades/scale.test.ts`                    | `src/shared/grades/scale.test.ts`                               |
+| `src/lib/grades/scale.ts`                         | `src/shared/grades/scale.ts`                                    |
+| `src/lib/grades/types.ts`                         | `src/shared/grades/types.ts`                                    |
+| `src/lib/integrations/canvas-store.ts`            | `src/shared/integrations/canvas-store.ts`                       |
+| `src/lib/integrations/claude-store.ts`            | `src/shared/integrations/claude-store.ts`                       |
+| `src/lib/integrations/integrations.test.ts`       | `src/shared/integrations/integrations.test.ts`                  |
+| `src/lib/integrations/owner.ts`                   | `src/shared/integrations/owner.ts`                              |
+| `src/lib/isolation.test.ts`                       | `src/shared/isolation.test.ts`                                  |
+| `src/lib/journal/actions.ts`                      | `src/features/journal/lib/actions.ts`                           |
+| `src/lib/journal/journal.test.ts`                 | `src/features/journal/lib/journal.test.ts`                      |
+| `src/lib/journal/journal.ts`                      | `src/features/journal/lib/journal.ts`                           |
+| `src/lib/journal/limits.ts`                       | `src/features/journal/lib/limits.ts`                            |
+| `src/lib/plan-advice/actions.ts`                  | `src/features/planner/plan-advice/actions.ts`                   |
+| `src/lib/plan-advice/build.test.ts`               | `src/features/planner/plan-advice/build.test.ts`                |
+| `src/lib/plan-advice/build.ts`                    | `src/features/planner/plan-advice/build.ts`                     |
+| `src/lib/plan-advice/early.test.ts`               | `src/features/planner/plan-advice/early.test.ts`                |
+| `src/lib/plan-advice/early.ts`                    | `src/features/planner/plan-advice/early.ts`                     |
+| `src/lib/plan-advice/labels.test.ts`              | `src/features/planner/plan-advice/labels.test.ts`               |
+| `src/lib/plan-advice/labels.ts`                   | `src/features/planner/plan-advice/labels.ts`                    |
+| `src/lib/plan-advice/rank.ts`                     | `src/features/planner/plan-advice/rank.ts`                      |
+| `src/lib/plan-advice/recap.test.ts`               | `src/features/planner/plan-advice/recap.test.ts`                |
+| `src/lib/plan-advice/recap.ts`                    | `src/features/planner/plan-advice/recap.ts`                     |
+| `src/lib/plan-advice/recipes.ts`                  | `src/features/planner/plan-advice/recipes.ts`                   |
+| `src/lib/plan-advice/refresh.test.ts`             | `src/features/planner/plan-advice/refresh.test.ts`              |
+| `src/lib/plan-advice/refresh.ts`                  | `src/features/planner/plan-advice/refresh.ts`                   |
+| `src/lib/plan-advice/service.ts`                  | `src/features/planner/plan-advice/service.ts`                   |
+| `src/lib/plan-advice/signals.ts`                  | `src/features/planner/plan-advice/signals.ts`                   |
+| `src/lib/plan-advice/snapshots.test.ts`           | `src/features/planner/plan-advice/snapshots.test.ts`            |
+| `src/lib/plan-advice/snapshots.ts`                | `src/features/planner/plan-advice/snapshots.ts`                 |
+| `src/lib/plan-advice/store.test.ts`               | `src/features/planner/plan-advice/store.test.ts`                |
+| `src/lib/plan-advice/store.ts`                    | `src/features/planner/plan-advice/store.ts`                     |
+| `src/lib/plan-advice/task-limits.ts`              | `src/features/planner/plan-advice/task-limits.ts`               |
+| `src/lib/plan-advice/types.ts`                    | `src/features/planner/plan-advice/types.ts`                     |
+| `src/lib/plan-advice/writer.test.ts`              | `src/features/planner/plan-advice/writer.test.ts`               |
+| `src/lib/plan-advice/writer.ts`                   | `src/features/planner/plan-advice/writer.ts`                    |
+| `src/lib/plan/actions.ts`                         | `src/features/planner/plan/actions.ts`                          |
+| `src/lib/plan/context.ts`                         | `src/features/planner/plan/context.ts`                          |
+| `src/lib/plan/load.ts`                            | `src/features/planner/plan/load.ts`                             |
+| `src/lib/plan/plan.test.ts`                       | `src/features/planner/plan/plan.test.ts`                        |
+| `src/lib/plan/priority.ts`                        | `src/features/planner/plan/priority.ts`                         |
+| `src/lib/plan/refine.ts`                          | `src/features/planner/plan/refine.ts`                           |
+| `src/lib/plan/replan.test.ts`                     | `src/features/planner/plan/replan.test.ts`                      |
+| `src/lib/plan/replan.ts`                          | `src/features/planner/plan/replan.ts`                           |
+| `src/lib/plan/schedule.test.ts`                   | `src/features/planner/plan/schedule.test.ts`                    |
+| `src/lib/plan/schedule.ts`                        | `src/features/planner/plan/schedule.ts`                         |
+| `src/lib/plan/service.ts`                         | `src/features/planner/plan/service.ts`                          |
+| `src/lib/plan/subtasks.ts`                        | `src/features/planner/plan/subtasks.ts`                         |
+| `src/lib/plan/suggest.ts`                         | `src/features/planner/plan/suggest.ts`                          |
+| `src/lib/secrets/crypto.ts`                       | `src/shared/secrets/crypto.ts`                                  |
+| `src/lib/secrets/key.ts`                          | `src/shared/secrets/key.ts`                                     |
+| `src/lib/security-headers.ts`                     | `src/shared/lib/security-headers.ts`                            |
+| `src/lib/security.test.ts`                        | `src/shared/security.test.ts`                                   |
+| `src/lib/semesters/actions.ts`                    | `src/shared/semesters/actions.ts`                               |
+| `src/lib/semesters/limits.ts`                     | `src/shared/semesters/limits.ts`                                |
+| `src/lib/semesters/semesters.test.ts`             | `src/shared/semesters/semesters.test.ts`                        |
+| `src/lib/semesters/semesters.ts`                  | `src/shared/semesters/semesters.ts`                             |
+| `src/lib/setup.test.ts`                           | `src/features/home/lib/setup.test.ts`                           |
+| `src/lib/setup.ts`                                | `src/features/home/lib/setup.ts`                                |
+| `src/lib/stats/assignment-type.test.ts`           | `src/shared/stats/assignment-type.test.ts`                      |
+| `src/lib/stats/assignment-type.ts`                | `src/shared/stats/assignment-type.ts`                           |
+| `src/lib/stats/audit.test.ts`                     | `src/features/data/lib/audit.test.ts`                           |
+| `src/lib/stats/audit.ts`                          | `src/features/data/lib/audit.ts`                                |
+| `src/lib/stats/canvas-data.test.ts`               | `src/features/insights/lib/canvas-data.test.ts`                 |
+| `src/lib/stats/canvas-data.ts`                    | `src/features/insights/lib/canvas-data.ts`                      |
+| `src/lib/stats/confidence.test.ts`                | `src/shared/stats/confidence.test.ts`                           |
+| `src/lib/stats/confidence.ts`                     | `src/shared/stats/confidence.ts`                                |
+| `src/lib/stats/direction.test.ts`                 | `src/features/insights/lib/direction.test.ts`                   |
+| `src/lib/stats/direction.ts`                      | `src/features/insights/lib/direction.ts`                        |
+| `src/lib/stats/drivers.test.ts`                   | `src/features/insights/lib/drivers.test.ts`                     |
+| `src/lib/stats/drivers.ts`                        | `src/features/insights/lib/drivers.ts`                          |
+| `src/lib/stats/from-bundle.ts`                    | `src/shared/stats/from-bundle.ts`                               |
+| `src/lib/stats/gpa-course.ts`                     | `src/shared/stats/gpa-course.ts`                                |
+| `src/lib/stats/headline.test.ts`                  | `src/features/home/lib/headline.test.ts`                        |
+| `src/lib/stats/headline.ts`                       | `src/features/home/lib/headline.ts`                             |
+| `src/lib/stats/history.test.ts`                   | `src/features/insights/lib/history.test.ts`                     |
+| `src/lib/stats/history.ts`                        | `src/features/insights/lib/history.ts`                          |
+| `src/lib/stats/journal-view.test.ts`              | `src/features/journal/lib/journal-view.test.ts`                 |
+| `src/lib/stats/journal-view.ts`                   | `src/features/journal/lib/journal-view.ts`                      |
+| `src/lib/stats/leaks.test.ts`                     | `src/features/insights/lib/leaks.test.ts`                       |
+| `src/lib/stats/leaks.ts`                          | `src/features/insights/lib/leaks.ts`                            |
+| `src/lib/stats/next.test.ts`                      | `src/features/planner/lib/next.test.ts`                         |
+| `src/lib/stats/next.ts`                           | `src/features/planner/lib/next.ts`                              |
+| `src/lib/stats/numbers.test.ts`                   | `src/shared/stats/numbers.test.ts`                              |
+| `src/lib/stats/numbers.ts`                        | `src/shared/stats/numbers.ts`                                   |
+| `src/lib/stats/outlook.test.ts`                   | `src/features/planner/lib/outlook.test.ts`                      |
+| `src/lib/stats/outlook.ts`                        | `src/features/planner/lib/outlook.ts`                           |
+| `src/lib/stats/records.test.ts`                   | `src/features/insights/lib/records.test.ts`                     |
+| `src/lib/stats/records.ts`                        | `src/features/insights/lib/records.ts`                          |
+| `src/lib/stats/scope.ts`                          | `src/shared/stats/scope.ts`                                     |
+| `src/lib/stats/scored-items.test.ts`              | `src/shared/stats/scored-items.test.ts`                         |
+| `src/lib/stats/scored-items.ts`                   | `src/shared/stats/scored-items.ts`                              |
+| `src/lib/stats/standing.test.ts`                  | `src/features/home/lib/standing.test.ts`                        |
+| `src/lib/stats/standing.ts`                       | `src/features/home/lib/standing.ts`                             |
+| `src/lib/stats/test-fixtures.ts`                  | `src/shared/stats/test-fixtures.ts`                             |
+| `src/lib/stats/trajectory.test.ts`                | `src/features/insights/lib/trajectory.test.ts`                  |
+| `src/lib/stats/trajectory.ts`                     | `src/features/insights/lib/trajectory.ts`                       |
+| `src/lib/stats/types.ts`                          | `src/shared/stats/types.ts`                                     |
+| `src/lib/stats/weekday.test.ts`                   | `src/features/insights/lib/weekday.test.ts`                     |
+| `src/lib/stats/weekday.ts`                        | `src/features/insights/lib/weekday.ts`                          |
+| `src/lib/syllabus/actions.ts`                     | `src/features/courses/syllabus/actions.ts`                      |
+| `src/lib/syllabus/apply.ts`                       | `src/features/courses/syllabus/apply.ts`                        |
+| `src/lib/syllabus/draft-schema.ts`                | `src/features/courses/syllabus/draft-schema.ts`                 |
+| `src/lib/syllabus/draft.ts`                       | `src/features/courses/syllabus/draft.ts`                        |
+| `src/lib/syllabus/extract.ts`                     | `src/features/courses/syllabus/extract.ts`                      |
+| `src/lib/syllabus/extraction-schema.ts`           | `src/features/courses/syllabus/extraction-schema.ts`            |
+| `src/lib/syllabus/limits.ts`                      | `src/features/courses/syllabus/limits.ts`                       |
+| `src/lib/syllabus/service.ts`                     | `src/features/courses/syllabus/service.ts`                      |
+| `src/lib/syllabus/syllabus.test.ts`               | `src/features/courses/syllabus/syllabus.test.ts`                |
+| `src/lib/syllabus/uploads.ts`                     | `src/features/courses/syllabus/uploads.ts`                      |
+| `src/lib/text.ts`                                 | `src/shared/lib/text.ts`                                        |
+| `src/lib/timezone.test.ts`                        | `src/shared/lib/timezone.test.ts`                               |
+| `src/lib/timezone.ts`                             | `src/shared/lib/timezone.ts`                                    |
+| `src/lib/transcript/actions.ts`                   | `src/features/data/transcript/actions.ts`                       |
+| `src/lib/transcript/apply.ts`                     | `src/features/data/transcript/apply.ts`                         |
+| `src/lib/transcript/crosscheck.test.ts`           | `src/features/data/transcript/crosscheck.test.ts`               |
+| `src/lib/transcript/crosscheck.ts`                | `src/features/data/transcript/crosscheck.ts`                    |
+| `src/lib/transcript/draft.ts`                     | `src/features/data/transcript/draft.ts`                         |
+| `src/lib/transcript/extract.ts`                   | `src/features/data/transcript/extract.ts`                       |
+| `src/lib/transcript/extraction-schema.ts`         | `src/features/data/transcript/extraction-schema.ts`             |
+| `src/lib/transcript/history.ts`                   | `src/features/data/transcript/history.ts`                       |
+| `src/lib/transcript/match.ts`                     | `src/features/data/transcript/match.ts`                         |
+| `src/lib/transcript/service.ts`                   | `src/features/data/transcript/service.ts`                       |
+| `src/lib/transcript/terms.ts`                     | `src/features/data/transcript/terms.ts`                         |
+| `src/lib/transcript/test-fixtures.ts`             | `src/features/data/transcript/test-fixtures.ts`                 |
+| `src/lib/transcript/transcript.test.ts`           | `src/features/data/transcript/transcript.test.ts`               |
+| `src/lib/transcript/types.ts`                     | `src/features/data/transcript/types.ts`                         |
+| `src/lib/utils.ts`                                | `src/shared/lib/utils.ts`                                       |
+
+</details>
+
+**Stage 4 result.** 325 files moved with `git mv` (history kept); 1,064 import paths in 254 files rewritten by a
+script that resolves each import against the old tree. `tsc`, lint and all 972 tests pass; `next build` succeeds (run
+in a separate throwaway checkout so the running dev server's `.next` folder is untouched); the seed CLI runs from its
+new path; page text of all 37 checked addresses, Stage 3 vs Stage 4, on the copy of the real data: 0 lines differ.
+A mistake in my own checking was caught and fixed here: the first build and comparison copied only unstaged files
+into the throwaway checkout, so they ran the old code; both were redone on the full tree. (Stages 2 and 3 were not
+affected: their changes were unstaged when compared.)

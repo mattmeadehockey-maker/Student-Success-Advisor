@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { db } from "@/lib/db/client";
+import { db } from "@/shared/db/client";
 
 /**
  * For the host's health check and an uptime monitor: 200 when the app can read its database, 503 when it

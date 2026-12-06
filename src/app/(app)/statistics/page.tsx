@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/app-shell/page-header";
-import { AuditSection } from "@/components/statistics/audit-section";
-import { ExamsVsHomeworkSection, ExamWarningSection } from "@/components/statistics/exam-boxes";
-import { HabitsSection } from "@/components/statistics/habits-section";
-import { HeadlineSection, HeadlineSkeleton } from "@/components/statistics/headline-section";
-import { HowYouGotHere } from "@/components/statistics/how-you-got-here";
-import { LeaksSection } from "@/components/statistics/leaks-section";
-import { NextSection } from "@/components/statistics/next-section";
-import { StatsHeader } from "@/components/statistics/stats-header";
-import { StatsTabBar } from "@/components/statistics/stats-tab-bar";
-import { StatsTabs } from "@/components/statistics/stats-tabs";
-import { BoxGrid, TabPanel } from "@/components/statistics/tab-panel";
-import { tabFromParam } from "@/components/statistics/tabs";
+import { PageHeader } from "@/shared/app-shell/page-header";
+import { AuditSection } from "@/features/data/components/audit-section";
+import { ExamsVsHomeworkSection, ExamWarningSection } from "@/features/insights/components/exam-boxes";
+import { HabitsSection } from "@/features/insights/components/habits-section";
+import { HeadlineSection, HeadlineSkeleton } from "@/features/home/components/headline-section";
+import { HowYouGotHere } from "@/features/insights/components/how-you-got-here";
+import { LeaksSection } from "@/features/insights/components/leaks-section";
+import { NextSection } from "@/features/planner/components/next-section";
+import { StatsHeader } from "@/features/insights/components/stats-header";
+import { StatsTabBar } from "@/features/insights/components/stats-tab-bar";
+import { StatsTabs } from "@/features/insights/components/stats-tabs";
+import { BoxGrid, TabPanel } from "@/features/insights/components/tab-panel";
+import { tabFromParam } from "@/features/insights/components/tabs";
 import {
   AcrossSemestersNote,
   CareerErrors,
@@ -20,8 +20,8 @@ import {
   CareerSummary,
   CareerTargets,
   CareerTrends,
-} from "@/components/statistics/career-section";
-import { ALL_SEMESTERS } from "@/lib/stats/scope";
+} from "@/features/insights/components/career-section";
+import { ALL_SEMESTERS } from "@/shared/stats/scope";
 
 export const metadata: Metadata = { title: "Statistics" };
 

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/lib/security-headers";
+import { securityHeaders } from "./src/shared/lib/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */

@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Breadcrumb } from "@/components/app-shell/breadcrumb";
-import { Loading } from "@/components/app-shell/no-data";
-import { CourseDot } from "@/components/course-chip";
-import { DocActions } from "@/components/syllabus/doc-actions";
-import { ReviewWorkbench } from "@/components/syllabus/review-workbench";
-import { getSyllabusReview } from "@/lib/data/syllabus";
+import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
+import { Loading } from "@/shared/app-shell/no-data";
+import { CourseDot } from "@/shared/components/course-chip";
+import { DocActions } from "@/features/courses/syllabus/components/doc-actions";
+import { ReviewWorkbench } from "@/features/courses/syllabus/components/review-workbench";
+import { getSyllabusReview } from "@/features/courses/data/syllabus";
 
 export const metadata: Metadata = { title: "Review syllabus" };
 

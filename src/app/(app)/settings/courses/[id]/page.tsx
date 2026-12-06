@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { CourseSettingsForm, DisplayNameForm } from "@/components/settings/forms";
-import { SettingsScreen } from "@/components/settings/parts";
-import { Card, CardContent } from "@/components/ui/card";
-import { cleanDisplayName } from "@/lib/course-name";
-import { getCourseBundles, getCurrentStudent } from "@/lib/data/courses";
-import { scaleFor } from "@/lib/db/mappers";
+import { Loading } from "@/shared/app-shell/no-data";
+import { CourseSettingsForm, DisplayNameForm } from "@/shared/settings/forms";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { Card, CardContent } from "@/shared/ui/card";
+import { cleanDisplayName } from "@/shared/lib/course-name";
+import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
+import { scaleFor } from "@/shared/db/mappers";
 
 export const metadata: Metadata = { title: "Course settings" };
 

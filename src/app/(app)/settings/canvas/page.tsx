@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { CanvasLinkSelect, SyncNowButton } from "@/components/canvas/canvas-controls";
-import { CanvasConnectionForm } from "@/components/canvas/connection-form";
-import { SettingsScreen } from "@/components/settings/parts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCanvasSettings } from "@/lib/data/canvas";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { canvasConnectionStatus } from "@/lib/canvas/config";
+import { Loading } from "@/shared/app-shell/no-data";
+import { CanvasLinkSelect, SyncNowButton } from "@/features/data/canvas/components/canvas-controls";
+import { CanvasConnectionForm } from "@/features/data/canvas/components/connection-form";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { getCanvasSettings } from "@/features/data/data/canvas";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { canvasConnectionStatus } from "@/features/data/canvas/config";
 
 export const metadata: Metadata = { title: "Canvas" };
 

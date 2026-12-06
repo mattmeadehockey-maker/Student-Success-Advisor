@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/constants";
+import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 
 const PUBLIC_PATHS = new Set(["/login", "/signup", "/healthz"]);
 

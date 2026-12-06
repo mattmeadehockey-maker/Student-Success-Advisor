@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { GradeScaleForm } from "@/components/settings/grade-scale-form";
-import { PriorGpaForm } from "@/components/settings/prior-gpa-form";
-import { SettingsScreen } from "@/components/settings/parts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { db } from "@/lib/db/client";
-import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { studentScale } from "@/lib/gpa-store";
-import { loadHistory } from "@/lib/transcript/history";
+import { Loading } from "@/shared/app-shell/no-data";
+import { GradeScaleForm } from "@/shared/settings/grade-scale-form";
+import { PriorGpaForm } from "@/shared/settings/prior-gpa-form";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { db } from "@/shared/db/client";
+import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
+import { studentScale } from "@/shared/data/gpa-store";
+import { loadHistory } from "@/features/data/transcript/history";
 
 export const metadata: Metadata = { title: "Grade scale & GPA" };
 

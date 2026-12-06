@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { TimeZoneForm } from "@/components/settings/forms";
-import { SettingsScreen } from "@/components/settings/parts";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AccountForms } from "@/components/settings/account-sections";
-import { signOut } from "@/lib/auth/actions";
-import { signOutEverywhere } from "@/lib/auth/account-actions";
-import { getAccountSummary } from "@/lib/data/account";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { allTimeZones } from "@/lib/timezone";
+import { Loading } from "@/shared/app-shell/no-data";
+import { TimeZoneForm } from "@/shared/settings/forms";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { Button } from "@/shared/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { AccountForms } from "@/shared/settings/account-sections";
+import { signOut } from "@/shared/auth/actions";
+import { signOutEverywhere } from "@/shared/auth/account-actions";
+import { getAccountSummary } from "@/shared/data/account";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { allTimeZones } from "@/shared/lib/timezone";
 
 export const metadata: Metadata = { title: "Account" };
 

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading, NoCourses, NoData } from "@/components/app-shell/no-data";
-import { PageHeader } from "@/components/app-shell/page-header";
-import { CalendarView, Legend, ListView, MonthNav } from "@/components/calendar/calendar-views";
-import { NeedsReviewPanel } from "@/components/canvas/needs-review";
-import { SetupChecklist } from "@/components/today/setup-checklist";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { getSetupChecklist } from "@/lib/data/setup";
-import { getTimelineView } from "@/lib/data/timeline";
-import { getOpenReviews } from "@/lib/data/canvas";
-import { isValidMonth, monthOf } from "@/lib/dates";
-import { cn } from "@/lib/utils";
+import { Loading, NoCourses, NoData } from "@/shared/app-shell/no-data";
+import { PageHeader } from "@/shared/app-shell/page-header";
+import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
+import { NeedsReviewPanel } from "@/features/data/canvas/components/needs-review";
+import { SetupChecklist } from "@/features/home/components/setup-checklist";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { getSetupChecklist } from "@/features/home/data/setup";
+import { getTimelineView } from "@/features/planner/data/timeline";
+import { getOpenReviews } from "@/features/data/data/canvas";
+import { isValidMonth, monthOf } from "@/shared/lib/dates";
+import { cn } from "@/shared/lib/utils";
 
 export const metadata: Metadata = { title: "Calendar" };
 

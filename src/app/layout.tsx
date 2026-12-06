@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Lato } from "next/font/google";
-import { NAV_STORAGE_KEY } from "@/components/app-shell/nav-state";
+import { NAV_STORAGE_KEY } from "@/shared/app-shell/nav-state";
 import "./globals.css";
 
 const lato = Lato({ variable: "--font-lato", subsets: ["latin"], weight: ["400", "700", "900"] });

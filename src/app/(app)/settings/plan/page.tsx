@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { SettingsScreen } from "@/components/settings/parts";
-import { PlanSettingsForm } from "@/components/settings/forms";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { suggestionStatus } from "@/lib/plan/service";
+import { Loading } from "@/shared/app-shell/no-data";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { PlanSettingsForm } from "@/shared/settings/forms";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { suggestionStatus } from "@/features/planner/plan/service";
 
 export const metadata: Metadata = { title: "Daily plan" };
 

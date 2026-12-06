@@ -1,0 +1,230 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { CourseDot } from "@/shared/components/course-chip";
+import { Badge } from "@/shared/ui/badge";
+import { ScrollArea } from "@/shared/ui/scroll-area";
+import type { TimelineItem, TimelineView } from "@/features/planner/data/timeline";
+import { addDays, addMonths, formatDay, monthGrid, monthOf, startOfWeek } from "@/shared/lib/dates";
+import { cn } from "@/shared/lib/utils";
+
+/** Items shown per calendar day before the rest fold into "+N more". */
+const MAX_DAY_ITEMS = 2;
+
+export function MonthNav({ month, today }: { month: string; today: string }) {
+  const monthLabel = formatDay(`${month}-01`, {
+    month: "long",
+    year: "numeric",
+  });
+  return (
+    <div className="flex items-center gap-1">
+      <Link
+        href={`/?month=${addMonths(month, -1)}`}
+        className="rounded-md p-1 hover:bg-muted"
+        aria-label="Previous month"
+      >
+        <ChevronLeft className="size-4" />
+      </Link>
+      <h2 className="min-w-36 text-center text-sm font-semibold">{monthLabel}</h2>
+      <Link href={`/?month=${addMonths(month, 1)}`} className="rounded-md p-1 hover:bg-muted" aria-label="Next month">
+        <ChevronRight className="size-4" />
+      </Link>
+      {month !== monthOf(today) && (
+        <Link href="/" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
+          This month
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function Legend({ view }: { view: TimelineView }) {
+  return (
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Courses">
+      {view.courses.map((c) => (
+        <li key={c.id} className="flex items-center gap-1.5">
+          <CourseDot color={c.color} />
+          {c.code}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function itemTooltip(item: TimelineItem): string {
+  return `${item.course.code}: ${item.title}${item.time ? ` · ${item.time}` : ""}${item.status ? ` · ${item.status}` : ""}`;
+}
+
+function ItemChip({ item, today }: { item: TimelineItem; today: string }) {
+  const past = item.ymd < today;
+  const done = item.status === "graded" || item.status === "submitted";
+  return (
+    <Link
+      href={`/courses/${item.course.id}`}
+      className={cn(
+        "block shrink-0 truncate rounded-sm border-l-[3px] bg-muted/40 px-1.5 text-xs leading-[18px] hover:bg-muted",
+        (past || done) && "opacity-60",
+        item.isExam && "font-semibold",
+        item.kind === "key-date" && "italic",
+      )}
+      style={{ borderLeftColor: item.course.color }}
+      title={itemTooltip(item)}
+    >
+      {item.title}
+    </Link>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+export function CalendarView({ view, month }: { view: TimelineView; month: string }) {
+  const weeks = monthGrid(month);
+  const byDay = new Map<string, TimelineItem[]>();
+  for (const i of view.items) {
+    if (!byDay.has(i.ymd)) byDay.set(i.ymd, []);
+    byDay.get(i.ymd)!.push(i);
+  }
+  const monthLabel = formatDay(`${month}-01`, {
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <section
+      aria-label={`Calendar for ${monthLabel}`}
+      className="flex flex-1 flex-col overflow-hidden rounded-md border"
+    >
+      <div className="grid shrink-0 grid-cols-7 border-b bg-muted text-xs font-bold text-muted-foreground">
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+          <div key={d} className="px-2 py-1">
+            {d}
+          </div>
+        ))}
+      </div>
+      <div className="grid flex-1" style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(5.5rem, auto))` }}>
+        {weeks.map((week) => {
+          return (
+            <div key={week[0]} className="grid grid-cols-7 border-b last:border-b-0">
+              {week.map((day) => {
+                const items = byDay.get(day) ?? [];
+                const inMonth = monthOf(day) === month;
+                const isToday = day === view.today;
+                const shown = items.length > MAX_DAY_ITEMS ? items.slice(0, MAX_DAY_ITEMS - 1) : items;
+                const hidden = items.slice(shown.length);
+                return (
+                  <div
+                    key={day}
+                    className={cn(
+                      "flex flex-col gap-0.5 overflow-hidden border-r p-1 last:border-r-0",
+                      !inMonth && "bg-muted/30",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex size-[18px] shrink-0 items-center justify-center text-xs tabular-nums",
+                        inMonth ? "text-foreground" : "text-muted-foreground",
+                        isToday && "rounded-full bg-primary font-semibold text-primary-foreground",
+                      )}
+                    >
+                      {Number(day.slice(8))}
+                    </div>
+                    {shown.map((i) => (
+                      <ItemChip key={i.id} item={i} today={view.today} />
+                    ))}
+                    {hidden.length > 0 && (
+                      <span
+                        className="shrink-0 truncate px-1.5 text-xs leading-[18px] text-muted-foreground"
+                        title={hidden.map(itemTooltip).join("\n")}
+                      >
+                        +{hidden.length} more
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+export function ListView({ view, showPast }: { view: TimelineView; showPast: boolean }) {
+  const thisWeek = startOfWeek(view.today);
+  const groups = new Map<string, TimelineItem[]>();
+  for (const i of view.items) {
+    const w = startOfWeek(i.ymd);
+    if (!groups.has(w)) groups.set(w, []);
+    groups.get(w)!.push(i);
+  }
+  const allWeeks = [...groups.keys()].sort();
+  const pastCount = allWeeks.filter((w) => w < thisWeek).length;
+  const weeks = showPast ? allWeeks : allWeeks.filter((w) => w >= thisWeek);
+
+  return (
+    <ScrollArea label="Deadlines by week" innerClassName="space-y-3">
+      {pastCount > 0 && (
+        <Link
+          href={showPast ? "/?view=list" : "/?view=list&past=1"}
+          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          {showPast ? "Hide earlier weeks" : `Show ${pastCount} earlier week${pastCount > 1 ? "s" : ""}`}
+        </Link>
+      )}
+      {weeks.length === 0 && <p className="text-sm text-muted-foreground">Nothing coming up.</p>}
+      {weeks.map((w) => {
+        return (
+          <div key={w} className={cn("overflow-hidden rounded-lg border", w < thisWeek && "opacity-70")}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5">
+              <h3 className="text-sm font-semibold">
+                {formatDay(w, { month: "short", day: "numeric" })} –{" "}
+                {formatDay(addDays(w, 6), { month: "short", day: "numeric" })}
+                {w === thisWeek && (
+                  <Badge variant="secondary" className="ml-2">
+                    This week
+                  </Badge>
+                )}
+              </h3>
+            </div>
+            <ul className="divide-y">
+              {groups.get(w)!.map((i) => (
+                <li
+                  key={i.id}
+                  className={cn(
+                    "grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 px-3 py-1.5 text-sm",
+                    i.ymd < view.today && "text-muted-foreground",
+                  )}
+                >
+                  <span className="tabular-nums text-muted-foreground">{formatDay(i.ymd)}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <CourseDot color={i.course.color} />
+                    <Link
+                      href={`/courses/${i.course.id}`}
+                      className={cn(
+                        "truncate hover:underline",
+                        i.isExam && "font-semibold",
+                        i.kind === "key-date" && "italic",
+                      )}
+                    >
+                      {i.title}
+                    </Link>
+                    <span className="shrink-0 text-xs text-muted-foreground">{i.course.code}</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {i.kind === "key-date"
+                      ? i.keyDateType === "no-class"
+                        ? "No class"
+                        : i.keyDateType
+                      : [i.time, i.status].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </ScrollArea>
+  );
+}

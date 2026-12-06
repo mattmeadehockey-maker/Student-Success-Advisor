@@ -1,0 +1,213 @@
+"use client";
+
+import { CheckCircle2, Loader2 } from "lucide-react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import type { ActionResult } from "@/features/courses/actions";
+import {
+  removeCanvasConnection,
+  saveCanvasConnection,
+  type SaveConnectionResult,
+} from "@/features/data/canvas/actions";
+import { cn } from "@/shared/lib/utils";
+
+export interface CanvasConnectionView {
+  source: "settings" | "env" | "none";
+  siteHost: string | null;
+  tokenSet: boolean;
+  feedSet: boolean;
+  feedHost: string | null;
+}
+
+/**
+ * Paste the Canvas calendar feed link, the Canvas address and/or an access token. What is saved is never
+ * sent back to the page (only whether each piece is set), so a field is empty until you replace it.
+ */
+export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
+  const uid = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
+  const [removing, startRemove] = useTransition();
+  const [removed, setRemoved] = useState<ActionResult | null>(null);
+
+  // Submit without React's form reset, so a link with a typo stays in the box to be fixed.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setRemoved(null);
+    startTransition(() => action(fd));
+  };
+
+  // Clear the boxes once a save went through, so a pasted link doesn't linger on screen.
+  useEffect(() => {
+    if (state?.saved) formRef.current?.reset();
+  }, [state]);
+
+  const remove = (part: "baseUrl" | "token" | "icsUrl" | "all") =>
+    startRemove(async () => {
+      setRemoved(await removeCanvasConnection(part));
+    });
+
+  const any = view.feedSet || view.tokenSet || !!view.siteHost;
+  const busy = pending || removing;
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4" aria-busy={busy} autoComplete="off">
+      {view.source === "env" && (
+        <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+          These are using the values in <code>.env.local</code>. Paste anything below and save to move your connection
+          into the app; you can then delete the Canvas lines from <code>.env.local</code>.
+        </p>
+      )}
+
+      <Field
+        id={`${uid}-feed`}
+        name="feedUrl"
+        label="Calendar feed link"
+        set={view.feedSet}
+        setLabel={view.feedHost ? `Saved (${view.feedHost})` : "Saved"}
+        onRemove={() => remove("icsUrl")}
+        busy={busy}
+        placeholder={
+          view.feedSet
+            ? "Paste a new link to replace it"
+            : "https://yourschool.instructure.com/feeds/calendars/user_….ics"
+        }
+        help={
+          <>
+            In Canvas open <b>Calendar</b>, then <b>Calendar Feed</b> on the right, and copy the link. Gives every due
+            date. This is the only thing most people need.
+          </>
+        }
+      />
+
+      <Field
+        id={`${uid}-site`}
+        name="siteUrl"
+        label="Canvas address"
+        set={!!view.siteHost}
+        setLabel={view.siteHost ? `Saved (${view.siteHost})` : "Saved"}
+        onRemove={() => remove("baseUrl")}
+        busy={busy}
+        placeholder={view.siteHost ? "Paste a new address to replace it" : "https://yourschool.instructure.com"}
+        help="Only needed together with a token. Copy it from your browser's address bar while you're in Canvas."
+      />
+
+      <Field
+        id={`${uid}-token`}
+        name="token"
+        label="Access token (optional)"
+        secret
+        set={view.tokenSet}
+        setLabel="Saved"
+        onRemove={() => remove("token")}
+        busy={busy}
+        placeholder={view.tokenSet ? "Paste a new token to replace it" : "Paste a token"}
+        help={
+          <>
+            Adds your scores and course grading groups. In Canvas: your picture → <b>Settings</b> →{" "}
+            <b>New Access Token</b>. It can do what you can do in Canvas, so treat it like a password.
+          </>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" disabled={busy}>
+          {pending && <Loader2 className="animate-spin" aria-hidden />}
+          {pending ? "Saving and syncing…" : "Save and sync"}
+        </Button>
+        {any && (
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => remove("all")}>
+            Disconnect Canvas
+          </Button>
+        )}
+        <Message result={pending ? null : (removed ?? state)} />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Saved links and tokens are encrypted on the server and never shown here again. Leave a box empty to keep what is
+        saved.
+      </p>
+    </form>
+  );
+}
+
+function Message({ result }: { result: ActionResult | null }) {
+  if (!result) return null;
+  return (
+    <span
+      role={result.ok ? "status" : "alert"}
+      className={cn("text-xs", result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}
+    >
+      {result.message}
+    </span>
+  );
+}
+
+function Field({
+  id,
+  name,
+  label,
+  help,
+  placeholder,
+  secret,
+  set,
+  setLabel,
+  onRemove,
+  busy,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  help: React.ReactNode;
+  placeholder: string;
+  secret?: boolean;
+  set: boolean;
+  setLabel: string;
+  onRemove: () => void;
+  busy: boolean;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <Label htmlFor={id}>{label}</Label>
+        {set && (
+          <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="size-3.5" aria-hidden /> {setLabel}
+          </span>
+        )}
+        {set && (
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={busy}
+            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:opacity-50"
+          >
+            Remove
+          </button>
+        )}
+      </div>
+      <Input
+        id={id}
+        name={name}
+        type={secret ? "password" : "text"}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        disabled={busy}
+        maxLength={2000}
+      />
+      <p className="text-xs text-muted-foreground">{help}</p>
+    </div>
+  );
+}

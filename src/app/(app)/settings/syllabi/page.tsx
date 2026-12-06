@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { SettingsScreen } from "@/components/settings/parts";
-import { ClaudeKeyForm } from "@/components/syllabus/claude-key-form";
-import { UploadForm } from "@/components/syllabus/upload-form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUploadFormData } from "@/lib/data/syllabus";
-import { claudeStatus } from "@/lib/claude/config";
+import { Loading } from "@/shared/app-shell/no-data";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { ClaudeKeyForm } from "@/shared/claude/claude-key-form";
+import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { getUploadFormData } from "@/features/courses/data/syllabus";
+import { claudeStatus } from "@/shared/claude/config";
 
 export const metadata: Metadata = { title: "Syllabi" };
 

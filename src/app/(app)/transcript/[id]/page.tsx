@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Breadcrumb } from "@/components/app-shell/breadcrumb";
-import { Loading } from "@/components/app-shell/no-data";
-import { TranscriptReview } from "@/components/transcript/review";
-import { ManualRetryButtons } from "@/components/transcript/retry-buttons";
-import { getTranscriptReview } from "@/lib/data/transcript";
+import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
+import { Loading } from "@/shared/app-shell/no-data";
+import { TranscriptReview } from "@/features/data/transcript/components/review";
+import { ManualRetryButtons } from "@/features/data/transcript/components/retry-buttons";
+import { getTranscriptReview } from "@/features/data/data/transcript";
 
 export const metadata: Metadata = { title: "Review transcript" };
 

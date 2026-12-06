@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Breadcrumb } from "@/components/app-shell/breadcrumb";
-import { Loading } from "@/components/app-shell/no-data";
-import { PageHeader } from "@/components/app-shell/page-header";
-import { MismatchControls } from "@/components/transcript/mismatch-controls";
-import { PastCourseName } from "@/components/transcript/past-course-name";
-import { GRADE_TYPE_LABELS } from "@/lib/transcript/types";
-import { getTranscriptHistory } from "@/lib/data/transcript";
+import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
+import { Loading } from "@/shared/app-shell/no-data";
+import { PageHeader } from "@/shared/app-shell/page-header";
+import { MismatchControls } from "@/features/data/transcript/components/mismatch-controls";
+import { PastCourseName } from "@/features/data/transcript/components/past-course-name";
+import { GRADE_TYPE_LABELS } from "@/features/data/transcript/types";
+import { getTranscriptHistory } from "@/features/data/data/transcript";
 
 export const metadata: Metadata = { title: "Transcript history" };
 

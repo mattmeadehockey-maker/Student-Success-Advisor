@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { getCurrentStudent } from "@/lib/data/courses";
-import { db } from "@/lib/db/client";
-import { syllabusDocs } from "@/lib/db/schema";
-import { readUpload } from "@/lib/syllabus/service";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { db } from "@/shared/db/client";
+import { syllabusDocs } from "@/shared/db/schema";
+import { readUpload } from "@/features/courses/syllabus/service";
 
 /** Serves an uploaded syllabus PDF to its owner, for checking the review against. */
 export async function GET(_req: Request, ctx: RouteContext<"/syllabus/[id]/pdf">) {

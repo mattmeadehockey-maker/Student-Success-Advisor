@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { PageHeader } from "@/components/app-shell/page-header";
-import { CourseDot } from "@/components/course-chip";
-import { SettingsRow } from "@/components/settings/parts";
-import { getAccountSummary } from "@/lib/data/account";
-import { getCourseBundles, getCurrentStudent } from "@/lib/data/courses";
-import { canvasConnectionStatus } from "@/lib/canvas/config";
-import { claudeStatus } from "@/lib/claude/config";
-import { formatDay } from "@/lib/dates";
-import { isPassTarget } from "@/lib/grades";
-import { db } from "@/lib/db/client";
-import { listSemesters } from "@/lib/semesters/semesters";
-import { DEFAULT_SCALE_ROWS } from "@/lib/gpa";
-import { studentScale } from "@/lib/gpa-store";
+import { Loading } from "@/shared/app-shell/no-data";
+import { PageHeader } from "@/shared/app-shell/page-header";
+import { CourseDot } from "@/shared/components/course-chip";
+import { SettingsRow } from "@/shared/settings/parts";
+import { getAccountSummary } from "@/shared/data/account";
+import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
+import { canvasConnectionStatus } from "@/features/data/canvas/config";
+import { claudeStatus } from "@/shared/claude/config";
+import { formatDay } from "@/shared/lib/dates";
+import { isPassTarget } from "@/shared/grades";
+import { db } from "@/shared/db/client";
+import { listSemesters } from "@/shared/semesters/semesters";
+import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
+import { studentScale } from "@/shared/data/gpa-store";
 
 export const metadata: Metadata = { title: "Settings" };
 

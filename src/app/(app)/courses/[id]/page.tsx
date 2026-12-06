@@ -1,15 +1,15 @@
-import { officialLine } from "@/lib/course-name";
+import { officialLine } from "@/shared/lib/course-name";
 import { AlertTriangle, FileText, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Breadcrumb } from "@/components/app-shell/breadcrumb";
-import { Loading } from "@/components/app-shell/no-data";
-import { CourseDot } from "@/components/course-chip";
-import { CourseWorkbench } from "@/components/courses/course-workbench";
-import { buttonVariants } from "@/components/ui/button";
-import { getCourseDetail } from "@/lib/data/courses";
-import { getCourseSyllabi } from "@/lib/data/syllabus";
+import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
+import { Loading } from "@/shared/app-shell/no-data";
+import { CourseDot } from "@/shared/components/course-chip";
+import { CourseWorkbench } from "@/features/courses/components/course-workbench";
+import { buttonVariants } from "@/shared/ui/button";
+import { getCourseDetail } from "@/shared/data/courses";
+import { getCourseSyllabi } from "@/features/courses/data/syllabus";
 
 export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
   return (

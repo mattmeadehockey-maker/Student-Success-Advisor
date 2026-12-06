@@ -11,13 +11,13 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:seed": "tsx src/lib/db/seed.ts",
-    "db:reset": "tsx src/lib/db/seed.ts --reset",
-    "db:fresh": "tsx src/lib/db/seed.ts --fresh",
+    "db:seed": "tsx src/shared/db/seed.ts",
+    "db:reset": "tsx src/shared/db/seed.ts --reset",
+    "db:fresh": "tsx src/shared/db/seed.ts --fresh",
     "db:studio": "drizzle-kit studio",
-    "account:reset": "tsx src/lib/auth/reset-cli.ts",
-    "invite": "tsx src/lib/auth/invites-cli.ts",
-    "backup": "tsx src/lib/backup-cli.ts"
+    "account:reset": "tsx src/shared/auth/reset-cli.ts",
+    "invite": "tsx src/shared/auth/invites-cli.ts",
+    "backup": "tsx src/features/data/lib/backup-cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SignUpForm } from "@/components/auth/auth-forms";
-import { countAccounts } from "@/lib/auth/accounts";
-import { signupMode, signupPolicy } from "@/lib/auth/signup-policy";
-import { db } from "@/lib/db/client";
+import { SignUpForm } from "@/shared/auth/auth-forms";
+import { countAccounts } from "@/shared/auth/accounts";
+import { signupMode, signupPolicy } from "@/shared/auth/signup-policy";
+import { db } from "@/shared/db/client";
 import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Create account" };

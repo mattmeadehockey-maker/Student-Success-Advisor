@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading } from "@/components/app-shell/no-data";
-import { SettingsScreen } from "@/components/settings/parts";
-import { TranscriptUploadForm } from "@/components/transcript/upload-form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getTranscriptSettings } from "@/lib/data/transcript";
+import { Loading } from "@/shared/app-shell/no-data";
+import { SettingsScreen } from "@/shared/settings/parts";
+import { TranscriptUploadForm } from "@/features/data/transcript/components/upload-form";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { getTranscriptSettings } from "@/features/data/data/transcript";
 
 export const metadata: Metadata = { title: "Transcript" };
 
