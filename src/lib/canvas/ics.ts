@@ -11,8 +11,8 @@
  */
 
 import { instantInTz, isValidYmd } from "@/lib/dates";
-import { CanvasError } from "./client";
 import { allowLocalHttp, assertPublicHost, isLocalDevHost } from "./outbound";
+import { CanvasError } from "@/lib/canvas/errors";
 
 export type IcsStart = { kind: "date"; ymd: string } | { kind: "instant"; at: Date };
 

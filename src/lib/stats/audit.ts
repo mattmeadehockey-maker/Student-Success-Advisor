@@ -13,7 +13,6 @@
  * A finding is a prompt to check, not a verdict.
  */
 
-import { stdev, mean, scoredItems, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 import {
   LATE_PENALTY_HIGH_SHARE,
@@ -30,6 +29,8 @@ import {
   WEIGHT_MEDIUM,
   WEIGHT_TOLERANCE,
 } from "@/lib/config";
+import { mean, stdev } from "@/lib/stats/numbers";
+import { type ScoredItemContext, scoredItems } from "@/lib/stats/scored-items";
 
 export type Severity = "high" | "medium" | "low";
 export const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };

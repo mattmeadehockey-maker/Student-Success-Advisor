@@ -19,9 +19,10 @@ import {
   type ScoreOverrides,
 } from "@/lib/grades";
 import { recentOnRemaining } from "./next";
-import { scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 import { DEFAULT_GRADE_SCALE, OUTLOOK_MIN_SHARE } from "@/lib/config";
+import { type ScoredItemContext, scoredItems } from "@/lib/stats/scored-items";
+import { toGpaCourse } from "@/lib/stats/gpa-course";
 
 const pctText = (n: number) => `${Math.round(n)}%`;
 

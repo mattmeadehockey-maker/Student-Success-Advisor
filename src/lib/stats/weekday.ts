@@ -3,9 +3,10 @@
  * due date is left out.
  */
 
-import { allInsightItems, mean, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 import { DRIVER_MIN_GROUP, WEEKDAY_MIN_GAP } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { allInsightItems, type ScoredItemContext } from "@/lib/stats/scored-items";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 

@@ -11,9 +11,10 @@
 import { computeGpa, pointsFor, type GradeScaleRow } from "@/lib/gpa";
 import { currentGrade, itemShareOfFinal, letterFor, whatIf } from "@/lib/grades";
 import { ASSIGNMENT_TYPES, ASSIGNMENT_TYPE_LABEL, type AssignmentType } from "./assignment-type";
-import { mean, scoredItems, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
 import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { type ScoredItemContext, scoredItems } from "@/lib/stats/scored-items";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 

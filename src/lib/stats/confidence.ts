@@ -1,3 +1,8 @@
+/**
+ * Owns how sure a statistic sounds: hidden, Low, Medium or High confidence from how many graded scores it rests on
+ * (the cutoffs are CONFIDENCE_THRESHOLDS in src/lib/config.ts).
+ */
+
 import { CONFIDENCE_THRESHOLDS } from "@/lib/config";
 
 export type Confidence = "hidden" | "low" | "medium" | "high";

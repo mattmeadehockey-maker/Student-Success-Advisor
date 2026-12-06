@@ -17,9 +17,9 @@ import {
   type GpaCourse,
   type HistoryRow,
   type TranscriptRow,
-} from "./gpa";
-import { extractionToDraft } from "./transcript/draft";
-import { fakeExtraction } from "./transcript/test-fixtures";
+} from ".";
+import { extractionToDraft } from "@/lib/transcript/draft";
+import { fakeExtraction } from "@/lib/transcript/test-fixtures";
 
 const course = (o: Partial<GpaCourse> & { id: string }): GpaCourse => ({
   code: o.id.toUpperCase(),

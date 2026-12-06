@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "../../next.config";
 import { openDb, type Db } from "@/lib/db/connection";
 import { students, syllabusDocs } from "@/lib/db/schema";
-import { CanvasError, canvasOrigin, createCanvasClient } from "@/lib/canvas/client";
+import { canvasOrigin, createCanvasClient } from "@/lib/canvas/client";
 import { fetchIcsFeed } from "@/lib/canvas/ics";
 import { assertPublicHost, isPrivateAddress } from "@/lib/canvas/outbound";
 import { contentSecurityPolicy, securityHeaders } from "./security-headers";
 import { MAX_STORED_UPLOADS, MAX_UPLOADS_PER_DAY, uploadAllowance } from "@/lib/syllabus/limits";
+import { CanvasError } from "@/lib/canvas/errors";
 
 afterEach(() => vi.unstubAllEnvs());
 

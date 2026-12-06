@@ -3,10 +3,11 @@
  * average of the second half. Only the student's own scores are used.
  */
 
-import { insightItems, mean, scoredItems, type ScoredItemContext } from "./shared";
 import { inOrder } from "./standing";
 import type { StatsCourse } from "./types";
 import { DIRECTION_MIN_SCORES, DIRECTION_STEADY_WITHIN } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { insightItems, type ScoredItemContext, scoredItems } from "@/lib/stats/scored-items";
 
 export type DirectionKind = "improving" | "slipping" | "steady";
 

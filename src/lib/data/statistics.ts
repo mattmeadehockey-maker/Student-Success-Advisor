@@ -27,8 +27,8 @@ import { isAllSemesters } from "@/lib/stats/scope";
 import { toStatsCourse } from "@/lib/stats/from-bundle";
 import { cumulativeBase, type CumulativeBase } from "@/lib/stats/next";
 import { numberEntries, type JournalEntryView } from "@/lib/stats/journal-view";
-import { allScoredItems, semesterStart } from "@/lib/stats/shared";
 import type { StatsCourse } from "@/lib/stats/types";
+import { allScoredItems, semesterStart } from "@/lib/stats/scored-items";
 
 export interface StatisticsContext {
   /** "all" when the student chose All semesters: `courses` then holds every semester's courses. */

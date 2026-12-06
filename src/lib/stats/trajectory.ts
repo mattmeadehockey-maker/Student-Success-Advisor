@@ -11,9 +11,10 @@ import { courseFullName } from "@/lib/course-name";
 import { computeGpa, type GpaCourse, type GradeScaleRow } from "@/lib/gpa";
 import { gradeHistory, letterFor, type GradeEvent } from "@/lib/grades";
 import { weekLoad } from "@/lib/plan/load";
-import { insightItems, mean, weekOfSemester, type ScoredItemContext } from "./shared";
 import type { StatsCourse } from "./types";
 import { DEFAULT_GRADE_SCALE, IMPACT_MIN_MOVE, IMPACT_START_SCORES, WEEKLY_FLAT_WITHIN } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { insightItems, type ScoredItemContext, weekOfSemester } from "@/lib/stats/scored-items";
 
 // ---------------------------------------------------------------------------
 // Running grade by course

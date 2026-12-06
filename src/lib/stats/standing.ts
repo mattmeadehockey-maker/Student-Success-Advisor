@@ -23,7 +23,6 @@ import {
 } from "@/lib/grades";
 import { courseFullName } from "@/lib/course-name";
 import { assignmentTypeOf, type AssignmentType } from "./assignment-type";
-import { insightItems, mean, stdev, type ScoredItemContext } from "./shared";
 import type { ScoredItem, StatsCourse } from "./types";
 import {
   ALL_GRADED_PERCENT,
@@ -34,6 +33,8 @@ import {
   MOMENTUM_WINDOW,
   MOSTLY_GRADED_PERCENT,
 } from "@/lib/config";
+import { mean, stdev } from "@/lib/stats/numbers";
+import { insightItems, type ScoredItemContext } from "@/lib/stats/scored-items";
 
 export type Momentum = "rising" | "flat" | "slipping";
 export type Consistency = "steady" | "up-and-down";

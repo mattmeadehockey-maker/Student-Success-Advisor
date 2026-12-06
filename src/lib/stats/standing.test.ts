@@ -9,7 +9,6 @@ import {
   standingTakeaway,
   type StandingRow,
 } from "./standing";
-import { scoredItems } from "./shared";
 import {
   buildEmptySemester,
   buildSemester,
@@ -18,6 +17,7 @@ import {
   FIXTURE_TIME_ZONE,
 } from "./test-fixtures";
 import { DEFAULT_GRADE_SCALE } from "@/lib/config";
+import { scoredItems } from "@/lib/stats/scored-items";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
 const result = computeStanding(buildSemester(), ctx);

@@ -1,3 +1,8 @@
+/**
+ * Owns letters and targets: which letter a percent earns on a scale, the lowest percent for a letter, and what a
+ * target ("B+" or Pass) means as a percent. The default cutoffs live in src/lib/config.ts.
+ */
+
 import type { GradeScaleEntry } from "./types";
 import { DEFAULT_GRADE_SCALE, FALLBACK_PASSING_PERCENT } from "@/lib/config";
 

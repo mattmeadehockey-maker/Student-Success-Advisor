@@ -12,7 +12,6 @@ import { addDays, formatDay, startOfWeek, ymdInTz } from "@/lib/dates";
 import { itemShareOfFinal } from "@/lib/grades";
 import { isExamTitle } from "@/lib/plan/load";
 import { confidenceFor } from "@/lib/stats/confidence";
-import { insightItems, mean } from "@/lib/stats/shared";
 import type { StatsCourse, StatsItem } from "@/lib/stats/types";
 import type { PlanInputs, Signals } from "./signals";
 import { TASK_TITLE_MAX } from "./task-limits";
@@ -35,6 +34,8 @@ import {
   PLAN_WEEK_DAYS,
   WORKING_MIN_GAP,
 } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { insightItems } from "@/lib/stats/scored-items";
 
 const r0 = (n: number) => Math.round(n);
 const r1 = (n: number) => Math.round(n * 10) / 10;

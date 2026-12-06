@@ -17,16 +17,7 @@ import {
   type CanvasCourseData,
 } from "./types";
 import { allowLocalHttp, assertPublicHost, isLocalDevHost } from "./outbound";
-
-export class CanvasError extends Error {
-  constructor(
-    message: string,
-    readonly status: number | null = null,
-  ) {
-    super(message);
-    this.name = "CanvasError";
-  }
-}
+import { CanvasError } from "@/lib/canvas/errors";
 
 export interface CanvasClientOptions {
   baseUrl: string;

@@ -22,7 +22,7 @@ import {
   syllabusDocs,
   syncState,
 } from "@/lib/db/schema";
-import { CanvasError, createCanvasClient } from "./client";
+import { createCanvasClient } from "./client";
 import { fetchIcsFeed, parseIcs, type IcsEvent } from "./ics";
 import {
   reconcileCourse,
@@ -33,6 +33,7 @@ import {
   type SyncPlan,
 } from "./reconcile";
 import type { CanvasCourse } from "./types";
+import { CanvasError } from "@/lib/canvas/errors";
 
 export interface CanvasConfig {
   baseUrl?: string;

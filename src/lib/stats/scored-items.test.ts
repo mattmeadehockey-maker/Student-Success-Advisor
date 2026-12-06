@@ -1,22 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  allInsightItems,
-  allScoredItems,
-  insightItems,
-  mean,
-  median,
-  scoredItems,
-  semesterStart,
-  stdev,
-  weekOfSemester,
-} from "./shared";
-import {
   buildEmptySemester,
   buildSemester,
   buildSingleCourseSemester,
   FIXTURE_START,
   FIXTURE_TIME_ZONE,
 } from "./test-fixtures";
+import {
+  allInsightItems,
+  allScoredItems,
+  insightItems,
+  scoredItems,
+  semesterStart,
+  weekOfSemester,
+} from "./scored-items";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
 const byCode = (code: string) => buildSemester().find((c) => c.code === code)!;
@@ -112,22 +109,6 @@ describe("allScoredItems", () => {
     expect(new Set(all.map((s) => s.courseCode))).toEqual(new Set(["ECON 101", "MKT 201", "FIN 301", "SEM 100"]));
     expect(allScoredItems(buildSingleCourseSemester(), ctx).every((s) => s.courseCode === "ECON 101")).toBe(true);
     expect(allScoredItems(buildEmptySemester(), ctx)).toEqual([]);
-  });
-});
-
-describe("mean, median and stdev", () => {
-  it("handle empty and tiny lists", () => {
-    expect(mean([])).toBeNull();
-    expect(median([])).toBeNull();
-    expect(stdev([])).toBeNull();
-    expect(stdev([5])).toBeNull();
-  });
-
-  it("compute the usual values", () => {
-    expect(mean([2, 4, 6])).toBe(4);
-    expect(median([5, 1, 3])).toBe(3);
-    expect(median([1, 2, 3, 4])).toBe(2.5);
-    expect(stdev([2, 4, 4, 4, 5, 5, 7, 9])).toBeCloseTo(2.138, 3);
   });
 });
 

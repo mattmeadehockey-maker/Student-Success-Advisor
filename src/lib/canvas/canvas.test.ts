@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { instantInTz } from "@/lib/dates";
-import { CanvasError, createCanvasClient, nextLink } from "./client";
+import { createCanvasClient, nextLink } from "./client";
 import { fetchIcsFeed, parseIcs } from "./ics";
 import {
   reconcileCourse,
@@ -12,6 +12,7 @@ import {
   type RemoteCourse,
 } from "./reconcile";
 import { CanvasAssignmentGroupSchema, CanvasCourseSchema } from "./types";
+import { CanvasError } from "@/lib/canvas/errors";
 
 const NY = "America/New_York";
 const NOW = new Date("2026-12-02T17:00:00Z");

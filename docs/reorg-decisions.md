@@ -75,3 +75,28 @@ back to back so date-relative numbers can't drift. Two snapshots of the same com
 - **Same behaviour.** All 82 moved values were compared with their old definitions by script (0 differences); the 17
   formerly bare numbers were checked by hand. Page text of all 37 checked addresses, old commit vs new code, on the
   copy of the real data: 0 lines differ.
+
+## Stage 3: split the math module
+
+- **Audit.** There was no single math file; the shared math was spread over `src/lib/grades/` (the course grade
+  engine, already split by concern), `src/lib/gpa.ts` (459 lines mixing the grade scale and its input checks, GPA
+  arithmetic, and transcript totals and history) and `src/lib/stats/shared.ts` (the "which scores count" rules mixed
+  with plain arithmetic and a GPA adapter). Personal records were already their own module
+  (`src/lib/stats/records.ts`). Import graph (value imports, a script using the TypeScript parser): the only circular
+  import was `canvas/client.ts` ↔ `canvas/outbound.ts`, not in the math.
+- **Result.**
+  - `src/lib/gpa/` — `scale.ts` (scale rows, defaults, checking a typed scale / credits / earlier GPA), `gpa.ts`
+    (semester, newest-semester and cumulative GPA), `transcript.ts` (how transcript rows count, registrar totals and
+    their self-check, history as an earlier GPA), `index.ts` (same public API, so every `@/lib/gpa` import is
+    unchanged). `gpa.test.ts` moved beside it.
+  - `src/lib/stats/numbers.ts` (mean, median, standard deviation — arithmetic only) and
+    `src/lib/stats/scored-items.ts` (which scores count, suspect scores, weeks of the semester) replace `shared.ts`;
+    its tests are split the same way (20 tests, same assertions). `src/lib/stats/gpa-course.ts` holds the one bridge
+    from statistics to GPA (it was in `shared.ts`, which made the statistics rules depend on GPA types).
+  - `src/lib/canvas/errors.ts` holds `CanvasError`, which breaks the client ↔ outbound cycle. Import cycles now: 0.
+  - Every math module starts with a header saying what it owns (added to `grades/index.ts`, `grades/scale.ts`,
+    `stats/confidence.ts`, `gpa-store.ts`, and the new files).
+- **Decision:** `gpa-store.ts` (reads the saved scale from the database) stays out of `src/lib/gpa/` so that folder
+  stays pure.
+- Same behaviour: 972 tests pass, and page text of all 37 checked addresses, Stage 2 vs Stage 3, on the copy of the
+  real data: 0 lines differ.

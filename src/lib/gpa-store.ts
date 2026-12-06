@@ -1,3 +1,8 @@
+/**
+ * Owns reading the student's saved grade scale (letters, cutoffs, GPA points) from the database, falling back to
+ * the defaults. The GPA arithmetic itself is pure and lives in src/lib/gpa/.
+ */
+
 import { eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/connection";
 import { students } from "@/lib/db/schema";

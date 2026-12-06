@@ -19,7 +19,6 @@ import {
   remainingItems,
   requiredAverage,
 } from "@/lib/grades";
-import { insightItems, mean, scoredItems, toGpaCourse, type ScoredItemContext } from "./shared";
 import { inOrder, letterGap } from "./standing";
 import type { StatsCourse } from "./types";
 import {
@@ -29,6 +28,9 @@ import {
   STRETCH_MARGIN,
   WITHIN_REACH_MARGIN,
 } from "@/lib/config";
+import { mean } from "@/lib/stats/numbers";
+import { insightItems, type ScoredItemContext, scoredItems } from "@/lib/stats/scored-items";
+import { toGpaCourse } from "@/lib/stats/gpa-course";
 
 const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 

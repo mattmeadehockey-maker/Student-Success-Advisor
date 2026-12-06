@@ -1,3 +1,10 @@
+/**
+ * The grade engine's public face: one course's grade from its categories, weights, drop rules and scores
+ * (./engine.ts, ./drop.ts), the letter scale (./scale.ts), the grade over time (./history.ts), what the rest of the
+ * work needs (./insights.ts) and the course page's plain-language summary (./narrative.ts). Pure: no database, UI or
+ * network. Import from "@/lib/grades".
+ */
+
 export * from "./types";
 export {
   PASS_TARGET,

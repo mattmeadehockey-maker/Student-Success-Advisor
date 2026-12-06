@@ -1,7 +1,7 @@
 /**
  * Section 3, "What drives your grades": patterns in the scores that point at habits worth changing.
  *
- * Five views, all built on the shared rules (src/lib/stats/shared.ts): exam vs homework, the cost of
+ * Five views, all built on the shared rules (src/lib/stats/scored-items.ts): exam vs homework, the cost of
  * heavy weeks, one course's load spilling into another, an early warning before exams, and what the
  * journal says about the week after an entry.
  *
@@ -13,7 +13,6 @@
 import { addDays, daysBetween, formatDay, ymdInTz } from "@/lib/dates";
 import { isExamTitle, weekLoad } from "@/lib/plan/load";
 import type { JournalEntryView } from "./journal-view";
-import { allInsightItems, mean, median, insightItems, weekOfSemester, type ScoredItemContext } from "./shared";
 import { semesterArc } from "./trajectory";
 import type { ScoredItem, StatsCourse } from "./types";
 import {
@@ -28,6 +27,8 @@ import {
   JOURNAL_WINDOW_DAYS,
   SPILLOVER_CLEAR_GAP,
 } from "@/lib/config";
+import { mean, median } from "@/lib/stats/numbers";
+import { allInsightItems, insightItems, type ScoredItemContext, weekOfSemester } from "@/lib/stats/scored-items";
 
 /** An average and how many scores it is built from. */
 export interface GroupAvg {

@@ -13,7 +13,7 @@
 
 import dns from "node:dns/promises";
 import net from "node:net";
-import { CanvasError } from "./client";
+import { CanvasError } from "./errors";
 
 /** Plain http to localhost, for a local test server. Never in a production build. */
 export const allowLocalHttp = () => process.env.NODE_ENV !== "production";
