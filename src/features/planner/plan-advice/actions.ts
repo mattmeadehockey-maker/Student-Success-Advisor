@@ -6,6 +6,7 @@
  */
 
 import { refresh, revalidatePath } from "next/cache";
+import { recordUse } from "@/shared/usage/usage";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -79,6 +80,7 @@ export async function refreshPlanNow(): Promise<ActionResult> {
       message: `Your plan was just updated. You can refresh again at ${formatTime(wait, inputs.timeZone)}.`,
     };
   const generated = await rebuildPlan(student.id, inputs);
+  recordUse(db, student.id, "plan");
   refreshPlan();
   return { ok: true, message: generated.note ?? "Updated" };
 }

@@ -108,7 +108,7 @@ export function TranscriptUploadForm({ disabled }: { disabled: boolean }) {
         </div>
       </form>
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <span>No Claude key, or it can&apos;t read yours?</span>
+        <span>No Gemini key, or it can&apos;t read yours?</span>
         <Button
           type="button"
           variant="outline"

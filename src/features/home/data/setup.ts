@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, eq } from "drizzle-orm";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
-import { claudeStatus } from "@/shared/claude/config";
+import { geminiStatus } from "@/shared/gemini/config";
 import { db } from "@/shared/db/client";
 import { syllabusDocs, type Student } from "@/shared/db/schema";
 import { setupSteps, type SetupStep } from "@/features/home/lib/setup";
@@ -18,7 +18,7 @@ export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneC
   const steps = setupSteps({
     timezoneSet: student.timezoneSet,
     canvasConnected: canvas.feedSet || canvas.tokenSet || !!canvas.siteHost,
-    claudeKeySet: claudeStatus(student.id).keySet,
+    claudeKeySet: geminiStatus(student.id).keySet,
     syllabusCount: imported,
   });
   const doneCount = steps.filter((s) => s.done).length;

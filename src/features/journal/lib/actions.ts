@@ -3,6 +3,7 @@
 /** Journal server actions: add, edit and delete an entry. Each acts only on the signed-in student's entries. */
 
 import { refresh, revalidatePath } from "next/cache";
+import { recordUse } from "@/shared/usage/usage";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -33,6 +34,7 @@ export async function createJournalEntry(input: unknown): Promise<ActionResult &
   if (!check.ok) return { ok: false, message: check.message };
   const result = db.transaction((tx) => addJournalEntry(tx, student.id, check.value, now));
   if (!result.ok) return { ok: false, message: result.message };
+  recordUse(db, student.id, "journal");
   refreshStatistics();
   return { ok: true, message: "Saved", id: result.id };
 }

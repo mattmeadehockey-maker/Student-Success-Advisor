@@ -7,6 +7,7 @@
  */
 
 import { eq } from "drizzle-orm";
+import { recordUse } from "@/shared/usage/usage";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
@@ -70,6 +71,7 @@ function describe(r: SyncResult): ActionResult {
 export async function syncNow(): Promise<ActionResult> {
   const student = await requireStudent();
   const result = describe(await runSync(student));
+  recordUse(db, student.id, "canvas-sync");
   refresh();
   return result;
 }

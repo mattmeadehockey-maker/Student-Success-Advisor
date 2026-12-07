@@ -2,14 +2,19 @@ import path from "node:path";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
-import { listAdminEvents, siteCounts } from "@/shared/auth/admin-store";
+import { listAdminEvents, siteCounts, siteInsights } from "@/shared/auth/admin-store";
 import { listInvites } from "@/shared/auth/invites";
 import { currentSignupPolicy, signupPolicyIsStored } from "@/shared/auth/site-settings";
+import { adminStartDemo, exitDemo } from "@/shared/auth/admin-actions";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { isDemoActive } from "@/shared/data/demo";
+import { Button } from "@/shared/ui/button";
 import { db } from "@/shared/db/client";
 import { defaultDbPath } from "@/shared/db/connection";
 import { emailConfig } from "@/shared/email/config";
 import { listBackups } from "@/features/data/lib/backup";
+import { CLASS_YEAR_LABELS, HEARD_FROM_LABELS } from "@/features/home/lib/profile";
+import { USAGE_LABELS } from "@/shared/usage/usage";
 import { CreateInviteForm, RevokeInviteButton, SignupModeForm } from "@/features/admin/admin-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -18,6 +23,26 @@ export default function AdminSitePage() {
     <Suspense fallback={<Loading label="site settings" />}>
       <Site />
     </Suspense>
+  );
+}
+
+function Tally({ title, rows, empty }: { title: string; rows: { name: string; n: number }[]; empty: string }) {
+  return (
+    <div className="rounded-md border p-3">
+      <h3 className="text-xs text-muted-foreground">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="mt-1 space-y-0.5 text-sm">
+          {rows.slice(0, 8).map((r) => (
+            <li key={r.name} className="flex justify-between gap-3">
+              <span className="truncate">{r.name}</span>
+              <span className="tabular-nums text-muted-foreground">{r.n}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -42,12 +67,15 @@ async function Site() {
       minute: "2-digit",
     });
   const counts = siteCounts(db);
+  const insights = siteInsights(db);
+  const pct = (n: number) => (counts.accounts ? `${Math.round((100 * n) / counts.accounts)}%` : "—");
   const mode = currentSignupPolicy(db);
   const fromEnv = !signupPolicyIsStored(db);
   const invites = listInvites(db);
   const backups = listBackups(path.join(path.dirname(defaultDbPath()), "backups"));
   const email = emailConfig();
   const events = listAdminEvents(db, 30);
+  const demoOn = await isDemoActive();
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -62,6 +90,51 @@ async function Site() {
             <Stat label="Sign-ups, last 7 days" value={counts.signupsLast7Days} />
             <Stat label="Active, last 7 days" value={counts.activeLast7Days} />
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card size="sm" className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Setup and use</CardTitle>
+          <CardDescription className="text-xs">
+            How far new accounts get, and what they use. Use counts are simple per-day tallies (no content).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <Stat label="Time zone set" value={pct(insights.setup.timezone)} />
+            <Stat label="Canvas connected" value={pct(insights.setup.canvas)} />
+            <Stat label="Claude key added" value={pct(insights.setup.claude)} />
+            <Stat label="Syllabus imported" value={pct(insights.setup.syllabus)} />
+            <Stat label="Used a feature, 7 days" value={insights.weeklyUsers} />
+          </dl>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Tally
+              title="Features used, last 7 days"
+              rows={insights.features.map((x) => ({ name: USAGE_LABELS[x.feature], n: x.accounts }))}
+              empty="No use yet."
+            />
+            <Tally title="Schools" rows={insights.schools} empty="Nobody has said yet." />
+            <Tally
+              title="Year"
+              rows={insights.classYears.map((x) => ({
+                name: CLASS_YEAR_LABELS[x.name as keyof typeof CLASS_YEAR_LABELS] ?? x.name,
+                n: x.n,
+              }))}
+              empty="Nobody has said yet."
+            />
+            <Tally
+              title="How they found you"
+              rows={insights.heardFrom.map((x) => ({
+                name: HEARD_FROM_LABELS[x.name as keyof typeof HEARD_FROM_LABELS] ?? x.name,
+                n: x.n,
+              }))}
+              empty="Nobody has said yet."
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {insights.profilesAnswered} of {counts.accounts} answered the optional About-you card.
+          </p>
         </CardContent>
       </Card>
 
@@ -106,6 +179,31 @@ async function Site() {
               </dd>
             </div>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card size="sm" className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Demo mode</CardTitle>
+          <CardDescription className="text-xs">
+            Fills the site with fake classes so you can show it to friends. Your real data stays untouched and comes
+            back when you exit; the fake data is deleted then.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {demoOn ? (
+            <form action={exitDemo}>
+              <Button type="submit" size="sm" variant="outline">
+                Exit demo mode
+              </Button>
+            </form>
+          ) : (
+            <form action={adminStartDemo}>
+              <Button type="submit" size="sm">
+                Turn on demo mode
+              </Button>
+            </form>
+          )}
         </CardContent>
       </Card>
 

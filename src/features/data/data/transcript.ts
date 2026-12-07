@@ -6,7 +6,7 @@
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { courseLabel, withCourseLabel } from "@/shared/lib/course-name";
-import { claudeConfigured } from "@/shared/claude/config";
+import { geminiConfigured } from "@/shared/gemini/config";
 import { db } from "@/shared/db/client";
 import { summarizeCourse } from "@/shared/db/mappers";
 import {
@@ -56,7 +56,7 @@ export async function getTranscriptSettings(): Promise<TranscriptSettingsData> {
       .where(eq(table.studentId, student.id))
       .get()?.n ?? 0;
   return {
-    claudeKeySet: claudeConfigured(student.id),
+    claudeKeySet: geminiConfigured(student.id),
     applied: live
       ? {
           id: live.id,
@@ -97,7 +97,7 @@ export async function getTranscriptReview(importId: string): Promise<TranscriptR
     error: row.error,
     draft: parsed?.success ? parsed.data : null,
     scaleRows: studentScale(db, student.id),
-    claudeKeySet: claudeConfigured(student.id),
+    claudeKeySet: geminiConfigured(student.id),
   };
 }
 

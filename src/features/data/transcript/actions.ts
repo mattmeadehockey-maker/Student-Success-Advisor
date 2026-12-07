@@ -6,10 +6,11 @@
  */
 
 import { and, eq } from "drizzle-orm";
+import { recordUse } from "@/shared/usage/usage";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/features/courses/actions";
-import { claudeConfigured } from "@/shared/claude/config";
+import { geminiConfigured } from "@/shared/gemini/config";
 import { checkDisplayName } from "@/shared/lib/course-name";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getAppValues } from "@/features/data/data/transcript";
@@ -46,10 +47,10 @@ function refreshEverywhere() {
 
 export async function uploadTranscript(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
-  if (!claudeConfigured(student.id))
+  if (!geminiConfigured(student.id))
     return {
       ok: false,
-      message: "Add your Claude API key in Settings → Syllabi first, or enter the transcript by hand.",
+      message: "Add your free Gemini API key in Settings → Syllabi first, or enter the transcript by hand.",
     };
   const allowance = transcriptAllowance(db, student.id);
   if (!allowance.ok) return { ok: false, message: allowance.message };
@@ -127,6 +128,7 @@ export async function applyTranscript(importId: string, draftInput: unknown): Pr
 
   applyTranscriptDraft(db, { studentId: student.id, importId: row.id, draft: parsed.data });
   linkTranscriptToApp(db, student.id);
+  recordUse(db, student.id, "transcript");
   refreshEverywhere();
   redirect("/settings/transcript?applied=1");
 }

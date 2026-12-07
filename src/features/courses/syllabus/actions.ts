@@ -7,6 +7,7 @@
  */
 
 import { and, eq } from "drizzle-orm";
+import { recordUse } from "@/shared/usage/usage";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/features/courses/actions";
@@ -77,7 +78,7 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
 export async function uploadSyllabus(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
   if (!anthropicConfigured(student.id)) {
-    return { ok: false, message: "Add your Claude API key in Settings → Syllabi first." };
+    return { ok: false, message: "Add your free Gemini API key in Settings → Syllabi first." };
   }
 
   const allowance = uploadAllowance(db, student.id);
@@ -115,6 +116,7 @@ export async function uploadSyllabus(_prev: ActionResult | null, formData: FormD
     .returning()
     .get();
 
+  recordUse(db, student.id, "syllabus");
   await extractInto(doc, student);
   redirect(`/syllabus/${docId}`);
 }
@@ -166,5 +168,6 @@ export async function confirmSyllabus(docId: string, draftInput: unknown): Promi
     timezone: student.timezone,
     semesterId: doc.semesterId,
   });
+  recordUse(db, student.id, "syllabus");
   redirect(`/courses/${result.courseId}`);
 }

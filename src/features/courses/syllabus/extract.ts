@@ -1,5 +1,5 @@
 /**
- * Reads a syllabus PDF with Claude and returns structured grading data.
+ * Reads a syllabus PDF with Gemini and returns structured grading data.
  *
  * The client is passed in so tests can stub it; server code gets a real one
  * from ./service. Errors come back as SyllabusExtractionError with a message
@@ -7,10 +7,11 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import type { GeminiClient } from "@/shared/gemini/client";
+import { readPdfWithGemini } from "@/shared/gemini/read-pdf";
 import { SyllabusExtractionSchema, type SyllabusExtraction } from "./extraction-schema";
 
-/** Output budget: thinking plus a long assignment list. Below the SDK's non-streaming limit. */
+/** Output budget for a long assignment list. */
 export const EXTRACTION_MAX_TOKENS = 20_000;
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -58,7 +59,7 @@ export class SyllabusExtractionError extends Error {
   }
 }
 
-/** The part of the SDK client this module uses. */
+/** The part of the Anthropic SDK client the plan features use (the readers use Gemini). */
 export type MessagesClient = Pick<Anthropic, "messages">;
 
 export function isPdf(bytes: Uint8Array): boolean {
@@ -68,54 +69,25 @@ export function isPdf(bytes: Uint8Array): boolean {
 export async function extractSyllabus(
   pdf: Uint8Array,
   ctx: ExtractionContext,
-  deps: { client: MessagesClient; model: string },
+  deps: { client: GeminiClient; model: string },
 ): Promise<SyllabusExtraction> {
   if (!isPdf(pdf)) throw new SyllabusExtractionError("That file isn't a PDF.");
   if (pdf.byteLength > MAX_PDF_BYTES) throw new SyllabusExtractionError("PDFs must be 10 MB or smaller.");
 
-  let response;
-  try {
-    response = await deps.client.messages.parse(
-      {
-        model: deps.model,
-        max_tokens: EXTRACTION_MAX_TOKENS,
-        system: SYSTEM_PROMPT,
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "document",
-                source: { type: "base64", media_type: "application/pdf", data: Buffer.from(pdf).toString("base64") },
-                title: ctx.fileName,
-              },
-              { type: "text", text: buildUserText(ctx) },
-            ],
-          },
-        ],
-        output_config: { format: zodOutputFormat(SyllabusExtractionSchema) },
-      },
-      { timeout: 5 * 60_000 },
-    );
-  } catch (error) {
-    throw new SyllabusExtractionError(describeApiError(error));
-  }
-
-  if (response.stop_reason === "refusal") {
-    throw new SyllabusExtractionError("Claude declined to read this document.");
-  }
-  if (response.stop_reason === "max_tokens") {
-    throw new SyllabusExtractionError(
-      "The syllabus was too long to read in one pass. Try a PDF with just the grading and schedule pages.",
-    );
-  }
-  if (!response.parsed_output) {
-    throw new SyllabusExtractionError("Claude's answer couldn't be read. Try again.");
-  }
-  return response.parsed_output;
+  return readPdfWithGemini({
+    client: deps.client,
+    model: deps.model,
+    pdf,
+    system: SYSTEM_PROMPT,
+    userText: buildUserText(ctx),
+    schema: SyllabusExtractionSchema,
+    maxOutputTokens: EXTRACTION_MAX_TOKENS,
+    what: "the syllabus",
+    fail: (message) => new SyllabusExtractionError(message),
+  });
 }
 
-/** Map SDK errors to messages safe to show and store. */
+/** Map Anthropic SDK errors to messages safe to show and store (plan features only). */
 export function describeApiError(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError)
     return "Anthropic rejected the API key. Paste a new one in Settings → Syllabi.";

@@ -25,7 +25,7 @@ export function AccountForms() {
           <p>
             This app stores your username, email and a scrambled form of your password; your courses, grades,
             assignments and plan; the syllabus PDFs you upload; and, if you add them, your Canvas link and token and
-            your Claude API key (encrypted).
+            your API keys (encrypted).
           </p>
           <p>
             Syllabus PDFs are sent to Anthropic to be read, using your own key. Whoever runs this app&apos;s server can

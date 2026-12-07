@@ -33,15 +33,15 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     },
     {
       key: "claude",
-      title: "Add your Claude API key",
-      detail: "Lets Claude read your syllabi. You pay Anthropic directly, a few cents per syllabus.",
+      title: "Add your free Gemini API key",
+      detail: "Lets Google’s Gemini read your syllabi and transcript. Free, no card needed.",
       href: "/settings/syllabi",
       done: f.claudeKeySet,
     },
     {
       key: "syllabus",
       title: "Upload your first syllabus",
-      detail: "Claude reads the grading breakdown and dates; you check them before they’re saved.",
+      detail: "Gemini reads the grading breakdown and dates; you check them before they’re saved.",
       href: "/settings/syllabi",
       done: f.syllabusCount > 0,
     },

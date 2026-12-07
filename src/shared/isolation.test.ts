@@ -117,6 +117,7 @@ import {
 } from "@/shared/db/schema";
 import { saveCanvasConnection as storeCanvas } from "@/shared/integrations/canvas-store";
 import { saveClaudeKey } from "@/shared/integrations/claude-store";
+import { saveGeminiKey } from "@/shared/integrations/gemini-store";
 import { replan } from "@/features/planner/plan/replan";
 import { refinePlan } from "@/features/planner/plan/actions";
 import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/features/journal/lib/actions";
@@ -580,7 +581,7 @@ describe("first-run setup", () => {
   it("the checklist starts at 0 of 4 for a new student and follows what they do", async () => {
     expect(getSetupChecklist(me())).toMatchObject({ doneCount: 0 });
     await updateTimeZone(null, fd({ timezone: "America/Chicago" }));
-    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+    saveGeminiKey(h.db, A.studentId, getSecretKey(), "AIzaSy-test-aaaaaaaaaaaaaaaaaaaaaaaa");
     h.db.update(syllabusDocs).set({ status: "confirmed" }).where(eq(syllabusDocs.id, A.docId)).run();
     const list = getSetupChecklist(me())!;
     expect(list.steps.map((s) => [s.key, s.done])).toEqual([
@@ -922,7 +923,7 @@ describe("src/shared/semesters/actions.ts", () => {
 
 describe("src/features/courses/syllabus/actions.ts", () => {
   beforeEach(() => {
-    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+    saveGeminiKey(h.db, A.studentId, getSecretKey(), "AIzaSy-test-aaaaaaaaaaaaaaaaaaaaaaaa");
   });
   const upload = (extra: Record<string, string>) => {
     const f = fd(extra);
@@ -964,7 +965,7 @@ describe("src/features/courses/syllabus/actions.ts", () => {
 
 describe("src/features/data/transcript/actions.ts", () => {
   beforeEach(() => {
-    saveClaudeKey(h.db, A.studentId, getSecretKey(), "sk-ant-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+    saveGeminiKey(h.db, A.studentId, getSecretKey(), "AIzaSy-test-aaaaaaaaaaaaaaaaaaaaaaaa");
   });
   const upload = () => {
     const f = new FormData();
@@ -1132,7 +1133,7 @@ describe("src/features/data/transcript/actions.ts", () => {
     expect(await expectNoChange(() => applyTranscript(draftRow.id, { nonsense: true }))).toMatchObject({ ok: false });
   });
 
-  it("uploadTranscript needs the student's own Claude key; start-by-hand works without one", async () => {
+  it("uploadTranscript needs the student's own Gemini key; start-by-hand works without one", async () => {
     h.current = B.studentId; // B has no key
     expect(await expectNoChange(() => uploadTranscript(null, upload()))).toMatchObject({ ok: false });
     await expect(startManualTranscript()).rejects.toThrow("NEXT_REDIRECT /transcript/");

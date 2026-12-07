@@ -24,7 +24,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     body: "The app is only as useful as the data it has. Add these first, in any order; each takes a few minutes.",
     points: [
       "Canvas: link your Canvas so courses, due dates and scores arrive on their own.",
-      "Syllabi: upload each syllabus so Claude can read the grading breakdown, drops and dates (needs your Claude API key).",
+      "Syllabi: upload each syllabus so Gemini can read the grading breakdown, drops and dates (needs a free Gemini API key).",
       "Transcript: upload your transcript for your full GPA history.",
       "Grade scale and Daily plan: set your school's letter cutoffs and the most study time you want planned in one day.",
     ],

@@ -1,25 +1,24 @@
 /**
- * Server wiring for syllabus extraction: the API client (the student's own key, read here and never
+ * Server wiring for syllabus extraction: the API client (the student's own Gemini key, read here and never
  * passed around) and upload storage lives in ./uploads.
  */
 
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
-import { claudeConfigured, resolveClaude } from "@/shared/claude/config";
+import { geminiConfigured, resolveGemini } from "@/shared/gemini/config";
+import { createGeminiClient } from "@/shared/gemini/client";
 import { extractSyllabus, SyllabusExtractionError, type ExtractionContext } from "./extract";
 
-/** Whether this student has a Claude key to read syllabi with. */
+/** Whether this student has a Gemini key to read syllabi with. (Name kept for existing callers.) */
 export function anthropicConfigured(studentId: string): boolean {
-  return claudeConfigured(studentId);
+  return geminiConfigured(studentId);
 }
 
 export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: ExtractionContext) {
-  const { apiKey, model } = resolveClaude(studentId);
+  const { apiKey, model } = resolveGemini(studentId);
   if (!apiKey) {
-    throw new SyllabusExtractionError("Add your Claude API key in Settings → Syllabi to read syllabi.");
+    throw new SyllabusExtractionError("Add your free Gemini API key in Settings → Syllabi to read syllabi.");
   }
-  const client = new Anthropic({ apiKey, maxRetries: 2 });
-  const extraction = await extractSyllabus(pdf, ctx, { client, model });
+  const extraction = await extractSyllabus(pdf, ctx, { client: createGeminiClient(apiKey), model });
   return { extraction, model };
 }
 

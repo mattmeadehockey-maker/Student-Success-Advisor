@@ -6,6 +6,10 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { createDemoStudent, DEMO_COOKIE, deleteDemoStudents } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
@@ -136,6 +140,32 @@ export async function adminSetSignupMode(_prev: AdminResult, formData: FormData)
         ? "Sign-ups need an invite code."
         : "Sign-ups are closed.",
   );
+}
+
+/** Turns demo mode on: seeds a fake student and shows it instead of the admin's own data. */
+export async function adminStartDemo(): Promise<void> {
+  const admin = await requireAdmin();
+  const { timezone } = await getCurrentStudent();
+  const id = await createDemoStudent(timezone);
+  (await cookies()).set(DEMO_COOKIE, id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+  log(admin, "started demo mode");
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+/** Leaves demo mode (banner button and Admin page): removes the fake data and shows the real data again. */
+export async function exitDemo(): Promise<void> {
+  const admin = await requireAdmin();
+  await deleteDemoStudents();
+  (await cookies()).delete(DEMO_COOKIE);
+  log(admin, "ended demo mode");
+  revalidatePath("/", "layout");
+  redirect("/admin/site");
 }
 
 export async function adminCreateInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {

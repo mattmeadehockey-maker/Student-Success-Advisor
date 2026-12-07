@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openDb, type Db } from "@/shared/db/connection";
@@ -7,7 +6,8 @@ import { addSemester, semesterLabel } from "@/shared/semesters/semesters";
 import { applySyllabusDraft, loadExistingCourse, nextCourseColor } from "./apply";
 import { buildDraft, checkDraft, dateNote, normalizeTitle, withTermStart, type SyllabusDraft } from "./draft";
 import { SyllabusDraftSchema } from "./draft-schema";
-import { extractSyllabus, SyllabusExtractionError, type MessagesClient } from "./extract";
+import { GeminiApiError, type GeminiClient } from "@/shared/gemini/client";
+import { extractSyllabus, SyllabusExtractionError } from "./extract";
 import type { SyllabusExtraction } from "./extraction-schema";
 
 const NY = "America/New_York";
@@ -115,23 +115,19 @@ describe("extractSyllabus", () => {
   const ctx = { today: "2027-01-10", timezone: NY, fileName: "bio.pdf" };
 
   function stubClient(result: unknown): {
-    client: MessagesClient;
-    parse: ReturnType<typeof vi.fn>;
+    client: GeminiClient;
+    generateJson: ReturnType<typeof vi.fn>;
   } {
-    const parse = vi
+    const generateJson = vi
       .fn()
       .mockImplementation(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)));
-    return {
-      client: { messages: { parse } } as unknown as MessagesClient,
-      parse,
-    };
+    return { client: { generateJson }, generateJson };
   }
 
-  it("sends the PDF as a document block with the configured model and returns the parsed output", async () => {
-    const { client, parse } = stubClient({
-      stop_reason: "end_turn",
-      parsed_output: EXTRACTION,
-    });
+  const ok = (value: unknown) => ({ text: JSON.stringify(value), finishReason: "STOP", blocked: false });
+
+  it("sends the PDF with the configured model and returns the parsed output", async () => {
+    const { client, generateJson } = stubClient(ok(EXTRACTION));
     const out = await extractSyllabus(
       PDF,
       {
@@ -145,56 +141,55 @@ describe("extractSyllabus", () => {
       },
       { client, model: "test-model" },
     );
-    expect(out).toBe(EXTRACTION);
+    expect(out).toEqual(EXTRACTION);
 
-    const [params] = parse.mock.calls[0];
-    expect(params.model).toBe("test-model");
-    expect(params.output_config.format.type).toBe("json_schema");
-    const [doc, text] = params.messages[0].content;
-    expect(doc).toMatchObject({
-      type: "document",
-      title: "bio.pdf",
-      source: { type: "base64", media_type: "application/pdf" },
-    });
-    expect(Buffer.from(doc.source.data, "base64").toString()).toContain("%PDF-1.4");
-    expect(text.text).toContain("Today is 2027-01-10");
-    expect(text.text).toContain("BIO 150");
+    const [req] = generateJson.mock.calls[0];
+    expect(req.model).toBe("test-model");
+    expect(req.schema).toMatchObject({ type: "object" });
+    expect(req.schema).not.toHaveProperty("$schema");
+    expect(Buffer.from(req.pdf).toString()).toContain("%PDF-1.4");
+    expect(req.userText).toContain("Today is 2027-01-10");
+    expect(req.userText).toContain("BIO 150");
   });
 
   it("rejects non-PDF bytes before calling the API", async () => {
-    const { client, parse } = stubClient({});
+    const { client, generateJson } = stubClient({});
     await expect(
       extractSyllabus(new TextEncoder().encode("hello"), ctx, {
         client,
         model: "m",
       }),
     ).rejects.toThrow("isn't a PDF");
-    expect(parse).not.toHaveBeenCalled();
+    expect(generateJson).not.toHaveBeenCalled();
   });
 
   it("maps truncated, refused and unparsed responses to readable errors", async () => {
     for (const [result, msg] of [
-      [{ stop_reason: "max_tokens", parsed_output: null }, "too long"],
-      [{ stop_reason: "refusal", parsed_output: null }, "declined"],
-      [{ stop_reason: "end_turn", parsed_output: null }, "couldn't be read"],
+      [{ text: "{}", finishReason: "MAX_TOKENS", blocked: false }, "too long"],
+      [{ text: null, finishReason: "SAFETY", blocked: false }, "declined"],
+      [{ text: null, finishReason: null, blocked: true }, "declined"],
+      [{ text: null, finishReason: "STOP", blocked: false }, "couldn't be read"],
+      [{ text: "not json", finishReason: "STOP", blocked: false }, "couldn't be read"],
+      [ok({ nope: true }), "expected shape"],
     ] as const) {
       const { client } = stubClient(result);
       await expect(extractSyllabus(PDF, ctx, { client, model: "m" })).rejects.toThrow(msg);
     }
   });
 
-  it("maps SDK errors without echoing their details", async () => {
-    const err = new Anthropic.AuthenticationError(
-      401,
-      { error: { message: "invalid x-api-key sk-ant-secret" } },
-      "invalid x-api-key sk-ant-secret",
-      new Headers(),
-    );
-    const { client } = stubClient(err);
-    const e = await extractSyllabus(PDF, ctx, { client, model: "m" }).catch((x) => x);
-    expect(e).toBeInstanceOf(SyllabusExtractionError);
-    expect(e.message).toContain("rejected the API key");
-    expect(e.message).not.toContain("sk-ant");
+  it("maps API errors without echoing their details", async () => {
+    for (const [status, msg] of [
+      [403, "rejected the API key"],
+      [429, "free-tier limit"],
+      [503, "temporary problem"],
+      [-1, "timed out"],
+    ] as const) {
+      const { client } = stubClient(new GeminiApiError("secret AIzaSyDetails", status));
+      const e = await extractSyllabus(PDF, ctx, { client, model: "m" }).catch((x) => x);
+      expect(e).toBeInstanceOf(SyllabusExtractionError);
+      expect(e.message).toContain(msg);
+      expect(e.message).not.toContain("AIza");
+    }
   });
 });
 

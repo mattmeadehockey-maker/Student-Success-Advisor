@@ -1,0 +1,1 @@
+ALTER TABLE `student_integrations` ADD `gemini_key_enc` text;

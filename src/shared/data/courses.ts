@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { withCourseLabel } from "@/shared/lib/course-name";
 import { currentSession } from "@/shared/auth/session";
+import { activeDemoStudent } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/shared/db/mappers";
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
@@ -32,6 +33,9 @@ export async function getCurrentStudent(): Promise<Student> {
   const session = await currentSession();
   // An account whose email isn't confirmed yet sees only the "check your inbox" page.
   if (session && !session.emailVerified) redirect("/verify-email");
+  // An admin in demo mode sees the seeded demo student instead of their own data.
+  const demo = session ? await activeDemoStudent(session.isAdmin) : undefined;
+  if (demo) return demo;
   const student = session ? db.select().from(students).where(eq(students.id, session.studentId)).get() : undefined;
   if (!student) redirect("/login");
   return student;

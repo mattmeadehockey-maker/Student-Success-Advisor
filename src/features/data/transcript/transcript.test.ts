@@ -5,6 +5,7 @@ import { students, transcriptCourses, transcriptImports, transcriptTerms } from 
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { applyTranscriptDraft, MAX_TRANSCRIPT_UPLOADS_PER_DAY, transcriptAllowance } from "./apply";
 import { checkTranscriptDraft, extractionToDraft, sortTerms, TranscriptDraftSchema } from "./draft";
+import type { GenerateJsonRequest, GenerateJsonResult, GeminiClient } from "@/shared/gemini/client";
 import { extractTranscript, TranscriptExtractionError } from "./extract";
 import { TranscriptExtractionSchema } from "./extraction-schema";
 import { normalizeCode, scrubPersonal, termKeyOf, titleCase } from "./terms";
@@ -174,57 +175,49 @@ describe("extractionToDraft and the totals self-check", () => {
 });
 
 describe("extractTranscript", () => {
-  const stub = (result: Record<string, unknown>) => {
-    const seen: unknown[] = [];
-    return {
-      seen,
-      client: {
-        messages: {
-          parse: async (req: unknown) => {
-            seen.push(req);
-            return result;
-          },
-        },
-      } as never,
+  const stub = (result: unknown) => {
+    const seen: GenerateJsonRequest[] = [];
+    const client: GeminiClient = {
+      generateJson: async (req) => {
+        seen.push(req);
+        if (result instanceof Error) throw result;
+        return result as GenerateJsonResult;
+      },
     };
+    return { seen, client };
   };
+  const ok = (value: unknown) => ({ text: JSON.stringify(value), finishReason: "STOP", blocked: false });
 
-  it("sends the PDF as a document, with the rules, and returns the parsed reading", async () => {
-    const s = stub({ stop_reason: "end_turn", parsed_output: fakeExtraction() });
+  it("sends the PDF, with the rules, and returns the parsed reading", async () => {
+    const s = stub(ok(fakeExtraction()));
     const out = await extractTranscript(fakeTranscriptPdf(), { fileName: "t.pdf" }, { client: s.client, model: "m" });
     expect(out.terms).toHaveLength(5);
-    const req = s.seen[0] as { system: string; messages: { content: { type: string }[] }[] };
-    expect(req.messages[0].content[0].type).toBe("document");
+    const req = s.seen[0];
+    expect(Buffer.from(req.pdf).toString("latin1")).toContain("%PDF");
     expect(req.system).toContain("watermark");
     expect(req.system).toContain("Never copy them");
     expect(TranscriptExtractionSchema.safeParse(out).success).toBe(true);
   });
 
   it("refuses a non-PDF and reports a refusal, a cut-off and an empty answer in plain words", async () => {
-    const deps = (r: Record<string, unknown>) => ({ client: stub(r).client, model: "m" });
+    const deps = (r: unknown) => ({ client: stub(r).client, model: "m" });
     await expect(extractTranscript(new Uint8Array([1, 2, 3, 4, 5]), { fileName: "x" }, deps({}))).rejects.toThrow(
       "isn't a PDF",
     );
     const pdf = fakeTranscriptPdf();
-    await expect(extractTranscript(pdf, { fileName: "x" }, deps({ stop_reason: "refusal" }))).rejects.toThrow(
-      "declined",
-    );
-    await expect(extractTranscript(pdf, { fileName: "x" }, deps({ stop_reason: "max_tokens" }))).rejects.toThrow(
-      "by hand",
-    );
     await expect(
-      extractTranscript(pdf, { fileName: "x" }, deps({ stop_reason: "end_turn", parsed_output: null })),
+      extractTranscript(pdf, { fileName: "x" }, deps({ text: null, finishReason: "SAFETY", blocked: false })),
+    ).rejects.toThrow("declined");
+    await expect(
+      extractTranscript(pdf, { fileName: "x" }, deps({ text: "{}", finishReason: "MAX_TOKENS", blocked: false })),
+    ).rejects.toThrow("too long");
+    await expect(
+      extractTranscript(pdf, { fileName: "x" }, deps({ text: null, finishReason: "STOP", blocked: false })),
     ).rejects.toBeInstanceOf(TranscriptExtractionError);
   });
 
   it("turns an unexpected failure into a safe message that carries none of the document", async () => {
-    const client = {
-      messages: {
-        parse: async () => {
-          throw new Error(`boom ${FAKE_STUDENT_ID}`);
-        },
-      },
-    } as never;
+    const client = stub(new Error(`boom ${FAKE_STUDENT_ID}`)).client;
     const err = await extractTranscript(fakeTranscriptPdf(), { fileName: "x" }, { client, model: "m" }).catch((e) => e);
     expect(err).toBeInstanceOf(TranscriptExtractionError);
     expect(String(err.message)).not.toContain(FAKE_STUDENT_ID);

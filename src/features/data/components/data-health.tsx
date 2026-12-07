@@ -125,7 +125,7 @@ export function BackupCard() {
     <Card id="backups" title="Backups">
       <p className="text-muted-foreground">
         The app saves a full copy of its data once a day and keeps the newest {BACKUP_KEEP}. Your Canvas link, token and
-        Claude key are stored encrypted, so a copy can&apos;t reveal them.
+        API keys are stored encrypted, so a copy can&apos;t reveal them.
       </p>
       <p>
         {latest

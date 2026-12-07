@@ -1,12 +1,12 @@
 /**
- * Reads a transcript PDF with Claude and returns the term tables as structured data. Same shape as the syllabus
+ * Reads a transcript PDF with Gemini and returns the term tables as structured data. Same shape as the syllabus
  * reader (src/lib/syllabus/extract.ts): the client is passed in so tests can stub it, and errors carry a message
  * that is safe to show and store (no keys, no raw responses, never the transcript's text).
  */
 
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { describeApiError, isPdf, MAX_PDF_BYTES, type MessagesClient } from "@/features/courses/syllabus/extract";
+import { isPdf, MAX_PDF_BYTES } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
+import { readPdfWithGemini } from "@/shared/gemini/read-pdf";
 import { TranscriptExtractionSchema, type TranscriptExtraction } from "./extraction-schema";
 
 export const TRANSCRIPT_MAX_TOKENS = 20_000;
@@ -38,50 +38,20 @@ export interface TranscriptContext {
 export async function extractTranscript(
   pdf: Uint8Array,
   ctx: TranscriptContext,
-  deps: { client: MessagesClient; model: string },
+  deps: { client: GeminiClient; model: string },
 ): Promise<TranscriptExtraction> {
   if (!isPdf(pdf)) throw new TranscriptExtractionError("That file isn't a PDF.");
   if (pdf.byteLength > MAX_PDF_BYTES) throw new TranscriptExtractionError("PDFs must be 10 MB or smaller.");
 
-  let response;
-  try {
-    response = await deps.client.messages.parse(
-      {
-        model: deps.model,
-        max_tokens: TRANSCRIPT_MAX_TOKENS,
-        system: TRANSCRIPT_SYSTEM_PROMPT,
-        messages: [
-          {
-            role: "user",
-            content: [
-              {
-                type: "document",
-                source: { type: "base64", media_type: "application/pdf", data: Buffer.from(pdf).toString("base64") },
-                title: ctx.fileName,
-              },
-              { type: "text", text: "Copy the term tables from this transcript." },
-            ],
-          },
-        ],
-        output_config: { format: zodOutputFormat(TranscriptExtractionSchema) },
-      },
-      { timeout: 5 * 60_000 },
-    );
-  } catch (error) {
-    throw new TranscriptExtractionError(describeTranscriptError(error));
-  }
-
-  if (response.stop_reason === "refusal") throw new TranscriptExtractionError("Claude declined to read this document.");
-  if (response.stop_reason === "max_tokens")
-    throw new TranscriptExtractionError("The transcript was too long to read in one pass. Enter the terms by hand.");
-  if (!response.parsed_output) throw new TranscriptExtractionError("Claude's answer couldn't be read. Try again.");
-  return response.parsed_output;
-}
-
-/** The syllabus reader's error messages, reworded for a transcript. */
-export function describeTranscriptError(error: unknown): string {
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return "Reading the transcript timed out. Try again.";
-  if (error instanceof Anthropic.APIError || error instanceof Anthropic.APIConnectionError)
-    return describeApiError(error);
-  return "Reading the transcript failed unexpectedly. Try again.";
+  return readPdfWithGemini({
+    client: deps.client,
+    model: deps.model,
+    pdf,
+    system: TRANSCRIPT_SYSTEM_PROMPT,
+    userText: "Copy the term tables from this transcript.",
+    schema: TranscriptExtractionSchema,
+    maxOutputTokens: TRANSCRIPT_MAX_TOKENS,
+    what: "the transcript",
+    fail: (message) => new TranscriptExtractionError(message),
+  });
 }

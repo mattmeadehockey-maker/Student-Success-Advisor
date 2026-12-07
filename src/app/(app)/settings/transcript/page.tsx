@@ -63,8 +63,9 @@ async function TranscriptContent({
         <CardHeader>
           <CardTitle>{data.applied ? "Import a newer transcript" : "Import your transcript"}</CardTitle>
           <CardDescription className="text-xs">
-            The PDF goes to Anthropic&apos;s API to be read, using your own key. It is read in memory and is not saved
-            here, so your student ID and birth date are never kept. You review every row before anything is imported.
+            The PDF goes to Google&apos;s Gemini API to be read, using your own free key. It is read in memory and is
+            not saved here, so your student ID and birth date are never kept. You review every row before anything is
+            imported.
             {data.applied && " Importing again replaces the old transcript but keeps the names and choices you set."}
           </CardDescription>
         </CardHeader>
@@ -72,7 +73,7 @@ async function TranscriptContent({
           <TranscriptUploadForm disabled={!data.claudeKeySet} />
           {!data.claudeKeySet && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Reading a PDF needs a Claude API key.{" "}
+              Reading a PDF needs a free Gemini API key.{" "}
               <Link href="/settings/syllabi" className={link}>
                 Add one in Settings → Syllabi
               </Link>

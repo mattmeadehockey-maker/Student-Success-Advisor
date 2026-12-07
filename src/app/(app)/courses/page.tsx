@@ -137,7 +137,7 @@ async function Semesters() {
         />
         {!configured && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Add your Claude API key in{" "}
+            Add your free Gemini API key in{" "}
             <Link href="/settings/syllabi" className="underline underline-offset-4">
               Settings → Syllabi
             </Link>{" "}

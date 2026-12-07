@@ -7,6 +7,10 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { EmptySemester } from "@/shared/semester/empty-semester";
+import { isDemoActive } from "@/shared/data/demo";
+import { db } from "@/shared/db/client";
+import { ProfileCard } from "@/features/home/components/profile-card";
+import { profileCardOpen } from "@/features/home/lib/profile";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
 import { HeadlineSection, HeadlineSkeleton } from "@/features/home/components/headline-section";
@@ -41,11 +45,14 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const [student, ctx] = await Promise.all([getCurrentStudent(), getStatisticsContext(semesterId)]);
   const setup = getSetupChecklist(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
+  // The optional "about you" card, for real accounts only (not the demo student).
+  const about = !(await isDemoActive()) && profileCardOpen(db, student.id) && <ProfileCard />;
 
   if (!anyCourses) {
     return (
       <>
         {setup && <SetupChecklist {...setup} />}
+        {about}
         <NoCourses />
       </>
     );
@@ -54,6 +61,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   return (
     <div className="flex flex-col gap-6">
       {setup && <SetupChecklist {...setup} />}
+      {about}
       {ctx.courses.length === 0 ? (
         <EmptySemester name={ctx.selected?.name ?? null} />
       ) : (

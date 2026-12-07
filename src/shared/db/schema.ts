@@ -178,6 +178,8 @@ export const studentIntegrations = sqliteTable("student_integrations", {
   canvasIcsUrlEnc: text("canvas_ics_url_enc"),
   /** The student's own Claude API key (encrypted); reads their syllabi and suggests plan steps. */
   anthropicKeyEnc: text("anthropic_key_enc"),
+  /** The student's own Google Gemini API key (encrypted, free tier); reads their syllabi and transcript. */
+  geminiKeyEnc: text("gemini_key_enc"),
   updatedAt: updatedAt(),
 });
 
@@ -809,4 +811,50 @@ export const adminEvents = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("admin_events_created_idx").on(t.createdAt)],
+);
+
+export const CLASS_YEARS = ["first-year", "sophomore", "junior", "senior", "graduate", "other"] as const;
+export const HEARD_FROM = ["friend", "invite", "social", "class", "search", "other"] as const;
+
+/**
+ * What a student chose to tell us about themselves (all optional), asked once on Home after sign-up.
+ * `skippedAt` or `completedAt` set means the card is closed for good.
+ */
+export const accountProfiles = sqliteTable("account_profiles", {
+  id: id(),
+  studentId: text("student_id")
+    .notNull()
+    .unique()
+    .references(() => students.id, { onDelete: "cascade" }),
+  school: text("school"),
+  classYear: text("class_year", { enum: CLASS_YEARS }),
+  major: text("major"),
+  /** Free text such as "May 2028". */
+  expectedGraduation: text("expected_graduation"),
+  heardFrom: text("heard_from", { enum: HEARD_FROM }),
+  heardFromNote: text("heard_from_note"),
+  completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+  skippedAt: integer("skipped_at", { mode: "timestamp_ms" }),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * How often each feature was used, one row per student, feature and day ("YYYY-MM-DD" UTC). Counts only: no
+ * content, page views, IP addresses or browser details. For the operator's Admin page; deleted with the student.
+ */
+export const usageEvents = sqliteTable(
+  "usage_events",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    feature: text("feature").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [
+    uniqueIndex("usage_student_feature_day_idx").on(t.studentId, t.feature, t.day),
+    index("usage_day_idx").on(t.day),
+  ],
 );

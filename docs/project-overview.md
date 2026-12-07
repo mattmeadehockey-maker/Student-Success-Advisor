@@ -32,22 +32,23 @@ One SQLite file means exactly one machine; never scale out.
 
 **Code layout** (`src/`):
 - `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `healthz`, `privacy`.
-- `features/`: `home` (Calendar), `courses` (Dashboard, course pages), `insights` (Statistics), `planner` (Plan),
+- `features/`: `home` (Home), `courses` (Courses, course pages), `insights` (Insights), `planner` (Planner),
   `journal`, `data`, `admin`.
 - `shared/`: `auth`, `db` (schema, migrations in `drizzle/`, seed), `grades` (grade engine), `gpa`, `stats`,
   `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation:** Dashboard, Calendar (home page), Statistics, Settings. Plan = tabs inside Dashboard
-(Classes / This week / This month / This semester). Course tabs: Summary & plan, Grade breakdown, Assignments.
-Syllabus upload lives in Settings (and per semester on the Dashboard).
+**Navigation** (since the site reorg; names are in `glossary.md`): Home, Courses, Insights (Trends / Drivers / Lost
+points / Records), Journal, Planner (Focus / This week / This month / This semester / Calendar), Data, Settings, and
+Admin for admins. Course tabs: Summary & plan, Grade breakdown, Assignments. Syllabus upload lives in Settings
+(and per semester on Courses). Older notes call these pages Dashboard, Calendar and Statistics.
 
 **Core rules**
 - The confirmed syllabus is the source of truth for categories, weights, drops and scale. Canvas supplies scores,
   due dates and points only. Filing goes through `suggestCategory`.
 - Targets are a letter from the course's scale, or "Pass".
 - GPA uses the Babson scale by default (per-student override in Settings), credit-weighted, pass/fail excluded.
-- "Heavy week" = 18+ hours or 2+ exams (`weekLoad().heavy`), shared by Calendar and Statistics.
+- "Heavy week" = 18+ hours or 2+ exams (`weekLoad().heavy`), one rule used wherever a heavy week is shown.
 - No class averages exist for this student, so there are no "vs the class" comparisons.
 
 **Accounts and security**

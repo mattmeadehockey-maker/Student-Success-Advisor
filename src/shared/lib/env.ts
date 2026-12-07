@@ -15,6 +15,8 @@ export function serverEnv() {
   return {
     anthropicApiKey: read("ANTHROPIC_API_KEY"),
     anthropicModel: read("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5",
+    geminiApiKey: read("GEMINI_API_KEY"),
+    geminiModel: read("GEMINI_MODEL") ?? "gemini-2.5-flash",
     canvasBaseUrl: read("CANVAS_BASE_URL"),
     canvasToken: read("CANVAS_TOKEN"),
     canvasIcsUrl: read("CANVAS_ICS_URL"),

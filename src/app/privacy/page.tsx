@@ -25,10 +25,23 @@ export default function PrivacyPage() {
               entries, plans and settings.
             </li>
             <li>
-              Your Canvas address, Canvas token or calendar link, and your Claude API key, if you add them. These are
-              stored encrypted and are never shown again or written to logs.
+              Your Canvas address, Canvas token or calendar link, and your Gemini (and optional Claude) API key, if you
+              add them. These are stored encrypted and are never shown again or written to logs.
             </li>
-            <li>A cookie that keeps you signed in. There are no ads, trackers or analytics.</li>
+            <li>
+              Optional answers about you (school, year, major, expected graduation, how you heard about the site), only
+              if you fill in the card on Home. You can skip it, and only the person running the site can see the
+              answers.
+            </li>
+            <li>
+              Simple counts of which features you use each day (for example &ldquo;synced Canvas&rdquo; or &ldquo;added
+              a journal entry&rdquo;), so the person running the site can see whether it is useful. The counts hold no
+              content, and are removed when your account is deleted.
+            </li>
+            <li>
+              A cookie that keeps you signed in. There are no ads, no third-party trackers and no outside analytics
+              services; nothing about you is sent to anyone else.
+            </li>
           </ul>
         </section>
 
@@ -38,8 +51,10 @@ export default function PrivacyPage() {
             <li>Your email is used only to confirm your address and to send password-reset links you ask for.</li>
             <li>Canvas is read with your own token or link, only to bring your courses and grades in.</li>
             <li>
-              Syllabi and transcripts you upload are sent to Anthropic&apos;s Claude, using your own API key, to read
-              out grading rules and dates. Nothing is sold or shared with anyone else.
+              Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key, to read
+              out grading rules and dates. On Google&apos;s free tier, Google may use what it receives to improve its
+              products, so skip the upload if you&apos;re not comfortable with that (you can enter a transcript by
+              hand). We don&apos;t sell or share your data with anyone else.
             </li>
           </ul>
         </section>
