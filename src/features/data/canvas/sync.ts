@@ -34,11 +34,14 @@ import {
 } from "./reconcile";
 import type { CanvasCourse } from "./types";
 import { CanvasError } from "@/features/data/canvas/errors";
+import { platformName, platformOf, type PlatformId } from "./platforms";
 
 export interface CanvasConfig {
   baseUrl?: string;
   token?: string;
   icsUrl?: string;
+  /** Which course site the feed comes from; missing means Canvas. */
+  platform?: PlatformId;
 }
 
 export interface SyncResult {
@@ -319,7 +322,7 @@ export async function syncCanvas(
     return {
       ...result,
       ok: false,
-      errors: ["Canvas isn't connected yet. Paste your calendar feed link or Canvas token in Settings → Canvas."],
+      errors: ["Your course site isn't connected yet. Paste your calendar feed link in Settings → Course site."],
     };
   }
 
@@ -377,7 +380,10 @@ export async function syncCanvas(
 
   if (configured.ics) {
     try {
-      const events = parseIcs(await fetchIcsFeed(config.icsUrl!, input.fetch), tz);
+      const platform = platformOf(config.platform);
+      const events = parseIcs(await fetchIcsFeed(config.icsUrl!, input.fetch, platformName(platform)), tz, {
+        generic: platform !== "canvas",
+      });
       recordSeenFromIcs(db, studentId, events, now);
       const dayEnd = (ymd: string) => instantInTz(ymd, "23:59", tz);
       for (const l of linked) {

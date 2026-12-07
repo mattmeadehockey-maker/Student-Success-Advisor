@@ -5,6 +5,7 @@ import { readCanvasConnection } from "@/shared/integrations/canvas-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
 import { hostOf } from "./paste";
+import { platformOf, type PlatformId } from "./platforms";
 import type { CanvasConfig } from "./sync";
 
 /** Where the values in use come from. */
@@ -23,6 +24,7 @@ export function resolveCanvasConfig(studentId: string): { config: CanvasConfig; 
         baseUrl: saved.baseUrl ?? undefined,
         token: saved.token ?? undefined,
         icsUrl: saved.icsUrl ?? undefined,
+        platform: platformOf(saved.platform),
       },
       source: "settings",
     };
@@ -42,6 +44,7 @@ export function resolveCanvasConfig(studentId: string): { config: CanvasConfig; 
 /** Safe for the browser: which pieces are set and the Canvas host, never a link or a token. */
 export interface CanvasConnectionStatus {
   source: CanvasConfigSource;
+  platform: PlatformId;
   siteHost: string | null;
   tokenSet: boolean;
   feedSet: boolean;
@@ -52,6 +55,7 @@ export function canvasConnectionStatus(studentId: string): CanvasConnectionStatu
   const { config, source } = resolveCanvasConfig(studentId);
   return {
     source,
+    platform: platformOf(config.platform),
     siteHost: config.baseUrl ? hostOf(config.baseUrl) || null : null,
     tokenSet: !!config.token,
     feedSet: !!config.icsUrl,

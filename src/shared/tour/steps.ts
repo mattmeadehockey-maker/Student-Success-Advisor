@@ -23,13 +23,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     title: "Start in Settings",
     body: "The app is only as useful as the data it has. Add these first, in any order; each takes a few minutes.",
     points: [
-      "Canvas: link your Canvas so courses, due dates and scores arrive on their own.",
+      "Course site: connect Canvas, Moodle, Blackboard or any calendar so due dates arrive on their own (Canvas can bring scores too).",
       "Syllabi: upload each syllabus so Gemini can read the grading breakdown, drops and dates (needs a free Gemini API key).",
       "Transcript: upload your transcript for your full GPA history.",
       "Grade scale and Daily plan: set your school's letter cutoffs and the most study time you want planned in one day.",
     ],
     links: [
-      { href: "/settings/canvas", label: "Link Canvas" },
+      { href: "/settings/canvas", label: "Connect course site" },
       { href: "/settings/syllabi", label: "Upload syllabi" },
       { href: "/settings/transcript", label: "Add transcript" },
       { href: "/settings", label: "All settings" },
@@ -65,7 +65,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     title: "You're ready",
-    body: "Link Canvas, upload a syllabus or two, and the rest fills in. Use the menu to move around, the semester dropdown at the top to switch terms, and the sun or moon button for light and dark. The Tour button reopens this at any time.",
+    body: "Connect your course site, upload a syllabus or two, and the rest fills in. Use the menu to move around, the semester dropdown at the top to switch terms, and the sun or moon button for light and dark. The Tour button reopens this at any time.",
     links: [{ href: "/settings", label: "Go to Settings" }],
   },
 ];

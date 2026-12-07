@@ -176,6 +176,8 @@ export const studentIntegrations = sqliteTable("student_integrations", {
   canvasBaseUrl: text("canvas_base_url"),
   canvasTokenEnc: text("canvas_token_enc"),
   canvasIcsUrlEnc: text("canvas_ics_url_enc"),
+  /** Which course site the feed comes from (canvas, moodle, blackboard, brightspace, google, other); null = canvas. */
+  lmsPlatform: text("lms_platform"),
   /** The student's own Claude API key (encrypted); reads their syllabi and suggests plan steps. */
   anthropicKeyEnc: text("anthropic_key_enc"),
   /** The student's own Google Gemini API key (encrypted, free tier); reads their syllabi and transcript. */

@@ -25,9 +25,9 @@ export function NoCourses() {
         </Link>{" "}
         or by{" "}
         <Link href="/settings/canvas" className={link}>
-          connecting Canvas
+          connecting your course site
         </Link>{" "}
-        and linking your Canvas courses. Your due dates, grades and daily plan show up here once you have one.
+        and linking your courses. Your due dates, grades and daily plan show up here once you have one.
       </p>
     </div>
   );

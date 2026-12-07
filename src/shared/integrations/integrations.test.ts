@@ -56,11 +56,13 @@ describe("canvas connection store", () => {
       baseUrl: "https://a.instructure.com",
       token: "token-for-a-1234",
       icsUrl: "https://a.instructure.com/feeds/calendars/user_a.ics",
+      platform: null,
     });
     expect(readCanvasConnection(db, b, key)).toEqual({
       baseUrl: null,
       token: null,
       icsUrl: "https://b.instructure.com/feeds/calendars/user_b.ics",
+      platform: null,
     });
 
     const raw = JSON.stringify(db.select().from(studentIntegrations).all());

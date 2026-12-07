@@ -116,6 +116,6 @@ describe("claude key store", () => {
 
   it("an emptied Canvas connection still counts as saved (so .env.local stops applying)", () => {
     saveCanvasConnection(db, a, key, { baseUrl: null, token: null, icsUrl: null });
-    expect(readCanvasConnection(db, a, key)).toEqual({ baseUrl: null, token: null, icsUrl: null });
+    expect(readCanvasConnection(db, a, key)).toEqual({ baseUrl: null, token: null, icsUrl: null, platform: null });
   });
 });

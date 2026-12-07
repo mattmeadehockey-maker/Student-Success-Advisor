@@ -43,12 +43,54 @@ export function parseCanvasLink(raw: string): ParsedLink {
   return { ok: true, kind: "site", url: url.origin };
 }
 
+/** Paths that mean "this is a calendar feed" on the supported course sites (Canvas, Moodle, Blackboard, Brightspace, Google…). */
+const FEED_PATH =
+  /\.ics$|\/feeds\/calendars\/|export_execute\.php|\/calendarFeed\/|\/calendar\/feed|\/calendar\/ical\//i;
+
+/**
+ * A calendar feed link for any course site: whatever the student pastes into the feed box is a feed, so it only
+ * has to be an ordinary public https link (webcal:// is converted). Same address checks as parseCanvasLink.
+ */
+export function parseFeedLink(raw: string): { ok: true; url: string } | { ok: false; message: string } {
+  const text = raw.trim().replace(/^["'<]+|["'>]+$/g, "");
+  if (!text) return { ok: false, message: "Paste a link." };
+  if (text.length > MAX_LINK) return { ok: false, message: "That link is too long." };
+  let url: URL;
+  try {
+    url = new URL(text.replace(/^webcal:/i, "https:"));
+  } catch {
+    return { ok: false, message: "That doesn't look like a link. Copy the whole address, starting with https://." };
+  }
+  if (url.protocol !== "https:") return { ok: false, message: "The link must start with https:// (or webcal://)." };
+  if (url.username || url.password) return { ok: false, message: "The link can't contain a username or password." };
+  if (url.port && url.port !== "443") return { ok: false, message: "Calendar links don't use a custom port." };
+  if (looksLikeInternalHost(url.hostname.toLowerCase()))
+    return {
+      ok: false,
+      message: "That address isn't a calendar link from a public site. Copy it from your course site.",
+    };
+  if (!FEED_PATH.test(url.pathname) && !url.search)
+    return {
+      ok: false,
+      message:
+        "That looks like a normal web page, not a calendar link. Look for “Calendar feed”, “Export” or “Subscribe”.",
+    };
+  url.hash = "";
+  return { ok: true, url: url.toString() };
+}
+
 export function checkCanvasToken(raw: string): { ok: true; token: string } | { ok: false; message: string } {
   const token = raw.trim().replace(/^["']+|["']+$/g, "");
   if (!token) return { ok: false, message: "Paste the token." };
   if (/\s/.test(token)) return { ok: false, message: "A token has no spaces. Copy it again from Canvas." };
   if (token.length < 10 || token.length > 400) return { ok: false, message: "That doesn't look like a Canvas token." };
   return { ok: true, token };
+}
+
+/** The pieces of a connection for a site other than Canvas: just the feed link. */
+export function checkFeedPaste(raw: string): { ok: true; feedUrl: string } | { ok: false; message: string } {
+  const parsed = parseFeedLink(raw);
+  return parsed.ok ? { ok: true, feedUrl: parsed.url } : parsed;
 }
 
 export interface CanvasPaste {

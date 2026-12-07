@@ -26,8 +26,8 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     },
     {
       key: "canvas",
-      title: "Connect Canvas",
-      detail: "Paste your calendar feed link to bring in every due date.",
+      title: "Connect your course site",
+      detail: "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its feed link to bring in every due date.",
       href: "/settings/canvas",
       done: f.canvasConnected,
     },

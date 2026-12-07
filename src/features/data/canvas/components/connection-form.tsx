@@ -21,9 +21,11 @@ import {
   type SaveConnectionResult,
 } from "@/features/data/canvas/actions";
 import { cn } from "@/shared/lib/utils";
+import { PLATFORMS, platformGuide, type PlatformId } from "@/features/data/canvas/platforms";
 
 export interface CanvasConnectionView {
   source: "settings" | "env" | "none";
+  platform: PlatformId;
   siteHost: string | null;
   tokenSet: boolean;
   feedSet: boolean;
@@ -31,8 +33,9 @@ export interface CanvasConnectionView {
 }
 
 /**
- * Paste the Canvas calendar feed link, the Canvas address and/or an access token. What is saved is never
- * sent back to the page (only whether each piece is set), so a field is empty until you replace it.
+ * Pick your course site, follow its steps to find the calendar feed link, and paste it. Canvas can also take an
+ * address and an access token (for scores). What is saved is never sent back to the page (only whether each
+ * piece is set), so a field is empty until you replace it.
  */
 export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
   const uid = useId();
@@ -40,6 +43,9 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
   const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
   const [removing, startRemove] = useTransition();
   const [removed, setRemoved] = useState<ActionResult | null>(null);
+  const [platform, setPlatform] = useState<PlatformId>(view.platform);
+  const guide = platformGuide(platform);
+  const isCanvas = platform === "canvas";
 
   // Submit without React's form reset, so a link with a typo stays in the box to be fixed.
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -71,56 +77,101 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
         </p>
       )}
 
+      <fieldset className="space-y-2" disabled={busy}>
+        <legend className="mb-1 text-sm font-medium">1. Which site does your school use?</legend>
+        <div className="flex flex-wrap gap-2">
+          {PLATFORMS.map((p) => (
+            <label
+              key={p.id}
+              className={cn(
+                "cursor-pointer rounded-md border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                platform === p.id ? "border-primary bg-primary/10 font-medium" : "hover:bg-muted",
+              )}
+            >
+              <input
+                type="radio"
+                name="platform"
+                value={p.id}
+                checked={platform === p.id}
+                onChange={() => setPlatform(p.id)}
+                className="sr-only"
+              />
+              {p.label}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{guide.tagline}</p>
+      </fieldset>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium">2. Find your calendar feed link</h3>
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          {guide.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p className="text-xs text-muted-foreground">
+          It looks like <code className="break-all">{guide.example}</code>. {guide.gets}
+        </p>
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer underline-offset-4 hover:underline">
+            Can&apos;t find it or it fails?
+          </summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {guide.tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
+
       <Field
         id={`${uid}-feed`}
         name="feedUrl"
-        label="Calendar feed link"
+        label="3. Paste the link here"
         set={view.feedSet}
         setLabel={view.feedHost ? `Saved (${view.feedHost})` : "Saved"}
         onRemove={() => remove("icsUrl")}
         busy={busy}
-        placeholder={
-          view.feedSet
-            ? "Paste a new link to replace it"
-            : "https://yourschool.instructure.com/feeds/calendars/user_….ics"
-        }
-        help={
-          <>
-            In Canvas open <b>Calendar</b>, then <b>Calendar Feed</b> on the right, and copy the link. Gives every due
-            date. This is the only thing most people need.
-          </>
-        }
+        placeholder={view.feedSet ? "Paste a new link to replace it" : guide.example}
+        help="We read your due dates from this link. It is stored encrypted and never shown again."
       />
 
-      <Field
-        id={`${uid}-site`}
-        name="siteUrl"
-        label="Canvas address"
-        set={!!view.siteHost}
-        setLabel={view.siteHost ? `Saved (${view.siteHost})` : "Saved"}
-        onRemove={() => remove("baseUrl")}
-        busy={busy}
-        placeholder={view.siteHost ? "Paste a new address to replace it" : "https://yourschool.instructure.com"}
-        help="Only needed together with a token. Copy it from your browser's address bar while you're in Canvas."
-      />
-
-      <Field
-        id={`${uid}-token`}
-        name="token"
-        label="Access token (optional)"
-        secret
-        set={view.tokenSet}
-        setLabel="Saved"
-        onRemove={() => remove("token")}
-        busy={busy}
-        placeholder={view.tokenSet ? "Paste a new token to replace it" : "Paste a token"}
-        help={
-          <>
-            Adds your scores and each course&apos;s assignment groups. In Canvas: your picture → <b>Settings</b> →{" "}
-            <b>New Access Token</b>. It can do what you can do in Canvas, so treat it like a password.
-          </>
-        }
-      />
+      {isCanvas && (
+        <details className="rounded-md border px-3 py-2" open={view.tokenSet || !!view.siteHost}>
+          <summary className="cursor-pointer text-sm font-medium">Add your Canvas scores (optional)</summary>
+          <div className="mt-3 space-y-4">
+            <Field
+              id={`${uid}-site`}
+              name="siteUrl"
+              label="Canvas address"
+              set={!!view.siteHost}
+              setLabel={view.siteHost ? `Saved (${view.siteHost})` : "Saved"}
+              onRemove={() => remove("baseUrl")}
+              busy={busy}
+              placeholder={view.siteHost ? "Paste a new address to replace it" : "https://yourschool.instructure.com"}
+              help="Only needed together with a token. Copy it from your browser's address bar while you're in Canvas."
+            />
+            <Field
+              id={`${uid}-token`}
+              name="token"
+              label="Access token"
+              secret
+              set={view.tokenSet}
+              setLabel="Saved"
+              onRemove={() => remove("token")}
+              busy={busy}
+              placeholder={view.tokenSet ? "Paste a new token to replace it" : "Paste a token"}
+              help={
+                <>
+                  Adds your scores and each course&apos;s assignment groups. In Canvas: your picture → <b>Settings</b> →{" "}
+                  <b>New Access Token</b>. It can do what you can do in Canvas, so treat it like a password.
+                </>
+              }
+            />
+          </div>
+        </details>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={busy}>
@@ -129,7 +180,7 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
         </Button>
         {any && (
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => remove("all")}>
-            Disconnect Canvas
+            Disconnect
           </Button>
         )}
         <Message result={pending ? null : (removed ?? state)} />

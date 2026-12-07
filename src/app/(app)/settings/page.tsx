@@ -85,8 +85,8 @@ async function SettingsList() {
         />
         <SettingsRow
           href="/settings/canvas"
-          title="Canvas"
-          description="Connection, syncing, and which Canvas course is which."
+          title="Course site"
+          description="Connect Canvas, Moodle, Blackboard or a calendar; syncing and which course is which."
           value={canvasValue}
         />
         <SettingsRow

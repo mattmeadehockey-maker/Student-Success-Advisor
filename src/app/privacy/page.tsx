@@ -25,7 +25,7 @@ export default function PrivacyPage() {
               entries, plans and settings.
             </li>
             <li>
-              Your Canvas address, Canvas token or calendar link, and your Gemini (and optional Claude) API key, if you
+              Your course-site calendar link (Canvas, Moodle, Blackboard, Brightspace or another calendar), Canvas address and token, and your Gemini (and optional Claude) API key, if you
               add them. These are stored encrypted and are never shown again or written to logs.
             </li>
             <li>
@@ -49,7 +49,10 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-lg font-semibold">How it is used</h2>
           <ul className="list-disc space-y-1 pl-5">
             <li>Your email is used only to confirm your address and to send password-reset links you ask for.</li>
-            <li>Canvas is read with your own token or link, only to bring your courses and grades in.</li>
+            <li>
+              Your course site is read with your own calendar link (and, for Canvas, your own token), only to bring your
+              courses, due dates and grades in.
+            </li>
             <li>
               Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key, to read
               out grading rules and dates. On Google&apos;s free tier, Google may use what it receives to improve its

@@ -10,12 +10,15 @@ import { getCanvasSettings } from "@/features/data/data/canvas";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
 
-export const metadata: Metadata = { title: "Canvas" };
+export const metadata: Metadata = { title: "Course site" };
 
 export default function CanvasSettingsPage() {
   return (
-    <SettingsScreen title="Canvas" description="Where grades and dates come from.">
-      <Suspense fallback={<Loading label="Canvas" />}>
+    <SettingsScreen
+      title="Course site"
+      description="Connect Canvas, Moodle, Blackboard, Brightspace or any calendar so your due dates come in on their own."
+    >
+      <Suspense fallback={<Loading label="your course site" />}>
         <CanvasDetails />
       </Suspense>
     </SettingsScreen>
@@ -42,7 +45,7 @@ async function CanvasDetails() {
         <CardHeader>
           <CardTitle>Connection</CardTitle>
           <CardDescription className="text-xs">
-            Paste your Canvas links here. Nothing to edit in files or restart.
+            Pick your site, follow the steps, and paste the link. Nothing to edit in files or restart.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -57,9 +60,7 @@ async function CanvasDetails() {
 async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone: string }) {
   const view = await getCanvasSettings(studentId);
   if (!view.configured.api && !view.configured.ics) {
-    return (
-      <p className="text-sm text-muted-foreground">Paste a calendar feed link or a token above to turn on syncing.</p>
-    );
+    return <p className="text-sm text-muted-foreground">Paste a calendar feed link above to turn on syncing.</p>;
   }
   const takenBy = new Map(view.localCourses.map((l) => [l.id, l.canvasCourseId]));
   const locals = view.localCourses.map((l) => ({
@@ -92,8 +93,8 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
           ))}
           {!view.configured.api && (
             <p className="text-xs text-muted-foreground">
-              No Canvas token is saved, so grades don&apos;t update from Canvas. The calendar feed only brings in due
-              dates.
+              Scores don&apos;t update from your course site (only Canvas with a token can). The calendar feed brings in
+              due dates.
             </p>
           )}
           <p className="text-xs text-muted-foreground">
@@ -111,9 +112,9 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
         )}
         {view.canvasCourses.length > 0 ? (
           <div>
-            <h3 className="mb-1 text-sm font-medium">Canvas courses</h3>
+            <h3 className="mb-1 text-sm font-medium">Courses found</h3>
             <p className="mb-2 text-xs text-muted-foreground">
-              Only linked courses sync. Link each Canvas course to one of yours, create a new course from it, or ignore
+              Only linked courses sync. Link each course found to one of yours, create a new course from it, or ignore
               it.
             </p>
             <ul className="divide-y">
@@ -123,7 +124,7 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
                     <p className="font-medium">{c.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {[c.courseCode !== c.name ? c.courseCode : null, c.termName].filter(Boolean).join(" · ") ||
-                        "Canvas course"}
+                        "Course"}
                     </p>
                   </div>
                   <CanvasLinkSelect
@@ -137,7 +138,7 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
             </ul>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Press Sync now to see your Canvas courses.</p>
+          <p className="text-xs text-muted-foreground">Press Sync now to see the courses in your calendar.</p>
         )}
       </CardContent>
     </Card>

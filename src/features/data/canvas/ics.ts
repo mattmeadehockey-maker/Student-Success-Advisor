@@ -7,6 +7,11 @@
  * (event-assignment-456); the course name is in brackets at the end of the
  * summary ("Quiz 3 [CHEM-201-01]").
  *
+ * Feeds from other course sites (Moodle, Blackboard, Brightspace, Google…) have no Canvas ids, so with
+ * `generic: true` the course comes from a bracket or parenthesis in the summary, the CATEGORIES line
+ * (Moodle's course name) or a "Course:" line in the description, and an item counts as an assignment when
+ * its wording says it is due. Those get synthetic ids ("feed:…", "uid:…") that fit the same columns.
+ *
  * The feed URL contains a private token, so it is never logged or shown.
  */
 
@@ -81,7 +86,7 @@ export function parseIcsDate(prop: Prop, defaultTz: string): IcsStart | null {
 }
 
 /** Parses a feed. Events without a usable start date are skipped. */
-export function parseIcs(text: string, defaultTz: string): IcsEvent[] {
+export function parseIcs(text: string, defaultTz: string, opts: { generic?: boolean } = {}): IcsEvent[] {
   const events: IcsEvent[] = [];
   let current: Map<string, Prop> | null = null;
   for (const line of unfold(text)) {
@@ -91,7 +96,7 @@ export function parseIcs(text: string, defaultTz: string): IcsEvent[] {
     }
     if (line === "END:VEVENT") {
       if (current) {
-        const e = toEvent(current, defaultTz);
+        const e = toEvent(current, defaultTz, !!opts.generic);
         if (e) events.push(e);
       }
       current = null;
@@ -104,12 +109,68 @@ export function parseIcs(text: string, defaultTz: string): IcsEvent[] {
   return events;
 }
 
-function toEvent(props: Map<string, Prop>, defaultTz: string): IcsEvent | null {
+/** Wording that marks a calendar item as graded work that is due (not a class meeting or holiday). */
+const DUE_WORDS =
+  /\b(due|deadline|submit|submission|assignment|homework|quiz|exam|midterm|final|project|paper|lab|essay|test|report)\b/i;
+/** Moodle posts a separate "opens" item for work; only the due/closing one is a deadline. */
+const OPENS = /\b(opens?|open)\s*$/i;
+
+/** Lowercase, hyphenated, capped: "Intro to Bio (BIO 101)" -> "intro-to-bio-bio-101". */
+export function feedCourseKey(label: string): string {
+  const slug = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return `feed:${slug || "calendar"}`;
+}
+
+/** The course label of a non-Canvas event, in order of trust, or null. */
+function genericCourseLabel(summary: string, props: Map<string, Prop>): { label: string | null; title: string } {
+  const bracket = summary.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+  if (bracket) return { label: bracket[2].trim(), title: bracket[1] };
+  const paren = summary.match(/^(.*?)\s*\(([^()]{2,60})\)\s*$/);
+  if (paren && /[A-Za-z]/.test(paren[2]) && /\d/.test(paren[2])) return { label: paren[2].trim(), title: paren[1] };
+  const category = unescapeText(props.get("CATEGORIES")?.value ?? "")
+    .split(",")[0]
+    ?.trim();
+  if (category) return { label: category, title: summary };
+  const description = unescapeText(props.get("DESCRIPTION")?.value ?? "");
+  const named = description.match(/^\s*(?:course|class)\s*:\s*(.+)$/im);
+  if (named) return { label: named[1].trim().slice(0, 80), title: summary };
+  return { label: null, title: summary };
+}
+
+/** "Essay 2 is due" -> "Essay 2"; "Quiz closes" -> "Quiz". */
+function cleanTitle(title: string): string {
+  return title
+    .replace(/\s+(is\s+due|due|closes?|deadline)\s*$/i, "")
+    .replace(/\s*[-–:]\s*(due|deadline)\s*$/i, "")
+    .trim();
+}
+
+function toGenericEvent(props: Map<string, Prop>, uid: string, start: IcsStart, summary: string): IcsEvent {
+  const { label, title } = genericCourseLabel(summary, props);
+  const description = unescapeText(props.get("DESCRIPTION")?.value ?? "");
+  const isDue = (DUE_WORDS.test(summary) || /\bis due\b/i.test(description)) && !OPENS.test(summary);
+  return {
+    uid,
+    kind: isDue ? "assignment" : "event",
+    title: cleanTitle(title) || "(untitled)",
+    contextLabel: label ?? "Calendar",
+    canvasCourseId: feedCourseKey(label ?? "calendar"),
+    canvasAssignmentId: isDue ? `uid:${uid.slice(0, 200)}` : null,
+    start,
+  };
+}
+
+function toEvent(props: Map<string, Prop>, defaultTz: string, generic = false): IcsEvent | null {
   const uid = props.get("UID")?.value.trim();
   const dtstart = props.get("DTSTART");
   if (!uid || !dtstart) return null;
   const start = parseIcsDate(dtstart, defaultTz);
   if (!start) return null;
+  if (generic) return toGenericEvent(props, uid, start, unescapeText(props.get("SUMMARY")?.value ?? "").trim());
 
   const summary = unescapeText(props.get("SUMMARY")?.value ?? "").trim();
   const bracket = summary.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
@@ -132,7 +193,7 @@ function toEvent(props: Map<string, Prop>, defaultTz: string): IcsEvent | null {
 const MAX_FEED_BYTES = 5 * 1024 * 1024;
 
 /** Fetches the feed. Errors never include the URL (it contains a private token). */
-export async function fetchIcsFeed(feedUrl: string, fetchImpl?: typeof fetch): Promise<string> {
+export async function fetchIcsFeed(feedUrl: string, fetchImpl?: typeof fetch, siteName = "Canvas"): Promise<string> {
   let url: URL;
   try {
     url = new URL(feedUrl.replace(/^webcal:/i, "https:"));
@@ -153,12 +214,16 @@ export async function fetchIcsFeed(feedUrl: string, fetchImpl?: typeof fetch): P
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new CanvasError("Couldn't download the Canvas calendar feed. Check your connection.");
+    throw new CanvasError(
+      `Couldn't download the calendar feed${siteName === "Canvas" ? " from Canvas" : ""}. Check your connection.`,
+    );
   }
   if (!res.ok) {
     throw new CanvasError(
       res.status === 404 || res.status === 401
-        ? "The calendar feed URL wasn't accepted. Copy it again from Canvas (Calendar → Calendar Feed)."
+        ? `The calendar feed URL wasn't accepted. Copy it again from ${siteName} (${
+            siteName === "Canvas" ? "Calendar → Calendar Feed" : "its calendar export / subscribe page"
+          }).`
         : `The calendar feed returned an error (${res.status}).`,
       res.status,
     );
@@ -166,6 +231,8 @@ export async function fetchIcsFeed(feedUrl: string, fetchImpl?: typeof fetch): P
   const text = await res.text();
   if (text.length > MAX_FEED_BYTES) throw new CanvasError("The calendar feed is unexpectedly large.");
   if (!text.includes("BEGIN:VCALENDAR"))
-    throw new CanvasError("That link didn't return a calendar feed. Copy the calendar feed link from Canvas again.");
+    throw new CanvasError(
+      `That link didn't return a calendar feed. Copy the calendar feed link from ${siteName} again.`,
+    );
   return text;
 }

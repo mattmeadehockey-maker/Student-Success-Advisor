@@ -1,0 +1,1 @@
+ALTER TABLE `student_integrations` ADD `lms_platform` text;

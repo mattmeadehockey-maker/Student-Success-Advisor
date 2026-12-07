@@ -20,7 +20,8 @@ import {
 } from "@/shared/integrations/canvas-store";
 import { getSecretKey } from "@/shared/secrets/key";
 import { resolveCanvasConfig } from "./config";
-import { checkCanvasPaste, siteOfFeed } from "./paste";
+import { checkCanvasPaste, checkFeedPaste, siteOfFeed } from "./paste";
+import { isPlatformId, platformName, platformOf } from "./platforms";
 import { setCanvasLink, type LinkTarget } from "./links";
 import { REVIEW_CHOICES, resolveReviewItem } from "./review";
 import { canvasConfigured, syncCanvas, type SyncResult } from "./sync";
@@ -105,7 +106,9 @@ function refreshEverywhere() {
  */
 function currentAsPatch(studentId: string): CanvasConnectionPatch {
   const { config, source } = resolveCanvasConfig(studentId);
-  return source === "env" ? { baseUrl: config.baseUrl, token: config.token, icsUrl: config.icsUrl } : {};
+  return source === "env"
+    ? { baseUrl: config.baseUrl, token: config.token, icsUrl: config.icsUrl, platform: config.platform ?? "canvas" }
+    : {};
 }
 
 const text = (fd: FormData, name: string) => {
@@ -127,6 +130,36 @@ export async function saveCanvasConnection(
   formData: FormData,
 ): Promise<SaveConnectionResult> {
   const student = await requireStudent();
+  const chosen = text(formData, "platform");
+  const platform = isPlatformId(chosen) ? chosen : platformOf(resolveCanvasConfig(student.id).config.platform);
+
+  // Canvas also takes an address and a token (for scores); every other site is just the feed link.
+  if (platform !== "canvas") {
+    const feed = text(formData, "feedUrl");
+    const known = !!resolveCanvasConfig(student.id).config.icsUrl;
+    if (!feed.trim() && !known) return { ok: false, saved: false, message: "Paste your calendar feed link first." };
+    const checked = feed.trim() ? checkFeedPaste(feed) : null;
+    if (checked && !checked.ok) return { ok: false, saved: false, message: checked.message };
+    const patchOther: CanvasConnectionPatch = {
+      ...currentAsPatch(student.id),
+      platform,
+      // Scores need Canvas's API; leave nothing behind from an earlier Canvas connection.
+      token: null,
+      baseUrl: null,
+    };
+    if (checked?.ok) patchOther.icsUrl = checked.feedUrl;
+    storeCanvasConnection(db, student.id, getSecretKey(), patchOther);
+    const resultOther = describe(await runSync(student));
+    refreshEverywhere();
+    return resultOther.ok
+      ? { ok: true, saved: true, message: `Saved. ${resultOther.message}` }
+      : {
+          ok: false,
+          saved: true,
+          message: `Saved, but syncing didn't work: ${resultOther.message} Check the link you copied from ${platformName(platform)}.`,
+        };
+  }
+
   const check = checkCanvasPaste({
     links: [text(formData, "feedUrl"), text(formData, "siteUrl")],
     token: text(formData, "token"),
@@ -136,7 +169,7 @@ export async function saveCanvasConnection(
     return { ok: false, saved: false, message: "Paste a calendar feed link, a Canvas address or a token first." };
   }
 
-  const patch: CanvasConnectionPatch = { ...currentAsPatch(student.id) };
+  const patch: CanvasConnectionPatch = { ...currentAsPatch(student.id), platform: "canvas" };
   if (check.feedUrl) patch.icsUrl = check.feedUrl;
   if (check.siteUrl) patch.baseUrl = check.siteUrl;
   if (check.token) patch.token = check.token;
@@ -182,7 +215,7 @@ export async function removeCanvasConnection(part: string): Promise<ActionResult
 }
 
 const linkSchema = z.object({
-  canvasCourseId: z.string().min(1).max(40),
+  canvasCourseId: z.string().min(1).max(120),
   target: z.union([z.enum(["new", "ignore", "none"]), z.string().min(1).max(64)]),
 });
 

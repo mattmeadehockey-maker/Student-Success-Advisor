@@ -42,7 +42,7 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
   const noCredits = ctx.courses.filter((c) => c.gradedCredits === null).length;
   const hours = Math.round(CANVAS_AUTO_SYNC_AFTER_MS / 3_600_000);
   return (
-    <Card id="canvas-sync" title="Canvas sync and data health">
+    <Card id="canvas-sync" title="Course-site sync and data health">
       {connected ? (
         view.sources.map((s) => (
           <p key={s.source}>
@@ -59,7 +59,7 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
         ))
       ) : (
         <p className="text-muted-foreground">
-          Canvas isn&apos;t connected, so due dates and grades are only what you enter.
+          Your course site isn&apos;t connected, so due dates and grades are only what you enter.
         </p>
       )}
       <ul className="list-disc space-y-1 pl-5">
