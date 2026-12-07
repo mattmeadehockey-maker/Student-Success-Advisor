@@ -1112,7 +1112,7 @@ describe("src/features/data/transcript/actions.ts", () => {
     expect(await getTranscriptReview(draftRow.id)).toMatchObject({ status: "ready" });
 
     await expect(applyTranscript(draftRow.id, extractionToDraft(fakeExtraction()))).rejects.toThrow(
-      "NEXT_REDIRECT /settings/transcript",
+      "NEXT_REDIRECT /settings/connections?applied=1#upload",
     );
     // The new transcript replaced A's old one; B's is untouched.
     expect(importsOf(A).filter((i) => i.status === "applied")).toHaveLength(1);

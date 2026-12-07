@@ -32,7 +32,7 @@ async function History() {
     return (
       <p className="ui-empty-page">
         No transcript imported yet.{" "}
-        <Link href="/settings/transcript" className="font-medium underline underline-offset-4">
+        <Link href="/settings/connections#upload" className="font-medium underline underline-offset-4">
           Import your transcript
         </Link>
         .

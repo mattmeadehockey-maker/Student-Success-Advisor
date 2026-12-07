@@ -8,12 +8,10 @@ import { StandingBadge } from "@/shared/components/standing-badge";
 import { GpaCards } from "@/features/courses/components/gpa-cards";
 import { SemesterList, type SemesterItem } from "@/features/courses/components/semester-list";
 import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
-import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
-import { anthropicConfigured } from "@/features/courses/syllabus/service";
 
 export const metadata: Metadata = { title: "Courses" };
 
@@ -106,7 +104,6 @@ function CourseCardLink({ c, now, timezone }: { c: SemesterCourseCard; now: Date
 async function Semesters() {
   const { student, groups, unsorted, gpa } = await getSemesterGroups();
   const now = new Date();
-  const configured = anthropicConfigured(student.id);
 
   const gridFor = (cards: SemesterCourseCard[]) => (
     <ScrollArea label="Courses" innerClassName="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
@@ -124,27 +121,15 @@ async function Semesters() {
       cards.length > 0 ? (
         gridFor(cards)
       ) : (
-        <p className="text-sm text-muted-foreground">No courses in this semester yet. Upload a syllabus below.</p>
+        <p className="text-sm text-muted-foreground">No courses in this semester yet. Upload a syllabus to add one.</p>
       ),
     upload: (
-      <div className="rounded-md border border-dashed p-3">
-        <h3 className="label-caps mb-2">Upload a syllabus to {semester.name}</h3>
-        <UploadForm
-          courses={cards.map((c) => ({ id: c.id, code: c.code, name: c.name }))}
-          defaultCourseId=""
-          semesterId={semester.id}
-          disabled={!configured}
-        />
-        {!configured && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Add your free Gemini API key in{" "}
-            <Link href="/settings/syllabi" className="underline underline-offset-4">
-              Settings → Syllabi
-            </Link>{" "}
-            to read syllabi.
-          </p>
-        )}
-      </div>
+      <p className="text-xs text-muted-foreground">
+        <Link href="/settings/connections#upload" className="font-medium underline underline-offset-4">
+          Upload a syllabus
+        </Link>{" "}
+        (choose {semester.name} there) to add a course.
+      </p>
     ),
   }));
 

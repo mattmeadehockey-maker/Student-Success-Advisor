@@ -90,7 +90,7 @@ export async function extractSyllabus(
 /** Map Anthropic SDK errors to messages safe to show and store (plan features only). */
 export function describeApiError(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError)
-    return "Anthropic rejected the API key. Paste a new one in Settings → Syllabi.";
+    return "Anthropic rejected the API key. Paste a new one in Settings → Links & API connectors.";
   if (error instanceof Anthropic.PermissionDeniedError) return "This API key can't use the configured model.";
   if (error instanceof Anthropic.NotFoundError) return "The Claude model this app is set to use wasn't found.";
   if (error instanceof Anthropic.RateLimitError) return "Anthropic's rate limit was hit. Wait a minute and try again.";

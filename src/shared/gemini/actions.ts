@@ -1,6 +1,6 @@
 "use server";
 
-/** Settings → Syllabi: save, check and remove the student's own Gemini API key. Never returns the key. */
+/** Settings → Links & API connectors: save, check and remove the student's own Gemini API key. Never returns the key. */
 
 import { refresh, revalidatePath } from "next/cache";
 import type { ActionResult } from "@/features/courses/actions";

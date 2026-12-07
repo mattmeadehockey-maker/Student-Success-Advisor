@@ -16,7 +16,7 @@ export function ManualRetryButtons({ importId }: { importId: string }) {
     });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link href="/settings/transcript" className="text-sm font-medium underline underline-offset-4">
+      <Link href="/settings/connections#upload" className="text-sm font-medium underline underline-offset-4">
         Upload again
       </Link>
       <Button variant="outline" disabled={pending} onClick={() => run(() => startManualTranscript())}>

@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // Don't announce the framework and version on every response.
   poweredByHeader: false,
   // Old addresses keep working. The timeline became the Calendar, which moved from / to the Planner when / became
-  // Home; syllabi are uploaded in Settings; Plan became the Dashboard's tabs and then the Planner's; Statistics was
+  // Home; syllabi are uploaded in Settings (now Links & API connectors); Plan became the Dashboard's tabs and then the Planner's; Statistics was
   // split between Home, Insights, the Planner and Data (old-statistics.ts says where each tab and box went).
   // Query strings (?view=list, ?course=…, ?semester=…) carry over.
   async redirects() {
@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
       { source: "/", has: [{ type: "query", key: "view" }], destination: "/planner/calendar", permanent: false },
       { source: "/", has: [{ type: "query", key: "month" }], destination: "/planner/calendar", permanent: false },
       { source: "/calendar", destination: "/planner/calendar", permanent: false },
-      { source: "/syllabus/new", destination: "/settings/syllabi", permanent: false },
+      // Syllabi, the transcript, the course site and the API keys now share one Settings page.
+      { source: "/syllabus/new", destination: "/settings/connections#upload", permanent: false },
+      { source: "/settings/syllabi", destination: "/settings/connections#upload", permanent: false },
+      { source: "/settings/transcript", destination: "/settings/connections#upload", permanent: false },
+      { source: "/settings/canvas", destination: "/settings/connections#links", permanent: false },
       // The plan tabs: /courses?tab=week (Dashboard) and /plan?tab=month (older) open the Planner's page for them.
       { source: "/courses", has: [planTab], destination: "/planner/:tab", permanent: false },
       { source: "/plan", has: [planTab], destination: "/planner/:tab", permanent: false },

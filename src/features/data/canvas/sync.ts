@@ -322,7 +322,9 @@ export async function syncCanvas(
     return {
       ...result,
       ok: false,
-      errors: ["Your course site isn't connected yet. Paste your calendar feed link in Settings → Course site."],
+      errors: [
+        "Your course site isn't connected yet. Paste your calendar feed link in Settings → Links & API connectors.",
+      ],
     };
   }
 

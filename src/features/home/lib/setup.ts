@@ -27,22 +27,23 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     {
       key: "canvas",
       title: "Connect your course site",
-      detail: "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its feed link to bring in every due date.",
-      href: "/settings/canvas",
+      detail:
+        "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its feed link to bring in every due date.",
+      href: "/settings/connections#links",
       done: f.canvasConnected,
     },
     {
       key: "claude",
       title: "Add your free Gemini API key",
       detail: "Lets Google’s Gemini read your syllabi and transcript. Free, no card needed.",
-      href: "/settings/syllabi",
+      href: "/settings/connections#api",
       done: f.claudeKeySet,
     },
     {
       key: "syllabus",
       title: "Upload your first syllabus",
       detail: "Gemini reads the grading breakdown and dates; you check them before they’re saved.",
-      href: "/settings/syllabi",
+      href: "/settings/connections#upload",
       done: f.syllabusCount > 0,
     },
   ];

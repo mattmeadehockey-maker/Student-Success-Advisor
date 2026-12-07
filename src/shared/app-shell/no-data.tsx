@@ -20,11 +20,11 @@ export function NoCourses() {
       <p className="font-medium">No courses yet.</p>
       <p className="mt-1 text-muted-foreground">
         Add one by{" "}
-        <Link href="/settings/syllabi" className={link}>
+        <Link href="/settings/connections#upload" className={link}>
           uploading a syllabus
         </Link>{" "}
         or by{" "}
-        <Link href="/settings/canvas" className={link}>
+        <Link href="/settings/connections#links" className={link}>
           connecting your course site
         </Link>{" "}
         and linking your courses. Your due dates, grades and daily plan show up here once you have one.

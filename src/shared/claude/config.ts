@@ -8,7 +8,7 @@ import { getSecretKey } from "@/shared/secrets/key";
 export type ClaudeSource = "settings" | "env" | "none";
 
 /**
- * The Claude key to use for a student: the one they saved in Settings → Syllabi. The first account (the
+ * The Claude key to use for a student: the one they saved in Settings → Links & API connectors. The first account (the
  * person who set the app up) falls back to ANTHROPIC_API_KEY in `.env.local`; other accounts never use it,
  * so nobody's syllabi are read on someone else's bill. The model is one app-wide setting.
  */

@@ -1,30 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Loading } from "@/shared/app-shell/no-data";
 import { CanvasLinkSelect, SyncNowButton } from "@/features/data/canvas/components/canvas-controls";
 import { CanvasConnectionForm } from "@/features/data/canvas/components/connection-form";
-import { SettingsScreen } from "@/shared/settings/parts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getCanvasSettings } from "@/features/data/data/canvas";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
 
-export const metadata: Metadata = { title: "Course site" };
-
-export default function CanvasSettingsPage() {
-  return (
-    <SettingsScreen
-      title="Course site"
-      description="Connect Canvas, Moodle, Blackboard, Brightspace or any calendar so your due dates come in on their own."
-    >
-      <Suspense fallback={<Loading label="your course site" />}>
-        <CanvasDetails />
-      </Suspense>
-    </SettingsScreen>
-  );
-}
-
+/** Settings → Links & API connectors: the course-site calendar link, then its sync status and course links. */
 function formatWhen(d: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -35,7 +17,7 @@ function formatWhen(d: Date, timeZone: string): string {
   }).format(d);
 }
 
-async function CanvasDetails() {
+export async function CourseSiteSection() {
   const student = await getCurrentStudent();
   const status = canvasConnectionStatus(student.id);
 

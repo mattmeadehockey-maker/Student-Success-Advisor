@@ -78,7 +78,7 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
 export async function uploadSyllabus(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
   if (!anthropicConfigured(student.id)) {
-    return { ok: false, message: "Add your free Gemini API key in Settings → Syllabi first." };
+    return { ok: false, message: "Add your free Gemini API key in Settings → Links & API connectors first." };
   }
 
   const allowance = uploadAllowance(db, student.id);

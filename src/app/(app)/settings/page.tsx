@@ -8,7 +8,7 @@ import { SettingsRow } from "@/shared/settings/parts";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
-import { claudeStatus } from "@/shared/claude/config";
+import { geminiStatus } from "@/shared/gemini/config";
 import { formatDay } from "@/shared/lib/dates";
 import { isPassTarget } from "@/shared/grades";
 import { db } from "@/shared/db/client";
@@ -52,16 +52,16 @@ async function SettingsList() {
       bundles: bundles.filter((b) => !b.semesterId || !known.has(b.semesterId)),
     },
   ].filter((s) => s.bundles.length > 0);
-  const claude = claudeStatus(student.id);
+  const gemini = geminiStatus(student.id);
   const canvas = canvasConnectionStatus(student.id);
   const gradeScaleIsDefault = JSON.stringify(studentScale(db, student.id)) === JSON.stringify(DEFAULT_SCALE_ROWS);
 
-  const canvasValue =
-    canvas.siteHost || canvas.feedSet
-      ? [canvas.siteHost ?? canvas.feedHost, canvas.siteHost && canvas.feedSet ? "calendar feed on" : null]
-          .filter(Boolean)
-          .join(" · ")
-      : "Not connected";
+  const siteConnected = canvas.siteHost || canvas.feedSet;
+  const connectionsValue = !gemini.keySet
+    ? "Gemini key needed"
+    : !siteConnected
+      ? "Course site not connected"
+      : "Connected";
 
   return (
     <div className="max-w-3xl space-y-5">
@@ -73,21 +73,10 @@ async function SettingsList() {
           value={account?.username}
         />
         <SettingsRow
-          href="/settings/syllabi"
-          title="Syllabi"
-          description="Upload a syllabus for Gemini to read."
-          value={claude.keySet ? undefined : "API key needed"}
-        />
-        <SettingsRow
-          href="/settings/transcript"
-          title="Transcript"
-          description="Upload your Workday transcript for your full college history."
-        />
-        <SettingsRow
-          href="/settings/canvas"
-          title="Course site"
-          description="Connect Canvas, Moodle, Blackboard or a calendar; syncing and which course is which."
-          value={canvasValue}
+          href="/settings/connections"
+          title="Links & API connectors"
+          description="Your course site link, your free Gemini key, and the only place to upload syllabi and your transcript."
+          value={connectionsValue}
         />
         <SettingsRow
           href="/settings/grading"

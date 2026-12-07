@@ -43,7 +43,7 @@ async function PlanDetails() {
           ) : (
             <>
               Big items (over 3 hours or 10%+ of a grade) are split into steps from built-in templates. Add your Claude
-              API key in Settings → Syllabi to have Claude suggest steps specific to each item.
+              API key in Settings → Links & API connectors to have Claude suggest steps specific to each item.
             </>
           )}
         </p>

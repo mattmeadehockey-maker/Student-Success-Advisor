@@ -32,7 +32,7 @@ function when(d: Date, timeZone: string): string {
 
 /**
  * Canvas sync and data health: when each source last synced (and any error), what is waiting for review, and how
- * complete the semester's data is. Read-only: syncing and linking courses stay in Settings → Canvas.
+ * complete the semester's data is. Read-only: syncing and linking courses stay in Settings → Links & API connectors.
  */
 export async function SyncHealth({ semesterId }: { semesterId: string | undefined }) {
   const student = await getCurrentStudent();
@@ -92,8 +92,8 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
       </ul>
       <p className="text-xs text-muted-foreground">
         Canvas syncs by itself when you open the app and the data is over {hours} hours old.{" "}
-        <Link href="/settings/canvas" className={LINK}>
-          Sync now or link courses in Settings → Canvas
+        <Link href="/settings/connections#links" className={LINK}>
+          Sync now or link courses in Settings → Links & API connectors
         </Link>
       </p>
     </Card>
@@ -109,8 +109,8 @@ export function BackfillCard() {
         semesters views are complete. You check every course before anything is saved.
       </p>
       <p>
-        <Link href="/settings/transcript" className={LINK}>
-          Import a transcript in Settings → Transcript
+        <Link href="/settings/connections#upload" className={LINK}>
+          Import a transcript in Settings → Links & API connectors
         </Link>
       </p>
     </Card>

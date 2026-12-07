@@ -30,7 +30,7 @@ export function NoCareerYet() {
       sampleSize={0}
       emptyMessage="No history yet"
       emptyHint="Add courses to a semester, or import your transcript to see your earlier semesters here."
-      link={{ href: "/settings/transcript", label: "Import your transcript" }}
+      link={{ href: "/settings/connections#upload", label: "Import your transcript" }}
     />
   );
 }
@@ -52,7 +52,9 @@ export function CareerSummaryBox({ career, sample }: { career: Career; sample: n
       emptyMessage="Not enough history yet"
       emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded courses across your semesters.`}
       takeaway={s.takeaway ?? undefined}
-      link={career.hasTranscript ? undefined : { href: "/settings/transcript", label: "Import your transcript" }}
+      link={
+        career.hasTranscript ? undefined : { href: "/settings/connections#upload", label: "Import your transcript" }
+      }
     >
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>

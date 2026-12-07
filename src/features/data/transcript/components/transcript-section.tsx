@@ -1,28 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Loading } from "@/shared/app-shell/no-data";
-import { SettingsScreen } from "@/shared/settings/parts";
 import { TranscriptUploadForm } from "@/features/data/transcript/components/upload-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getTranscriptSettings } from "@/features/data/data/transcript";
 
-export const metadata: Metadata = { title: "Transcript" };
-
-export default function TranscriptSettingsPage({ searchParams }: PageProps<"/settings/transcript">) {
-  return (
-    <SettingsScreen
-      title="Transcript"
-      description="Upload your Workday transcript so the app knows every past semester, your credits and your cumulative GPA."
-    >
-      <Suspense fallback={<Loading label="transcript" />}>
-        <TranscriptContent searchParams={searchParams} />
-      </Suspense>
-    </SettingsScreen>
-  );
-}
-
-async function TranscriptContent({
+/** Settings → Links & API connectors: the transcript summary, the import form and unfinished imports. */
+export async function TranscriptSection({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -74,8 +56,8 @@ async function TranscriptContent({
           {!data.claudeKeySet && (
             <p className="mt-2 text-xs text-muted-foreground">
               Reading a PDF needs a free Gemini API key.{" "}
-              <Link href="/settings/syllabi" className={link}>
-                Add one in Settings → Syllabi
+              <Link href="#api" className={link}>
+                Add one under API connectors above
               </Link>
               , or enter the transcript by hand.
             </p>

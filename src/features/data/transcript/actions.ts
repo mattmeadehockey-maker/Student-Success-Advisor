@@ -50,7 +50,8 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
   if (!geminiConfigured(student.id))
     return {
       ok: false,
-      message: "Add your free Gemini API key in Settings → Syllabi first, or enter the transcript by hand.",
+      message:
+        "Add your free Gemini API key in Settings → Links & API connectors first, or enter the transcript by hand.",
     };
   const allowance = transcriptAllowance(db, student.id);
   if (!allowance.ok) return { ok: false, message: allowance.message };
@@ -107,7 +108,7 @@ export async function discardTranscript(importId: string): Promise<ActionResult>
   if (!row) return { ok: false, message: "Transcript not found." };
   if (row.status === "applied") return { ok: false, message: "This transcript was already imported." };
   db.delete(transcriptImports).where(eq(transcriptImports.id, row.id)).run();
-  redirect("/settings/transcript");
+  redirect("/settings/connections#upload");
 }
 
 export interface ApplyResult extends ActionResult {
@@ -130,7 +131,7 @@ export async function applyTranscript(importId: string, draftInput: unknown): Pr
   linkTranscriptToApp(db, student.id);
   recordUse(db, student.id, "transcript");
   refreshEverywhere();
-  redirect("/settings/transcript?applied=1");
+  redirect("/settings/connections?applied=1#upload");
 }
 
 /** Gives a past course a display name (or clears it), the same way a current course gets one. */

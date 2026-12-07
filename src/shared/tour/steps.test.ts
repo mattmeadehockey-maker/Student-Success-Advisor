@@ -4,7 +4,7 @@ import { TOUR_STEPS } from "./steps";
 describe("TOUR_STEPS", () => {
   it("opens with a welcome and sends people to Settings before the pages", () => {
     expect(TOUR_STEPS[0].title).toMatch(/welcome/i);
-    expect(TOUR_STEPS[1].links?.map((l) => l.href)).toContain("/settings/canvas");
+    expect(TOUR_STEPS[1].links?.map((l) => l.href)).toContain("/settings/connections#links");
   });
 
   it("has distinct titles and only site-internal links", () => {
