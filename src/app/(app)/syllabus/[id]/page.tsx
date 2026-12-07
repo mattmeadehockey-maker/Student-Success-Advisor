@@ -93,7 +93,7 @@ async function ReviewContent({ params }: { params: Promise<{ id: string }> }) {
           )}
           {message}
         </p>
-        <DocActions docId={doc.id} canRetry={r.anthropicConfigured} />
+        <DocActions docId={doc.id} canRetry={r.geminiConfigured} />
       </div>
     </>
   );

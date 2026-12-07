@@ -32,7 +32,7 @@ const param = (v: string | string[] | undefined, max = 100) => (typeof v === "st
 const STEP_LABELS = {
   timezone: "Time zone",
   canvas: "Course site",
-  claude: "Gemini key",
+  gemini: "Gemini key",
   syllabus: "Syllabus",
 } as const;
 

@@ -64,7 +64,7 @@ describe("sizing and templates", () => {
     expect(isPlannable({ title: "Reading quiz", estimatedHours: null })).toBe(true);
   });
 
-  it("cleans Claude's steps", () => {
+  it("cleans Gemini's steps", () => {
     expect(
       normalizeSteps([
         { title: "  Practice   exam ", daysBeforeDue: 1, minutes: 92 },

@@ -26,7 +26,7 @@ import { crossCheckRow, type AppValues, type RowCheck } from "@/features/data/tr
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
 
 export interface TranscriptSettingsData {
-  claudeKeySet: boolean;
+  geminiKeySet: boolean;
   /** The transcript that is live now, if any. */
   applied: {
     id: string;
@@ -56,7 +56,7 @@ export async function getTranscriptSettings(): Promise<TranscriptSettingsData> {
       .where(eq(table.studentId, student.id))
       .get()?.n ?? 0;
   return {
-    claudeKeySet: geminiConfigured(student.id),
+    geminiKeySet: geminiConfigured(student.id),
     applied: live
       ? {
           id: live.id,
@@ -78,7 +78,7 @@ export interface TranscriptReview {
   error: string | null;
   draft: TranscriptDraft | null;
   scaleRows: GradeScaleRow[];
-  claudeKeySet: boolean;
+  geminiKeySet: boolean;
 }
 
 export async function getTranscriptReview(importId: string): Promise<TranscriptReview | null> {
@@ -97,7 +97,7 @@ export async function getTranscriptReview(importId: string): Promise<TranscriptR
     error: row.error,
     draft: parsed?.success ? parsed.data : null,
     scaleRows: studentScale(db, student.id),
-    claudeKeySet: geminiConfigured(student.id),
+    geminiKeySet: geminiConfigured(student.id),
   };
 }
 

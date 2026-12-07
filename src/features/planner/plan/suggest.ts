@@ -1,6 +1,6 @@
 /**
- * Asks Claude to break big items into study sub-tasks. One request covers
- * several items. Claude only proposes titles, lead days and minutes; the
+ * Asks Gemini to break big items into study sub-tasks. One request covers
+ * several items. Gemini only proposes titles, lead days and minutes; the
  * schedule is decided by ./schedule.ts, and the output is cleaned by
  * normalizeSteps before it's stored.
  *
@@ -8,11 +8,9 @@
  * SubtaskSuggestionError with a message safe to show (no keys, no raw output).
  */
 
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
-import { describeApiError } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
+import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { normalizeSteps, STEP_LIMITS, type PlanStep } from "./subtasks";
 
 export const SUGGEST_MAX_TOKENS = 8_000;
@@ -70,41 +68,28 @@ export function buildUserText(items: SuggestItem[]): string {
   return `Plan sub-tasks for these items:\n\n${lines.join("\n")}`;
 }
 
-function apiErrorMessage(error: unknown): string {
-  if (error instanceof Anthropic.BadRequestError) return "Anthropic rejected the sub-task request.";
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return "Planning sub-tasks timed out.";
-  return describeApiError(error).replace("Reading the syllabus failed", "Planning sub-tasks failed");
-}
-
-/** Returns cleaned steps per assignment id; items Claude skipped or garbled are left out. */
+/** Returns cleaned steps per assignment id; items Gemini skipped or garbled are left out. */
 export async function suggestSubtasks(
   items: SuggestItem[],
-  deps: { client: MessagesClient; model: string },
+  deps: { client: GeminiClient; model: string },
 ): Promise<Map<string, PlanStep[]>> {
   const out = new Map<string, PlanStep[]>();
   if (items.length === 0) return out;
 
-  let response;
-  try {
-    response = await deps.client.messages.parse(
-      {
-        model: deps.model,
-        max_tokens: SUGGEST_MAX_TOKENS,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: buildUserText(items) }],
-        output_config: { format: zodOutputFormat(SubtaskSuggestionSchema) },
-      },
-      { timeout: 2 * 60_000 },
-    );
-  } catch (error) {
-    throw new SubtaskSuggestionError(apiErrorMessage(error));
-  }
-  if (response.stop_reason === "refusal") throw new SubtaskSuggestionError("Claude declined to plan these items.");
-  if (response.stop_reason === "max_tokens" || !response.parsed_output) {
-    throw new SubtaskSuggestionError("Claude's sub-task plan couldn't be read. Templates are used instead.");
-  }
+  const suggestion = await readJsonWithGemini({
+    client: deps.client,
+    model: deps.model,
+    system: SYSTEM_PROMPT,
+    userText: buildUserText(items),
+    schema: SubtaskSuggestionSchema,
+    maxOutputTokens: SUGGEST_MAX_TOKENS,
+    what: "the study steps",
+    action: "Planning",
+    timeoutMs: 2 * 60_000,
+    fail: (message) => new SubtaskSuggestionError(message),
+  });
 
-  for (const s of response.parsed_output.items) {
+  for (const s of suggestion.items) {
     const index = Number(/^i(\d+)$/.exec(s.ref.trim())?.[1]) - 1;
     const item = items[index];
     if (!item || out.has(item.assignmentId)) continue;

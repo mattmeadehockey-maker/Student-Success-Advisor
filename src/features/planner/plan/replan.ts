@@ -2,7 +2,7 @@
  * Rebuilds the student's plan in the tasks table.
  *
  * Open items (upcoming, due from now until PLAN_HORIZON_DAYS out) get steps:
- * Claude's stored steps for big items when present, otherwise the template.
+ * Gemini's stored steps for big items when present, otherwise the template.
  * Steps already done are skipped. The schedule is then written as a diff:
  * unchanged tasks keep their row, moved ones are updated, stale ones (item
  * graded, removed or past due) deleted. Done tasks and tasks the engine
@@ -204,7 +204,7 @@ export function replan(db: Db, studentId: string, now: Date = new Date()): Repla
   return { inserted, updated, deleted: open.size + duplicates.length, days: result.days };
 }
 
-/** Open big items that would benefit from Claude's sub-tasks: no stored steps, none started. */
+/** Open big items that would benefit from Gemini's sub-tasks: no stored steps, none started. */
 export function itemsNeedingSuggestions(
   db: Db,
   studentId: string,

@@ -44,7 +44,7 @@ export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
 export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
 export const PLAN_TIME_FRAMES = ["week", "month", "semester"] as const;
 export const PLAN_FEEDBACK_STATUSES = ["done", "not-useful"] as const;
-export const PLAN_WRITERS = ["template", "claude"] as const;
+export const PLAN_WRITERS = ["template", "gemini"] as const;
 export const TRANSCRIPT_STATUSES = ["extracting", "ready", "failed", "applied"] as const;
 export { TRANSCRIPT_CHOICES, TRANSCRIPT_GRADE_TYPES, type TranscriptChoice, type TranscriptTotals };
 
@@ -181,8 +181,6 @@ export const studentIntegrations = sqliteTable("student_integrations", {
   canvasIcsUrlEnc: text("canvas_ics_url_enc"),
   /** Which course site the feed comes from (canvas, moodle, blackboard, brightspace, google, other); null = canvas. */
   lmsPlatform: text("lms_platform"),
-  /** The student's own Claude API key (encrypted); reads their syllabi and suggests plan steps. */
-  anthropicKeyEnc: text("anthropic_key_enc"),
   /** The student's own Google Gemini API key (encrypted, free tier); reads their syllabi and transcript. */
   geminiKeyEnc: text("gemini_key_enc"),
   updatedAt: updatedAt(),
@@ -346,7 +344,7 @@ export const syllabusDocs = sqliteTable(
 
 /**
  * One uploaded transcript. The PDF is read in memory and never saved (it carries the student ID and date of
- * birth); what is kept is Claude's reading of the term tables, with no ID or birth date, so the numbers can be
+ * birth); what is kept is Gemini's reading of the term tables, with no ID or birth date, so the numbers can be
  * re-checked. Nothing reaches the term and course tables below until the student applies it.
  */
 export const transcriptImports = sqliteTable(
@@ -361,7 +359,7 @@ export const transcriptImports = sqliteTable(
     /** User-facing failure reason (never contains secrets). */
     error: text("error"),
     model: text("model"),
-    /** The draft as Claude returned it (or an empty draft for manual entry). Contains no student ID or birth date. */
+    /** The draft as Gemini returned it (or an empty draft for manual entry). Contains no student ID or birth date. */
     rawExtractionJson: text("raw_extraction_json", { mode: "json" }),
     /** Optional: the program line from the header. */
     program: text("program"),
@@ -469,7 +467,7 @@ export const tasks = sqliteTable(
   (t) => [index("tasks_day_idx").on(t.scheduledFor), index("tasks_assignment_step_idx").on(t.assignmentId, t.planStep)],
 );
 
-/** Sub-task steps Claude suggested for one assignment; kept so it's asked only once. */
+/** Sub-task steps Gemini suggested for one assignment; kept so it's asked only once. */
 export const subtaskPlans = sqliteTable("subtask_plans", {
   id: id(),
   assignmentId: text("assignment_id")
@@ -535,7 +533,7 @@ export const journalEntryCourses = sqliteTable(
 );
 
 /**
- * A saved Plan: the recommendations for one week, month or semester, kept so the page never calls Claude on
+ * A saved Plan: the recommendations for one week, month or semester, kept so the page never calls Gemini on
  * every load. `periodKey` names the period ("2026-11-30" for the week starting that Monday, "2026-12" for a
  * month, the semester id for a semester). `inputHash` lets a refresh skip work when nothing changed.
  */
@@ -556,7 +554,7 @@ export const planSnapshots = sqliteTable(
     candidates: text("candidates", { mode: "json" }).notNull(),
     /** The final recommendations as shown, plus the focus sentence. */
     recommendations: text("recommendations", { mode: "json" }).notNull(),
-    /** Who wrote the sentences: the built-in templates or Claude. */
+    /** Who wrote the sentences: the built-in templates or Gemini. */
     writer: text("writer", { enum: PLAN_WRITERS }).notNull().default("template"),
     model: text("model"),
   },

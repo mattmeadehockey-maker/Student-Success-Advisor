@@ -4,14 +4,9 @@
  */
 
 import "server-only";
-import { geminiConfigured, resolveGemini } from "@/shared/gemini/config";
+import { resolveGemini } from "@/shared/gemini/config";
 import { createGeminiClient } from "@/shared/gemini/client";
 import { extractSyllabus, SyllabusExtractionError, type ExtractionContext } from "./extract";
-
-/** Whether this student has a Gemini key to read syllabi with. (Name kept for existing callers.) */
-export function anthropicConfigured(studentId: string): boolean {
-  return geminiConfigured(studentId);
-}
 
 export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: ExtractionContext) {
   const { apiKey, model } = resolveGemini(studentId);

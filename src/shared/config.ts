@@ -8,7 +8,7 @@
  * a course's final grade, days and hours are calendar time.
  *
  * Not here on purpose: input and storage limits (name lengths, upload sizes, how many journal entries), security
- * settings (sign-in throttling, password cost, session length), limits on what is sent to Claude, rounding
+ * settings (sign-in throttling, password cost, session length), limits on what is sent to Gemini, rounding
  * tolerances, and chart padding. They are rules about safety and layout, not about what a score means.
  */
 

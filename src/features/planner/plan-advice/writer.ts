@@ -1,5 +1,5 @@
 /**
- * Layer 3, writing: Claude rewords the engine's template sentences so they read naturally. It never decides
+ * Layer 3, writing: Gemini rewords the engine's template sentences so they read naturally. It never decides
  * what to recommend, when, or which numbers back it. It receives only structured facts (no journal notes, no
  * ids), and every sentence it returns is checked before it is used:
  *
@@ -11,11 +11,10 @@
  * passed in so tests can stub it; the server wiring is in ./service.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { confidenceText } from "@/shared/stats/confidence";
-import { describeApiError, type MessagesClient } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
+import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { chipLabel } from "./labels";
 import type { Candidate } from "./types";
 
@@ -48,7 +47,7 @@ Rules:
 - "focus" is one sentence, under 20 words, saying what to put first this week, based on the first card.
 - Return every card exactly once, using its ref.`;
 
-/** What is sent to Claude for one card: facts only. */
+/** What is sent to Gemini for one card: facts only. */
 interface CardFacts {
   ref: string;
   recommendation: string;
@@ -102,7 +101,7 @@ export function allowedNumbers(card: Candidate, today: string): Set<number> {
     ...numbersIn(card.why),
     ...numbersIn(card.payoff.label),
     ...numbersIn(chipLabel(card, today) ?? ""),
-    // "Strong data · 41 grades" is part of what Claude is told, so the count may be mentioned.
+    // "Strong data · 41 grades" is part of what Gemini is told, so the count may be mentioned.
     ...(card.sample > 0 ? [card.sample] : []),
   ]);
 }
@@ -133,7 +132,7 @@ export interface WriterResult {
   rejected: { key: string; reason: string }[];
 }
 
-/** Checks what Claude returned against the cards it was given. Pure. */
+/** Checks what Gemini returned against the cards it was given. Pure. */
 export function checkWriting(
   cards: readonly Candidate[],
   focusDraft: string | null,
@@ -162,37 +161,25 @@ export function checkWriting(
   return { cards: out, focus, rejected };
 }
 
-function apiErrorMessage(error: unknown): string {
-  if (error instanceof Anthropic.BadRequestError) return "Anthropic rejected the request to reword the plan.";
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return "Rewording the plan timed out.";
-  return describeApiError(error).replace("Reading the syllabus failed", "Rewording the plan failed");
-}
-
-/** Asks Claude to reword the cards. Throws PlanWriterError on any failure; the caller then keeps the templates. */
+/** Asks Gemini to reword the cards. Throws PlanWriterError on any failure; the caller then keeps the templates. */
 export async function writeCards(
   cards: readonly Candidate[],
   today: string,
   focusDraft: string | null,
-  deps: { client: MessagesClient; model: string },
+  deps: { client: GeminiClient; model: string },
 ): Promise<WriterResult> {
   if (cards.length === 0) return { cards: new Map(), focus: null, rejected: [] };
-  let response;
-  try {
-    response = await deps.client.messages.parse(
-      {
-        model: deps.model,
-        max_tokens: WRITER_MAX_TOKENS,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: buildUserText(cards, today, focusDraft) }],
-        output_config: { format: zodOutputFormat(PlanWritingSchema) },
-      },
-      { timeout: 60_000 },
-    );
-  } catch (error) {
-    throw new PlanWriterError(apiErrorMessage(error));
-  }
-  if (response.stop_reason === "refusal") throw new PlanWriterError("Claude declined to reword the plan.");
-  if (response.stop_reason === "max_tokens" || !response.parsed_output)
-    throw new PlanWriterError("Claude's reply couldn't be read. The template sentences are used instead.");
-  return checkWriting(cards, focusDraft, response.parsed_output, today);
+  const writing = await readJsonWithGemini({
+    client: deps.client,
+    model: deps.model,
+    system: SYSTEM_PROMPT,
+    userText: buildUserText(cards, today, focusDraft),
+    schema: PlanWritingSchema,
+    maxOutputTokens: WRITER_MAX_TOKENS,
+    what: "the plan",
+    action: "Rewording",
+    timeoutMs: 60_000,
+    fail: (message) => new PlanWriterError(message),
+  });
+  return checkWriting(cards, focusDraft, writing, today);
 }

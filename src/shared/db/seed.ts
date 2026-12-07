@@ -84,7 +84,7 @@ function main() {
 
   const data = buildSeedData();
   const studentId = writeSeed(db, data);
-  // Build the daily plan (template steps; Claude refines them in the app when a key is set).
+  // Build the daily plan (template steps; Gemini refines them in the app when a key is set).
   const plan = replan(db, studentId);
   const count = data.courses.reduce((n, c) => n + c.assignments.length, 0);
   console.log(

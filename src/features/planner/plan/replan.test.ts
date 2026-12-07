@@ -2,8 +2,8 @@ import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openDb, type Db } from "@/shared/db/connection";
 import { assignments, courses, gradingCategories, students, subtaskPlans, tasks } from "@/shared/db/schema";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
-import { refineWithClaude } from "./refine";
+import type { GeminiClient } from "@/shared/gemini/client";
+import { refineWithGemini } from "./refine";
 import { replan } from "./replan";
 import { SubtaskSuggestionError } from "./suggest";
 
@@ -141,10 +141,10 @@ describe("replan", () => {
   });
 });
 
-describe("refineWithClaude", () => {
+describe("refineWithGemini", () => {
   function stub(parsed: unknown) {
-    const parse = vi.fn().mockResolvedValue({ stop_reason: "end_turn", parsed_output: parsed });
-    return { client: { messages: { parse } } as unknown as MessagesClient, parse };
+    const parse = vi.fn().mockResolvedValue({ text: JSON.stringify(parsed), finishReason: "STOP", blocked: false });
+    return { client: { generateJson: parse } as unknown as GeminiClient, parse };
   }
 
   it("asks once for big unstarted items, stores the steps and replans with them", async () => {
@@ -160,13 +160,13 @@ describe("refineWithClaude", () => {
         },
       ],
     });
-    const r = await refineWithClaude(db, studentId, { client, model: "test-model" }, NOW);
+    const r = await refineWithGemini(db, studentId, { client, model: "test-model" }, NOW);
     expect(r).toEqual({ asked: 1, stored: 1 });
 
     const [params] = parse.mock.calls[0];
     expect(params.model).toBe("test-model");
-    expect(params.messages[0].content).toContain("item: Exam 2 (Exams)");
-    expect(params.messages[0].content).not.toContain(ids.exam); // our ids stay local
+    expect(params.userText).toContain("item: Exam 2 (Exams)");
+    expect(params.userText).not.toContain(ids.exam); // our ids stay local
 
     expect(db.select().from(subtaskPlans).all()).toHaveLength(1);
     const examTasks = taskRows().filter((t) => t.assignmentId === ids.exam);
@@ -176,7 +176,7 @@ describe("refineWithClaude", () => {
     ]);
 
     // Nothing left to ask.
-    expect(await refineWithClaude(db, studentId, { client, model: "test-model" }, NOW)).toEqual({
+    expect(await refineWithGemini(db, studentId, { client, model: "test-model" }, NOW)).toEqual({
       asked: 0,
       stored: 0,
     });
@@ -187,15 +187,15 @@ describe("refineWithClaude", () => {
     replan(db, studentId, NOW);
     db.update(tasks).set({ done: true }).where(eq(tasks.planStep, "t0")).run();
     const { client, parse } = stub({ items: [] });
-    expect(await refineWithClaude(db, studentId, { client, model: "m" }, NOW)).toEqual({ asked: 0, stored: 0 });
+    expect(await refineWithGemini(db, studentId, { client, model: "m" }, NOW)).toEqual({ asked: 0, stored: 0 });
     expect(parse).not.toHaveBeenCalled();
   });
 
   it("surfaces API failures as safe errors and keeps the template plan", async () => {
     replan(db, studentId, NOW);
     const parse = vi.fn().mockRejectedValue(new Error("boom"));
-    const client = { messages: { parse } } as unknown as MessagesClient;
-    await expect(refineWithClaude(db, studentId, { client, model: "m" }, NOW)).rejects.toBeInstanceOf(
+    const client = { generateJson: parse } as unknown as GeminiClient;
+    await expect(refineWithGemini(db, studentId, { client, model: "m" }, NOW)).rejects.toBeInstanceOf(
       SubtaskSuggestionError,
     );
     expect(

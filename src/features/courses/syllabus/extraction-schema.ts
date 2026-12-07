@@ -1,5 +1,5 @@
 /**
- * The shape Claude returns when reading a syllabus. It is sent to the API as
+ * The shape Gemini returns when reading a syllabus. It is sent to the API as
  * a structured-output schema, so the response is guaranteed to parse; the
  * values are still unverified until the student confirms them on the review
  * screen.

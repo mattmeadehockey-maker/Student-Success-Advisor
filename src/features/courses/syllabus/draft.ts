@@ -1,5 +1,5 @@
 /**
- * The review-screen model: Claude's extraction turned into editable rows,
+ * The review-screen model: Gemini's extraction turned into editable rows,
  * matched against what the course already has, with dates resolved.
  *
  * Pure and dependency-light so the client review screen can re-run it as the

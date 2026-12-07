@@ -1,5 +1,5 @@
 /**
- * Plan's saved data: snapshots (what Plan showed, kept so the page never calls Claude on every load) and
+ * Plan's saved data: snapshots (what Plan showed, kept so the page never calls Gemini on every load) and
  * feedback (done / not useful / the task a recommendation became). Plain functions over a database handle,
  * so server actions and tests share them. Every function takes the student's id and touches only that
  * student's rows.

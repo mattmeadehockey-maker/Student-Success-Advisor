@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { ChangePasswordForm, DeleteAccountForm } from "./account-forms";
 
 /** Change password, what is stored about you, and deleting the account. */
-export function AccountForms({ claudeKeySet = false }: { claudeKeySet?: boolean }) {
+export function AccountForms() {
   return (
     <>
       <Card size="sm">
@@ -28,11 +28,10 @@ export function AccountForms({ claudeKeySet = false }: { claudeKeySet?: boolean 
             and token and your API keys (encrypted).
           </p>
           <p>
-            Syllabus and transcript PDFs are sent to Google Gemini to be read, using your own free key.
-            {claudeKeySet &&
-              " Because you added a Claude key, the details of your plan (assignment names and due dates) may also be sent to Anthropic to word study steps."}{" "}
-            Whoever runs this app&apos;s server can technically read what is stored, including the keys, so only use it
-            if you trust them. Nothing is sent to your email address.
+            Syllabus and transcript PDFs, and the details of your plan (assignment names and due dates), are sent to
+            Google Gemini to be read and worded, using your own free key. Whoever runs this app&apos;s server can
+            technically read what is stored, including the keys, so only use it if you trust them. Nothing is sent to
+            your email address.
           </p>
           <p>
             If you forget your password, ask the person who runs the app to reset it; they can give you a one-time

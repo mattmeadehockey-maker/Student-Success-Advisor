@@ -193,7 +193,7 @@ describe("extractTranscript", () => {
     const out = await extractTranscript(fakeTranscriptPdf(), { fileName: "t.pdf" }, { client: s.client, model: "m" });
     expect(out.terms).toHaveLength(5);
     const req = s.seen[0];
-    expect(Buffer.from(req.pdf).toString("latin1")).toContain("%PDF");
+    expect(Buffer.from(req.pdf!).toString("latin1")).toContain("%PDF");
     expect(req.system).toContain("watermark");
     expect(req.system).toContain("Never copy them");
     expect(TranscriptExtractionSchema.safeParse(out).success).toBe(true);

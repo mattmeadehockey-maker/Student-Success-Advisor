@@ -1,6 +1,6 @@
 /**
  * Which items get broken into sub-tasks, the built-in templates used when
- * Claude isn't available, and clean-up of Claude's suggestions.
+ * Gemini isn't available, and clean-up of Gemini's suggestions.
  *
  * Steps only say "how many days before the due date" and "how long"; turning
  * that into calendar days is ./schedule.ts.
@@ -16,7 +16,7 @@ export const DEFAULT_HOURS = { finalExam: 8, exam: 5, writing: 6, bigOther: 4, s
 export const STEP_LIMITS = { maxSteps: 5, maxDaysBefore: 14, minMinutes: 15, maxMinutes: 480, titleLength: 80 };
 
 export interface PlanStep {
-  /** Stable within an item: "t0"… (template), "c0"… (Claude), "do" (single task). Parts add ".1", ".2"…. */
+  /** Stable within an item: "t0"… (template), "c0"… (Gemini), "do" (single task). Parts add ".1", ".2"…. */
   key: string;
   title: string;
   daysBefore: number;
@@ -82,7 +82,7 @@ const TEMPLATES: Record<Kind, { title: string; daysBefore: number; share: number
   ],
 };
 
-/** Steps without Claude: a template for big items, one task for small ones. */
+/** Steps without Gemini: a template for big items, one task for small ones. */
 export function templateSteps(item: SizedItem): PlanStep[] {
   const hours = effectiveHours(item);
   if (!isBigItem(item)) return [{ key: "do", title: item.title, daysBefore: 1, minutes: roundMinutes(hours * 60) }];
@@ -95,7 +95,7 @@ export function templateSteps(item: SizedItem): PlanStep[] {
 }
 
 /**
- * Cleans Claude's steps: bounds days and minutes, trims titles, orders them
+ * Cleans Gemini's steps: bounds days and minutes, trims titles, orders them
  * first-to-last, keys them c0…. Returns null if nothing usable is left.
  */
 export function normalizeSteps(raw: { title: string; daysBeforeDue: number; minutes: number }[]): PlanStep[] | null {

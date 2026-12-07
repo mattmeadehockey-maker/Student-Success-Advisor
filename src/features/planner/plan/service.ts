@@ -1,18 +1,18 @@
 /**
  * Server wiring for the plan engine: replanning for the current student and
- * Claude sub-task suggestions (the student's own API key, one run at a time per
+ * Gemini sub-task suggestions (the student's own API key, one run at a time per
  * student, paused for a while after a failure). Without a key, templates are used.
  */
 
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
 import { db } from "@/shared/db/client";
-import { resolveClaude } from "@/shared/claude/config";
-import { refineWithClaude } from "./refine";
+import { createGeminiClient } from "@/shared/gemini/client";
+import { resolveGemini } from "@/shared/gemini/config";
+import { refineWithGemini } from "./refine";
 import { replan, type ReplanResult } from "./replan";
 import { SubtaskSuggestionError } from "./suggest";
 
-/** After a failed request, wait this long before asking Claude again. */
+/** After a failed request, wait this long before asking Gemini again. */
 const RETRY_MS = 15 * 60 * 1000;
 
 interface SuggestState {
@@ -33,29 +33,29 @@ export function replanFor(studentId: string, now: Date = new Date()): ReplanResu
 }
 
 export interface SuggestionStatus {
-  source: "claude" | "templates";
+  source: "gemini" | "templates";
   model: string | null;
   lastError: string | null;
 }
 
 /** Safe to show: no key, only whether one is set. */
 export function suggestionStatus(studentId: string): SuggestionStatus {
-  const claude = resolveClaude(studentId);
-  return claude.apiKey
-    ? { source: "claude", model: claude.model, lastError: stateFor(studentId).lastError }
+  const gemini = resolveGemini(studentId);
+  return gemini.apiKey
+    ? { source: "gemini", model: gemini.model, lastError: stateFor(studentId).lastError }
     : { source: "templates", model: null, lastError: null };
 }
 
-/** Asks Claude for sub-tasks on big items that don't have them yet. Returns how many items got steps. */
+/** Asks Gemini for sub-tasks on big items that don't have them yet. Returns how many items got steps. */
 export function suggestSubtasksIfNeeded(studentId: string): Promise<number> {
-  const claude = resolveClaude(studentId);
-  if (!claude.apiKey) return Promise.resolve(0);
+  const gemini = resolveGemini(studentId);
+  if (!gemini.apiKey) return Promise.resolve(0);
   const state = stateFor(studentId);
   if (state.running) return state.running;
   if (state.lastFailureAt && Date.now() - state.lastFailureAt < RETRY_MS) return Promise.resolve(0);
 
-  const client = new Anthropic({ apiKey: claude.apiKey, maxRetries: 2 });
-  state.running = refineWithClaude(db, studentId, { client, model: claude.model })
+  const client = createGeminiClient(gemini.apiKey);
+  state.running = refineWithGemini(db, studentId, { client, model: gemini.model })
     .then((r) => {
       state.lastError = null;
       state.lastFailureAt = null;

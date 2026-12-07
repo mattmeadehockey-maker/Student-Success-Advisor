@@ -5,7 +5,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { suggestSubtasksIfNeeded } from "./service";
 
 /**
- * Called from the Today screen after it renders: fetches Claude's sub-tasks
+ * Called from the Today screen after it renders: fetches Gemini's sub-tasks
  * for big items that only have template steps, then refreshes if anything
  * changed. Does nothing without an API key.
  */

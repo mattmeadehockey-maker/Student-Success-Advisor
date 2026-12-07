@@ -50,8 +50,6 @@ vi.mock("@/shared/auth/session", async () => {
     endSession: async () => {},
   };
 });
-// Never hit Anthropic: a key that looks right "works".
-vi.mock("@/shared/claude/verify", () => ({ verifyClaudeKey: async () => ({ ok: true }) }));
 // Never read a real transcript: the reading is a fixed fake one.
 vi.mock("@/features/data/transcript/service", async () => {
   const fixtures = await import("@/features/data/transcript/test-fixtures");
@@ -89,8 +87,6 @@ import { linkCanvasCourse, removeCanvasConnection, resolveReview, syncNow } from
 import { setCanvasLink } from "@/features/data/canvas/links";
 import { resolveReviewItem } from "@/features/data/canvas/review";
 import { syncCanvas } from "@/features/data/canvas/sync";
-import { removeClaudeApiKey, saveClaudeApiKey } from "@/shared/claude/actions";
-import { claudeStatus } from "@/shared/claude/config";
 import { getCourseBundles, getCourseDetail, getSemesterGroups } from "@/shared/data/courses";
 import { getCanvasSettings, getOpenReviews } from "@/features/data/data/canvas";
 import { getStatisticsContext } from "@/shared/data/statistics";
@@ -116,7 +112,6 @@ import {
   transcriptTerms,
 } from "@/shared/db/schema";
 import { saveCanvasConnection as storeCanvas } from "@/shared/integrations/canvas-store";
-import { saveClaudeKey } from "@/shared/integrations/claude-store";
 import { saveGeminiKey } from "@/shared/integrations/gemini-store";
 import { replan } from "@/features/planner/plan/replan";
 import { refinePlan } from "@/features/planner/plan/actions";
@@ -587,7 +582,7 @@ describe("first-run setup", () => {
     expect(list.steps.map((s) => [s.key, s.done])).toEqual([
       ["timezone", true],
       ["canvas", false],
-      ["claude", true],
+      ["gemini", true],
       ["syllabus", true],
     ]);
     storeCanvas(h.db, A.studentId, getSecretKey(), {
@@ -1297,26 +1292,18 @@ describe("src/features/data/canvas/actions.ts and sync", () => {
     expect(snapshotOf(B)).toBe(before);
   });
 
-  it("removeCanvasConnection / Claude key actions only touch the signed-in student's secrets", async () => {
+  it("removeCanvasConnection only touches the signed-in student's secrets", async () => {
     storeCanvas(h.db, B.studentId, getSecretKey(), { baseUrl: "https://b.instructure.com", token: "btoken" });
-    saveClaudeKey(h.db, B.studentId, getSecretKey(), "sk-ant-b-bbbbbbbbbbbbbbbbbbbbbbbbbbb");
     const row = () =>
       h.db.select().from(studentIntegrations).where(eq(studentIntegrations.studentId, B.studentId)).get();
     const before = JSON.stringify(row());
 
     await removeCanvasConnection("all");
-    await removeClaudeApiKey();
-    expect(await saveClaudeApiKey(null, fd({ apiKey: "sk-ant-a-aaaaaaaaaaaaaaaaaaaaaaaaaaa" }))).toMatchObject({
-      ok: true,
-    });
     expect(JSON.stringify(row())).toBe(before);
 
     // And A's page data never shows B's connection.
     const view = await getCanvasSettings(A.studentId);
     expect(JSON.stringify(view)).not.toContain("b.instructure.com");
-    expect(claudeStatus(A.studentId).source).toBe("settings");
-    h.current = B.studentId;
-    expect(claudeStatus(B.studentId).source).toBe("settings");
   });
 });
 
@@ -1376,7 +1363,6 @@ describe("signed out", () => {
     await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");
     await expect(linkCanvasCourse("501", "none")).rejects.toThrow("NEXT_REDIRECT");
     await expect(resolveReview(A.reviewId, "canvas")).rejects.toThrow("NEXT_REDIRECT");
-    await expect(removeClaudeApiKey()).rejects.toThrow("NEXT_REDIRECT");
     expect(snapshot(h.db)).toBe(before);
   });
 });

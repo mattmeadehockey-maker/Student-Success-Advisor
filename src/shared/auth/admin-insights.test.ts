@@ -111,7 +111,7 @@ describe("listUsers and siteInsights", () => {
   it("shows setup progress, invite label, profile and usage per user", () => {
     setup();
     const sam = listUsers(db, {}, NOW).find((u) => u.username === "sam")!;
-    expect(sam.setup).toEqual({ timezone: true, canvas: true, claude: true, syllabus: false });
+    expect(sam.setup).toEqual({ timezone: true, canvas: true, gemini: true, syllabus: false });
     expect(sam.setupDone).toBe(3);
     expect(sam.inviteLabel).toBe("Sam's friend");
     expect(sam.profile).toMatchObject({ school: "Babson", classYear: "junior", status: "answered" });
@@ -142,7 +142,7 @@ describe("listUsers and siteInsights", () => {
   it("rolls up setup, schools and where people came from", () => {
     setup();
     const i = siteInsights(db, NOW);
-    expect(i.setup).toEqual({ timezone: 1, canvas: 1, claude: 1, syllabus: 0 });
+    expect(i.setup).toEqual({ timezone: 1, canvas: 1, gemini: 1, syllabus: 0 });
     expect(i.schools).toEqual([{ name: "Babson", n: 2 }]);
     expect(i.weeklyUsers).toBe(1);
     expect(i.heardFrom).toEqual([{ name: "friend", n: 1 }]);

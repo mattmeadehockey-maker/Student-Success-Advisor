@@ -35,15 +35,15 @@ async function PlanDetails() {
       <CardContent className="space-y-2">
         <PlanSettingsForm dailyHoursCap={student.dailyHoursCap} />
         <p className="text-xs text-muted-foreground">
-          {subtasks.source === "claude" ? (
+          {subtasks.source === "gemini" ? (
             <>
-              Big items (over 3 hours or 10%+ of a grade) are split into steps suggested by Claude ({subtasks.model}),
-              once per item. Until Claude answers, built-in templates are used.
+              Big items (over 3 hours or 10%+ of a grade) are split into steps suggested by Gemini ({subtasks.model}),
+              once per item. Until Gemini answers, built-in templates are used.
             </>
           ) : (
             <>
-              Big items (over 3 hours or 10%+ of a grade) are split into steps from built-in templates. Add your Claude
-              API key in Settings → Links & API connectors to have Claude suggest steps specific to each item.
+              Big items (over 3 hours or 10%+ of a grade) are split into steps from built-in templates. Add your Gemini
+              API key in Settings → Links & API connectors to have Gemini suggest steps specific to each item.
             </>
           )}
         </p>

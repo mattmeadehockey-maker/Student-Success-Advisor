@@ -1,7 +1,8 @@
 /**
- * A tiny Google Gemini client (REST, no SDK) for reading PDFs into structured JSON on the free tier.
+ * A tiny Google Gemini client (REST, no SDK) for structured JSON answers on the free tier: reading PDFs, and
+ * the optional plan wording and study steps.
  *
- * The interface is what the syllabus and transcript readers depend on, so tests can stub it. Errors are
+ * The interface is what the readers and the planner depend on, so tests can stub it. Errors are
  * GeminiApiError with a status and no key or response text in the message.
  */
 
@@ -24,7 +25,8 @@ export interface GenerateJsonRequest {
   model: string;
   system: string;
   userText: string;
-  pdf: Uint8Array;
+  /** The document to read; left out for text-only requests (plan wording, study steps). */
+  pdf?: Uint8Array;
   /** JSON Schema for the response (see toGeminiSchema). */
   schema: unknown;
   maxOutputTokens: number;
@@ -60,7 +62,9 @@ export function createGeminiClient(apiKey: string): GeminiClient {
           {
             role: "user",
             parts: [
-              { inlineData: { mimeType: "application/pdf", data: Buffer.from(req.pdf).toString("base64") } },
+              ...(req.pdf
+                ? [{ inlineData: { mimeType: "application/pdf", data: Buffer.from(req.pdf).toString("base64") } }]
+                : []),
               { text: req.userText },
             ],
           },
@@ -120,11 +124,11 @@ async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: 
 }
 
 /** Map a Gemini failure to a message safe to show and store (no key, no response text). */
-export function describeGeminiError(error: unknown, what = "the document"): string {
-  if (!(error instanceof GeminiApiError)) return `Reading ${what} failed unexpectedly. Try again.`;
+export function describeGeminiError(error: unknown, what = "the document", action = "Reading"): string {
+  if (!(error instanceof GeminiApiError)) return `${action} ${what} failed unexpectedly. Try again.`;
   switch (error.status) {
     case -1:
-      return `Reading ${what} timed out. Try again.`;
+      return `${action} ${what} timed out. Try again.`;
     case 0:
       return "Couldn't reach Google. Check your internet connection.";
     case 400:

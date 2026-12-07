@@ -6,9 +6,8 @@
  * that is safe to show the student and store (no keys, no raw responses).
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import type { GeminiClient } from "@/shared/gemini/client";
-import { readPdfWithGemini } from "@/shared/gemini/read-pdf";
+import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { SyllabusExtractionSchema, type SyllabusExtraction } from "./extraction-schema";
 
 /** Output budget for a long assignment list. */
@@ -59,9 +58,6 @@ export class SyllabusExtractionError extends Error {
   }
 }
 
-/** The part of the Anthropic SDK client the plan features use (the readers use Gemini). */
-export type MessagesClient = Pick<Anthropic, "messages">;
-
 export function isPdf(bytes: Uint8Array): boolean {
   return bytes.length > 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
 }
@@ -74,7 +70,7 @@ export async function extractSyllabus(
   if (!isPdf(pdf)) throw new SyllabusExtractionError("That file isn't a PDF.");
   if (pdf.byteLength > MAX_PDF_BYTES) throw new SyllabusExtractionError("PDFs must be 10 MB or smaller.");
 
-  return readPdfWithGemini({
+  return readJsonWithGemini({
     client: deps.client,
     model: deps.model,
     pdf,
@@ -85,20 +81,4 @@ export async function extractSyllabus(
     what: "the syllabus",
     fail: (message) => new SyllabusExtractionError(message),
   });
-}
-
-/** Map Anthropic SDK errors to messages safe to show and store (plan features only). */
-export function describeApiError(error: unknown): string {
-  if (error instanceof Anthropic.AuthenticationError)
-    return "Anthropic rejected the API key. Paste a new one in Settings → Links & API connectors.";
-  if (error instanceof Anthropic.PermissionDeniedError) return "This API key can't use the configured model.";
-  if (error instanceof Anthropic.NotFoundError) return "The Claude model this app is set to use wasn't found.";
-  if (error instanceof Anthropic.RateLimitError) return "Anthropic's rate limit was hit. Wait a minute and try again.";
-  if (error instanceof Anthropic.BadRequestError)
-    return "Anthropic couldn't process this PDF (it may be encrypted, corrupted or too many pages).";
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return "Reading the syllabus timed out. Try again.";
-  if (error instanceof Anthropic.APIConnectionError) return "Couldn't reach Anthropic. Check your internet connection.";
-  if (error instanceof Anthropic.InternalServerError) return "Anthropic had a temporary problem. Try again.";
-  if (error instanceof Anthropic.APIError) return `Anthropic returned an error (${error.status ?? "unknown status"}).`;
-  return "Reading the syllabus failed unexpectedly. Try again.";
 }

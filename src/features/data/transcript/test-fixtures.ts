@@ -61,7 +61,7 @@ const TERMS: { name: string; rows: Row[]; period: ReturnType<typeof t>; cumulati
   },
 ];
 
-/** The same rows as Claude would return them. */
+/** The same rows as Gemini would return them. */
 export function fakeExtraction(): TranscriptExtraction {
   const past = TERMS.map((term) => ({
     name: term.name,

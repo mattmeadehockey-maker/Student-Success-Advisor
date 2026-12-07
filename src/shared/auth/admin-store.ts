@@ -50,7 +50,7 @@ export interface AdminUserRow {
   courseCount: number;
   semesterCount: number;
   /** The four first-run steps, derived from the data (a closed checklist doesn't hide them here). */
-  setup: { timezone: boolean; canvas: boolean; claude: boolean; syllabus: boolean };
+  setup: { timezone: boolean; canvas: boolean; gemini: boolean; syllabus: boolean };
   setupDone: number;
   syllabiConfirmed: number;
   transcriptApplied: boolean;
@@ -180,7 +180,7 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
     const setup = {
       timezone: r.timezoneSet,
       canvas: !!(integ?.canvasBaseUrl || integ?.canvasTokenEnc || integ?.canvasIcsUrlEnc),
-      claude: !!integ?.geminiKeyEnc, // the reader key (Gemini); field name kept
+      gemini: !!integ?.geminiKeyEnc,
       syllabus: syllabiConfirmed > 0,
     };
     const p = profiles.get(r.studentId);
@@ -257,7 +257,7 @@ export function siteCounts(db: Db, now: Date = new Date()): SiteCounts {
 
 export interface SiteInsights {
   /** Accounts that finished each setup step, out of `accounts`. */
-  setup: { timezone: number; canvas: number; claude: number; syllabus: number };
+  setup: { timezone: number; canvas: number; gemini: number; syllabus: number };
   /** Accounts that used a counted feature in the last 7 days. */
   weeklyUsers: number;
   /** Feature use over the last 7 days: days of use, summed over accounts, and how many accounts used it. */
@@ -301,7 +301,7 @@ export function siteInsights(db: Db, now: Date = new Date()): SiteInsights {
     setup: {
       timezone: users.filter((u) => u.setup.timezone).length,
       canvas: users.filter((u) => u.setup.canvas).length,
-      claude: users.filter((u) => u.setup.claude).length,
+      gemini: users.filter((u) => u.setup.gemini).length,
       syllabus: users.filter((u) => u.setup.syllabus).length,
     },
     weeklyUsers: new Set(mine.map((w) => w.studentId)).size,

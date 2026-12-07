@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { openDb } from "@/shared/db/connection";
 import { students } from "@/shared/db/schema";
-import { readClaudeKey, saveClaudeKey } from "@/shared/integrations/claude-store";
 import { readGeminiKey, saveGeminiKey } from "@/shared/integrations/gemini-store";
 import { GeminiApiError, describeGeminiError, toGeminiSchema } from "./client";
 import { checkGeminiKey } from "./key";
@@ -60,19 +59,16 @@ describe("toGeminiSchema", () => {
 });
 
 describe("gemini key store", () => {
-  it("keeps each student's key separate and encrypted, and leaves the Claude key alone", () => {
+  it("keeps each student's key separate and encrypted", () => {
     const db = openDb(":memory:");
     const a = db.insert(students).values({ name: "A" }).returning().get().id;
     const b = db.insert(students).values({ name: "B" }).returning().get().id;
     const key = randomBytes(32);
-    saveClaudeKey(db, a, key, "sk-ant-claude-key-aaaaaaaaaaaa");
     saveGeminiKey(db, a, key, KEY);
     expect(readGeminiKey(db, a, key)).toBe(KEY);
     expect(readGeminiKey(db, b, key)).toBeNull();
-    expect(readClaudeKey(db, a, key)).toBe("sk-ant-claude-key-aaaaaaaaaaaa");
     expect(JSON.stringify(db.$client.prepare("select * from student_integrations").all())).not.toContain("1234567890");
     saveGeminiKey(db, a, key, null);
     expect(readGeminiKey(db, a, key)).toBeNull();
-    expect(readClaudeKey(db, a, key)).toBe("sk-ant-claude-key-aaaaaaaaaaaa");
   });
 });

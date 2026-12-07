@@ -89,7 +89,7 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
   redirect(`/transcript/${row.id}`);
 }
 
-/** For a student with no Claude key (or a transcript Claude couldn't read): an empty draft to fill in by hand. */
+/** For a student with no Gemini key (or a transcript Gemini couldn't read): an empty draft to fill in by hand. */
 export async function startManualTranscript(): Promise<ActionResult> {
   const student = await requireStudent();
   const allowance = transcriptAllowance(db, student.id);

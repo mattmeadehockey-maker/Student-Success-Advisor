@@ -11,14 +11,14 @@ import { listSemesters } from "@/shared/semesters/semesters";
 import { loadExistingCourse } from "@/features/courses/syllabus/apply";
 import { buildDraft, type SyllabusDraft } from "@/features/courses/syllabus/draft";
 import { SyllabusExtractionSchema } from "@/features/courses/syllabus/extraction-schema";
-import { anthropicConfigured } from "@/features/courses/syllabus/service";
+import { geminiConfigured } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
 
 export interface UploadFormData {
   studentId: string;
   courses: { id: string; code: string; name: string }[];
   semesters: { id: string; name: string }[];
-  anthropicConfigured: boolean;
+  geminiConfigured: boolean;
 }
 
 export async function getUploadFormData(): Promise<UploadFormData | null> {
@@ -34,7 +34,7 @@ export async function getUploadFormData(): Promise<UploadFormData | null> {
       .all()
       .map(withCourseLabel),
     semesters: listSemesters(db, student.id).map((s) => ({ id: s.id, name: s.name })),
-    anthropicConfigured: anthropicConfigured(student.id),
+    geminiConfigured: geminiConfigured(student.id),
   };
 }
 
@@ -49,7 +49,7 @@ export interface SyllabusReview {
   course: { id: string; code: string; name: string; color: string } | null;
   /** Null unless status is "ready". */
   draft: SyllabusDraft | null;
-  anthropicConfigured: boolean;
+  geminiConfigured: boolean;
 }
 
 export async function getSyllabusReview(docId: string): Promise<SyllabusReview | null> {
@@ -96,7 +96,7 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
     uploadedAt: doc.uploadedAt,
     confirmedAt: doc.confirmedAt,
   };
-  return { doc: view, course: shownCourse, draft, anthropicConfigured: anthropicConfigured(student.id) };
+  return { doc: view, course: shownCourse, draft, geminiConfigured: geminiConfigured(student.id) };
 }
 
 export interface SyllabusListItem {

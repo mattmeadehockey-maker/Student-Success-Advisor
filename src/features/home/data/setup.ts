@@ -18,7 +18,7 @@ export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneC
   const steps = setupSteps({
     timezoneSet: student.timezoneSet,
     canvasConnected: canvas.feedSet || canvas.tokenSet || !!canvas.siteHost,
-    claudeKeySet: geminiStatus(student.id).keySet,
+    geminiKeySet: geminiStatus(student.id).keySet,
     syllabusCount: imported,
   });
   const doneCount = steps.filter((s) => s.done).length;

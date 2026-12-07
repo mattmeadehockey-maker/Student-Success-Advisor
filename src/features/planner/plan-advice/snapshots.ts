@@ -1,11 +1,11 @@
 /**
- * Builds a plan, has Claude reword it when a key is set, and saves it as three snapshots (week, month, semester).
- * The Plan page reads the saved snapshots, so it never waits for Claude and Claude is never called per page view.
+ * Builds a plan, has Gemini reword it when a key is set, and saves it as three snapshots (week, month, semester).
+ * The Plan page reads the saved snapshots, so it never waits for Gemini and Gemini is never called per page view.
  * Plain functions over a database handle and an injected client, so they are tested without the network.
  */
 
 import { createHash } from "node:crypto";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
 import type { Conn } from "@/shared/semesters/semesters";
 import { buildPlan } from "./build";
 import { needsRegeneration, stateKey, triggerStateOf, type TriggerState } from "./refresh";
@@ -18,13 +18,13 @@ export interface SavedPlan {
   /** When the plan was built. */
   generatedAt: Date;
   state: TriggerState | null;
-  writer: "template" | "claude";
+  writer: "template" | "gemini";
   plan: PlanResult;
 }
 
 const hashOf = (text: string) => createHash("sha1").update(text).digest("hex").slice(0, 16);
 
-/** Applies Claude's accepted rewrites to a list of cards; the rest keep their template sentences. */
+/** Applies Gemini's accepted rewrites to a list of cards; the rest keep their template sentences. */
 function reword(
   cards: readonly Candidate[],
   written: ReadonlyMap<string, { action: string; why: string }>,
@@ -38,27 +38,27 @@ function reword(
 export interface GenerateOptions {
   /** Keys marked "Not useful" recently; left out of the new plan. */
   skipKeys: ReadonlySet<string>;
-  /** Set when the student has a Claude key; null or missing means template sentences only. */
-  claude?: { client: MessagesClient; model: string } | null;
+  /** Set when the student has a Gemini key; null or missing means template sentences only. */
+  ai?: { client: GeminiClient; model: string } | null;
 }
 
 export interface Generated {
   plan: PlanResult;
-  writer: "template" | "claude";
-  /** Why Claude wasn't used or was partly rejected, safe to show; null when all went well or there is no key. */
+  writer: "template" | "gemini";
+  /** Why Gemini wasn't used or was partly rejected, safe to show; null when all went well or there is no key. */
   note: string | null;
 }
 
-/** Builds the plan and rewords it. Never throws for a Claude failure: the templates are used instead. */
+/** Builds the plan and rewords it. Never throws for a Gemini failure: the templates are used instead. */
 export async function generatePlan(inputs: PlanInputs, opts: GenerateOptions): Promise<Generated> {
   const built = buildPlan(inputs, opts.skipKeys);
   const { signals: _signals, ...template } = built;
   void _signals;
-  if (!opts.claude) return { plan: template, writer: "template", note: null };
+  if (!opts.ai) return { plan: template, writer: "template", note: null };
 
   const cards = [...template.week, ...template.month, ...template.semester];
   try {
-    const result = await writeCards(cards, inputs.today, template.focus, opts.claude);
+    const result = await writeCards(cards, inputs.today, template.focus, opts.ai);
     const plan: PlanResult = {
       ...template,
       week: reword(template.week, result.cards),
@@ -68,7 +68,7 @@ export async function generatePlan(inputs: PlanInputs, opts: GenerateOptions): P
     };
     const used = result.cards.size > 0 || result.focus !== null;
     // A few sentences keeping the standard wording is the design working, not something to tell the student.
-    return { plan, writer: used ? "claude" : "template", note: null };
+    return { plan, writer: used ? "gemini" : "template", note: null };
   } catch (error) {
     return {
       plan: template,
@@ -90,7 +90,7 @@ export function savePlan(
   const state = triggerStateOf(inputs);
   const inputHash = hashOf(stateKey(state));
   const writer = generated.writer;
-  const common = { inputHash, signals: { state }, writer, model: writer === "claude" ? model : null };
+  const common = { inputHash, signals: { state }, writer, model: writer === "gemini" ? model : null };
   const { plan } = generated;
   const week = state.week;
   db.transaction((tx) => {

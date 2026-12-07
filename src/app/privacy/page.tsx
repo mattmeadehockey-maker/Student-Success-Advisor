@@ -27,8 +27,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               Your course-site calendar link (Canvas, Moodle, Blackboard, Brightspace or another calendar), Canvas
-              address and token, and your Gemini (and optional Claude) API key, if you add them. These are stored
-              encrypted and are never shown again or written to logs.
+              address and token, and your Gemini API key, if you add them. These are stored encrypted and are never
+              shown again or written to logs.
             </li>
             <li>
               Optional answers about you (school, year, major, expected graduation, how you heard about the site), only

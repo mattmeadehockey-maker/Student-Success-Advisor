@@ -104,7 +104,7 @@ async function Site() {
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Stat label="Time zone set" value={pct(insights.setup.timezone)} />
             <Stat label="Canvas connected" value={pct(insights.setup.canvas)} />
-            <Stat label="Gemini key added" value={pct(insights.setup.claude)} />
+            <Stat label="Gemini key added" value={pct(insights.setup.gemini)} />
             <Stat label="Syllabus imported" value={pct(insights.setup.syllabus)} />
             <Stat label="Used a feature, 7 days" value={insights.weeklyUsers} />
           </dl>

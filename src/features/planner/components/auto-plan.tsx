@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { refinePlan } from "@/features/planner/plan/actions";
 
 /**
- * After Today renders, asks the server to fetch Claude's sub-tasks for big
+ * After Today renders, asks the server to fetch Gemini's sub-tasks for big
  * items still on template steps. The server does nothing without an API key,
  * and the page refreshes only if the plan changed.
  */

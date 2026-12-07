@@ -1,8 +1,8 @@
 /**
- * The shape Claude returns when reading a transcript. It is sent to the API as a structured-output schema, so the
+ * The shape Gemini returns when reading a transcript. It is sent to the API as a structured-output schema, so the
  * response always parses; the values stay unverified until the student reviews and applies them.
  *
- * There is deliberately no field for a student ID, birth date or name: Claude is never asked for them.
+ * There is deliberately no field for a student ID, birth date or name: Gemini is never asked for them.
  */
 
 import { z } from "zod";

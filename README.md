@@ -89,8 +89,8 @@ Put these in `.env.local` (never committed). All are optional; each turns on the
 | Variable                                            | Used for                                                                                                                                                                                                                                                                             |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_PATH`                                     | SQLite file location. Default `data/app.db`.                                                                                                                                                                                                                                         |
-| `ANTHROPIC_API_KEY`                                 | Old way to set the Claude key. Still honoured for the first account until it saves a key in **Settings → Syllabi**; other accounts never use it.                                                                                                                                     |
-| `ANTHROPIC_MODEL`                                   | Model used for everyone's syllabus reading and sub-task suggestions. Default `claude-sonnet-5-5`.                                                                                                                                                                                    |
+| `GEMINI_API_KEY`                                    | Optional. A Gemini key for the first account only, until it saves one in **Settings → Links & API connectors**; other accounts never use it.                                                                                                                                         |
+| `GEMINI_MODEL`                                      | Model used for everyone's PDF reading, plan wording and study steps. Default `gemini-2.5-flash`.                                                                                                                                                                                     |
 | `ALLOW_SIGNUPS`                                     | Who may create an account once the first one exists, until an admin picks on **Admin → Site** (which then wins). Unset = invite code needed (see [Accounts](#accounts)); `open`/`true` = anyone; `closed`/`false` = nobody.                                                          |
 | `RESEND_API_KEY`                                    | Secret. Sends the confirm-your-email and reset-your-password emails through [Resend](https://resend.com). Without it, development prints the emails (with their links) to the server console and production sends nothing.                                                           |
 | `EMAIL_FROM`                                        | Who emails come from, e.g. `Student Success Advisor <no-reply@yourdomain.com>`. The domain must be verified in Resend. Default: Resend's test sender, which only delivers to your own Resend account's address.                                                                      |
@@ -138,13 +138,12 @@ The token can do anything you can do in Canvas, so treat it like a password. Thi
 
 The link contains a private key that lets anyone read your calendar, so keep it secret. The app never shows or logs it. Only `https://` links to a public Canvas site are accepted (not localhost or private network addresses). The feed only has titles and due dates: no points, scores or categories.
 
-### Getting an Anthropic API key
+### Getting a Gemini API key (free)
 
-1. Sign in at [console.anthropic.com](https://console.anthropic.com) and add a payment method or credits under **Billing**.
-2. Go to **API keys** → **Create key**, name it (for example "student dashboard") and copy it. It's shown only once.
-3. In the app, go to **Settings → Syllabi**, paste it into **Claude API key** and press **Save key**. It is checked with Anthropic first (a wrong key is refused), then stored encrypted and never shown again. Each account uses its own key, so each person pays for their own syllabus reading. Without a key, syllabus reading is off and study steps come from built-in templates.
+1. Sign in at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) with a Google account and choose **Create API key**. No card is needed.
+2. In the app, go to **Settings → Links & API connectors**, paste it into **Gemini API key** and press **Save key**. It is checked with Google first (a wrong key is refused), then stored encrypted and never shown again. Each account uses its own key, so each person uses their own free-tier quota. Without a key, PDF reading is off and the plan uses built-in wording and study-step templates.
 
-Reading one syllabus is a single API request. Its cost depends on the PDF's length and is typically a few cents.
+Reading one syllabus is a single request, well inside the free tier.
 
 ## Accounts
 
@@ -168,8 +167,8 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 A new account opens on Home with a **Getting started** card of four steps, each a link to where it is done:
 
 1. **Confirm your time zone** (Settings → Account). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
-2. **Connect Canvas** (Settings → Canvas): paste your calendar feed link.
-3. **Add your Claude API key** (Settings → Syllabi).
+2. **Connect your course site** (Settings → Links & API connectors): paste your calendar feed link.
+3. **Add your Gemini API key** (same page).
 4. **Upload your first syllabus.**
 
 The card goes away once all four are done, or sooner with **Hide this**. Accounts that existed before this feature start with it hidden. The demo-data commands below are for trying the app on your own computer; a hosted copy never needs them.
@@ -200,10 +199,10 @@ Settings is a list; each row opens its own screen: **Account** (username, email,
 
 ## Syllabus upload
 
-**Courses → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Syllabi** (pick the semester there), or **Update syllabus** on a course page (opens Settings → Syllabi with that course chosen).
+**Courses → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Links & API connectors** (pick the semester there), or **Update syllabus** on a course page (opens that page with the course chosen).
 
-1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Anthropic's API and saved locally in `data/uploads/<your student id>/`, where only your account can read it.
-2. Claude returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
+1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Google's Gemini API and saved locally in `data/uploads/<your student id>/`, where only your account can read it.
+2. Gemini returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
 3. On the review screen, everything is editable and nothing is saved until you click **Create course** / **Import**:
    - Dates given as "Week 7, Thursday" are computed from the term start date (week 1 is the Monday–Sunday week containing it). Change the term start and they move; dates you edit by hand stay put. When only a week is given, Friday is assumed and flagged.
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
@@ -239,7 +238,7 @@ The Planner's tabs show a daily plan: study tasks scheduled for each day, plus a
 - **What gets planned:** upcoming assignments with a due date in the next 21 days. Graded, submitted, excused and undated items aren't planned.
 - **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula is documented at the top of `src/features/planner/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` in `src/shared/config.ts` to tune it. Each task shows the reasons behind its rank.
 - **Big items** (estimated over 3 hours, or 10% or more of the final grade) are split into steps counted back from the due date, for example an exam: review notes 5 days before, practice problems 3 days before, practice exam the day before. Items without an hour estimate get one by kind (exam 5h, final 8h, essay or project 6h). Small items get a single task the day before.
-- **Sub-task titles:** with `ANTHROPIC_API_KEY` set, Claude suggests steps specific to each big item (one request covering up to 8 items, asked once per item, then stored). Without a key, or until Claude answers, built-in templates are used. Claude only suggests titles, lead days and minutes; the dates are always worked out by the app.
+- **Sub-task titles:** with a Gemini key saved, Gemini suggests steps specific to each big item (one request covering up to 8 items, asked once per item, then stored). Without a key, or until Gemini answers, built-in templates are used. Gemini only suggests titles, lead days and minutes; the dates are always worked out by the app.
 - **Daily cap** (Settings → Daily plan, default 3 hours): each day is filled by priority up to the cap and the rest rolls to the next day. Work never rolls past its deadline (the due day for small items, the day before for big ones). If it can't fit by then, it stays on its last possible day and the day is marked **over cap**. Tasks you've checked off stay put and count toward their day.
 - **Unfinished tasks** roll forward the next day. If an item is graded or submitted, its remaining tasks disappear.
 
@@ -274,7 +273,7 @@ src/shared/
   semester/, semesters/   The semester picker and the semester list
   app-shell/              Menu, page header, loading and empty states
   components/, ui/        Shared components (stat box, chart frame, section header) and shadcn/ui
-  claude/, integrations/, secrets/, settings/, theme/, lib/
+  gemini/, integrations/, secrets/, settings/, theme/, lib/
 drizzle/                  SQL migrations
 docs/                     glossary.md, reorg-decisions.md, deploy.md and the specs
 ```

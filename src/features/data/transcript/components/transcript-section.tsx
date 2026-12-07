@@ -52,8 +52,8 @@ export async function TranscriptSection({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <TranscriptUploadForm disabled={!data.claudeKeySet} />
-          {!data.claudeKeySet && (
+          <TranscriptUploadForm disabled={!data.geminiKeySet} />
+          {!data.geminiKeySet && (
             <p className="mt-2 text-xs text-muted-foreground">
               Reading a PDF needs a free Gemini API key.{" "}
               <Link href="#api" className={link}>

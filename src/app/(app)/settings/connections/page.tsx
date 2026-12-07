@@ -3,8 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { SettingsScreen } from "@/shared/settings/parts";
-import { ClaudeKeyForm } from "@/shared/claude/claude-key-form";
-import { claudeStatus } from "@/shared/claude/config";
 import { GeminiKeyForm } from "@/shared/gemini/gemini-key-form";
 import { geminiStatus } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -100,30 +98,18 @@ function Section({
 async function ApiKeys() {
   const student = await getCurrentStudent();
   const gemini = geminiStatus(student.id);
-  const claude = claudeStatus(student.id);
   return (
     <>
       <Card size="sm">
         <CardHeader>
           <CardTitle>Gemini API key (free)</CardTitle>
           <CardDescription className="text-xs">
-            Needed to read a syllabus or transcript PDF. Without it the upload forms below stay locked.
+            Reads your syllabus and transcript PDFs, rewords your plan and suggests study steps. Without it the upload
+            forms below stay locked and the plan uses built-in wording.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <GeminiKeyForm source={gemini.source} model={gemini.model} />
-        </CardContent>
-      </Card>
-
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Claude API key (optional)</CardTitle>
-          <CardDescription className="text-xs">
-            Only for rewording your plan and suggesting study steps. Not used to read PDFs.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ClaudeKeyForm source={claude.source} model={claude.model} />
         </CardContent>
       </Card>
     </>

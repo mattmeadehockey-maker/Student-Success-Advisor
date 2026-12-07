@@ -20,7 +20,8 @@ import { checkDraft } from "./draft";
 import { SyllabusDraftSchema } from "./draft-schema";
 import { isPdf, MAX_PDF_BYTES, SyllabusExtractionError } from "./extract";
 import { uploadAllowance } from "./limits";
-import { anthropicConfigured, deleteUpload, readUpload, runExtraction, saveUpload } from "./service";
+import { deleteUpload, readUpload, runExtraction, saveUpload } from "./service";
+import { geminiConfigured } from "@/shared/gemini/config";
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
@@ -77,7 +78,7 @@ async function extractInto(doc: SyllabusDoc, student: Student): Promise<void> {
 
 export async function uploadSyllabus(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
-  if (!anthropicConfigured(student.id)) {
+  if (!geminiConfigured(student.id)) {
     return { ok: false, message: "Add your free Gemini API key in Settings → Links & API connectors first." };
   }
 

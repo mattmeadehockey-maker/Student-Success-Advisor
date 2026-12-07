@@ -1,6 +1,6 @@
 /**
  * The editable draft of a transcript: what the review screen shows and what the student applies. It is built from
- * Claude's reading (or starts empty for manual entry), validated here, and checked against the totals the
+ * Gemini's reading (or starts empty for manual entry), validated here, and checked against the totals the
  * transcript printed. This file holds no database or server code, so the review screen can run the same checks
  * live as the student edits.
  */
@@ -66,7 +66,7 @@ export type DraftCourse = z.infer<typeof DraftCourseSchema>;
 
 export const EMPTY_DRAFT: TranscriptDraft = { program: null, terms: [] };
 
-/** Claude's reading turned into a draft: titles in title case, personal details scrubbed, terms oldest first. */
+/** Gemini's reading turned into a draft: titles in title case, personal details scrubbed, terms oldest first. */
 export function extractionToDraft(extraction: TranscriptExtraction): TranscriptDraft {
   const terms: DraftTerm[] = extraction.terms.map((t) => ({
     name: scrubPersonal(t.name).slice(0, 40) || "Term",
@@ -74,7 +74,7 @@ export function extractionToDraft(extraction: TranscriptExtraction): TranscriptD
     statedCumulative: t.cumulativeTotals,
     courses: t.courses.slice(0, MAX_COURSES_PER_TERM).map((c) => {
       const printed = gradeTypeFor(c.grade);
-      // Trust Claude's type, except where the printed grade plainly means something else (a "W" is never a letter).
+      // Trust Gemini's type, except where the printed grade plainly means something else (a "W" is never a letter).
       const gradeType: TranscriptGradeType = c.gradeType === "letter" && printed !== "letter" ? printed : c.gradeType;
       const credits = clamp(c.credits, 0, MAX_CREDITS_PER_COURSE);
       return {

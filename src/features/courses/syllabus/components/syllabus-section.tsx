@@ -31,9 +31,9 @@ export async function SyllabusSection({
             courses={upload.courses}
             semesters={upload.semesters}
             defaultCourseId={courseId}
-            disabled={!upload.anthropicConfigured}
+            disabled={!upload.geminiConfigured}
           />
-          {!upload.anthropicConfigured && (
+          {!upload.geminiConfigured && (
             <p className="mt-2 text-xs text-muted-foreground">
               Reading a PDF needs a free Gemini API key.{" "}
               <a href="#api" className="font-medium underline underline-offset-4">

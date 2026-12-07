@@ -1,6 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
+import { GeminiApiError, type GeminiClient } from "@/shared/gemini/client";
 import {
   allowedNumbers,
   buildFacts,
@@ -51,7 +50,7 @@ const good = {
   why: "Busy weeks have cost you 12.5 pts on average, and that week has about 20 hours due.",
 };
 
-describe("what is sent to Claude", () => {
+describe("what is sent to Gemini", () => {
   it("is facts only: no database ids, no keys, no notes", () => {
     const text = buildUserText([card()], TODAY, "This week, start Report early.");
     expect(text).not.toContain("SECRET");
@@ -161,9 +160,10 @@ describe("checkWriting", () => {
 });
 
 describe("writeCards", () => {
-  const stub = (parse: () => Promise<unknown>) => ({ messages: { parse } }) as unknown as MessagesClient;
-  const deps = (parse: () => Promise<unknown>) => ({ client: stub(parse), model: "claude-test" });
-  const ok = (parsed: PlanWriting) => async () => ({ stop_reason: "end_turn", parsed_output: parsed });
+  const stub = (generateJson: () => Promise<unknown>) => ({ generateJson }) as unknown as GeminiClient;
+  const deps = (generateJson: () => Promise<unknown>) => ({ client: stub(generateJson), model: "gemini-test" });
+  const reply = (text: string | null, finishReason = "STOP", blocked = false) => ({ text, finishReason, blocked });
+  const ok = (parsed: PlanWriting) => async () => reply(JSON.stringify(parsed));
 
   it("returns the accepted rewrites", async () => {
     const r = await writeCards([card()], TODAY, null, deps(ok({ focus: "This week, start Report.", cards: [good] })));
@@ -181,12 +181,7 @@ describe("writeCards", () => {
   });
 
   it("turns an API error into a safe message with no key or raw response", async () => {
-    const err = new Anthropic.AuthenticationError(
-      401,
-      { error: { message: "bad key sk-ant-SECRET" } },
-      "bad key sk-ant-SECRET",
-      new Headers(),
-    );
+    const err = new GeminiApiError("Gemini returned an error (403).", 403);
     const failure = writeCards(
       [card()],
       TODAY,
@@ -196,21 +191,22 @@ describe("writeCards", () => {
       }),
     );
     await expect(failure).rejects.toBeInstanceOf(PlanWriterError);
-    await expect(failure).rejects.not.toThrow(/SECRET|sk-ant/);
+    await expect(failure).rejects.not.toThrow(/SECRET|AIza/);
   });
 
   it("fails on a refusal, a cut-off reply or an unreadable one", async () => {
-    for (const reply of [
-      { stop_reason: "refusal", parsed_output: null },
-      { stop_reason: "max_tokens", parsed_output: { focus: "", cards: [] } },
-      { stop_reason: "end_turn", parsed_output: null },
+    for (const r of [
+      reply(null, "SAFETY"),
+      reply('{"focus":"","cards":[]}', "MAX_TOKENS"),
+      reply(null),
+      reply("not json"),
     ])
       await expect(
         writeCards(
           [card()],
           TODAY,
           null,
-          deps(async () => reply),
+          deps(async () => r),
         ),
       ).rejects.toBeInstanceOf(PlanWriterError);
   });

@@ -3,12 +3,12 @@
 export interface SetupFacts {
   timezoneSet: boolean;
   canvasConnected: boolean;
-  claudeKeySet: boolean;
+  geminiKeySet: boolean;
   syllabusCount: number;
 }
 
 export interface SetupStep {
-  key: "timezone" | "canvas" | "claude" | "syllabus";
+  key: "timezone" | "canvas" | "gemini" | "syllabus";
   title: string;
   detail: string;
   href: string;
@@ -33,11 +33,11 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
       done: f.canvasConnected,
     },
     {
-      key: "claude",
+      key: "gemini",
       title: "Add your free Gemini API key",
       detail: "Lets Google’s Gemini read your syllabi and transcript. Free, no card needed.",
       href: "/settings/connections#api",
-      done: f.claudeKeySet,
+      done: f.geminiKeySet,
     },
     {
       key: "syllabus",

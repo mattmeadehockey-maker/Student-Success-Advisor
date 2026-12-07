@@ -3,7 +3,7 @@ import { ymdInTz } from "@/shared/lib/dates";
 import { openDb, type Db } from "@/shared/db/connection";
 import { students } from "@/shared/db/schema";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
 import { at, course, FIXTURE_START, FIXTURE_TIME_ZONE, type ItemSpec } from "@/shared/stats/test-fixtures";
 import { generatePlan, isStale, loadSavedPlan, savePlan } from "./snapshots";
 import type { PlanInputs } from "./signals";
@@ -60,47 +60,46 @@ function inputs(extra: Partial<PlanInputs> = {}): PlanInputs {
   };
 }
 
-/** A stand-in for Claude that rewrites every card with the given function. */
-function claudeStub(rewrite: (ref: string, draft: { action: string; why: string }) => { action: string; why: string }) {
+/** A stand-in for Gemini that rewrites every card with the given function. */
+function geminiStub(rewrite: (ref: string, draft: { action: string; why: string }) => { action: string; why: string }) {
   const calls: unknown[] = [];
   const client = {
-    messages: {
-      parse: async (req: { messages: { content: string }[] }) => {
-        calls.push(req);
-        const text = req.messages[0].content;
-        const json = JSON.parse(text.slice(text.indexOf("[\n")));
-        return {
-          stop_reason: "end_turn",
-          parsed_output: {
-            focus: "This week, get a head start.",
-            cards: json.map((c: { ref: string; draft_action: string; draft_why: string }) => ({
-              ref: c.ref,
-              ...rewrite(c.ref, { action: c.draft_action, why: c.draft_why }),
-            })),
-          },
-        };
-      },
+    generateJson: async (req: { userText: string }) => {
+      calls.push(req);
+      const text = req.userText;
+      const json = JSON.parse(text.slice(text.indexOf("[\n")));
+      return {
+        text: JSON.stringify({
+          focus: "This week, get a head start.",
+          cards: json.map((c: { ref: string; draft_action: string; draft_why: string }) => ({
+            ref: c.ref,
+            ...rewrite(c.ref, { action: c.draft_action, why: c.draft_why }),
+          })),
+        }),
+        finishReason: "STOP",
+        blocked: false,
+      };
     },
-  } as unknown as MessagesClient;
+  } as unknown as GeminiClient;
   return { client, calls };
 }
 
 const NONE = { skipKeys: new Set<string>() };
 
 describe("generatePlan", () => {
-  it("uses the template sentences without a Claude key", async () => {
+  it("uses the template sentences without a Gemini key", async () => {
     const r = await generatePlan(inputs(), NONE);
     expect(r.writer).toBe("template");
     expect(r.note).toBeNull();
     expect(r.plan.week.length).toBeGreaterThan(0);
   });
 
-  it("uses Claude's wording when it passes the checks, and keeps everything else the same", async () => {
+  it("uses Gemini's wording when it passes the checks, and keeps everything else the same", async () => {
     const template = await generatePlan(inputs(), NONE);
-    const { client, calls } = claudeStub((_ref, d) => ({ action: `Heads up: ${d.action}`, why: d.why }));
-    const r = await generatePlan(inputs(), { ...NONE, claude: { client, model: "m" } });
+    const { client, calls } = geminiStub((_ref, d) => ({ action: `Heads up: ${d.action}`, why: d.why }));
+    const r = await generatePlan(inputs(), { ...NONE, ai: { client, model: "m" } });
     expect(calls).toHaveLength(1); // one request covers every card
-    expect(r.writer).toBe("claude");
+    expect(r.writer).toBe("gemini");
     expect(r.plan.week[0].text).toBe(`Heads up: ${template.plan.week[0].text}`);
     expect(r.plan.focus).toBe("This week, get a head start.");
     // Same cards, same order, same numbers, same dates: only the words differ.
@@ -112,24 +111,22 @@ describe("generatePlan", () => {
 
   it("falls back to the template for a card whose wording invents a number", async () => {
     const template = await generatePlan(inputs(), NONE);
-    const { client } = claudeStub((ref, d) =>
+    const { client } = geminiStub((ref, d) =>
       ref === "c1" ? { action: d.action, why: "Busy weeks cost you 99 pts." } : d,
     );
-    const r = await generatePlan(inputs(), { ...NONE, claude: { client, model: "m" } });
+    const r = await generatePlan(inputs(), { ...NONE, ai: { client, model: "m" } });
     expect(r.plan.week[0].why).toBe(template.plan.week[0].why);
-    expect(r.writer).toBe("claude"); // the other cards were reworded
+    expect(r.writer).toBe("gemini"); // the other cards were reworded
   });
 
   it("falls back to every template sentence when the call fails", async () => {
     const template = await generatePlan(inputs(), NONE);
     const client = {
-      messages: {
-        parse: async () => {
-          throw new Error("network down sk-ant-SECRET");
-        },
+      generateJson: async () => {
+        throw new Error("network down AIzaSECRET");
       },
-    } as unknown as MessagesClient;
-    const r = await generatePlan(inputs(), { ...NONE, claude: { client, model: "m" } });
+    } as unknown as GeminiClient;
+    const r = await generatePlan(inputs(), { ...NONE, ai: { client, model: "m" } });
     expect(r.plan).toEqual(template.plan);
     expect(r.writer).toBe("template");
     expect(r.note).not.toContain("SECRET");
@@ -155,19 +152,12 @@ describe("saving and loading", () => {
     expect(latestSnapshot(db, a, "semester")!.periodKey).toBe(FIXTURE_START);
   });
 
-  it("records the model only when Claude's wording was used", async () => {
+  it("records the model only when Gemini's wording was used", async () => {
     const i = inputs();
-    const { client } = claudeStub((_r, d) => d);
-    savePlan(
-      db,
-      a,
-      i,
-      await generatePlan(i, { ...NONE, claude: { client, model: "claude-test" } }),
-      "claude-test",
-      i.now,
-    );
-    expect(latestSnapshot(db, a, "week")).toMatchObject({ writer: "claude", model: "claude-test" });
-    savePlan(db, a, i, await generatePlan(i, NONE), "claude-test", new Date(i.now.getTime() + 1000));
+    const { client } = geminiStub((_r, d) => d);
+    savePlan(db, a, i, await generatePlan(i, { ...NONE, ai: { client, model: "gemini-test" } }), "gemini-test", i.now);
+    expect(latestSnapshot(db, a, "week")).toMatchObject({ writer: "gemini", model: "gemini-test" });
+    savePlan(db, a, i, await generatePlan(i, NONE), "gemini-test", new Date(i.now.getTime() + 1000));
     expect(latestSnapshot(db, a, "week")).toMatchObject({ writer: "template", model: null });
   });
 

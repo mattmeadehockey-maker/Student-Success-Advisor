@@ -6,7 +6,7 @@
 
 import { isPdf, MAX_PDF_BYTES } from "@/features/courses/syllabus/extract";
 import type { GeminiClient } from "@/shared/gemini/client";
-import { readPdfWithGemini } from "@/shared/gemini/read-pdf";
+import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { TranscriptExtractionSchema, type TranscriptExtraction } from "./extraction-schema";
 
 export const TRANSCRIPT_MAX_TOKENS = 20_000;
@@ -43,7 +43,7 @@ export async function extractTranscript(
   if (!isPdf(pdf)) throw new TranscriptExtractionError("That file isn't a PDF.");
   if (pdf.byteLength > MAX_PDF_BYTES) throw new TranscriptExtractionError("PDFs must be 10 MB or smaller.");
 
-  return readPdfWithGemini({
+  return readJsonWithGemini({
     client: deps.client,
     model: deps.model,
     pdf,

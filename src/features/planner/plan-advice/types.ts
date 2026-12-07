@@ -56,7 +56,7 @@ export interface Candidate {
   itemId: string | null;
   /** Keeps only the best candidate of a group (e.g. "habit": one habit to change). */
   group: string | null;
-  /** The action, one sentence (the template; Claude may reword it). */
+  /** The action, one sentence (the template; Gemini may reword it). */
   text: string;
   /** Why, one sentence with the number. */
   why: string;

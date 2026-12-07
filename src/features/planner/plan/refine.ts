@@ -1,5 +1,5 @@
 /**
- * Swaps template steps for Claude's on big items that haven't been started:
+ * Swaps template steps for Gemini's on big items that haven't been started:
  * ask once per item, store the steps, replan. Takes the db and client as
  * arguments so it can be tested without a server.
  */
@@ -9,12 +9,12 @@ import type { Db } from "@/shared/db/connection";
 import { subtaskPlans } from "@/shared/db/schema";
 import { itemsNeedingSuggestions, replan } from "./replan";
 import { suggestSubtasks, SUGGEST_BATCH, type SuggestItem } from "./suggest";
-import type { MessagesClient } from "@/features/courses/syllabus/extract";
+import type { GeminiClient } from "@/shared/gemini/client";
 
-export async function refineWithClaude(
+export async function refineWithGemini(
   db: Db,
   studentId: string,
-  deps: { client: MessagesClient; model: string },
+  deps: { client: GeminiClient; model: string },
   now: Date = new Date(),
 ): Promise<{ asked: number; stored: number }> {
   const { today, items } = itemsNeedingSuggestions(db, studentId, now, SUGGEST_BATCH);
