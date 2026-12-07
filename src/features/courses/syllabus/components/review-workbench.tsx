@@ -255,7 +255,7 @@ export function ReviewWorkbench({
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="shrink-0">
-                Claude flagged {draft.warnings.length} thing
+                Gemini flagged {draft.warnings.length} thing
                 {draft.warnings.length === 1 ? "" : "s"} while reading
               </span>
               <span className="truncate font-normal group-open:hidden">{draft.warnings[0]}</span>
@@ -292,7 +292,7 @@ export function ReviewWorkbench({
                 title={isNew ? "New course" : `Updating ${courseLabel ?? "course"}`}
                 description={
                   isNew
-                    ? "Check the details Claude found. Week-numbered dates below follow the semester start date."
+                    ? "Check the details Gemini found. Week-numbered dates below follow the semester start date."
                     : "Existing categories with the same name are updated. Nothing already in the course is deleted, and items it already has aren't imported again."
                 }
               />

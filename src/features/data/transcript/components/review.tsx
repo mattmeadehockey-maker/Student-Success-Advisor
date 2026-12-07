@@ -20,7 +20,7 @@ const cell = "h-8 px-2 text-sm";
 const money = (n: number | null) => (n === null ? "—" : String(Math.round(n * 100) / 100));
 
 /**
- * The review screen: every term and row Claude read, editable. The totals under each term are recomputed from
+ * The review screen: every term and row Gemini read, editable. The totals under each term are recomputed from
  * the rows as they change and set beside what the transcript printed, so a misread row shows up at once.
  * Nothing is saved until the student applies it.
  */

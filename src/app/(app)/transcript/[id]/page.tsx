@@ -74,7 +74,7 @@ async function ReviewContent({ params }: { params: Promise<{ id: string }> }) {
           )}
           {extracting
             ? "This transcript is still being read, or reading was interrupted. Refresh in a moment, or upload it again."
-            : (r.error ?? "What Claude read couldn't be loaded. Upload it again, or enter it by hand.")}
+            : (r.error ?? "What Gemini read couldn't be loaded. Upload it again, or enter it by hand.")}
         </p>
         <ManualRetryButtons importId={r.id} />
       </div>

@@ -29,7 +29,7 @@ function when(d: Date | null, timeZone: string): string {
 
 const param = (v: string | string[] | undefined, max = 100) => (typeof v === "string" ? v.slice(0, max) : "");
 
-const STEP_LABELS = { timezone: "Time zone", canvas: "Course site", claude: "Claude key", syllabus: "Syllabus" } as const;
+const STEP_LABELS = { timezone: "Time zone", canvas: "Course site", claude: "Gemini key", syllabus: "Syllabus" } as const;
 
 async function Users({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const me = await requireAdmin();

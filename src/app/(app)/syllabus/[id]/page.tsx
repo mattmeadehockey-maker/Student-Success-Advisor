@@ -79,7 +79,7 @@ async function ReviewContent({ params }: { params: Promise<{ id: string }> }) {
   const extracting = doc.status === "extracting";
   const message = extracting
     ? "This syllabus is still being read, or reading was interrupted. Refresh in a moment, or read it again."
-    : (doc.error ?? "What Claude read couldn't be loaded. Read it again.");
+    : (doc.error ?? "What Gemini read couldn't be loaded. Read it again.");
 
   return (
     <>

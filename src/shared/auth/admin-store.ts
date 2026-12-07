@@ -176,7 +176,7 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
     const setup = {
       timezone: r.timezoneSet,
       canvas: !!(integ?.canvasBaseUrl || integ?.canvasTokenEnc || integ?.canvasIcsUrlEnc),
-      claude: !!integ?.anthropicKeyEnc,
+      claude: !!integ?.geminiKeyEnc, // the reader key (Gemini); field name kept
       syllabus: syllabiConfirmed > 0,
     };
     const p = profiles.get(r.studentId);

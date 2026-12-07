@@ -75,7 +75,7 @@ async function SettingsList() {
         <SettingsRow
           href="/settings/syllabi"
           title="Syllabi"
-          description="Upload a syllabus for Claude to read."
+          description="Upload a syllabus for Gemini to read."
           value={claude.keySet ? undefined : "API key needed"}
         />
         <SettingsRow

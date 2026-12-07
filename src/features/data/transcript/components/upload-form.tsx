@@ -92,7 +92,7 @@ export function TranscriptUploadForm({ disabled }: { disabled: boolean }) {
           </Button>
           {pending && (
             <span role="status" className="text-xs text-muted-foreground">
-              Claude is reading it. This usually takes under a minute.
+              Gemini is reading it. This usually takes under a minute.
             </span>
           )}
           {!pending && notPdf && (

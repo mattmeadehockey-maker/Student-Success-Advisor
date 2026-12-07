@@ -64,7 +64,11 @@ export function ClaudeKeyForm({ source, model }: { source: "settings" | "env" | 
           id="claude-key"
           name="apiKey"
           type="password"
-          autoComplete="off"
+          autoComplete="new-password"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
           spellCheck={false}
           maxLength={400}
           disabled={busy}

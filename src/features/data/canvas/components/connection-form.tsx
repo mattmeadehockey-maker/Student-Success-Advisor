@@ -252,7 +252,11 @@ function Field({
         id={id}
         name={name}
         type={secret ? "password" : "text"}
-        autoComplete="off"
+        autoComplete={secret ? "new-password" : "off"}
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
+        data-form-type="other"
         spellCheck={false}
         placeholder={placeholder}
         disabled={busy}

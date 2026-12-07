@@ -100,7 +100,7 @@ describe("listUsers and siteInsights", () => {
     );
     saveProfile(db, kim.studentId, parseProfile(form({ school: "babson", classYear: "senior" })), NOW);
     db.insert(studentIntegrations)
-      .values({ studentId: sam.studentId, canvasBaseUrl: "https://x.instructure.com", anthropicKeyEnc: "enc" })
+      .values({ studentId: sam.studentId, canvasBaseUrl: "https://x.instructure.com", geminiKeyEnc: "enc" })
       .run();
     db.update(students).set({ timezoneSet: true }).where(eq(students.id, sam.studentId)).run();
     recordUse(db, sam.studentId, "journal", NOW);
