@@ -1,3 +1,4 @@
+import { NeedsKeyNote } from "@/shared/gemini/needs-key-note";
 import { UploadForm } from "@/features/courses/syllabus/components/upload-form";
 import { SyllabusList } from "@/features/courses/syllabus/components/syllabus-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -33,15 +34,7 @@ export async function SyllabusSection({
             defaultCourseId={courseId}
             disabled={!upload.geminiConfigured}
           />
-          {!upload.geminiConfigured && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Reading a PDF needs a free Gemini API key.{" "}
-              <a href="#api" className="font-medium underline underline-offset-4">
-                Add one under API connectors above
-              </a>
-              .
-            </p>
-          )}
+          {!upload.geminiConfigured && <NeedsKeyNote />}
         </CardContent>
       </Card>
 

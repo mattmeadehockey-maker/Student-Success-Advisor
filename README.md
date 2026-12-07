@@ -10,7 +10,7 @@ The menu has six pages, then Settings. Pages that show a semester carry it in th
 
 **Past semesters can be filled in by hand** (Courses → Earlier semesters). Each past course has **Edit grade, credits, note** (what you type counts for GPA in place of the transcript's value), **Track assignments and scores** (makes it a normal course you can add assignments to under its Assignments tab; the final grade still comes from the transcript), and **Remove** if you added it yourself. **Add a past course** at the bottom adds a course the transcript lacks, in an existing or new semester. Uploading a newer transcript keeps everything entered by hand.
 
-The **Tour** button in the top bar opens a short walkthrough (it also opens once on a first visit). Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
+Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
 
 | Page           | Address                                                                              | What is on it                                                                                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -164,14 +164,13 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 
 ## Getting started (a new account)
 
-A new account opens on Home with a **Getting started** card of four steps, each a link to where it is done:
+A new account opens on Home with a **Getting started** card of three steps, each a link to where it is done:
 
 1. **Confirm your time zone** (Settings → Account). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
 2. **Connect your course site** (Settings → Links & API connectors): paste your calendar feed link.
-3. **Add your Gemini API key** (same page).
-4. **Upload your first syllabus.**
+3. **Upload your first syllabus** (same page; it asks you to add your free Gemini API key first).
 
-The card goes away once all four are done, or sooner with **Hide this**. Accounts that existed before this feature start with it hidden. The demo-data commands below are for trying the app on your own computer; a hosted copy never needs them.
+The card goes away once all three are done, or sooner with **Hide this**. Accounts that existed before this feature start with it hidden. The demo-data commands below are for trying the app on your own computer; a hosted copy never needs them.
 
 ## GPA and grade scale
 

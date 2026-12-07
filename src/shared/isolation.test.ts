@@ -582,7 +582,6 @@ describe("first-run setup", () => {
     expect(list.steps.map((s) => [s.key, s.done])).toEqual([
       ["timezone", true],
       ["canvas", false],
-      ["gemini", true],
       ["syllabus", true],
     ]);
     storeCanvas(h.db, A.studentId, getSecretKey(), {

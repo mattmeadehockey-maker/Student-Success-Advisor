@@ -1,3 +1,4 @@
+import { NeedsKeyNote } from "@/shared/gemini/needs-key-note";
 import Link from "next/link";
 import { TranscriptUploadForm } from "@/features/data/transcript/components/upload-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -53,15 +54,7 @@ export async function TranscriptSection({
         </CardHeader>
         <CardContent>
           <TranscriptUploadForm disabled={!data.geminiKeySet} />
-          {!data.geminiKeySet && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Reading a PDF needs a free Gemini API key.{" "}
-              <Link href="#api" className={link}>
-                Add one under API connectors above
-              </Link>
-              , or enter the transcript by hand.
-            </p>
-          )}
+          {!data.geminiKeySet && <NeedsKeyNote>, or enter the transcript by hand.</NeedsKeyNote>}
         </CardContent>
       </Card>
 
