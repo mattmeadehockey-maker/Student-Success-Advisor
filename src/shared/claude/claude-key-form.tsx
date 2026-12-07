@@ -82,10 +82,10 @@ export function ClaudeKeyForm({ source, model }: { source: "settings" | "env" | 
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Reads your syllabi and suggests study steps. Get a key at <b>console.anthropic.com</b> → <b>API keys</b> →
-        Create key (add a few dollars of credit under Billing). You pay Anthropic directly; reading one syllabus
-        typically costs a few cents. The key is checked, then stored encrypted on the server and never shown again.
-        Model: {model}.
+        Optional: suggests study steps and rewords your plan (PDFs are read by Gemini, not Claude). Get a key at{" "}
+        <b>console.anthropic.com</b> → <b>API keys</b> → Create key (add a few dollars of credit under Billing). You pay
+        Anthropic directly; a plan usually costs a few cents. The key is checked, then stored encrypted on the server
+        and never shown again. Model: {model}.
       </p>
     </form>
   );

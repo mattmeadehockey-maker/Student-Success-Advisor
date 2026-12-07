@@ -9,6 +9,7 @@ import { NameForm } from "@/shared/settings/name-form";
 import { AccountForms } from "@/shared/settings/account-sections";
 import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
+import { claudeConfigured } from "@/shared/claude/config";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { allTimeZones } from "@/shared/lib/timezone";
@@ -91,7 +92,7 @@ async function AccountDetails() {
           <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
         </CardContent>
       </Card>
-      <AccountForms />
+      <AccountForms claudeKeySet={claudeConfigured(student.id)} />
     </>
   );
 }
