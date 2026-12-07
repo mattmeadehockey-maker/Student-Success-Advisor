@@ -3,7 +3,7 @@
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { SecretInput } from "@/shared/ui/secret-input";
 import { Label } from "@/shared/ui/label";
 import type { ActionResult } from "@/features/courses/actions";
 import { removeClaudeApiKey, saveClaudeApiKey } from "@/shared/claude/actions";
@@ -60,16 +60,9 @@ export function ClaudeKeyForm({ source, model }: { source: "settings" | "env" | 
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Input
+        <SecretInput
           id="claude-key"
           name="apiKey"
-          type="password"
-          autoComplete="new-password"
-          data-1p-ignore
-          data-lpignore="true"
-          data-bwignore
-          data-form-type="other"
-          spellCheck={false}
           maxLength={400}
           disabled={busy}
           placeholder={source === "settings" ? "Paste a new key to replace it" : "sk-ant-…"}

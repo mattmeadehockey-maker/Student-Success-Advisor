@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { SecretInput } from "@/shared/ui/secret-input";
 import { Label } from "@/shared/ui/label";
 import type { ActionResult } from "@/features/courses/actions";
 import {
@@ -248,20 +249,20 @@ function Field({
           </button>
         )}
       </div>
-      <Input
-        id={id}
-        name={name}
-        type={secret ? "password" : "text"}
-        autoComplete={secret ? "new-password" : "off"}
-        data-1p-ignore
-        data-lpignore="true"
-        data-bwignore
-        data-form-type="other"
-        spellCheck={false}
-        placeholder={placeholder}
-        disabled={busy}
-        maxLength={2000}
-      />
+      {secret ? (
+        <SecretInput id={id} name={name} placeholder={placeholder} disabled={busy} maxLength={2000} />
+      ) : (
+        <Input
+          id={id}
+          name={name}
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          disabled={busy}
+          maxLength={2000}
+        />
+      )}
       <p className="text-xs text-muted-foreground">{help}</p>
     </div>
   );
