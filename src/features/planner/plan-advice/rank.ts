@@ -3,7 +3,6 @@
  * each time frame. Duplicates, rejected advice and contradictions are removed here so the page never shows them.
  */
 
-import { addDays } from "@/shared/lib/dates";
 import type { Candidate, PlanConfidence, TimeFrame } from "./types";
 import { PLAN_CAPS } from "@/shared/config";
 
@@ -66,7 +65,3 @@ export function rankCandidates(candidates: readonly Candidate[], frame: TimeFram
   return out;
 }
 
-/** The Monday-to-Sunday days a time frame covers from today, for the page's strips. */
-export function daysFrom(today: string, count: number): string[] {
-  return Array.from({ length: count }, (_, n) => addDays(today, n));
-}

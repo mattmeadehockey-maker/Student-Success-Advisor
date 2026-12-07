@@ -20,7 +20,6 @@ export interface CanvasConnection {
 /** What to change: a string replaces, null removes, undefined leaves it as it is. */
 export type CanvasConnectionPatch = { [K in keyof CanvasConnection]?: string | null };
 
-export const NO_CONNECTION: CanvasConnection = { baseUrl: null, token: null, icsUrl: null, platform: null };
 
 /** The saved connection, or null if this student has never saved (or cleared) one. */
 export function readCanvasConnection(db: Conn, studentId: string, key: Buffer): CanvasConnection | null {

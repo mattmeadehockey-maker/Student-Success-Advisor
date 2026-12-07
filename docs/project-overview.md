@@ -1,5 +1,7 @@
 # Student Success Advisor: project overview
 
+> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+
 Snapshot written 2026-12-06. For day-to-day operating steps see `running-the-site.md` and `deploy.md`; this page is the map.
 
 ## 1. What it is

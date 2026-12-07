@@ -1,5 +1,7 @@
 # Plan section: spec
 
+> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+
 Plan gives the student short, personal, actionable recommendations for a successful week, month and semester. It
 looks ahead at the calendar, finds the days and weeks where the student's own track record says they will struggle,
 and says what to do before they get there. Every recommendation is based on the student's own data. No generic study

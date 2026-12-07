@@ -8,7 +8,6 @@
 import { z } from "zod";
 
 export const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 
 export class GeminiApiError extends Error {
   /** HTTP status, or 0 for a network failure, -1 for a timeout. */

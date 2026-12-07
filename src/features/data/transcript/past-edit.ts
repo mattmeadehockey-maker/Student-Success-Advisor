@@ -5,7 +5,7 @@
  * tests share them. Rows touched here are marked `manual`, so uploading a newer transcript keeps what was typed.
  */
 
-import { and, asc, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { courses, transcriptCourses, transcriptImports, transcriptTerms } from "@/shared/db/schema";
 import { defaultCreditsEarned, gradeTypeFor } from "@/shared/gpa";
@@ -245,17 +245,6 @@ export function trackPastCourse(db: Db, studentId: string, rowId: string): Check
     .where(eq(transcriptCourses.id, rowId))
     .run();
   return { ok: true, value: courseId };
-}
-
-/** The semesters (names) that already have past courses, newest first: what the "add a course" form offers. */
-export function pastTermNames(db: Db, studentId: string): string[] {
-  return db
-    .select({ name: transcriptTerms.name })
-    .from(transcriptTerms)
-    .where(eq(transcriptTerms.studentId, studentId))
-    .orderBy(desc(transcriptTerms.sortKey), asc(transcriptTerms.name))
-    .all()
-    .map((t) => t.name);
 }
 
 /** Saves the order the student dragged the past semesters into. False unless every id is one of their semesters, once. */

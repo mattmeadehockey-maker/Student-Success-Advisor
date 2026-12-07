@@ -1,5 +1,7 @@
 # Running it on Fly.io
 
+> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+
 One small always-on machine runs the app, with a disk (a Fly _volume_) that holds the database, uploaded PDFs and backups. People sign up at `https://<your-app>.fly.dev` and confirm their email. **For day-to-day running (shipping updates, email, your own domain, the Admin page) see [running-the-site.md](running-the-site.md).** Rough cost: a 1 GB shared machine plus a 1 GB volume is a few dollars a month; check [Fly's pricing](https://fly.io/docs/about/pricing/) for today's numbers.
 
 The rules the setup follows, so you don't undo them by accident:

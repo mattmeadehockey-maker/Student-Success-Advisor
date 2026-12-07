@@ -1,5 +1,7 @@
 # Decisions made while you were away
 
+> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+
 You asked me to work without waiting for approval and to write down every choice. Work is on the branch
 `statistics-and-plan`, one commit per phase, nothing pushed or deployed.
 

@@ -1,5 +1,7 @@
 # Plan: letting friends use their own copy of Student Success Advisor
 
+> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+
 Goal: a friend can sign up, connect **their own Canvas**, upload **their own syllabi** and use **their own Claude API key**, without touching `.env.local` or the command line, and without seeing or affecting anyone else's data.
 
 Written 2026-12-03 from the state of the code at that point. File names below are real; "now" means what exists today.

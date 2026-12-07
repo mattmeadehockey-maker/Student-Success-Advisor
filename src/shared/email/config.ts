@@ -35,8 +35,3 @@ export function appLink(cfg: EmailConfig, path: string, query: Record<string, st
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   return url.toString();
 }
-
-/** Whether mail can actually leave the server. The Admin page shows this as yes/no, never the key. */
-export function emailConfigured(env: Env = process.env): boolean {
-  return emailConfig(env).apiKey !== null;
-}

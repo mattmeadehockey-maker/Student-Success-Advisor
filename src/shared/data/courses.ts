@@ -58,17 +58,6 @@ export async function getCourseBundles(studentId: string): Promise<CourseBundle[
   return withDefaultScale(db, studentId, (await rows).map(withCourseLabel));
 }
 
-export async function getCourseSummaries(): Promise<{
-  student: Student | null;
-  summaries: CourseSummary[];
-}> {
-  const student = await getCurrentStudent();
-  if (!student) return { student: null, summaries: [] };
-  const bundles = await getCourseBundles(student.id);
-  const now = new Date();
-  return { student, summaries: bundles.map((b) => summarizeCourse(b, now)) };
-}
-
 // ---------------------------------------------------------------------------
 // Grade-over-time
 // ---------------------------------------------------------------------------
@@ -100,23 +89,6 @@ export function courseHistory(bundle: CourseBundle, now: Date = new Date()): Cha
 
 export interface CourseCard extends CourseSummary {
   history: ChartPoint[];
-}
-
-export async function getCourseCards(): Promise<{
-  student: Student | null;
-  cards: CourseCard[];
-}> {
-  const student = await getCurrentStudent();
-  if (!student) return { student: null, cards: [] };
-  const now = new Date();
-  const bundles = await getCourseBundles(student.id);
-  return {
-    student,
-    cards: bundles.map((b) => ({
-      ...summarizeCourse(b, now),
-      history: courseHistory(b, now),
-    })),
-  };
 }
 
 export interface SemesterGroup {

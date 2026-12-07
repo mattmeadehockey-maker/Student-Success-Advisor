@@ -7,8 +7,6 @@
 import { pointsFor, type GradeScaleRow } from "@/shared/gpa";
 import type { TranscriptChoice, TranscriptGradeType } from "./types";
 
-export type CheckField = "grade" | "credits";
-
 export interface FieldCheck {
   /** What the transcript says. */
   transcript: string;
