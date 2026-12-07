@@ -4,9 +4,11 @@ import { students } from "@/shared/db/schema";
 import { createAccount, createSession, deleteSession, findAccountByUsername, findSession, hashToken } from "./accounts";
 import { hashPassword, verifyPassword } from "./password";
 import { lockedFor, MAX_FAILURES, recordFailure, recordSuccess, resetThrottle } from "./throttle";
-import { validateSignUp } from "./validate";
+import { validateName, validateSignUp } from "./validate";
 
 const good = {
+  firstName: "Matt",
+  lastName: "Meade",
   username: "matt_m",
   email: "matt@example.com",
   password: "correct horse",
@@ -42,6 +44,8 @@ describe("validateSignUp", () => {
     expect(r).toEqual({
       ok: true,
       value: {
+        firstName: "Matt",
+        lastName: "Meade",
         username: "matt_m",
         email: "matt@example.com",
         password: "correct horse",
@@ -51,13 +55,15 @@ describe("validateSignUp", () => {
 
   it("reports each field", () => {
     const r = validateSignUp({
+      firstName: "",
+      lastName: " ",
       username: "a",
       email: "nope",
       password: "short",
       confirm: "other",
     });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["email", "password", "username"]);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["email", "firstName", "lastName", "password", "username"]);
   });
 
   it("rejects odd characters in a username", () => {
@@ -210,5 +216,19 @@ describe("sign-in throttle", () => {
     recordSuccess("matt");
     recordFailure("matt");
     expect(lockedFor("matt")).toBe(0);
+  });
+});
+
+describe("validateName", () => {
+  it("trims and collapses spaces", () => {
+    expect(validateName("  Mary   Ann ", " O'Neil ")).toEqual({
+      ok: true,
+      value: { firstName: "Mary Ann", lastName: "O'Neil" },
+    });
+  });
+  it("requires both and caps the length", () => {
+    const r = validateName("", "x".repeat(41));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["firstName", "lastName"]);
   });
 });

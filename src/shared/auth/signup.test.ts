@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { openDb, type Db } from "@/shared/db/connection";
-import { accounts, invites } from "@/shared/db/schema";
+import { accounts, invites, students } from "@/shared/db/schema";
 
 // --- the actions, run against an in-memory database with the Next pieces stubbed ---------------------------
 const h = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ import { signIn, signUp } from "./actions";
 import { setTransportForTests } from "@/shared/email/send";
 import { addressFrom } from "./client-ip";
 import { consumeInvite, createInvite, inviteIsValid, listInvites, normalizeCode, revokeInvite } from "./invites";
-import { createAccount, countAccounts } from "./accounts";
+import { createAccount, countAccounts, setStudentName } from "./accounts";
 import { hashPassword } from "./password";
 import { limitedFor, recordHit, resetRateLimits, SIGN_IN_FAILURES, SIGN_UPS } from "./rate-limit";
 import { signupMode, signupPolicy } from "./signup-policy";
@@ -56,7 +56,15 @@ const form = (o: Record<string, string>) => {
   return fd;
 };
 const signUpForm = (name: string, invite = "") =>
-  form({ username: name, email: `${name}@example.com`, password: "password-1", confirm: "password-1", invite });
+  form({
+    firstName: "Test",
+    lastName: "Person",
+    username: name,
+    email: `${name}@example.com`,
+    password: "password-1",
+    confirm: "password-1",
+    invite,
+  });
 
 beforeEach(() => {
   h.db = openDb(":memory:");
@@ -293,5 +301,37 @@ describe("the sign-in action", () => {
     for (let i = 0; i < SIGN_IN_FAILURES.max + 5; i++)
       await expect(signIn(null, form({ username: "owner", password: "password-1" }))).rejects.toThrow("NEXT_REDIRECT");
     expect(h.db.select().from(accounts).where(eq(accounts.username, "owner")).all()).toHaveLength(1);
+  });
+});
+
+describe("names at sign-up", () => {
+  it("refuses a sign-up without a name", async () => {
+    const fd = signUpForm("nameless");
+    fd.set("firstName", "");
+    const r = await signUp(null, fd);
+    expect(r?.fields?.firstName).toBeTruthy();
+    expect(countAccounts(h.db)).toBe(0);
+  });
+
+  it("stores first and last name, with name as First Last", async () => {
+    await addAccount("owner");
+    const created = createAccount(
+      h.db,
+      { username: "bea", email: "bea@example.com", passwordHash: "x", firstName: "Bea", lastName: "Lee" },
+      { policy: "open" },
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const row = h.db.select().from(students).where(eq(students.id, created.studentId)).get();
+    expect(row).toMatchObject({ firstName: "Bea", lastName: "Lee", name: "Bea Lee" });
+  });
+
+  it("setStudentName changes only that student", async () => {
+    const a = await addAccount("owner");
+    const b = createAccount(h.db, { username: "bea", email: "bea@example.com", passwordHash: "x" }, { policy: "open" });
+    if (!a.ok || !b.ok) throw new Error("setup");
+    setStudentName(h.db, b.studentId, "Bea", "Lee");
+    expect(h.db.select().from(students).where(eq(students.id, a.studentId)).get()?.lastName).toBeNull();
+    expect(h.db.select().from(students).where(eq(students.id, b.studentId)).get()).toMatchObject({ name: "Bea Lee" });
   });
 });

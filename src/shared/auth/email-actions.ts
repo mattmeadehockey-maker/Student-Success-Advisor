@@ -76,6 +76,8 @@ export async function changeSignupEmail(_prev: FlowState, formData: FormData): P
   const email = text(formData, "email").trim();
   // Reuse the sign-up rules for the address alone.
   const check = validateSignUp({
+    firstName: "x",
+    lastName: "x",
     username: account.username,
     email,
     password: "x".repeat(64),

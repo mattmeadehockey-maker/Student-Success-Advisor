@@ -5,6 +5,7 @@ import { TimeZoneForm } from "@/shared/settings/forms";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { NameForm } from "@/shared/settings/name-form";
 import { AccountForms } from "@/shared/settings/account-sections";
 import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
@@ -42,6 +43,10 @@ async function AccountDetails() {
         <CardContent className="space-y-4">
           <dl className="divide-y text-sm">
             <div className="flex items-center justify-between gap-4 py-2">
+              <dt className="text-muted-foreground">Name</dt>
+              <dd className="font-medium">{student.firstName && student.lastName ? student.name : "Not added yet"}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-2">
               <dt className="text-muted-foreground">Username</dt>
               <dd className="font-medium">{account?.username ?? "—"}</dd>
             </div>
@@ -62,6 +67,17 @@ async function AccountDetails() {
               </Button>
             </form>
           </div>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Your name</CardTitle>
+          <CardDescription className="text-xs">
+            Shown in your Home greeting and to the person running this site.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <NameForm firstName={student.firstName} lastName={student.lastName} />
         </CardContent>
       </Card>
       <Card size="sm">

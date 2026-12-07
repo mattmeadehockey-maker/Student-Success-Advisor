@@ -12,11 +12,11 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
-import { deleteAccountAndData, deleteSessionsFor, findAccountById, setPassword } from "./accounts";
+import { deleteAccountAndData, deleteSessionsFor, findAccountById, setPassword, setStudentName } from "./accounts";
 import { hashPassword, verifyPassword } from "./password";
 import { currentSession, currentSessionToken, endSession } from "./session";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
-import { checkNewPassword } from "./validate";
+import { checkNewPassword, validateName } from "./validate";
 
 const text = (fd: FormData, key: string) => {
   const v = fd.get(key);
@@ -80,4 +80,14 @@ export async function deleteMyAccount(_prev: ActionResult | null, formData: Form
   await endSession();
   revalidatePath("/", "layout");
   redirect("/login");
+}
+
+/** Saves the signed-in student's first and last name (Settings → Account, and the Home banner). */
+export async function updateName(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await getCurrentStudent();
+  const check = validateName(text(formData, "firstName"), text(formData, "lastName"));
+  if (!check.ok) return { ok: false, message: check.errors.firstName ?? check.errors.lastName ?? "Check your name." };
+  setStudentName(db, student.id, check.value.firstName, check.value.lastName);
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Name saved." };
 }

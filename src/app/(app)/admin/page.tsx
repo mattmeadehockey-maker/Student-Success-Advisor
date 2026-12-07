@@ -29,7 +29,12 @@ function when(d: Date | null, timeZone: string): string {
 
 const param = (v: string | string[] | undefined, max = 100) => (typeof v === "string" ? v.slice(0, max) : "");
 
-const STEP_LABELS = { timezone: "Time zone", canvas: "Course site", claude: "Gemini key", syllabus: "Syllabus" } as const;
+const STEP_LABELS = {
+  timezone: "Time zone",
+  canvas: "Course site",
+  claude: "Gemini key",
+  syllabus: "Syllabus",
+} as const;
 
 async function Users({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const me = await requireAdmin();
@@ -63,7 +68,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin">["sear
             id="q"
             name="q"
             defaultValue={search}
-            placeholder="Name, email, school, major, invite"
+            placeholder="Name, username, email, school, major, invite"
             className="h-8 w-64"
           />
         </label>
@@ -136,7 +141,8 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin">["sear
             {users.map((u) => (
               <TableRow key={u.id} className="align-top">
                 <TableCell className="font-medium">
-                  {u.username}
+                  {u.fullName ?? u.username}
+                  {u.fullName && <span className="ml-1 text-xs font-normal text-muted-foreground">@{u.username}</span>}
                   {u.id === me.accountId && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}
                   <div className="max-w-56 truncate text-xs font-normal text-muted-foreground" title={u.email}>
                     {u.email}

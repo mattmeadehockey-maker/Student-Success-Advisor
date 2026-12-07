@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { signIn, signUp, type AuthState } from "@/shared/auth/actions";
-import { PASSWORD_MIN } from "@/shared/auth/validate";
+import { NAME_MAX, PASSWORD_MIN } from "@/shared/auth/validate";
 
 /** Submits without React's automatic form reset, so a mistake doesn't wipe what was typed. */
 function submitWithoutReset(action: (fd: FormData) => void) {
@@ -109,13 +109,23 @@ export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
           spellCheck={false}
         />
       )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          id="firstName"
+          label="First name"
+          error={f.firstName}
+          autoComplete="given-name"
+          maxLength={NAME_MAX}
+          autoFocus={!needsInvite}
+        />
+        <Field id="lastName" label="Last name" error={f.lastName} autoComplete="family-name" maxLength={NAME_MAX} />
+      </div>
       <Field
         id="username"
         label="Username"
         error={f.username}
         hint="3 to 32 letters, numbers, dots, dashes or underscores. You sign in with this."
         autoComplete="username"
-        autoFocus={!needsInvite}
         autoCapitalize="none"
         spellCheck={false}
       />

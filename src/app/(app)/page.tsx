@@ -9,6 +9,7 @@ import { singleSemesterId } from "@/shared/semester/choice";
 import { EmptySemester } from "@/shared/semester/empty-semester";
 import { isDemoActive } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
+import { NameBanner } from "@/features/home/components/name-banner";
 import { ProfileCard } from "@/features/home/components/profile-card";
 import { profileCardOpen } from "@/features/home/lib/profile";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
@@ -46,11 +47,19 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const setup = getSetupChecklist(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   // The optional "about you" card, for real accounts only (not the demo student).
-  const about = !(await isDemoActive()) && profileCardOpen(db, student.id) && <ProfileCard />;
+  const demo = await isDemoActive();
+  const needsName = !demo && !(student.firstName && student.lastName);
+  const hello = student.firstName && !demo && (
+    <p className="mb-3 text-sm text-muted-foreground">Welcome back, {student.firstName}.</p>
+  );
+  const nameBanner = needsName && <NameBanner />;
+  const about = !demo && profileCardOpen(db, student.id) && <ProfileCard />;
 
   if (!anyCourses) {
     return (
       <>
+        {hello}
+        {nameBanner}
         {setup && <SetupChecklist {...setup} />}
         {about}
         <NoCourses />
@@ -60,6 +69,8 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
 
   return (
     <div className="flex flex-col gap-6">
+      {hello}
+      {nameBanner}
       {setup && <SetupChecklist {...setup} />}
       {about}
       {ctx.courses.length === 0 ? (

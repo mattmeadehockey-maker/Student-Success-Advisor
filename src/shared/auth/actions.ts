@@ -20,7 +20,7 @@ export type AuthState = {
   /** Problems with single fields. */
   fields?: Partial<Record<SignUpField, string>>;
   /** What was typed, so the form can fill itself back in. Never the password. */
-  values?: { username: string; email: string };
+  values?: { username: string; email: string; firstName?: string; lastName?: string };
 } | null;
 
 const text = (fd: FormData, key: string) => {
@@ -35,12 +35,19 @@ function forgetCachedPages() {
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const input = {
+    firstName: text(formData, "firstName"),
+    lastName: text(formData, "lastName"),
     username: text(formData, "username"),
     email: text(formData, "email"),
     password: text(formData, "password"),
     confirm: text(formData, "confirm"),
   };
-  const values = { username: input.username.trim(), email: input.email.trim() };
+  const values = {
+    username: input.username.trim(),
+    email: input.email.trim(),
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+  };
 
   // Count every attempt before doing anything costly, so guessing invite codes or making accounts in bulk is slow.
   const address = await clientAddress();
@@ -57,6 +64,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const created = createAccount(
     db,
     {
+      firstName: check.value.firstName,
+      lastName: check.value.lastName,
       username: check.value.username,
       email: check.value.email,
       passwordHash: await hashPassword(check.value.password),

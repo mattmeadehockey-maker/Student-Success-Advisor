@@ -39,6 +39,8 @@ export interface AdminUserRow {
   id: string;
   studentId: string;
   username: string;
+  /** "First Last", or null for an account that never added a name. */
+  fullName: string | null;
   email: string;
   verified: boolean;
   isAdmin: boolean;
@@ -84,6 +86,8 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
       id: accounts.id,
       studentId: accounts.studentId,
       username: accounts.username,
+      fullName: students.name,
+      lastName: students.lastName,
       email: accounts.email,
       emailVerifiedAt: accounts.emailVerifiedAt,
       isAdmin: accounts.isAdmin,
@@ -184,6 +188,7 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
       id: r.id,
       studentId: r.studentId,
       username: r.username,
+      fullName: r.lastName ? r.fullName : null,
       email: r.email,
       verified: r.emailVerifiedAt !== null,
       isAdmin: r.isAdmin,
@@ -216,7 +221,7 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
 
   return users.filter((u) => {
     if (q) {
-      const hay = [u.username, u.email, u.profile.school, u.profile.major, u.inviteLabel].map(lower);
+      const hay = [u.username, u.fullName, u.email, u.profile.school, u.profile.major, u.inviteLabel].map(lower);
       if (!hay.some((h) => h.includes(q))) return false;
     }
     if (f.school && lower(u.profile.school) !== f.school.toLowerCase()) return false;

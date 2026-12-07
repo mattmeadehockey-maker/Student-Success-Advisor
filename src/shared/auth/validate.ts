@@ -2,15 +2,19 @@
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 32;
+export const NAME_MAX = 40;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
 const USERNAME = /^[A-Za-z0-9_.-]+$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type SignUpField = "username" | "email" | "password" | "confirm" | "invite";
+export type NameField = "firstName" | "lastName";
+export type SignUpField = NameField | "username" | "email" | "password" | "confirm" | "invite";
 
 export interface SignUpInput {
+  firstName: string;
+  lastName: string;
   username: string;
   email: string;
   password: string;
@@ -18,8 +22,27 @@ export interface SignUpInput {
 }
 
 export type SignUpCheck =
-  | { ok: true; value: { username: string; email: string; password: string } }
+  | { ok: true; value: { firstName: string; lastName: string; username: string; email: string; password: string } }
   | { ok: false; errors: Partial<Record<SignUpField, string>> };
+
+/** First and last name: required, trimmed, one line. Used at sign-up and when editing the name later. */
+export function validateName(
+  firstName: string,
+  lastName: string,
+):
+  | { ok: true; value: { firstName: string; lastName: string } }
+  | { ok: false; errors: Partial<Record<NameField, string>> } {
+  const first = firstName.replace(/\s+/g, " ").trim();
+  const last = lastName.replace(/\s+/g, " ").trim();
+  const errors: Partial<Record<NameField, string>> = {};
+  if (!first) errors.firstName = "Enter your first name.";
+  else if (first.length > NAME_MAX) errors.firstName = `Use at most ${NAME_MAX} characters.`;
+  if (!last) errors.lastName = "Enter your last name.";
+  else if (last.length > NAME_MAX) errors.lastName = `Use at most ${NAME_MAX} characters.`;
+  return Object.keys(errors).length > 0
+    ? { ok: false, errors }
+    : { ok: true, value: { firstName: first, lastName: last } };
+}
 
 /** A new password for an existing account: same rules as sign-up. Returns a message, or null when fine. */
 export function checkNewPassword(password: string, confirm: string, username: string): string | null {
@@ -32,6 +55,8 @@ export function checkNewPassword(password: string, confirm: string, username: st
 
 export function validateSignUp(input: SignUpInput): SignUpCheck {
   const errors: Partial<Record<SignUpField, string>> = {};
+  const name = validateName(input.firstName, input.lastName);
+  if (!name.ok) Object.assign(errors, name.errors);
   const username = input.username.trim();
   const email = input.email.trim();
 
@@ -50,5 +75,14 @@ export function validateSignUp(input: SignUpInput): SignUpCheck {
 
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
-    : { ok: true, value: { username, email, password: input.password } };
+    : {
+        ok: true,
+        value: {
+          firstName: name.ok ? name.value.firstName : "",
+          lastName: name.ok ? name.value.lastName : "",
+          username,
+          email,
+          password: input.password,
+        },
+      };
 }

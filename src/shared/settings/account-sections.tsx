@@ -23,14 +23,14 @@ export function AccountForms() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
-            This app stores your username, email and a scrambled form of your password; your courses, grades,
-            assignments and plan; the syllabus PDFs you upload; and, if you add them, your Canvas link and token and
-            your API keys (encrypted).
+            This app stores your first and last name, username, email and a scrambled form of your password; your
+            courses, grades, assignments and plan; the syllabus PDFs you upload; and, if you add them, your Canvas link
+            and token and your API keys (encrypted).
           </p>
           <p>
-            Syllabus PDFs are sent to Anthropic to be read, using your own key. Whoever runs this app&apos;s server can
-            technically read what is stored, including the keys, so only use it if you trust them. Nothing is sent to
-            your email address.
+            Syllabus and transcript PDFs are sent to Google Gemini to be read, using your own free key. Whoever runs
+            this app&apos;s server can technically read what is stored, including the keys, so only use it if you trust
+            them. Nothing is sent to your email address.
           </p>
           <p>
             If you forget your password, ask the person who runs the app to reset it; they can give you a one-time
@@ -44,8 +44,8 @@ export function AccountForms() {
           <CardTitle>Delete my account and data</CardTitle>
           <CardDescription className="text-xs">
             Removes your account, courses, grades, syllabi (including the PDFs) and saved keys from this app. It
-            can&apos;t be undone. Your Canvas account and Anthropic key themselves are not touched; revoke them there if
-            you want.
+            can&apos;t be undone. Your Canvas account and API keys themselves are not touched; revoke them there if you
+            want.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -18,15 +18,17 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-lg font-semibold">What is stored</h2>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              Your username, email address and a scrambled (hashed) copy of your password. Nobody can read the password.
+              Your first and last name, username, email address and a scrambled (hashed) copy of your password. Nobody
+              can read the password.
             </li>
             <li>
               What you add or sync: courses, assignments, grades, syllabi you upload (the PDF files too), journal
               entries, plans and settings.
             </li>
             <li>
-              Your course-site calendar link (Canvas, Moodle, Blackboard, Brightspace or another calendar), Canvas address and token, and your Gemini (and optional Claude) API key, if you
-              add them. These are stored encrypted and are never shown again or written to logs.
+              Your course-site calendar link (Canvas, Moodle, Blackboard, Brightspace or another calendar), Canvas
+              address and token, and your Gemini (and optional Claude) API key, if you add them. These are stored
+              encrypted and are never shown again or written to logs.
             </li>
             <li>
               Optional answers about you (school, year, major, expected graduation, how you heard about the site), only

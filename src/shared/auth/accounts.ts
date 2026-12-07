@@ -30,7 +30,7 @@ export interface SignupAccess {
  */
 export function createAccount(
   db: Db,
-  input: { username: string; email: string; passwordHash: string },
+  input: { username: string; email: string; passwordHash: string; firstName?: string; lastName?: string },
   access?: SignupAccess,
 ): CreateAccountResult {
   const username = input.username.trim();
@@ -78,8 +78,21 @@ export function createAccount(
       const existing = anyAccount
         ? undefined
         : tx.select().from(students).orderBy(asc(students.createdAt)).limit(1).get();
-      const studentId =
-        existing?.id ?? tx.insert(students).values({ name: username }).returning({ id: students.id }).get().id;
+      const firstName = input.firstName?.trim() || null;
+      const lastName = input.lastName?.trim() || null;
+      const fullName = [firstName, lastName].filter(Boolean).join(" ");
+      let studentId: string;
+      if (existing) {
+        studentId = existing.id;
+        if (firstName && lastName)
+          tx.update(students).set({ firstName, lastName, name: fullName }).where(eq(students.id, existing.id)).run();
+      } else {
+        studentId = tx
+          .insert(students)
+          .values({ name: fullName || username, firstName, lastName })
+          .returning({ id: students.id })
+          .get().id;
+      }
 
       const accountId = tx
         .insert(accounts)
@@ -266,4 +279,12 @@ export function deleteStaleUnverified(db: Db, now: Date = new Date()): string[] 
     if (stale.length > 0) tx.delete(students).where(inArray(students.id, stale)).run();
     return stale;
   });
+}
+
+/** Saves a student's first and last name (already validated) and keeps `name` as "First Last". */
+export function setStudentName(db: Db, studentId: string, firstName: string, lastName: string): void {
+  db.update(students)
+    .set({ firstName, lastName, name: `${firstName} ${lastName}` })
+    .where(eq(students.id, studentId))
+    .run();
 }

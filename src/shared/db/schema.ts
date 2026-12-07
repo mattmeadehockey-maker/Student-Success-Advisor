@@ -77,6 +77,9 @@ export interface CategoryCanvasSnapshot {
 export const students = sqliteTable("students", {
   id: id(),
   name: text("name").notNull(),
+  /** What the student told us at sign-up (null for accounts made before names were collected). `name` is "First Last". */
+  firstName: text("first_name"),
+  lastName: text("last_name"),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */

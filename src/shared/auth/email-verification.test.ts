@@ -107,7 +107,14 @@ const form = (o: Record<string, string>) => {
   return fd;
 };
 const signUpForm = (name: string) =>
-  form({ username: name, email: `${name}@example.com`, password: "password-1", confirm: "password-1" });
+  form({
+    firstName: "Test",
+    lastName: "Person",
+    username: name,
+    email: `${name}@example.com`,
+    password: "password-1",
+    confirm: "password-1",
+  });
 
 async function addAccount(name: string, verified = true) {
   const r = createAccount(h.db, {
@@ -203,7 +210,7 @@ describe("sign-up and the verification gate", () => {
     await expect(signUp(null, signUpForm("sam"))).rejects.toThrow(redirectTo("/verify-email"));
     await expect(getCurrentStudent()).rejects.toThrow(redirectTo("/verify-email"));
     await expect(confirmEmail(null, form({ token: lastToken() }))).rejects.toThrow(redirectTo("/"));
-    await expect(getCurrentStudent()).resolves.toMatchObject({ name: "sam" });
+    await expect(getCurrentStudent()).resolves.toMatchObject({ name: "Test Person" });
   });
 
   it("confirming on another device (not signed in) says to sign in", async () => {
