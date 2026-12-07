@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Badge } from "@/shared/ui/badge";
 import { ScrollArea } from "@/shared/ui/scroll-area";
+import { RemoveEventButton } from "./add-event";
 import type { TimelineItem, TimelineView } from "@/features/planner/data/timeline";
 import { addDays, addMonths, formatDay, monthGrid, monthOf, startOfWeek } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
@@ -216,12 +217,13 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                     </Link>
                     <span className="shrink-0 text-xs text-muted-foreground">{i.course.code}</span>
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     {i.kind === "key-date"
                       ? i.keyDateType === "no-class"
                         ? "No class"
                         : i.keyDateType
                       : [i.time, i.status].filter(Boolean).join(" · ")}
+                    {i.kind === "key-date" && <RemoveEventButton id={i.id} title={i.title} />}
                   </span>
                 </li>
               ))}

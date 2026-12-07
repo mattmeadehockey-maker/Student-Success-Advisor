@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, NoCourses, NoData } from "@/shared/app-shell/no-data";
+import { AddEventButton } from "@/features/planner/components/add-event";
 import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
 import { NeedsReviewPanel } from "@/features/data/canvas/components/needs-review";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -77,6 +78,10 @@ async function CalendarContent({
           {mode === "calendar" && <MonthNav month={month} today={timeline.today} />}
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
             <Legend view={timeline} />
+            <AddEventButton
+              courses={timeline.courses.map((c) => ({ id: c.id, code: c.code }))}
+              today={timeline.today}
+            />
           </div>
         </div>
 
