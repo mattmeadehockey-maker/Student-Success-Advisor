@@ -209,7 +209,7 @@ function doThisCard(focus: FocusRanking): HeadlineCard | null {
       confidence,
       sample: row.scores,
       courseId: row.courseId,
-      link: { href: "/planner#next-letter", label: "See the full ranking" },
+      link: { href: "/planner/plan?view=semester#next-letter", label: "See the full ranking" },
     };
   }
   return null;
@@ -263,17 +263,17 @@ export function whatsWorking(i: Pick<HeadlineInputs, "timing" | "crunch" | "jour
  * most specific next step, so it wins; otherwise the card points at the statistic behind it or at Plan.
  */
 const ACTIONS: Record<string, { href: string; label: string }> = {
-  improved: { href: "/insights/trends#grade-over-time", label: "See the climb" },
-  rising: { href: "/insights/trends#grade-over-time", label: "See the climb" },
-  slipping: { href: "/planner/week", label: "See your plan" },
-  "early-warning": { href: "/planner/month", label: "Plan for the exam" },
+  improved: { href: "/planner/insights#grade-over-time", label: "See the climb" },
+  rising: { href: "/planner/insights#grade-over-time", label: "See the climb" },
+  slipping: { href: "/planner/plan?view=week", label: "See your plan" },
+  "early-warning": { href: "/planner/plan?view=month", label: "Plan for the exam" },
 };
 
 export function withAction(card: HeadlineCard | null): HeadlineCard | null {
   if (!card) return null;
   return {
     ...card,
-    action: card.link ?? ACTIONS[card.kind] ?? { href: "/planner", label: "See your targets" },
+    action: card.link ?? ACTIONS[card.kind] ?? { href: "/planner/plan?view=semester", label: "See your targets" },
   };
 }
 

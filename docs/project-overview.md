@@ -98,4 +98,4 @@ invite or closed (see `running-the-site.md` section 6).
 ## 7. Where to read more
 - `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost.
 - `deploy.md`: Fly setup, backups and restore, outages.
-- `multi-user-plan.md`, `statistics-spec.md`, `plan-spec.md`, `decisions.md`, `progress.md`, `glossary.md`.
+- `multi-user-plan.md`, `statistics-spec.md`, `plan-spec.md`, `decisions.md`, `glossary.md`.

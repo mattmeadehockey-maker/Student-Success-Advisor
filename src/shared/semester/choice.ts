@@ -49,19 +49,17 @@ export function semesterQuery(choice: { semesterId?: string | null; all?: boolea
  * Pages under the semester-aware sections that don't follow the choice: the Calendar lists every course, and the plan
  * pages are always for the current semester.
  */
-const EVERY_SEMESTER = ["/planner/calendar", "/planner/week", "/planner/month", "/planner/semester"];
+const EVERY_SEMESTER = ["/planner/calendar", "/planner/plan"];
 
 /** Pages whose content depends on the semester; the picker shows on these, and menu links to them keep the choice. */
 export function isSemesterAware(pathname: string): boolean {
   if (EVERY_SEMESTER.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
-  return (
-    pathname === "/" || ["/insights", "/planner", "/data"].some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  );
+  return pathname === "/" || pathname === "/planner" || pathname.startsWith("/planner/");
 }
 
 /** Pages that can show All semesters (only Insights has career-wide views). */
 export function allowsAllSemesters(pathname: string): boolean {
-  return pathname === "/insights" || pathname.startsWith("/insights/");
+  return pathname === "/planner/insights" || pathname.startsWith("/planner/insights/");
 }
 
 /** The semester for pages that show one semester only: "All semesters" there means the default semester. */

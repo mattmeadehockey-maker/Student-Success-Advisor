@@ -209,7 +209,7 @@ describe("buildPlan", () => {
     expect(c.payoff.points).toBeGreaterThan(0);
     expect(c.confidence).not.toBe("high"); // 10 scores behind it
     expect(c.source).toBe("this-semester");
-    expect(c.link.href).toBe("/insights/drivers#busy-weeks");
+    expect(c.link.href).toBe("/planner/insights#busy-weeks");
     expect(c.evidence.map((e) => e.signal)).toContain("busy-weeks");
     expect(c.task).toMatchObject({ courseId: "c1", date: c.targetDate });
     expect(c.key).toBe(`start-early:c1:${c.targetDate}`);

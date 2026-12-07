@@ -51,17 +51,19 @@ describe("semesterQuery", () => {
 
 describe("which pages", () => {
   it("knows the semester-aware pages", () => {
-    for (const p of ["/", "/insights", "/insights/trends", "/planner", "/data"]) {
+    for (const p of ["/", "/planner", "/planner/insights"]) {
       expect(isSemesterAware(p)).toBe(true);
     }
     for (const p of [
       "/courses",
       "/courses/abc",
       "/settings",
-      "/insightsx",
+      "/plannerx",
       "/transcript",
       "/planner/calendar",
-      "/planner/week",
+      "/planner/plan",
+      "/data",
+      "/insights",
       "/journal",
     ]) {
       expect(isSemesterAware(p)).toBe(false);
@@ -69,8 +71,8 @@ describe("which pages", () => {
   });
 
   it("offers All semesters on Insights only", () => {
-    expect(allowsAllSemesters("/insights/trends")).toBe(true);
-    expect(allowsAllSemesters("/insights/statistics")).toBe(true);
+    expect(allowsAllSemesters("/planner/insights")).toBe(true);
+    expect(allowsAllSemesters("/planner/plan")).toBe(false);
     expect(allowsAllSemesters("/planner")).toBe(false);
     expect(allowsAllSemesters("/")).toBe(false);
   });

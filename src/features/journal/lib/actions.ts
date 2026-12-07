@@ -19,7 +19,6 @@ import {
 } from "./journal";
 
 function refreshStatistics() {
-  revalidatePath("/insights", "layout");
   revalidatePath("/courses");
   revalidatePath("/planner", "layout");
   revalidatePath("/journal");

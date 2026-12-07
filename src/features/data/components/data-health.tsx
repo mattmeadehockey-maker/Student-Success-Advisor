@@ -3,7 +3,6 @@ import path from "node:path";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { defaultDbPath } from "@/shared/db/connection";
-import { CANVAS_AUTO_SYNC_AFTER_MS } from "@/shared/config";
 import { formatDay } from "@/shared/lib/dates";
 import { getCanvasSettings } from "@/features/data/data/canvas";
 import { BACKUP_KEEP, listBackups } from "@/features/data/lib/backup";
@@ -20,19 +19,9 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-function when(d: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
-}
-
 /**
- * Canvas sync and data health: when each source last synced (and any error), what is waiting for review, and how
- * complete the semester's data is. Read-only: syncing and linking courses stay in Settings → Links & API connectors.
+ * Data health: how complete the semester's data is and what is waiting for review. Read-only: when each source last
+ * synced, syncing and linking courses are in the course-site section above.
  */
 export async function SyncHealth({ semesterId }: { semesterId: string | undefined }) {
   const student = await getCurrentStudent();
@@ -40,28 +29,8 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
   const connected = view.configured.api || view.configured.ics;
   const unlinked = view.localCourses.filter((c) => !c.canvasCourseId).length;
   const noCredits = ctx.courses.filter((c) => c.gradedCredits === null).length;
-  const hours = Math.round(CANVAS_AUTO_SYNC_AFTER_MS / 3_600_000);
   return (
-    <Card id="canvas-sync" title="Course-site sync and data health">
-      {connected ? (
-        view.sources.map((s) => (
-          <p key={s.source}>
-            <span className="font-medium">{s.label}:</span>{" "}
-            <span className="text-muted-foreground">
-              {s.lastSyncedAt ? `last synced ${when(s.lastSyncedAt, ctx.timeZone)}` : "not synced yet"}
-            </span>
-            {s.lastError && (
-              <span role="alert" className="block text-destructive">
-                Last attempt failed: {s.lastError}
-              </span>
-            )}
-          </p>
-        ))
-      ) : (
-        <p className="text-muted-foreground">
-          Your course site isn&apos;t connected, so due dates and grades are only what you enter.
-        </p>
-      )}
+    <Card id="data-health" title="Data health">
       <ul className="list-disc space-y-1 pl-5">
         <li>
           {ctx.selected?.name ?? "This semester"}: {ctx.courses.length} course{ctx.courses.length === 1 ? "" : "s"},{" "}
@@ -90,29 +59,6 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
           </li>
         )}
       </ul>
-      <p className="text-xs text-muted-foreground">
-        Canvas syncs by itself when you open the app and the data is over {hours} hours old.{" "}
-        <Link href="/settings/connections#links" className={LINK}>
-          Sync now or link courses in Settings → Links & API connectors
-        </Link>
-      </p>
-    </Card>
-  );
-}
-
-/** Backfill: earlier semesters come from a transcript, which is checked before anything is saved. */
-export function BackfillCard() {
-  return (
-    <Card id="backfill" title="Fill in earlier semesters">
-      <p className="text-muted-foreground">
-        Import your transcript to add the semesters before you started using the app, so your cumulative GPA and the All
-        semesters views are complete. You check every course before anything is saved.
-      </p>
-      <p>
-        <Link href="/settings/connections#upload" className={LINK}>
-          Import a transcript in Settings → Links & API connectors
-        </Link>
-      </p>
     </Card>
   );
 }

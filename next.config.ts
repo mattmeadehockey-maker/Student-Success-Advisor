@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { oldStatsRedirects } from "./src/features/insights/old-statistics";
 import { securityHeaders } from "./src/shared/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -10,7 +9,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Old addresses keep working. The timeline became the Calendar, which moved from / to the Planner when / became
   // Home; syllabi are uploaded in Settings (now Links & API connectors); Plan became the Dashboard's tabs and then the Planner's; Statistics was
-  // split between Home, Insights, the Planner and Data (old-statistics.ts says where each tab and box went).
+  // split between Home, the Planner and Settings; Insights and Data moved into the Planner and Settings.
   // Query strings (?view=list, ?course=…, ?semester=…) carry over.
   async redirects() {
     const planTab = { type: "query" as const, key: "tab", value: "(?<tab>week|month|semester)" };
@@ -26,11 +25,22 @@ const nextConfig: NextConfig = {
       { source: "/settings/transcript", destination: "/settings/connections#upload", permanent: false },
       { source: "/settings/canvas", destination: "/settings/connections#links", permanent: false },
       // The plan tabs: /courses?tab=week (Dashboard) and /plan?tab=month (older) open the Planner's page for them.
-      { source: "/courses", has: [planTab], destination: "/planner/:tab", permanent: false },
-      { source: "/plan", has: [planTab], destination: "/planner/:tab", permanent: false },
-      { source: "/plan", destination: "/planner/week", permanent: false },
-      ...oldStatsRedirects(),
-      { source: "/insights", destination: "/insights/trends", permanent: false },
+      { source: "/courses", has: [planTab], destination: "/planner/plan?view=:tab", permanent: false },
+      { source: "/plan", has: [planTab], destination: "/planner/plan?view=:tab", permanent: false },
+      { source: "/plan", destination: "/planner/plan", permanent: false },
+      // The Planner opens on the Calendar; its week, month and semester pages are views of one Plan page.
+      { source: "/planner", destination: "/planner/calendar", permanent: false },
+      { source: "/planner/:view(week|month|semester)", destination: "/planner/plan?view=:view", permanent: false },
+      // Insights is the Planner's third tab (Records joined Trends; Lost points joined the drivers).
+      { source: "/insights", destination: "/planner/insights", permanent: false },
+      { source: "/insights/trends", destination: "/planner/insights#trends", permanent: false },
+      { source: "/insights/records", destination: "/planner/insights#trends", permanent: false },
+      { source: "/insights/drivers", destination: "/planner/insights#drivers", permanent: false },
+      { source: "/insights/lost-points", destination: "/planner/insights#drivers", permanent: false },
+      // The old Statistics page, in both of its old places, and Data (now a section of the Settings page).
+      { source: "/statistics", destination: "/planner/insights", permanent: false },
+      { source: "/insights/statistics", destination: "/planner/insights", permanent: false },
+      { source: "/data", destination: "/settings/connections#data", permanent: false },
     ];
   },
   async headers() {

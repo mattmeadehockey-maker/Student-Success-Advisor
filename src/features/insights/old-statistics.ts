@@ -1,8 +1,7 @@
 /**
- * Where the old Statistics page's tabs and boxes live now. Statistics (/statistics, later /insights/statistics) had
- * six tabs in the address (?tab=costs); every section moved to a page of its own in the reorganisation. The redirects
- * in next.config.ts and the plan advice's "See the stat" links both read this, so old bookmarks and links land on the
- * box they meant. Plain data with relative imports only: next.config.ts imports it.
+ * Where the old Statistics page's boxes live now. Statistics had six tabs (?tab=costs); the plan advice's "See the
+ * stat" links still name a box by its old tab and anchor, and this says where that box is on the site today
+ * (Insights and the Plan page are both inside the Planner).
  */
 
 /** The old tab ids, in their old order. */
@@ -28,55 +27,23 @@ export function oldStatsTab(value: string | string[] | undefined): OldStatsTab {
 /** Each old tab's new page. Overview's headline strip went to Home. */
 export const OLD_TAB_PAGE: Record<OldStatsTab, string> = {
   summary: "/",
-  trends: "/insights/trends",
-  costs: "/insights/lost-points",
-  habits: "/insights/drivers",
-  targets: "/planner",
-  checks: "/data",
-};
-
-/** With All semesters, the tabs that have a career view go to it; the rest to their usual page. */
-export const OLD_TAB_PAGE_ALL: Record<OldStatsTab, string> = {
-  ...OLD_TAB_PAGE,
-  summary: "/insights/trends",
+  trends: "/planner/insights",
+  costs: "/planner/insights",
+  habits: "/planner/insights",
+  targets: "/planner/plan?view=semester",
+  checks: "/settings/connections",
 };
 
 /** Boxes that did not move with the rest of their old tab. */
 const BOX_PAGE: Record<string, string> = {
-  "quiz-vs-exam": "/insights/drivers", // Exam warning: was on Where you lose points, now a driver
-  "worth-most": "/planner", // was on Overview
-  "where-headed": "/planner", // was on Overview
-  "personal-bests": "/insights/records",
+  "quiz-vs-exam": "/planner/insights", // Exam warning: was on Where you lose points, now a driver
+  "worth-most": "/planner/plan?view=semester", // was on Overview
+  "where-headed": "/planner/plan?view=semester", // was on Overview
+  "personal-bests": "/planner/insights",
 };
 
 /** The new address of a box on an old tab: its page, then the box's anchor. */
 export function oldStatsHref(tab: string, boxId?: string): string {
   const page = (boxId && BOX_PAGE[boxId]) ?? OLD_TAB_PAGE[oldStatsTab(tab)];
   return boxId ? `${page}#${boxId}` : page;
-}
-
-interface QueryHas {
-  type: "query";
-  key: string;
-  value?: string;
-}
-
-/**
- * The redirects for the retired Statistics page, at both of its old addresses: each `?tab=` (old and older ids) goes
- * to its new page, All semesters to the career views, and a bare address to Home. The query string carries over.
- */
-export function oldStatsRedirects(): { source: string; has?: QueryHas[]; destination: string; permanent: false }[] {
-  const ids = [...OLD_STATS_TABS, ...Object.keys(RENAMED)];
-  const all: QueryHas = { type: "query", key: "scope", value: "all" };
-  return ["/statistics", "/insights/statistics"].flatMap((source) => [
-    ...ids.flatMap((id) => {
-      const tab: QueryHas = { type: "query", key: "tab", value: id };
-      return [
-        { source, has: [tab, all], destination: OLD_TAB_PAGE_ALL[oldStatsTab(id)], permanent: false as const },
-        { source, has: [tab], destination: OLD_TAB_PAGE[oldStatsTab(id)], permanent: false as const },
-      ];
-    }),
-    { source, has: [all], destination: OLD_TAB_PAGE_ALL.summary, permanent: false as const },
-    { source, destination: OLD_TAB_PAGE.summary, permanent: false as const },
-  ]);
 }

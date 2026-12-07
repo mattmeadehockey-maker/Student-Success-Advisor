@@ -78,7 +78,7 @@ export async function NextSection({ semesterId }: { semesterId: string | undefin
         emptyMessage="Nothing to rank yet"
         emptyHint={`This needs at least ${CONFIDENCE_THRESHOLDS.low} graded scores in courses with a letter target or a pass line; there ${focus.sample === 1 ? "is" : "are"} ${focus.sample} so far.`}
         takeaway={focus.takeaway ?? undefined}
-        link={{ href: "/planner/semester", label: "See your plan for the semester" }}
+        link={{ href: "/planner/plan?view=semester", label: "See your plan for the semester" }}
       >
         <Table>
           <TableHeader>

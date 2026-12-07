@@ -9,6 +9,9 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { CourseSiteSection } from "@/features/data/canvas/components/course-site-section";
 import { SyllabusSection } from "@/features/courses/syllabus/components/syllabus-section";
 import { TranscriptSection } from "@/features/data/transcript/components/transcript-section";
+import { AuditSection } from "@/features/data/components/audit-section";
+import { BackupCard, SyncHealth } from "@/features/data/components/data-health";
+import { BoxGrid } from "@/features/insights/components/box-grid";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Links & API connectors" };
@@ -34,6 +37,10 @@ export default function ConnectionsPage({ searchParams }: { searchParams: Search
         {" · "}
         <Link href="#upload" className={link}>
           Upload syllabi and transcript
+        </Link>
+        {" · "}
+        <Link href="#data" className={link}>
+          Data checks and backups
         </Link>
       </p>
 
@@ -65,6 +72,16 @@ export default function ConnectionsPage({ searchParams }: { searchParams: Search
         <Suspense fallback={<Loading label="uploads" />}>
           <SyllabusSection searchParams={searchParams} />
           <TranscriptSection searchParams={searchParams} />
+        </Suspense>
+      </Section>
+
+      <Section
+        id="data"
+        title="4. Data checks and backups"
+        hint="Is the data right and complete? Nothing here changes your data: each fix is made on the page it links to, which asks first."
+      >
+        <Suspense fallback={<Loading label="data checks" />}>
+          <DataChecks />
         </Suspense>
       </Section>
     </SettingsScreen>
@@ -113,5 +130,20 @@ async function ApiKeys() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+async function DataChecks() {
+  // The current semester (the picker isn't on Settings pages).
+  return (
+    <div className="space-y-4">
+      <BoxGrid>
+        <AuditSection semesterId={undefined} />
+      </BoxGrid>
+      <div className="grid gap-4 md:grid-cols-2">
+        <SyncHealth semesterId={undefined} />
+        <BackupCard />
+      </div>
+    </div>
   );
 }

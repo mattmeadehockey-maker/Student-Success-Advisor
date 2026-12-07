@@ -87,7 +87,7 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
         subtitle="Average score by week, across every course"
         sampleSize={ctx.scoredCount}
         takeaway={arc.takeaway ?? undefined}
-        link={{ href: "/planner/month", label: "See your weeks in the Planner" }}
+        link={{ href: "/planner/plan?view=month", label: "See your weeks in the Planner" }}
       >
         {arc.weeks.some((w) => w.avg !== null) ? (
           <SemesterArcChart weeks={arc.weeks} markers={arcMarkers} courses={courseLabels} timeZone={ctx.timeZone} />

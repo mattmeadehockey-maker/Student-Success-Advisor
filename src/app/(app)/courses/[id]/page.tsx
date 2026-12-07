@@ -1,5 +1,5 @@
 import { officialLine } from "@/shared/lib/course-name";
-import { AlertTriangle, FileText, Upload } from "lucide-react";
+import { AlertTriangle, FileText, Settings, Upload } from "lucide-react";
 import Link from "next/link";
 import { Hideable } from "@/shared/components/hideable";
 import { notFound } from "next/navigation";
@@ -91,6 +91,9 @@ async function CourseDetailContent({
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <Upload aria-hidden /> Update syllabus
+          </Link>
+          <Link href={`/settings/courses/${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Settings aria-hidden /> Course settings
           </Link>
         </div>
       </header>

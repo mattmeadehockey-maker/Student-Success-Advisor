@@ -12,21 +12,19 @@ The menu has six pages, then Settings. Pages that show a semester carry it in th
 
 Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
 
-| Page           | Address                                                                              | What is on it                                                                                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**       | `/`                                                                                  | Getting started (new accounts), the headline strip (**Do this**, **Heads up**, **Win**, **What's working**) and **Course standing**                                                                  |
-| **Courses**    | `/courses`                                                                           | GPA cards, semesters with their courses, uploaded syllabi                                                                                                                                            |
-| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Summary & plan**, **Grade breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                                                |
-| **Insights**   | `/insights` → `/insights/trends`                                                     | Tabs: **Trends**, **Drivers** (`/insights/drivers`), **Lost points** (`/insights/lost-points`), **Records** (`/insights/records`)                                                                    |
-| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                                                          |
-| **Planner**    | `/planner`                                                                           | Tabs: **Focus** (`/planner`), **This week** (`/planner/week`), **This month** (`/planner/month`), **This semester** (`/planner/semester`), **Calendar** (`/planner/calendar`, with **Needs review**) |
-| **Data**       | `/data`                                                                              | **Gradebook audit**, **Canvas sync**, **Backups**                                                                                                                                                    |
-| **Settings**   | `/settings`                                                                          | Account, Syllabi, Transcript, Canvas, Grade scale & GPA, Daily plan, and one screen per course (`/settings/courses/<id>`)                                                                            |
-| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                                                       |
+| Page           | Address                                                                              | What is on it                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Home**       | `/`                                                                                  | Getting started (new accounts), the headline strip (**Do this**, **Heads up**, **Win**, **What's working**) and **Course standing**                                                  |
+| **Courses**    | `/courses`                                                                           | GPA cards, semesters with their courses, uploaded syllabi                                                                                                                            |
+| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Summary & plan**, **Grade breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                                |
+| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                                          |
+| **Planner**    | `/planner` → `/planner/calendar`                                                     | Tabs: **Calendar** (`/planner/calendar`, with **Needs review**), **Plan** (`/planner/plan?view=week                                                                                  | month | semester`; the semester view also has the focus ranking and the GPA path), **Insights** (`/planner/insights`: trends, records, what drives your grades) |
+| **Settings**   | `/settings`                                                                          | Account, **Links & API connectors** (course site, Gemini key, uploads, data checks and backups), Grade scale & GPA, Daily plan, and one screen per course (`/settings/courses/<id>`) |
+| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                                       |
 
-Old addresses (`/calendar`, `/plan`, `/courses?tab=week`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
+Old addresses (`/calendar`, `/plan`, `/insights/*`, `/data`, `/planner/week`, `/courses?tab=week`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
 
-**Names.** Every label, heading, message and code identifier uses the words in [docs/glossary.md](docs/glossary.md) (course, semester, score, grade, category, kind of work…). Its second table maps the old page and section names to the new ones. Why each page and name was chosen is in [docs/reorg-decisions.md](docs/reorg-decisions.md).
+**Names.** Every label, heading, message and code identifier uses the words in [docs/glossary.md](docs/glossary.md) (course, semester, score, grade, category, kind of work…). Its second table maps the old page and section names to the new ones.
 
 ## Setup
 
@@ -254,11 +252,11 @@ src/app/                  Pages and routes (App Router). (app)/ needs a signed-i
 src/features/
   home/                   Home: headline strip, course standing, getting started
   courses/                Courses and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
-  insights/               Insights tabs: trends, drivers, lost points, records, transcript history; routes.ts lists the tabs
+  insights/               The Planner's Insights tab: trends, drivers, lost points, records; transcript history maths
   journal/                Journal page, quick add, journal analysis
-  planner/                Planner tabs and calendar; plan/ is the daily plan (priority, scheduler, sub-tasks),
+  planner/                Planner tabs (Calendar, Plan, Insights) and calendar; plan/ is the daily plan (priority, scheduler, sub-tasks),
                           plan-advice/ the week, month and semester plans
-  data/                   Data page: gradebook audit, backups; canvas/ is the Canvas client, sync and review,
+  data/                   Data checks (on Links & API connectors): gradebook audit, backups; canvas/ is the Canvas client, sync and review,
                           transcript/ the Workday transcript reader
   <feature>/components/   UI       <feature>/data/   server-only reads       <feature>/lib/   pure logic, unit-tested
 src/shared/
@@ -274,5 +272,5 @@ src/shared/
   components/, ui/        Shared components (stat box, chart frame, section header) and shadcn/ui
   gemini/, integrations/, secrets/, settings/, theme/, lib/
 drizzle/                  SQL migrations
-docs/                     glossary.md, reorg-decisions.md, deploy.md and the specs
+docs/                     glossary.md, deploy.md and the specs
 ```

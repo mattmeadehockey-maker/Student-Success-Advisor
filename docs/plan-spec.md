@@ -94,4 +94,4 @@ targets. 6. Claude writing layer. 7. Early-semester mode. 8. Weekly recap, score
 
 ## Progress
 
-Plan phases 0 to 8 are done (see `docs/progress.md` for commits, decisions and browser checks).
+Plan phases 0 to 8 are done.

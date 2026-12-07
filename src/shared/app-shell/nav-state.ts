@@ -3,7 +3,7 @@ export const NAV_STORAGE_KEY = "nav";
 
 /**
  * localStorage key for the order of the menu's links (a JSON array of their addresses). "-v2" since the menu became
- * Home, Courses, Insights, Journal, Planner, Data: an order saved for the old four links starts over from the new one.
+ * Home, Courses, Insights, Journal, Planner, Data (it is now Home, Courses, Planner, Journal, Settings; saved addresses that are no longer links are dropped): an order saved for the old four links starts over from the new one.
  */
 export const NAV_ORDER_KEY = "nav-order-v2";
 

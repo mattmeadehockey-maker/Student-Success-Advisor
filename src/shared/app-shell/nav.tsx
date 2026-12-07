@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChartLine, Database, House, ListTodo, Menu, NotebookPen, Settings, ShieldCheck } from "lucide-react";
+import { BookOpen, House, ListTodo, Menu, NotebookPen, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from "react";
@@ -15,10 +15,8 @@ import { moveHref, NAV_ORDER_KEY, NAV_STORAGE_KEY, orderedHrefs } from "./nav-st
 const LINKS = [
   { href: "/", label: "Home", icon: House },
   { href: "/courses", label: "Courses", icon: BookOpen },
-  { href: "/insights", to: "/insights/trends", label: "Insights", icon: ChartLine },
   { href: "/journal", label: "Journal", icon: NotebookPen },
-  { href: "/planner", label: "Planner", icon: ListTodo },
-  { href: "/data", label: "Data", icon: Database },
+  { href: "/planner", to: "/planner/calendar", label: "Planner", icon: ListTodo },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const satisfies readonly { href: string; to?: string; label: string; icon: unknown }[];
 
