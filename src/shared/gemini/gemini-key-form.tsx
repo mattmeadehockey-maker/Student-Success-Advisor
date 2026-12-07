@@ -65,7 +65,7 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
           name="apiKey"
           maxLength={400}
           disabled={busy}
-          placeholder={source === "settings" ? "Paste a new key to replace it" : "AIza…"}
+          placeholder={source === "settings" ? "Paste a new key to replace it" : "Paste your key"}
           className="max-w-md min-w-0 flex-1"
         />
         <Button type="submit" size="sm" disabled={busy}>

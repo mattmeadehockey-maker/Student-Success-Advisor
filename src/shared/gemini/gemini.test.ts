@@ -19,6 +19,9 @@ describe("checkGeminiKey", () => {
     expect(checkGeminiKey("AIza abc").ok).toBe(false);
     expect(checkGeminiKey("sk-ant-api03-xxxxxxxxxxxxxxxxxxxxxxxx").ok).toBe(false);
   });
+  it("accepts newer key formats that don't start with AIza", () => {
+    expect(checkGeminiKey("AQ.Ab8RN6Jabcdefghijklmnopqrstuvwxyz0123456789").ok).toBe(true);
+  });
 });
 
 describe("verifyGeminiKey", () => {
