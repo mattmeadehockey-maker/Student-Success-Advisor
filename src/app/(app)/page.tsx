@@ -14,27 +14,18 @@ import { ProfileCard } from "@/features/home/components/profile-card";
 import { profileCardOpen } from "@/features/home/lib/profile";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
-import { HeadlineSection, HeadlineSkeleton } from "@/features/home/components/headline-section";
-import { CourseStanding, CourseStandingSkeleton } from "@/features/home/components/course-standing";
+import { HomeOverview, HomeOverviewSkeleton } from "@/features/home/components/home-overview";
 
 export const metadata: Metadata = { title: "Home" };
 
 /**
- * Home: the semester at a glance. One row per course (Course standing) first, then the headline strip (Win, Heads up,
- * Do this, What's working). The semester comes from the shared choice in the top bar.
+ * Home: the semester at a glance on one screen: four numbers, the courses, what is coming up, and the findings. The semester comes from the shared choice in the top bar.
  */
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <PageHeader title="Home" />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-6">
-            <CourseStandingSkeleton />
-            <HeadlineSkeleton />
-          </div>
-        }
-      >
+      <Suspense fallback={<HomeOverviewSkeleton />}>
         <HomeContent searchParams={searchParams} />
       </Suspense>
     </>
@@ -50,7 +41,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const demo = await isDemoActive();
   const needsName = !demo && !(student.firstName && student.lastName);
   const hello = student.firstName && !demo && (
-    <p className="mb-3 text-sm text-muted-foreground">Welcome back, {student.firstName}.</p>
+    <p className="text-sm text-muted-foreground">Welcome back, {student.firstName}.</p>
   );
   const nameBanner = needsName && <NameBanner />;
   const about = !demo && profileCardOpen(db, student.id) && <ProfileCard />;
@@ -68,23 +59,20 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       {hello}
-      {nameBanner}
       {setup && <SetupChecklist {...setup} />}
-      {about}
       {ctx.courses.length === 0 ? (
         <EmptySemester name={ctx.selected?.name ?? null} />
       ) : (
         <>
-          <Suspense fallback={<CourseStandingSkeleton />}>
-            <CourseStanding semesterId={semesterId} />
-          </Suspense>
-          <Suspense fallback={<HeadlineSkeleton />}>
-            <HeadlineSection semesterId={semesterId} />
+          <Suspense fallback={<HomeOverviewSkeleton />}>
+            <HomeOverview semesterId={semesterId} />
           </Suspense>
         </>
       )}
+      {nameBanner}
+      {about}
     </div>
   );
 }

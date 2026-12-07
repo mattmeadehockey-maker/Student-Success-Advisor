@@ -75,7 +75,7 @@ function Card({
 }
 
 /** The headline strip's numbers: built from the same calculations as the Insights and Planner sections. */
-async function headlineFor(semesterId: string | undefined) {
+export async function headlineFor(semesterId: string | undefined) {
   const ctx = await getStatisticsContext(semesterId);
   const now = new Date();
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };

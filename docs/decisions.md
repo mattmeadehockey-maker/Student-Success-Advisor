@@ -444,3 +444,15 @@ class needs.
 below your recent scores, At risk means above them. A Pass / Fail class has no letters, so its row shows the passing
 line and what the rest of the work must average to stay above it, and says it is not in the GPA. Plan advice still
 ignores Pass / Fail rows (it talks about letters).
+
+## Home on one screen, Plan without calendar strips
+
+- **Home** is one screen at 1366x768: four tiles (average grade, due this week, waiting for a score, closest letter
+  jump), a compact course list, "Coming up", then Win / Heads up / Do this and a four-week load chart
+  (`features/home/components/home-overview.tsx`). The name and "about you" prompts sit below it.
+- **Plan puts the calendar first, then condenses.** A header band (focus sentence, Week / Month / Semester switch,
+  update status) sits over the calendar: the Monday to Sunday strip for This week, four week cards for This month and
+  This semester. Below it, the top three recommendations ("Show N more" for the rest) sit beside the week's numbers
+  (due, hours, exams, hours per day) and today's tasks, or beside exam prep dates and course targets. Each
+  recommendation is two lines with Done / Add task / Not useful; confidence, source and the stat link are under
+  "Why this?". The semester's focus ranking, "worth the most" and GPA path are in a closed "More detail" section.

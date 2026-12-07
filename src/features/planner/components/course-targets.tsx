@@ -30,7 +30,6 @@ export function CourseTargets({ targets }: { targets: CourseTarget[] }) {
       <h3 id="course-targets-title" className="ui-panel-title">
         Targets by course
       </h3>
-      <p className="ui-section-description">Where extra effort is likely to pay off, and where to hold steady.</p>
       {targets.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">No courses in this semester yet.</p>
       ) : (
@@ -63,7 +62,7 @@ export function CourseTargets({ targets }: { targets: CourseTarget[] }) {
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell className="min-w-56 whitespace-normal">{t.reason}</TableCell>
+                <TableCell className="whitespace-normal">{t.reason}</TableCell>
               </TableRow>
             ))}
           </TableBody>

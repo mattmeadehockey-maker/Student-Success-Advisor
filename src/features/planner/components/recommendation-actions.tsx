@@ -196,27 +196,19 @@ export function RecommendationActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <Button
-        size="sm"
+        size="xs"
         variant="outline"
         disabled={pending}
         onClick={() => run(() => markRecommendation(recommendationKey, "done"))}
       >
         <Check aria-hidden /> Done
       </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={pending}
-        onClick={() => run(() => markRecommendation(recommendationKey, "not-useful"))}
-      >
-        <ThumbsDown aria-hidden /> Not useful
-      </Button>
       {task && courses.length > 0 && (
         <>
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => setOpen(true)}>
-            <ListPlus aria-hidden /> Add to my tasks
+          <Button size="xs" variant="outline" disabled={pending} onClick={() => setOpen(true)}>
+            <ListPlus aria-hidden /> Add task
           </Button>
           {open && (
             <AddToTasksDialog
@@ -230,6 +222,16 @@ export function RecommendationActions({
           )}
         </>
       )}
+      <Button
+        size="xs"
+        variant="ghost"
+        disabled={pending}
+        title="Not useful: hide this for a few weeks"
+        aria-label="Not useful"
+        onClick={() => run(() => markRecommendation(recommendationKey, "not-useful"))}
+      >
+        <ThumbsDown aria-hidden />
+      </Button>
       {error && (
         <span role="alert" className="text-xs text-destructive">
           {error}

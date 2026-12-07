@@ -51,7 +51,7 @@ export function PlanStatus({
   // plan is still stale), show the saved time again.
   const busy = updating || (stale && message === null);
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
       <span>{busy ? "Updating…" : updatedLabel ? `Updated ${updatedLabel}` : "Not built yet"}</span>
       <Button
         variant="outline"
