@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { StripDay } from "@/features/planner/data/today";
 import { formatMinutes } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
+import { courseHref } from "@/features/planner/data/personal";
 
 /** The Monday to Sunday strip. Each day scrolls on its own, so every assignment on it can be reached. */
 export function WeekStrip({ days }: { days: StripDay[] }) {
@@ -38,7 +39,7 @@ export function WeekStrip({ days }: { days: StripDay[] }) {
             {d.items.map((i) => (
               <li key={i.id}>
                 <Link
-                  href={`/courses/${i.course.id}`}
+                  href={courseHref(i.course) ?? "/planner/calendar"}
                   className="block rounded-sm border-l-[3px] bg-muted/50 px-1.5 py-0.5 text-xs hover:bg-muted"
                   style={{ borderLeftColor: i.course.color }}
                   title={`${i.course.code}: ${i.title}${i.time ? ` · ${i.time}` : ""}`}

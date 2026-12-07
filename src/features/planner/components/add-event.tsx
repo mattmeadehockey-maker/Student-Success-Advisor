@@ -49,7 +49,7 @@ function EventForm({
       <div>
         <DialogTitle>Add an event</DialogTitle>
         <DialogDescription>
-          It shows on your calendar and in the Plan, next to the course it belongs to.
+          It shows on your calendar and in the Plan. Pick a course, or no course for something personal.
         </DialogDescription>
       </div>
       <div className="space-y-1.5">
@@ -83,6 +83,7 @@ function EventForm({
                 {c.code}
               </option>
             ))}
+            <option value="">No course (personal)</option>
           </select>
         </div>
         <div className="space-y-1.5">
@@ -144,7 +145,7 @@ export function AddEventButton({ courses, today }: { courses: { id: string; code
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)} disabled={courses.length === 0}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <CalendarPlus aria-hidden /> Add event
       </Button>
       {open && (

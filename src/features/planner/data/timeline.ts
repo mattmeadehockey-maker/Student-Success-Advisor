@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "@/shared/db/client";
-import { inArray } from "drizzle-orm";
-import { keyDates } from "@/shared/db/schema";
+import { eq, inArray } from "drizzle-orm";
+import { keyDates, personalEvents } from "@/shared/db/schema";
+import { PERSONAL_COURSE } from "./personal";
 import { formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
 import { weekLoad, type WeekLoad } from "@/features/planner/plan/load";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
@@ -84,6 +85,27 @@ export async function getTimelineView(): Promise<TimelineView | null> {
       ymd: k.date,
       time: null,
       course,
+      status: null,
+      pointsPossible: null,
+      isExam: k.type === "exam",
+      keyDateType: k.type,
+      sortKey: Date.parse(`${k.date}T00:00:00Z`),
+    });
+  }
+
+  // Events the student added that belong to no course.
+  for (const k of db.select().from(personalEvents).where(eq(personalEvents.studentId, student.id)).all()) {
+    if (k.type === "exam") {
+      const week = startOfWeek(k.date);
+      examKeyDates.set(week, (examKeyDates.get(week) ?? 0) + 1);
+    }
+    items.push({
+      id: k.id,
+      kind: "key-date",
+      title: k.title,
+      ymd: k.date,
+      time: null,
+      course: PERSONAL_COURSE,
       status: null,
       pointsPossible: null,
       isExam: k.type === "exam",

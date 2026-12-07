@@ -1414,6 +1414,7 @@ function snapshotOf(who: Who): string {
     rows("select * from syllabus_docs where student_id = ?"),
     rows("select * from review_items where student_id = ?"),
     rows("select * from journal_entries where student_id = ?"),
+    rows("select * from personal_events where student_id = ?"),
     rows("select * from plan_snapshots where student_id = ?"),
     rows("select * from plan_feedback where student_id = ?"),
     rows("select * from canvas_courses where student_id = ?"),

@@ -1,7 +1,8 @@
 import "server-only";
 import { and, eq, gt, gte, inArray, lte } from "drizzle-orm";
 import { db } from "@/shared/db/client";
-import { keyDates, tasks, type Assignment } from "@/shared/db/schema";
+import { keyDates, personalEvents, tasks, type Assignment } from "@/shared/db/schema";
+import { PERSONAL_COURSE } from "./personal";
 import { addDays, formatDay, formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
 import { isPassTarget, lastChange, scoreGoal } from "@/shared/grades";
 import { courseContexts, priorityInputFor } from "@/features/planner/plan/context";
@@ -240,6 +241,27 @@ export async function getTodayView(): Promise<TodayView | null> {
       time: null,
       status: null,
       course: ctx.get(k.courseId)!.ref,
+    });
+  }
+
+  for (const k of db
+    .select()
+    .from(personalEvents)
+    .where(
+      and(
+        eq(personalEvents.studentId, student.id),
+        gte(personalEvents.date, days[0]),
+        lte(personalEvents.date, days[6]),
+      ),
+    )
+    .all()) {
+    byDay.get(k.date)?.push({
+      id: k.id,
+      title: k.title,
+      kind: "key-date",
+      time: null,
+      status: null,
+      course: PERSONAL_COURSE,
     });
   }
 

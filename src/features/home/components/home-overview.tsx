@@ -5,6 +5,7 @@ import { CourseDot } from "@/shared/components/course-chip";
 import { StandingBadge } from "@/shared/components/standing-badge";
 import { addDays, formatDay, startOfWeek } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
+import { courseHref } from "@/features/planner/data/personal";
 import { getTimelineView } from "@/features/planner/data/timeline";
 import { headlineFor } from "./headline-section";
 import type { HeadlineCard } from "@/features/home/lib/headline";
@@ -179,7 +180,10 @@ export async function HomeOverview({ semesterId }: { semesterId: string | undefi
               {upcoming.slice(0, 5).map((i) => (
                 <li key={`${i.kind}:${i.id}`} className="flex items-center gap-2 py-1.5 text-sm">
                   <CourseDot color={i.course.color} />
-                  <Link href={`/courses/${i.course.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                  <Link
+                    href={courseHref(i.course) ?? "/planner/calendar"}
+                    className="min-w-0 flex-1 truncate hover:underline"
+                  >
                     {i.title}
                   </Link>
                   <span

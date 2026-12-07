@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/shared/db/client";
-import { courses, KEY_DATE_TYPES, keyDates } from "@/shared/db/schema";
+import { courses, KEY_DATE_TYPES, keyDates, personalEvents } from "@/shared/db/schema";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { isValidYmd } from "@/shared/lib/dates";
 import { replan } from "@/features/planner/plan/replan";
@@ -21,7 +21,8 @@ export interface EventResult {
 }
 
 const eventSchema = z.object({
-  courseId: z.string().min(1),
+  /** A course id, or "" for an event that belongs to no course. */
+  courseId: z.string(),
   title: z.string().trim().min(1, "Give the event a name.").max(EVENT_TITLE_MAX),
   date: z.string().refine(isValidYmd, "Pick a date."),
   type: z.enum(KEY_DATE_TYPES),
@@ -39,6 +40,13 @@ export async function addCalendarEvent(input: z.input<typeof eventSchema>): Prom
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the event details." };
   const { courseId, title, date, type } = parsed.data;
 
+  if (courseId === "") {
+    db.insert(personalEvents).values({ studentId: student.id, title, date, type }).run();
+    replan(db, student.id);
+    done();
+    return { ok: true, message: "Event added" };
+  }
+
   const owns = db
     .select({ id: courses.id })
     .from(courses)
@@ -55,6 +63,17 @@ export async function addCalendarEvent(input: z.input<typeof eventSchema>): Prom
 export async function removeCalendarEvent(id: string): Promise<EventResult> {
   const student = await getCurrentStudent();
   if (!student) return { ok: false, message: "You're not signed in." };
+  const personal = db
+    .select({ id: personalEvents.id })
+    .from(personalEvents)
+    .where(and(eq(personalEvents.id, id), eq(personalEvents.studentId, student.id)))
+    .get();
+  if (personal) {
+    db.delete(personalEvents).where(eq(personalEvents.id, id)).run();
+    replan(db, student.id);
+    done();
+    return { ok: true, message: "Event removed" };
+  }
   const row = db
     .select({ id: keyDates.id, courseId: keyDates.courseId })
     .from(keyDates)

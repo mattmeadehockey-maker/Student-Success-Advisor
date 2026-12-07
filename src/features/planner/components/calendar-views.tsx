@@ -4,6 +4,7 @@ import { CourseDot } from "@/shared/components/course-chip";
 import { Badge } from "@/shared/ui/badge";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { RemoveEventButton } from "./add-event";
+import { courseHref } from "@/features/planner/data/personal";
 import type { TimelineItem, TimelineView } from "@/features/planner/data/timeline";
 import { addDays, addMonths, formatDay, monthGrid, monthOf, startOfWeek } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
@@ -64,7 +65,7 @@ function ItemChip({ item, today }: { item: TimelineItem; today: string }) {
   const done = item.status === "graded" || item.status === "submitted";
   return (
     <Link
-      href={`/courses/${item.course.id}`}
+      href={courseHref(item.course) ?? "/planner/calendar"}
       className={cn(
         "block shrink-0 truncate rounded-sm border-l-[3px] bg-muted/40 px-1.5 text-xs leading-[18px] hover:bg-muted",
         (past || done) && "opacity-75",
@@ -206,7 +207,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                   <span className="flex min-w-0 items-center gap-2">
                     <CourseDot color={i.course.color} />
                     <Link
-                      href={`/courses/${i.course.id}`}
+                      href={courseHref(i.course) ?? "/planner/calendar?view=list"}
                       className={cn(
                         "truncate hover:underline",
                         i.isExam && "font-semibold",

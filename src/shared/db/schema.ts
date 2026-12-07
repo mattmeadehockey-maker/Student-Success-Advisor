@@ -490,6 +490,22 @@ export const keyDates = sqliteTable("key_dates", {
   type: text("type", { enum: KEY_DATE_TYPES }).notNull().default("other"),
 });
 
+/** A date the student put on their calendar that belongs to no course (a club meeting, an appointment, a trip). */
+export const personalEvents = sqliteTable(
+  "personal_events",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** "YYYY-MM-DD". */
+    date: text("date").notNull(),
+    type: text("type", { enum: KEY_DATE_TYPES }).notNull().default("other"),
+  },
+  (t) => [index("personal_events_student_idx").on(t.studentId, t.date)],
+);
+
 /**
  * A short note a student writes about how a stretch of the semester went ("Busy week", "Sick"). The
  * Statistics page marks entries on its charts and, later, compares grades after entries with the same tag.

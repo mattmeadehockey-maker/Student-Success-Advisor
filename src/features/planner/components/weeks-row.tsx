@@ -3,6 +3,7 @@ import { CourseDot } from "@/shared/components/course-chip";
 import type { TimelineView } from "@/features/planner/data/timeline";
 import { addDays, formatDay, startOfWeek } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/utils";
+import { courseHref } from "@/features/planner/data/personal";
 import { LoadLabel } from "./load-label";
 
 /** The next four weeks side by side: each week's load, with busy weeks tinted and its exams listed. */
@@ -38,7 +39,7 @@ export function WeeksRow({ timeline, weeks = 4 }: { timeline: TimelineView; week
                 {exams.slice(0, 2).map((e) => (
                   <li key={e.id} className="flex items-center gap-1.5">
                     <CourseDot color={e.course.color} />
-                    <Link href={`/courses/${e.course.id}`} className="truncate hover:underline">
+                    <Link href={courseHref(e.course) ?? "/planner/calendar"} className="truncate hover:underline">
                       {e.title}
                     </Link>
                     <span className="shrink-0 text-muted-foreground">{formatDay(e.ymd, { weekday: "short" })}</span>
