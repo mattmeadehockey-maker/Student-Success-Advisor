@@ -15,6 +15,8 @@ export async function WeekTab() {
   const [today, timeline, plan] = await Promise.all([getTodayView(), getTimelineView(), getPlanView()]);
   if (!today || !timeline) return null;
   const load = timeline.weeks[startOfWeek(timeline.today)];
+  const openTasks = today.entries.filter((e) => !e.done).length;
+  const doneTasks = today.entries.length - openTasks;
 
   return (
     <div className="space-y-3">
@@ -33,27 +35,39 @@ export async function WeekTab() {
         <WeekStrip days={today.week} />
       </section>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-1.5">
-          <h3 id="recommendations-title" className="text-sm font-bold">
-            Do these first
-          </h3>
-          <RecommendationList
-            cards={plan.plan.week}
-            marks={plan.marks}
-            courses={plan.courses}
-            today={plan.today}
-            empty="Nothing to recommend yet. As you add grades, dates and check-ins, suggestions will appear here."
-          />
-        </section>
-
-        <div className="space-y-3">
-          <WeekSummary days={today.week} load={load} todayYmd={timeline.today} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-4">
           <section aria-labelledby="today-tasks-title" className="space-y-1.5">
             <h3 id="today-tasks-title" className="text-sm font-bold">
               Today&apos;s tasks
+              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                {openTasks} to do{doneTasks > 0 ? ` · ${doneTasks} done` : ""}
+              </span>
             </h3>
             <FocusList entries={today.entries} />
+          </section>
+
+          <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-1.5">
+            <h3 id="recommendations-title" className="text-sm font-bold">
+              Recommended for this week
+              <span className="ml-2 text-xs font-normal text-muted-foreground">Do these first</span>
+            </h3>
+            <RecommendationList
+              cards={plan.plan.week}
+              marks={plan.marks}
+              courses={plan.courses}
+              today={plan.today}
+              empty="Nothing to recommend yet. As you add grades, dates and check-ins, suggestions will appear here."
+            />
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section aria-labelledby="glance-title" className="space-y-1.5">
+            <h3 id="glance-title" className="text-sm font-bold">
+              This week at a glance
+            </h3>
+            <WeekSummary days={today.week} load={load} todayYmd={timeline.today} />
           </section>
           <WeekRecap recap={plan.recap} />
         </div>

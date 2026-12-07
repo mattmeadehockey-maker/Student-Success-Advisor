@@ -456,3 +456,15 @@ ignores Pass / Fail rows (it talks about letters).
   (due, hours, exams, hours per day) and today's tasks, or beside exam prep dates and course targets. Each
   recommendation is two lines with Done / Add task / Not useful; confidence, source and the stat link are under
   "Why this?". The semester's focus ranking, "worth the most" and GPA path are in a closed "More detail" section.
+
+## Insights as one ranked list
+
+- **Planner → Insights is one vertical, numbered list**, strongest finding first (`features/insights/components/insights-list.tsx`).
+  Each row is a stat box: the finding in one line, the chart or table behind "Show detail". Trends and "What drives your
+  grades" are no longer separate sections.
+- **Order is computed per student** (`features/insights/lib/rank.ts`): confidence from the sample size (low 0.5, medium
+  0.75, high 1) x kind (something to act on 1.0, descriptive 0.6) x how big the finding is (a 10 point gap is full
+  strength). An exam within two weeks in a course whose exams run 3+ points under its homework counts as 0.9; a quiz
+  slide with an exam ahead counts as 1. Under 5 scores an insight is left out and joins "more insights will appear".
+  Equal scores keep the old "most actionable first" order. Element ids are unchanged, so deep links still work.
+- All semesters leads with the three career boxes, then ranks the rest.

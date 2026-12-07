@@ -117,14 +117,14 @@ function WaterfallRow({
 }
 
 /** Section 4: where the GPA and the final grades lose points. */
-export async function PointsLostSection({ semesterId }: { semesterId: string | undefined }) {
+export async function PointsLostSection({ semesterId, only }: { semesterId: string | undefined; only?: string }) {
   const ctx = await getStatisticsContext(semesterId);
   const waterfall = waterfallFor(ctx);
   const lost = pointsLostFor(ctx);
   const byType = byKindFor(ctx);
 
-  return (
-    <>
+  const boxes: Record<string, React.ReactNode> = {
+    "gpa-lost": (
       <StatBox
         className="md:col-span-2 xl:col-span-2"
         id="gpa-lost"
@@ -138,7 +138,8 @@ export async function PointsLostSection({ semesterId }: { semesterId: string | u
       >
         {waterfall.gpa !== null && <Waterfall data={waterfall} />}
       </StatBox>
-
+    ),
+    "assignment-types": (
       <StatBox
         className="md:col-span-2 xl:col-span-1"
         id="assignment-types"
@@ -180,7 +181,8 @@ export async function PointsLostSection({ semesterId }: { semesterId: string | u
           </TableBody>
         </Table>
       </StatBox>
-
+    ),
+    "costliest-assignments": (
       <StatBox
         wide
         id="costliest-assignments"
@@ -227,6 +229,7 @@ export async function PointsLostSection({ semesterId }: { semesterId: string | u
           </TableBody>
         </Table>
       </StatBox>
-    </>
-  );
+    ),
+  };
+  return only ? (boxes[only] ?? null) : <>{Object.values(boxes)}</>;
 }

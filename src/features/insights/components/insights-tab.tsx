@@ -16,10 +16,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export function InsightsTab({
   searchParams,
   twoColumns = false,
+  plain = false,
   render,
 }: {
   searchParams: SearchParams;
   twoColumns?: boolean;
+  /** No grid: the caller lays its own list out. */
+  plain?: boolean;
   render: (semesterId: string | undefined) => React.ReactNode;
 }) {
   return (
@@ -33,7 +36,7 @@ export function InsightsTab({
         </div>
       }
     >
-      <TabBody searchParams={searchParams} twoColumns={twoColumns} render={render} />
+      <TabBody searchParams={searchParams} twoColumns={twoColumns} plain={plain} render={render} />
     </Suspense>
   );
 }
@@ -41,10 +44,12 @@ export function InsightsTab({
 async function TabBody({
   searchParams,
   twoColumns,
+  plain,
   render,
 }: {
   searchParams: SearchParams;
   twoColumns: boolean;
+  plain: boolean;
   render: (semesterId: string | undefined) => React.ReactNode;
 }) {
   const semesterId = statsScopeId(await getSemesterChoice(await searchParams));
@@ -52,5 +57,6 @@ async function TabBody({
     const ctx = await getStatisticsContext(semesterId);
     if (ctx.courses.length === 0) return <EmptySemester name={ctx.selected?.name ?? null} />;
   }
+  if (plain) return <>{render(semesterId)}</>;
   return <BoxGrid twoColumns={twoColumns}>{render(semesterId)}</BoxGrid>;
 }

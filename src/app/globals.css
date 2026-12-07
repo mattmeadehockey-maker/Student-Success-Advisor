@@ -371,3 +371,26 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
   flex: 1 1 0%;
   min-width: 1rem;
 }
+
+/* The Insights list: each stat box is numbered in the order it is shown (rank, strongest first). */
+.ranked-list {
+  counter-reset: insight;
+}
+.ranked-list > article,
+.ranked-list article[id] {
+  counter-increment: insight;
+}
+.ranked-list article[id] > header h3::before {
+  content: counter(insight);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.5rem;
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}

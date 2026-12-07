@@ -18,7 +18,7 @@ import { arcFor, directionFor, journalByWeekFor } from "@/shared/data/cached-sta
  * Insights → Trends: every class's grade over time, the semester's arc (average score by week), the GPA week by week,
  * and which classes are improving or slipping. Journal entries are numbered markers on the first two charts.
  */
-export async function TrendsSection({ semesterId }: { semesterId: string | undefined }) {
+export async function TrendsSection({ semesterId, only }: { semesterId: string | undefined; only?: string }) {
   const ctx = await getStatisticsContext(semesterId);
   const now = new Date();
   const scored = { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart };
@@ -57,8 +57,8 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
     .filter((s) => finalGpa.has(s.id))
     .map((s) => ({ id: s.id, name: s.name, gpa: finalGpa.get(s.id)! }));
 
-  return (
-    <>
+  const boxes: Record<string, React.ReactNode> = {
+    "grade-over-time": (
       <StatBox
         wide
         id="grade-over-time"
@@ -80,7 +80,8 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
           <p className="text-muted-foreground">Not enough graded work for a trend yet.</p>
         )}
       </StatBox>
-
+    ),
+    "weekly-average": (
       <StatBox
         id="weekly-average"
         title="Average score by week"
@@ -95,7 +96,8 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
           <p className="text-muted-foreground">No graded work to average yet.</p>
         )}
       </StatBox>
-
+    ),
+    "gpa-over-time": (
       <StatBox
         id="gpa-over-time"
         title="GPA over time"
@@ -117,7 +119,8 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
           </p>
         )}
       </StatBox>
-
+    ),
+    "improving-or-slipping": (
       <StatBox
         id="improving-or-slipping"
         title="Improving or slipping, by course"
@@ -130,6 +133,7 @@ export async function TrendsSection({ semesterId }: { semesterId: string | undef
       >
         <DirectionList rows={direction.rows} />
       </StatBox>
-    </>
-  );
+    ),
+  };
+  return only ? (boxes[only] ?? null) : <>{Object.values(boxes)}</>;
 }

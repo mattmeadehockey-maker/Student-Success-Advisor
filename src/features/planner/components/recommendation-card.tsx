@@ -27,6 +27,27 @@ export function RecommendationCard({
 }) {
   const state = cardState(mark);
   const chip = chipLabel(card, today);
+  // An answered card shrinks to one line so it stops taking room from the ones still open.
+  if (state !== "open") {
+    return (
+      <article
+        aria-label={card.text}
+        className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-1.5"
+      >
+        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" title={card.text}>
+          {courseColor && <CourseDot color={courseColor} className="mr-2 align-middle" />}
+          {card.text}
+        </p>
+        <RecommendationActions
+          recommendationKey={card.key}
+          state={state}
+          task={card.task}
+          courses={courses}
+          today={today}
+        />
+      </article>
+    );
+  }
   return (
     <article
       aria-label={card.text}

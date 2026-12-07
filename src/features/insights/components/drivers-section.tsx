@@ -14,7 +14,7 @@ import { crunchFor, journalInsightsFor, spilloverFor, timingFor, weekdayFor } fr
 const NOT_ENOUGH = "Not enough scores on both sides to compare yet.";
 
 /** The habits and circumstances that move your scores, most actionable first. */
-export async function DriversSection({ semesterId }: { semesterId: string | undefined }) {
+export async function DriversSection({ semesterId, only }: { semesterId: string | undefined; only?: string }) {
   const ctx = await getStatisticsContext(semesterId);
 
   const timing = timingFor(ctx);
@@ -23,11 +23,10 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
   const spill = spilloverFor(ctx);
   const journal = journalInsightsFor(ctx);
 
-  return (
-    <>
-      <WeekdayBox weekday={weekday} />
-      <TimingBox timing={timing} />
-
+  const boxes: Record<string, React.ReactNode> = {
+    "day-of-week": <WeekdayBox weekday={weekday} />,
+    "early-submission": <TimingBox timing={timing} />,
+    "busy-weeks": (
       <StatBox
         id="busy-weeks"
         title="Busy weeks vs light weeks"
@@ -55,7 +54,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
           </p>
         )}
       </StatBox>
-
+    ),
+    "class-spillover": (
       <StatBox
         id="class-spillover"
         title="How one course affects another"
@@ -85,7 +85,8 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
           </li>
         </ul>
       </StatBox>
-
+    ),
+    "life-events": (
       <StatBox
         id="life-events"
         title="How journal entries affect your scores"
@@ -118,6 +119,7 @@ export async function DriversSection({ semesterId }: { semesterId: string | unde
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">A pattern, not proof of cause.</p>
       </StatBox>
-    </>
-  );
+    ),
+  };
+  return only ? (boxes[only] ?? null) : <>{Object.values(boxes)}</>;
 }

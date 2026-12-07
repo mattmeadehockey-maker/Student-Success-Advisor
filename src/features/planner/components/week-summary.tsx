@@ -1,6 +1,5 @@
 import type { StripDay } from "@/features/planner/data/today";
 import type { WeekLoad } from "@/features/planner/plan/load";
-import { LoadLabel } from "./load-label";
 import { cn } from "@/shared/lib/utils";
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -53,11 +52,10 @@ export function WeekSummary({
           </span>
         ))}
       </div>
-      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {heaviest.dueHours > 0
           ? `Heaviest day: ${heaviest.label}, ${Math.round(heaviest.dueHours)}h.`
           : "Nothing heavy this week."}
-        <LoadLabel load={load} compact />
       </p>
     </section>
   );
