@@ -900,3 +900,23 @@ export const chatMessages = sqliteTable(
 );
 
 export type ChatMessageRow = typeof chatMessages.$inferSelect;
+
+/** Warnings the student dismissed, saved to the account so they follow the student across devices and list in Settings. */
+export const dismissedWarnings = sqliteTable(
+  "dismissed_warnings",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    /** The warning's stable id (the one Hideable uses in the page). */
+    key: text("key").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    href: text("href"),
+    dismissedAt: createdAt(),
+  },
+  (t) => [uniqueIndex("dismissed_warnings_student_key").on(t.studentId, t.key)],
+);
+
+export type DismissedWarningRow = typeof dismissedWarnings.$inferSelect;

@@ -250,7 +250,13 @@ export function ReviewWorkbench({
   return (
     <div className="flex flex-1 flex-col gap-3">
       {draft.warnings.length > 0 && (
-        <Hideable id={`syllabus-flags-${docId}`} className="shrink-0">
+        <Hideable
+          id={`syllabus-flags-${docId}`}
+          className="shrink-0"
+          title={`Gemini flagged ${draft.warnings.length} thing${draft.warnings.length === 1 ? "" : "s"} while reading ${courseLabel ?? draft.course.name ?? "a syllabus"}`}
+          detail={draft.warnings[0]}
+          href={`/syllabus/${docId}`}
+        >
           <details className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
               <Sparkles className="size-4 shrink-0" aria-hidden />

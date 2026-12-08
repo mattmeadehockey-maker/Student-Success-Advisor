@@ -10,6 +10,8 @@ import { EarlierSemesters } from "@/features/data/transcript/components/earlier-
 import { GpaCards } from "./gpa-cards";
 import { SemesterList, type SemesterItem } from "./semester-list";
 
+const creditsText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
 /** One course as a row: where it stands, its goal and what is next. */
 function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
   return (
@@ -64,10 +66,16 @@ export async function CoursesTab() {
     </ul>
   );
 
-  const items: SemesterItem[] = groups.map(({ semester, cards }) => ({
+  const items: SemesterItem[] = groups.map(({ semester, cards, gpa }) => ({
     id: semester.id,
     name: semester.name,
-    courseCount: cards.length,
+    meta: (
+      <>
+        {cards.length} {cards.length === 1 ? "course" : "courses"}
+        {gpa.credits > 0 && ` · ${creditsText(gpa.credits)} credits`}
+        {gpa.gpa !== null ? ` · GPA ${gpa.gpa.toFixed(2)}` : cards.length > 0 ? " · No GPA yet" : ""}
+      </>
+    ),
     content:
       cards.length > 0 ? (
         gridFor(cards)

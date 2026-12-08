@@ -87,7 +87,7 @@ function PastCourseCard({ c }: { c: PastCourseView }) {
 export async function EarlierSemesters() {
   const { terms, openMismatches } = await getTranscriptHistory();
   return (
-    <section aria-label="Earlier semesters" className="mt-3 space-y-2">
+    <section aria-label="Earlier semesters" className="mt-5 space-y-3">
       {openMismatches > 0 && (
         <p role="status" className="rounded-md border border-amber-500/60 p-2 text-sm">
           {openMismatches === 1 ? "1 difference" : `${openMismatches} differences`} between your transcript and the app.{" "}
@@ -102,21 +102,10 @@ export async function EarlierSemesters() {
           id: t.id,
           name: t.name,
           stats: (
-            <span className="flex flex-wrap items-baseline justify-end gap-x-4 gap-y-0.5 pr-1 text-xs text-muted-foreground tabular-nums">
-              <span>
-                Semester GPA{" "}
-                <strong className="text-sm text-foreground">{t.gpa !== null ? t.gpa.toFixed(2) : "Pass/fail"}</strong>
-              </span>
-              <span>
-                Cumulative GPA{" "}
-                <strong className="text-sm text-foreground">
-                  {t.cumulativeGpa !== null ? t.cumulativeGpa.toFixed(2) : "—"}
-                </strong>
-              </span>
-              <span>
-                {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)} credits
-              </span>
-            </span>
+            <>
+              {t.courses.length} {t.courses.length === 1 ? "course" : "courses"} · {credits(t.creditsEarned)} credits ·
+              GPA {t.gpa !== null ? t.gpa.toFixed(2) : "Pass/fail"}
+            </>
           ),
           content: (
             <>

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { Hideable } from "@/shared/components/hideable";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
-import { CourseDot } from "@/shared/components/course-chip";
+import { CourseNameEdit } from "@/features/courses/components/course-name-edit";
 import { CourseWorkbench } from "@/features/courses/components/course-workbench";
 import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
 import { getCourseDetail } from "@/shared/data/courses";
+import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { getCourseSyllabi } from "@/features/courses/data/syllabus";
 
 export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
@@ -26,12 +26,12 @@ async function SyllabusNote({ courseId }: { courseId: string }) {
   const latest = docs.find((d) => d.status === "confirmed") ?? docs[0];
   if (!latest)
     return (
-      <span className="text-xs text-muted-foreground">
+      <span className="rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground">
         No syllabus yet. Grades follow Canvas&apos;s assignment groups.
       </span>
     );
   return (
-    <span className="flex max-w-[28rem] items-center gap-1.5 text-xs text-muted-foreground">
+    <span className="flex max-w-[22rem] items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
       <Link
         href={`/syllabus/${latest.id}`}
         title={`${latest.originalName} · ${latest.when}`}
@@ -71,40 +71,58 @@ async function CourseDetailContent({
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <Breadcrumb trail={[{ label: "Gradebook", href: "/gradebook" }, { label: s.code }]} />
-          <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
-            <CourseDot color={s.color} className="size-3 self-center" />
-            {s.code} <span className="truncate font-normal text-muted-foreground">{officialLine(s)}</span>
+          <h1 className="font-heading text-[26px] leading-tight font-semibold tracking-tight">
+            <CourseNameEdit
+              courseId={s.id}
+              color={s.color}
+              label={s.code}
+              officialCode={s.officialCode}
+              displayName={s.displayName}
+              officialTitle={officialLine(s)}
+            />
           </h1>
-          <p className="text-[13px] text-muted-foreground">
+          <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="About this course">
             {[
               d.instructor,
               d.term ?? canvasNameParts(s.name)?.term,
               canvasNameParts(s.name)?.section,
               s.gradingMode === "weighted" ? "Weighted categories" : "Total points",
             ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+              .filter((t): t is string => !!t)
+              .map((t) => (
+                <li key={t} className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+                  {t}
+                </li>
+              ))}
+          </ul>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <SyllabusNote courseId={s.id} />
           <Link
             href={`/settings/connections?course=${s.id}#upload`}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
           >
             <Upload aria-hidden /> Update syllabus
           </Link>
-          <Link href={`/settings/courses/${s.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <Link
+            href={`/settings/courses/${s.id}`}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
+          >
             <Settings aria-hidden /> Course settings
           </Link>
         </div>
       </header>
 
       {d.rules.length > 0 && (
-        <Hideable id={`rules-${s.id}-${d.rules.length}`} className="shrink-0">
+        <Hideable
+          id={`rules-${s.id}-${d.rules.length}`}
+          className="shrink-0"
+          title={`${d.rules.length} grading rule${d.rules.length === 1 ? "" : "s"} not modeled in ${s.displayName ?? s.code}`}
+          detail={d.rules[0].description}
+          href={`/courses/${s.id}`}
+        >
           {/* One line until opened, so it never pushes the rest off screen. */}
           <details
             className="group shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-1.5 text-sm"
@@ -148,7 +166,15 @@ async function CourseDetailContent({
         targetGrade={s.targetGrade}
         passingPercent={d.passingPercent}
         timeZone={d.student.timezone}
-        canvasCurrentScore={d.canvasCurrentScore}
+        canvasCheck={d.canvasCheck}
+        canvasDay={
+          d.canvasScoreSyncedAt
+            ? formatDay(ymdInTz(new Date(d.canvasScoreSyncedAt), d.student.timezone), {
+                month: "short",
+                day: "numeric",
+              })
+            : null
+        }
         history={d.history}
         color={s.color}
         initialTab={typeof tab === "string" ? tab : undefined}

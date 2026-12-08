@@ -1,14 +1,14 @@
 "use client";
 
-import { ChevronRight, GripVertical } from "lucide-react";
 import { startTransition, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { resetPastSemesterOrder, setPastSemesterOrder } from "@/features/data/transcript/past-actions";
 import { cn } from "@/shared/lib/utils";
+import { SemesterHeadingRow } from "@/features/courses/components/semester-heading";
 
 export interface PastSemesterItem {
   id: string;
   name: string;
-  /** The right-hand numbers on the bar (rendered on the server). */
+  /** The quiet numbers on the heading (rendered on the server). */
   stats: ReactNode;
   /** The semester's course cards (rendered on the server). */
   content: ReactNode;
@@ -103,7 +103,7 @@ export function PastSemesterList({ items, reordered }: { items: PastSemesterItem
           Put earlier semesters back newest first
         </button>
       )}
-      <ul className="space-y-2" aria-label="Earlier semesters" hidden={shown.length === 0}>
+      <ul className="space-y-5" aria-label="Earlier semesters" hidden={shown.length === 0}>
         {shown.map((item, index) => {
           const isOpen = open.has(item.id) && dragId === null;
           return (
@@ -111,48 +111,35 @@ export function PastSemesterList({ items, reordered }: { items: PastSemesterItem
               key={item.id}
               onDragOver={(e) => onDragOverRow(e, item.id)}
               onDrop={(e) => e.preventDefault()}
-              className={cn(
-                "overflow-hidden rounded-md border",
-                dragId === item.id && "border-primary bg-primary/5 opacity-70",
-              )}
+              className={cn("rounded-lg transition-colors", dragId === item.id && "bg-primary/5 opacity-70")}
             >
-              <div
-                className="flex items-center gap-1.5 bg-muted px-2 py-1.5"
+              <SemesterHeadingRow
+                name={item.name}
+                isOpen={isOpen}
+                onToggle={() => toggle(item.id)}
                 draggable
                 onDragStart={(e) => onDragStart(e, item.id)}
                 onDragEnd={() => {
                   setDragId(null);
                   save(order);
                 }}
-              >
-                <button
-                  type="button"
-                  aria-label={`Reorder ${item.name}: drag, or use the up and down arrow keys (position ${index + 1} of ${shown.length})`}
-                  title="Drag to reorder"
-                  onKeyDown={(e) => onHandleKey(e, item.id)}
-                  className="shrink-0 cursor-grab rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
-                >
-                  <GripVertical className="size-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggle(item.id)}
-                  aria-expanded={isOpen}
-                  aria-label={`${isOpen ? "Hide" : "Show"} ${item.name}`}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <ChevronRight
-                    className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-90")}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 truncate px-1.5 text-base font-bold">{item.name}</span>
-                  <span className="ml-auto shrink-0">{item.stats}</span>
-                </button>
-              </div>
+                grip={{
+                  label: `Reorder ${item.name}: drag, or use the up and down arrow keys (position ${index + 1} of ${shown.length})`,
+                  onKeyDown: (e) => onHandleKey(e, item.id),
+                }}
+                title={
+                  <button
+                    type="button"
+                    onClick={() => toggle(item.id)}
+                    className="max-w-full truncate rounded-sm text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {item.name}
+                  </button>
+                }
+                meta={item.stats}
+              />
               {isOpen && (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 border-t px-3 py-3">
-                  {item.content}
-                </div>
+                <div className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">{item.content}</div>
               )}
             </li>
           );

@@ -17,10 +17,7 @@ export const metadata: Metadata = { title: "Journal" };
 export default function JournalPage() {
   return (
     <>
-      <PageHeader
-        title="Journal"
-        description="Note anything that may affect your grades. Each entry gets a numbered marker on the charts."
-      />
+      <PageHeader title="Journal" description="Note anything that may affect your grades." />
       <Suspense fallback={<Loading label="your journal" />}>
         <JournalContent />
       </Suspense>

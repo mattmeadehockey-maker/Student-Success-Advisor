@@ -17,9 +17,10 @@ import { activeDemoStudent } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/shared/db/mappers";
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
-import { gpaSummary, withFinalGrade, type FinalGrade, type GpaCourse } from "@/shared/gpa";
+import { computeGpa, gpaSummary, withFinalGrade, type FinalGrade, type GpaCourse, type GpaResult } from "@/shared/gpa";
 import { studentScale, withDefaultScale } from "@/shared/data/gpa-store";
 import { listSemesters } from "@/shared/semesters/semesters";
+import { canvasCheck, type CanvasCheck } from "@/features/courses/lib/canvas-check";
 import { loadFinalGrades, loadHistory } from "@/features/data/transcript/history";
 import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, type GradeResult } from "@/shared/grades";
 
@@ -104,7 +105,7 @@ export interface SemesterCourseCard extends CourseCard {
 /** The Gradebook's Courses tab: every semester in the student's order, each with its course cards. */
 export async function getSemesterGroups(): Promise<{
   student: Student;
-  groups: (SemesterGroup & { cards: SemesterCourseCard[] })[];
+  groups: (SemesterGroup & { cards: SemesterCourseCard[]; gpa: GpaResult })[];
   /** Courses with no semester (should not happen; shown rather than lost). */
   unsorted: SemesterCourseCard[];
   /** GPA as of today: the newest semester, the cumulative before it, and the cumulative with it. */
@@ -120,11 +121,11 @@ export async function getSemesterGroups(): Promise<{
       { ...summarizeCourse(b, now), history: courseHistory(b, now), final: finals.get(b.id) ?? null },
     ]),
   );
-  const groups = listSemesters(db, student.id).map((semester) => ({
+  const semesterGroups = listSemesters(db, student.id).map((semester) => ({
     semester,
     cards: bundles.filter((b) => b.semesterId === semester.id).map((b) => cardOf.get(b.id)!),
   }));
-  const known = new Set(groups.map((g) => g.semester.id));
+  const known = new Set(semesterGroups.map((g) => g.semester.id));
   const unsorted = bundles.filter((b) => !b.semesterId || !known.has(b.semesterId)).map((b) => cardOf.get(b.id)!);
   // A finished course counts with its final grade from the transcript; any other with its letter today.
   const forGpa = (c: SemesterCourseCard): GpaCourse =>
@@ -134,7 +135,7 @@ export async function getSemesterGroups(): Promise<{
     );
   const scaleRows = studentScale(db, student.id);
   const gpa = gpaSummary(
-    groups.map((g) => ({ id: g.semester.id, name: g.semester.name, courses: g.cards.map(forGpa) })),
+    semesterGroups.map((g) => ({ id: g.semester.id, name: g.semester.name, courses: g.cards.map(forGpa) })),
     unsorted.map(forGpa),
     scaleRows,
     student.priorGpa !== null && student.priorCredits !== null
@@ -142,7 +143,12 @@ export async function getSemesterGroups(): Promise<{
       : null,
     loadHistory(db, student.id, scaleRows),
   );
-  return { student, groups, unsorted, gpa };
+  return {
+    student,
+    groups: semesterGroups.map((g) => ({ ...g, gpa: computeGpa(g.cards.map(forGpa), scaleRows) })),
+    unsorted,
+    gpa,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -170,6 +176,10 @@ export interface CourseDetail {
   /** The student's own passing line for a Pass / Fail target; null = the scale's lowest passing letter. */
   passingPercent: number | null;
   canvasCurrentScore: number | null;
+  /** When Canvas's score was stored (ms since epoch), or null when it never was. */
+  canvasScoreSyncedAt: number | null;
+  /** How Canvas's reported grade compares with ours; null when there is nothing to say. */
+  canvasCheck: CanvasCheck | null;
   input: CourseGradeInput;
   current: GradeResult;
   categories: {
@@ -206,6 +216,13 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail | 
     term: bundle.term,
     passingPercent: bundle.passingPercent,
     canvasCurrentScore: bundle.canvasCurrentScore,
+    canvasScoreSyncedAt: bundle.canvasScoreSyncedAt?.getTime() ?? null,
+    canvasCheck: canvasCheck({
+      ours: currentGrade(input).percent,
+      canvas: bundle.canvasCurrentScore,
+      syncedAt: bundle.canvasScoreSyncedAt?.getTime() ?? null,
+      now: now.getTime(),
+    }),
     input,
     current: currentGrade(input),
     categories: categories.map((c) => ({

@@ -1,6 +1,5 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { Breadcrumb } from "@/shared/app-shell/breadcrumb";
 import { PageHeader } from "@/shared/app-shell/page-header";
 
 /** One screen of Settings: a way back to the list, a title, and the form(s). */
@@ -15,9 +14,6 @@ export function SettingsScreen({
 }) {
   return (
     <>
-      <div className="mb-2">
-        <Breadcrumb trail={[{ label: "Settings", href: "/settings" }, { label: title }]} />
-      </div>
       <PageHeader title={title} description={description} />
       <div className="max-w-3xl space-y-4">{children}</div>
     </>

@@ -82,7 +82,9 @@ export function StatBox({
         </h3>
         <span className="flex items-center gap-2">
           <ConfidenceLabel sampleSize={sampleSize} quietWhenStrong />
-          {id && !detailOpen && <DismissButton id={id} />}
+          {id && !detailOpen && (
+            <DismissButton id={id} title={`Hidden statistic: ${title}`} detail={takeaway} href={link?.href} />
+          )}
         </span>
       </header>
       {takeaway && <p className="ui-finding">{takeaway}</p>}

@@ -103,8 +103,7 @@ export function JournalList({
             No entries yet. Use the <strong className="text-foreground">Add</strong> view to note a busy week, a trip,
             or anything else that may affect your grades.
           </>
-        )}{" "}
-        Each entry gets a numbered marker on the Insights charts.
+        )}
       </p>
     );
   }

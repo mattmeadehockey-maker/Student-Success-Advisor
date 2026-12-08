@@ -193,7 +193,13 @@ export function Crumb({ courses }: { courses: MenuCourse[] }) {
     <p className="truncate text-sm text-muted-foreground" aria-label="You are here">
       {child && child.href !== item.href ? (
         <>
-          {item.label} <span aria-hidden>/</span> <span className="font-medium text-foreground">{child.label}</span>
+          <Link
+            href={item.href}
+            className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {item.label}
+          </Link>{" "}
+          <span aria-hidden>/</span> <span className="font-medium text-foreground">{child.label}</span>
         </>
       ) : (
         <span className="font-medium text-foreground">{item.label}</span>

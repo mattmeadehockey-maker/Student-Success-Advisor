@@ -7,6 +7,10 @@ import { isDemoActive } from "@/shared/data/demo";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { ChatLauncher } from "@/features/chat/components/chat-launcher";
+import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
+import { getCurrentStudent } from "@/shared/data/courses";
+import { db } from "@/shared/db/client";
+import { listDismissed } from "@/shared/warnings/store";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 /**
@@ -49,6 +53,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}>
             <ChatLauncher />
           </Suspense>
+          <Suspense fallback={null}>
+            <DismissedSync />
+          </Suspense>
         </main>
       </div>
     </div>
@@ -77,6 +84,12 @@ async function DemoBanner() {
 async function AppSidebar() {
   const [courses, isAdmin] = await Promise.all([getMenuCourses(), isAdminSession()]);
   return <Sidebar courses={courses} isAdmin={isAdmin} />;
+}
+
+/** Hands the warnings saved to the account to the browser, which hides them. */
+async function DismissedSync() {
+  const student = await getCurrentStudent();
+  return <HiddenWarningsSync keys={listDismissed(db, student.id).map((w) => w.key)} />;
 }
 
 /** "Courses / CHEM 201" in the top bar. */

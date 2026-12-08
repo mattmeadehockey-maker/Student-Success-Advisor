@@ -25,6 +25,8 @@ import { Slider } from "@/shared/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { updateAssignmentGrade } from "@/features/courses/actions";
+import { syncNow } from "@/features/data/canvas/actions";
+import type { CanvasCheck } from "@/features/courses/lib/canvas-check";
 import type { AssignmentRow, ChartPoint } from "@/shared/data/courses";
 import { formatDay, formatTime, ymdInTz } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
@@ -75,7 +77,10 @@ interface Props {
   /** The student's own passing line for a Pass / Fail target, or null for the scale's lowest passing letter. */
   passingPercent: number | null;
   timeZone: string;
-  canvasCurrentScore: number | null;
+  /** How the grade Canvas last reported compares with ours; null when there is nothing to say. */
+  canvasCheck: CanvasCheck | null;
+  /** The day Canvas's score was stored, as text ("Dec 3"), or null. */
+  canvasDay: string | null;
   /** Grade over time and the course color, for the path chart. */
   history: ChartPoint[];
   color: string;
@@ -101,7 +106,8 @@ export function CourseWorkbench({
   targetGrade,
   passingPercent,
   timeZone,
-  canvasCurrentScore,
+  canvasCheck,
+  canvasDay,
   history,
   color,
   initialTab,
@@ -304,13 +310,11 @@ export function CourseWorkbench({
                 </Button>
               </div>
             )}
-            {canvasCurrentScore !== null &&
-              current.percent !== null &&
-              Math.abs(current.percent - canvasCurrentScore) > 1 && (
-                <div className="basis-full">
-                  <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />
-                </div>
-              )}
+            {canvasCheck && (
+              <div className="basis-full">
+                <CanvasCheckLine check={canvasCheck} day={canvasDay} />
+              </div>
+            )}
           </section>
 
           <section className={panelClass} aria-label="What you can still change">
@@ -652,11 +656,41 @@ function Key({ line, color, label }: { line: "solid" | "dashed" | "dotted"; colo
   );
 }
 
-function CanvasCheck({ ours, canvas }: { ours: number | null; canvas: number }) {
-  const differs = ours !== null && Math.abs(ours - canvas) > 1;
+function CanvasCheckLine({ check, day }: { check: CanvasCheck; day: string | null }) {
+  const [pending, startSync] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  const when = day ? ` on ${day}` : "";
   return (
-    <div className={cn("mt-1 text-xs", differs ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
-      Canvas says {canvas.toFixed(1)}%{differs ? " — differs by more than 1 pt" : ""}
+    <div
+      className={cn(
+        "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs",
+        check.kind === "differs" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+      )}
+    >
+      {check.kind === "differs" ? (
+        <span>
+          Canvas reported {check.canvas.toFixed(1)}%{when}, more than 1 point from this grade. Usually a Canvas rule
+          this page doesn&apos;t model, or grades Canvas hides.
+        </span>
+      ) : (
+        <span>
+          Canvas last reported {check.canvas.toFixed(1)}%{when}, so it may be out of date.
+        </span>
+      )}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          startSync(async () => {
+            const r = await syncNow();
+            setMessage(r.ok ? null : r.message);
+          })
+        }
+        className="underline underline-offset-4 hover:text-foreground disabled:opacity-60"
+      >
+        {pending ? "Refreshing…" : "Refresh from Canvas"}
+      </button>
+      {message && <span role="status">{message}</span>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, GripVertical, Loader2, Plus } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import {
   startTransition,
   useEffect,
@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/shared/ui/button";
+import { hoverControl, SemesterHeadingRow } from "./semester-heading";
 import { Input } from "@/shared/ui/input";
 import { createSemester, renameSemester, setSemesterOrder } from "@/shared/semesters/actions";
 import { SEMESTER_NAME_MAX } from "@/shared/semesters/limits";
@@ -21,7 +22,8 @@ import { cn } from "@/shared/lib/utils";
 export interface SemesterItem {
   id: string;
   name: string;
-  courseCount: number;
+  /** The quiet numbers on the heading: course count, credits and GPA. */
+  meta: ReactNode;
   /** The course previews (rendered on the server). */
   content: ReactNode;
   /** The syllabus upload for this semester. */
@@ -137,7 +139,7 @@ export function SemesterList({ items }: { items: SemesterItem[] }) {
           </p>
         </div>
       )}
-      <ul className="space-y-2" aria-label="Semesters">
+      <ul className="space-y-5" aria-label="Semesters">
         {shown.map((item, index) => {
           const isOpen = open.has(item.id) && dragId === null;
           return (
@@ -145,10 +147,7 @@ export function SemesterList({ items }: { items: SemesterItem[] }) {
               key={item.id}
               onDragOver={(e) => onDragOverRow(e, item.id)}
               onDrop={(e) => e.preventDefault()}
-              className={cn(
-                "overflow-hidden rounded-md border",
-                dragId === item.id && "border-primary bg-primary/5 opacity-70",
-              )}
+              className={cn("rounded-lg transition-colors", dragId === item.id && "bg-primary/5 opacity-70")}
             >
               <SemesterHeader
                 item={item}
@@ -161,7 +160,7 @@ export function SemesterList({ items }: { items: SemesterItem[] }) {
                 onHandleKey={(e) => onHandleKey(e, item.id)}
               />
               {isOpen && (
-                <div className="space-y-3 border-t px-3 py-3">
+                <div className="mt-1.5 space-y-3">
                   {item.content}
                   {item.upload}
                 </div>
@@ -228,80 +227,83 @@ function SemesterHeader({
   };
 
   return (
-    <div
-      className="flex items-center gap-1.5 bg-muted px-2 py-1.5"
+    <SemesterHeadingRow
+      name={item.name}
+      isOpen={isOpen}
+      onToggle={onToggle}
       draggable={!editing}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-    >
-      <button
-        type="button"
-        aria-label={`Reorder ${item.name}: drag, or use the up and down arrow keys (position ${index + 1} of ${total})`}
-        title="Drag to reorder"
-        onKeyDown={onHandleKey}
-        className="shrink-0 cursor-grab rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
-      >
-        <GripVertical className="size-4" aria-hidden />
-      </button>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        aria-label={`${isOpen ? "Hide" : "Show"} ${item.name}`}
-        className="shrink-0 rounded-sm p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ChevronRight className={cn("size-4 transition-transform", isOpen && "rotate-90")} aria-hidden />
-      </button>
-      {editing ? (
-        <form
-          className="flex min-w-0 flex-1 items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            commit();
-          }}
-        >
-          <Input
-            ref={inputRef}
-            value={draft}
-            maxLength={SEMESTER_NAME_MAX}
-            aria-label="Semester name"
-            aria-invalid={error ? true : undefined}
-            disabled={busy}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => !busy && commit()}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                setEditing(false);
-              }
+      grip={{
+        label: `Reorder ${item.name}: drag, or use the up and down arrow keys (position ${index + 1} of ${total})`,
+        onKeyDown: onHandleKey,
+      }}
+      meta={item.meta}
+      title={
+        editing ? (
+          <form
+            className="flex min-w-0 items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
             }}
-            className="h-8 max-w-xs"
-          />
-          {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />}
-          {error && (
-            <span role="alert" className="text-xs text-destructive">
-              {error}
-            </span>
-          )}
-        </form>
-      ) : (
-        <button
-          type="button"
-          onClick={start}
-          title="Click to rename"
-          className="min-w-0 truncate rounded-sm px-1.5 py-0.5 text-left text-base font-bold hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {item.name}
-        </button>
-      )}
-      <span className="ml-auto shrink-0 pr-1 text-xs text-muted-foreground">
-        {item.courseCount} {item.courseCount === 1 ? "course" : "courses"}
-      </span>
-    </div>
+          >
+            <Input
+              ref={inputRef}
+              value={draft}
+              maxLength={SEMESTER_NAME_MAX}
+              aria-label="Semester name"
+              aria-invalid={error ? true : undefined}
+              disabled={busy}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => !busy && commit()}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setEditing(false);
+                }
+              }}
+              className="h-8 w-48 rounded-full px-3"
+            />
+            {busy && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />}
+            {error && (
+              <span role="alert" className="text-xs font-normal text-destructive">
+                {error}
+              </span>
+            )}
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="max-w-full truncate rounded-sm text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {item.name}
+          </button>
+        )
+      }
+      actions={
+        !editing && (
+          <button
+            type="button"
+            onClick={start}
+            aria-label={`Rename ${item.name}`}
+            title="Rename"
+            className={cn(
+              hoverControl,
+              "shrink-0 rounded-full p-1 text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+            )}
+          >
+            <Pencil className="size-3.5" aria-hidden />
+          </button>
+        )
+      }
+    />
   );
 }
 
 function AddSemester() {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startAdd] = useTransition();
@@ -313,27 +315,51 @@ function AddSemester() {
     setError(null);
     startAdd(async () => {
       const result = await createSemester(null, fd);
-      if (result.ok) setName("");
-      else setError(result.message);
+      if (result.ok) {
+        setName("");
+        setOpen(false);
+      } else setError(result.message);
     });
   };
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Plus className="size-4" aria-hidden /> Add semester
+      </button>
+    );
 
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
       <Input
+        autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
         maxLength={SEMESTER_NAME_MAX}
         placeholder="New semester, e.g. Fall 2027"
         aria-label="New semester name"
         aria-invalid={error ? true : undefined}
-        className="h-8 max-w-xs"
+        className="h-8 w-64 rounded-full px-3"
         disabled={pending}
       />
-      <Button type="submit" size="sm" variant="outline" disabled={pending || !name.trim()}>
+      <Button type="submit" size="sm" variant="outline" className="rounded-full" disabled={pending || !name.trim()}>
         {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
-        Add semester
+        Add
       </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
+        Cancel
+      </button>
       {error && (
         <span role="alert" className="text-xs text-destructive">
           {error}

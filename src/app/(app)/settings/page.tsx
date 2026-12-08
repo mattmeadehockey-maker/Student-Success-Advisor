@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { CourseDot } from "@/shared/components/course-chip";
-import { ShowHiddenWarnings } from "@/shared/components/show-hidden-warnings";
+import { DismissedWarnings } from "@/shared/warnings/dismissed-warnings";
+import { listDismissed } from "@/shared/warnings/store";
 import { SettingsRow } from "@/shared/settings/parts";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
@@ -86,13 +87,6 @@ async function SettingsList() {
         />
       </Group>
 
-      <section aria-label="Warnings" className="space-y-1.5">
-        <h2 className="label-caps">Warnings</h2>
-        <div className="rounded-lg border bg-card px-4 py-3">
-          <ShowHiddenWarnings />
-        </div>
-      </section>
-
       {bundles.length === 0 && (
         <Group title="Courses">
           <li className="px-4 py-3 text-sm text-muted-foreground">
@@ -114,6 +108,16 @@ async function SettingsList() {
           ))}
         </Group>
       ))}
+
+      <DismissedWarnings
+        items={listDismissed(db, student.id).map((w) => ({
+          key: w.key,
+          title: w.title,
+          detail: w.detail,
+          href: w.href,
+          when: formatDay(w.dismissedAt.toISOString().slice(0, 10), { month: "short", day: "numeric" }),
+        }))}
+      />
     </div>
   );
 }

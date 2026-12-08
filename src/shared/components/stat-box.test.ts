@@ -1,8 +1,11 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONFIDENCE_THRESHOLDS } from "@/shared/config";
 import { StatBox } from "./stat-box";
+
+// The dismiss button saves to the account through a server action; the markup tests never click it.
+vi.mock("@/shared/warnings/actions", () => ({ dismissWarning: () => Promise.resolve() }));
 import { ShowDetail } from "./show-detail";
 
 const enough = CONFIDENCE_THRESHOLDS.high;
