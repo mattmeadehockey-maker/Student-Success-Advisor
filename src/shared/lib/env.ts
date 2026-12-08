@@ -14,7 +14,7 @@ function read(name: string): string | undefined {
 export function serverEnv() {
   return {
     geminiApiKey: read("GEMINI_API_KEY"),
-    geminiModel: read("GEMINI_MODEL") ?? "gemini-2.5-flash",
+    geminiModel: read("GEMINI_MODEL") ?? "gemini-3.5-flash-lite",
     canvasBaseUrl: read("CANVAS_BASE_URL"),
     canvasToken: read("CANVAS_TOKEN"),
     canvasIcsUrl: read("CANVAS_ICS_URL"),
