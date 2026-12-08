@@ -86,12 +86,16 @@ export const students = sqliteTable("students", {
   timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
   /** True once the student closed the first-run checklist (on Home). */
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
-  /** Letter cutoffs and GPA points the student set; null means the Babson defaults (src/lib/gpa.ts). */
+  /** Letter cutoffs and GPA points the student set; null means the standard defaults (src/lib/gpa.ts). */
   /** Cumulative GPA from before the courses tracked here, entered by hand (null when not given). */
   priorGpa: real("prior_gpa"),
   /** The graded credits that GPA is based on. */
   priorCredits: integer("prior_credits"),
   gradeScale: text("grade_scale", { mode: "json" }).$type<{ letter: string; minPercent: number; points: number }[]>(),
+  /** Latin-honors GPA cutoffs the student set (lowest to highest); null means the defaults in shared/gpa/honors.ts. */
+  honorsCutoffs: text("honors_cutoffs", { mode: "json" }).$type<{ label: string; minGpa: number }[]>(),
+  /** Credits needed to graduate, for the GPA path (null when not given). */
+  creditsRequired: integer("credits_required"),
   /** Daily plan cap (section 6). */
   dailyHoursCap: real("daily_hours_cap").notNull().default(3),
   createdAt: createdAt(),

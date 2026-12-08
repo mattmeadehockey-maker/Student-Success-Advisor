@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { ChevronRight } from "lucide-react";
 import { Suspense } from "react";
+import { PageHeader } from "@/shared/app-shell/page-header";
 import { StatBoxSkeleton } from "@/shared/components/stat-box";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { SectionHeader } from "@/shared/components/section-header";
 import { GpaPath } from "@/features/planner/components/gpa-path";
-import { MonthTab } from "@/features/planner/components/month-tab";
 import { NextSection } from "@/features/planner/components/next-section";
 import { PlanHeader } from "@/features/planner/components/plan-header";
 import { SemesterTab } from "@/features/planner/components/semester-tab";
@@ -25,9 +25,12 @@ export const metadata: Metadata = { title: "Plan" };
  */
 export default function PlanPage({ searchParams }: PageProps<"/planner/plan">) {
   return (
-    <Suspense fallback={<StatBoxSkeleton wide />}>
-      <PlanBody searchParams={searchParams} />
-    </Suspense>
+    <>
+      <PageHeader title="Plan" />
+      <Suspense fallback={<StatBoxSkeleton wide />}>
+        <PlanBody searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
@@ -42,7 +45,6 @@ async function PlanBody({ searchParams }: { searchParams: Promise<Record<string,
         <PlanHeader view={view} />
       </Suspense>
       {view === "week" && <WeekTab />}
-      {view === "month" && <MonthTab />}
       {view === "semester" && (
         <>
           <SemesterTab />

@@ -53,6 +53,19 @@ export function parseProfile(fd: FormData): ProfileInput {
   };
 }
 
+/** The saved answers, or empty ones when none were given. */
+export function getProfile(db: Db, studentId: string): ProfileInput {
+  const row = db.select().from(accountProfiles).where(eq(accountProfiles.studentId, studentId)).get();
+  return {
+    school: row?.school ?? null,
+    classYear: row?.classYear ?? null,
+    major: row?.major ?? null,
+    expectedGraduation: row?.expectedGraduation ?? null,
+    heardFrom: row?.heardFrom ?? null,
+    heardFromNote: row?.heardFromNote ?? null,
+  };
+}
+
 /** Whether Home should still show the card: nothing saved, answered or skipped yet. */
 export function profileCardOpen(db: Db, studentId: string): boolean {
   const row = db.select().from(accountProfiles).where(eq(accountProfiles.studentId, studentId)).get();

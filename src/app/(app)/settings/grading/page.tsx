@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { GradeScaleForm } from "@/shared/settings/grade-scale-form";
+import { DegreeGoalsForm } from "@/shared/settings/degree-goals-form";
 import { PriorGpaForm } from "@/shared/settings/prior-gpa-form";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -18,7 +19,7 @@ export default function GradingSettingsPage() {
   return (
     <SettingsScreen
       title="Grade scale & GPA"
-      description="The letter cutoffs and GPA points the app uses. The starting values are Babson College's."
+      description="The letter cutoffs and GPA points the app uses. The starting values are a common US scale; change any of them to match your school."
     >
       <Suspense fallback={<Loading label="your grade scale" />}>
         <GradingDetails />
@@ -69,6 +70,19 @@ async function GradingDetails() {
         </CardHeader>
         <CardContent>
           <PriorGpaForm gpa={student.priorGpa} credits={student.priorCredits} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Honors and degree</CardTitle>
+          <CardDescription className="text-xs">
+            The GPA each honors level needs at your school, and how many credits you need to graduate. They drive the
+            honors lines and the GPA you still need on Progress → GPA. Leave the cutoffs empty to use the suggested ones
+            shown in the boxes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DegreeGoalsForm honors={student.honorsCutoffs} creditsRequired={student.creditsRequired} />
         </CardContent>
       </Card>
     </>

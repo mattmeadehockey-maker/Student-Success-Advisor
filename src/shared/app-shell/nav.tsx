@@ -1,220 +1,301 @@
 "use client";
 
-import { BookOpen, House, ListTodo, Menu, NotebookPen, Settings, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  CalendarRange,
+  ChevronRight,
+  GraduationCap,
+  Menu,
+  NotebookPen,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sun,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
-import { moveHref, NAV_ORDER_KEY, NAV_STORAGE_KEY, orderedHrefs } from "./nav-state";
+import {
+  buildMenu,
+  destinations,
+  isChildActive,
+  isItemActive,
+  locate,
+  type MenuCourse,
+  type MenuIcon,
+} from "./menu";
+import { NAV_STORAGE_KEY } from "./nav-state";
 
-/**
- * The six main pages in the site map's order, then Settings. `href` names the section (and is what a saved order
- * stores); `to` is where the link goes when that differs (Insights opens its first tab without a redirect).
- */
-const LINKS = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/courses", label: "Courses", icon: BookOpen },
-  { href: "/journal", label: "Journal", icon: NotebookPen },
-  { href: "/planner", to: "/planner/calendar", label: "Planner", icon: ListTodo },
-  { href: "/settings", label: "Settings", icon: Settings },
-] as const satisfies readonly { href: string; to?: string; label: string; icon: unknown }[];
+const APP_NAME = "Student Success Advisor";
 
-function isActive(pathname: string | null, href: string) {
-  if (pathname === null) return false;
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
+const ICONS: Record<MenuIcon, LucideIcon> = {
+  today: Sun,
+  courses: BookOpen,
+  plan: CalendarRange,
+  progress: TrendingUp,
+  journal: NotebookPen,
+  settings: Settings,
+};
 
-/** Where a link goes, carrying the semester in the address over to the semester-aware pages. */
-function linkTarget(link: (typeof LINKS)[number], query: URLSearchParams | null): string {
-  const to = "to" in link ? link.to : link.href;
-  if (!query || !isSemesterAware(to)) return to;
+/** An address that keeps the chosen semester when it leads to a semester-aware page. */
+function target(href: string, query: URLSearchParams | null): string {
+  const [path, own] = href.split("?");
+  if (!query || !isSemesterAware(path)) return href;
   const choice = semesterChoice(Object.fromEntries(query.entries()), undefined);
-  const q = semesterQuery(choice.all && !allowsAllSemesters(to) ? { semesterId: null } : choice);
-  return q ? `${to}?${q}` : to;
+  const q = semesterQuery(choice.all && !allowsAllSemesters(path) ? { semesterId: null } : choice);
+  if (!q) return href;
+  return own ? `${path}?${own}&${q}` : `${path}?${q}`;
 }
 
-/** What a link does when it is dragged or moved with the keyboard; without it the links are plain. */
-interface Reorder {
-  onDragStart: (href: string) => void;
-  onDragOver: (href: string) => void;
-  onDragEnd: () => void;
-  onKeyMove: (href: string, by: -1 | 1) => void;
+/** On a phone the menu covers the page, so choosing a place closes it. */
+function closeOnPhone() {
+  if (window.matchMedia("(max-width: 767px)").matches) setNav("closed");
 }
+
+const linkClass =
+  "flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 /**
- * The links in the dark navigation column: an icon with its name underneath. Pure render;
- * `pathname` null = no active link (used as the static fallback). Pass `order` (addresses) to show the
- * links in the student's own order, and `reorder` to let them drag the links into a new one.
+ * The menu body. Pure render: `pathname` null = nothing active (the static fallback while the address loads).
+ * A section opens by itself while you are in it, and its chevron opens or closes it by hand.
  */
-export function NavLinks({
+export function SidebarLinks({
+  courses,
+  isAdmin,
   pathname,
+  view = null,
   query = null,
-  order,
-  reorder,
 }: {
+  courses: readonly MenuCourse[];
+  isAdmin: boolean;
   pathname: string | null;
-  /** The current address's query, to carry the chosen semester; null for none. */
+  view?: string | null;
   query?: URLSearchParams | null;
-  order?: readonly string[];
-  reorder?: Reorder;
 }) {
-  const byHref = new Map<string, (typeof LINKS)[number]>(LINKS.map((l) => [l.href, l]));
-  const shown = (order ?? LINKS.map((l) => l.href)).map((h) => byHref.get(h)).filter((l) => l !== undefined);
+  const menu = buildMenu(courses);
+  const [manual, setManual] = useState<Record<string, boolean>>({});
   return (
-    <nav className="flex flex-col gap-1" aria-label="Main">
-      {reorder && (
-        <p id="nav-reorder-help" className="sr-only">
-          Drag a link, or press Alt with the up or down arrow, to move it.
-        </p>
-      )}
-      {shown.map((link) => {
-        const { href, label, icon: Icon } = link;
-        const active = isActive(pathname, href);
+    <nav aria-label="Main" className="flex flex-col gap-0.5">
+      {menu.map((item) => {
+        const Icon = ICONS[item.icon];
+        const active = isItemActive(pathname, item);
+        const open = manual[item.id] ?? active;
+        const submenuId = `submenu-${item.id}`;
         return (
-          <Link
-            key={href}
-            href={linkTarget(link, query)}
-            data-nav-href={href}
-            aria-current={active ? "page" : undefined}
-            aria-describedby={reorder ? "nav-reorder-help" : undefined}
-            title={reorder ? `${label} (drag to move)` : label}
-            draggable={reorder ? true : undefined}
-            onDragStart={
-              reorder
-                ? (e: DragEvent) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", href);
-                    reorder.onDragStart(href);
-                  }
-                : undefined
-            }
-            onDragOver={
-              reorder
-                ? (e: DragEvent) => {
-                    e.preventDefault();
-                    reorder.onDragOver(href);
-                  }
-                : undefined
-            }
-            onDrop={reorder ? (e: DragEvent) => e.preventDefault() : undefined}
-            onDragEnd={reorder ? reorder.onDragEnd : undefined}
-            onKeyDown={
-              reorder
-                ? (e: KeyboardEvent) => {
-                    if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-                    e.preventDefault();
-                    reorder.onKeyMove(href, e.key === "ArrowUp" ? -1 : 1);
-                  }
-                : undefined
-            }
-            className={cn(
-              "flex flex-col items-center gap-1 rounded-md px-1 py-2.5 text-[11px] leading-none font-bold text-rail-foreground/85 transition-colors hover:bg-rail-foreground/15 hover:text-rail-foreground focus-visible:outline-2 focus-visible:outline-rail-foreground",
-              active && "bg-rail-foreground text-rail hover:bg-rail-foreground hover:text-rail",
+          <div key={item.id}>
+            <div className="flex items-center gap-1">
+              <Link
+                href={target(item.href, query)}
+                aria-current={active && !item.children ? "page" : undefined}
+                onClick={closeOnPhone}
+                className={cn(linkClass, active && "bg-accent font-medium text-foreground hover:bg-accent")}
+              >
+                <Icon className="size-[18px] shrink-0" aria-hidden />
+                <span className="truncate">{item.label}</span>
+              </Link>
+              {item.children && (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={submenuId}
+                  aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}
+                  onClick={() => setManual((m) => ({ ...m, [item.id]: !open }))}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} aria-hidden />
+                </button>
+              )}
+            </div>
+            {item.children && open && (
+              <ul id={submenuId} className="mt-0.5 mb-1.5 ml-6 flex flex-col gap-px border-l pl-3">
+                {item.children.map((child) => {
+                  const here = isChildActive(pathname, view, child);
+                  return (
+                    <li key={child.href}>
+                      <Link
+                        href={target(child.href, query)}
+                        aria-current={here ? "page" : undefined}
+                        onClick={closeOnPhone}
+                        className={cn(
+                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                          here && "bg-muted font-medium text-foreground",
+                        )}
+                      >
+                        {child.color && <CourseDot color={child.color} />}
+                        <span className="truncate">{child.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          >
-            <Icon className="size-6" aria-hidden />
-            <span className="max-md:sr-only">{label}</span>
-          </Link>
+          </div>
         );
       })}
+      {isAdmin && (
+        <>
+          <div className="my-2 h-px bg-border" aria-hidden />
+          <Link
+            href="/admin"
+            aria-current={pathname !== null && pathname.startsWith("/admin") ? "page" : undefined}
+            onClick={closeOnPhone}
+            className={cn(
+              linkClass,
+              "flex-none",
+              pathname?.startsWith("/admin") && "bg-accent font-medium text-foreground hover:bg-accent",
+            )}
+          >
+            <ShieldCheck className="size-[18px] shrink-0" aria-hidden />
+            Admin
+          </Link>
+        </>
+      )}
     </nav>
   );
 }
 
-/** The Admin link, under the others; the layout only renders it for admins (the page checks again). */
-export function AdminNavLink() {
-  const active = isActive(usePathname(), "/admin");
+/** The sidebar's search box: type a page name, Enter goes to the first match. Ctrl or Cmd + K focuses it. */
+function JumpTo({ courses }: { courses: readonly MenuCourse[] }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const places = destinations(buildMenu(courses));
+  const q = text.trim().toLowerCase();
+  const matches = q
+    ? places.filter((p) => `${p.group} ${p.label}`.toLowerCase().includes(q)).slice(0, 6)
+    : [];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const go = (href: string) => {
+    setText("");
+    setOpen(false);
+    input.current?.blur();
+    closeOnPhone();
+    router.push(href);
+  };
+
+  return (
+    <div className="relative mb-3">
+      <label className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2 text-sm text-muted-foreground focus-within:outline-2 focus-within:outline-ring">
+        <Search className="size-4 shrink-0" aria-hidden />
+        <input
+          ref={input}
+          type="search"
+          value={text}
+          placeholder="Jump to"
+          aria-label="Jump to a page"
+          aria-controls="jump-results"
+          autoComplete="off"
+          onChange={(e) => setText(e.target.value)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && matches[0]) go(matches[0].href);
+            if (e.key === "Escape") {
+              setText("");
+              input.current?.blur();
+            }
+          }}
+          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+        />
+        <kbd className="rounded border px-1.5 text-[10px] text-muted-foreground max-md:hidden">Ctrl K</kbd>
+      </label>
+      {open && matches.length > 0 && (
+        <ul
+          id="jump-results"
+          className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border bg-popover py-1 shadow-[var(--shadow-float)]"
+        >
+          {matches.map((m) => (
+            <li key={m.href}>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(m.href)}
+                className="flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+              >
+                <span>{m.label}</span>
+                {m.group && <span className="text-xs text-muted-foreground">{m.group}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The whole left column: the name, jump-to search and the menu. Reads the URL, so render it inside <Suspense>. */
+export function Sidebar({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  return (
+    <>
+      <Brand />
+      <JumpTo courses={courses} />
+      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} view={params.get("view")} query={params} />
+    </>
+  );
+}
+
+/** The column's contents before the address is known: the same menu with nothing open. */
+export function SidebarFallback({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
+  return (
+    <>
+      <Brand />
+      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={null} />
+    </>
+  );
+}
+
+function Brand() {
   return (
     <Link
-      href="/admin"
-      aria-current={active ? "page" : undefined}
-      title="Admin"
-      className={cn(
-        "flex flex-col items-center gap-1 rounded-md px-1 py-2.5 text-[11px] leading-none font-bold text-rail-foreground/85 transition-colors hover:bg-rail-foreground/15 hover:text-rail-foreground focus-visible:outline-2 focus-visible:outline-rail-foreground",
-        active && "bg-rail-foreground text-rail hover:bg-rail-foreground hover:text-rail",
-      )}
+      href="/"
+      aria-label={`${APP_NAME}: Today`}
+      className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <ShieldCheck className="size-6" aria-hidden />
-      <span className="max-md:sr-only">Admin</span>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
+        <GraduationCap className="size-[18px]" aria-hidden />
+      </span>
+      <span className="text-[13px] leading-tight font-medium">{APP_NAME}</span>
     </Link>
   );
 }
 
-// The order is kept in this browser (localStorage), like the menu's open/closed state. The saved text is the store's
-// snapshot (a string is a stable value); the server and the first paint use the default order.
-const ORDER_EVENT = "nav-order-change";
-const DEFAULT_HREFS = LINKS.map((l) => l.href);
-
-const subscribeOrder = (onChange: () => void) => {
-  window.addEventListener(ORDER_EVENT, onChange);
-  window.addEventListener("storage", onChange); // another tab changed it
-  return () => {
-    window.removeEventListener(ORDER_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-};
-const readSaved = (): string | null => {
-  try {
-    return localStorage.getItem(NAV_ORDER_KEY);
-  } catch {
-    return null;
-  }
-};
-const parseSaved = (text: string | null): string[] => {
-  let saved: unknown = null;
-  try {
-    saved = text ? JSON.parse(text) : null;
-  } catch {
-    // An unreadable saved order falls back to the default.
-  }
-  return orderedHrefs(DEFAULT_HREFS, saved);
-};
-
-/** Reads the URL, so render it inside <Suspense> (dynamic routes can't prerender it). */
-export function Nav() {
-  const saved = useSyncExternalStore(subscribeOrder, readSaved, () => null);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string[] | null>(null);
-
-  const order = preview ?? parseSaved(saved);
-
-  const save = (next: string[]) => {
-    try {
-      localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(next));
-    } catch {
-      // Private mode etc.: the new order still holds until the page is reloaded.
-    }
-    window.dispatchEvent(new Event(ORDER_EVENT));
-  };
-
-  const reorder: Reorder = {
-    onDragStart: (href) => {
-      // Let the browser take its drag picture first, then follow the pointer.
-      setTimeout(() => setDragging(href), 0);
-    },
-    onDragOver: (href) => {
-      if (!dragging) return;
-      const to = order.indexOf(href);
-      if (to >= 0 && order.indexOf(dragging) !== to) setPreview(moveHref(order, dragging, to));
-    },
-    onDragEnd: () => {
-      if (preview) save(preview);
-      setPreview(null);
-      setDragging(null);
-    },
-    onKeyMove: (href, by) => {
-      const from = order.indexOf(href);
-      const to = from + by;
-      if (from < 0 || to < 0 || to >= order.length) return;
-      save(moveHref(order, href, to));
-      // Moving the link in the page can drop keyboard focus; put it back once it has been placed.
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-nav-href="${href}"]`)?.focus());
-    },
-  };
-
-  const query = useSearchParams();
-  return <NavLinks pathname={usePathname()} query={query} order={order} reorder={reorder} />;
+/** "Courses / CHEM 201": where you are, in the top bar. Reads the URL, so render it inside <Suspense>. */
+export function Crumb({ courses }: { courses: MenuCourse[] }) {
+  const pathname = usePathname();
+  const view = useSearchParams().get("view");
+  const found = locate(buildMenu(courses), pathname, view);
+  if (!found) return null;
+  const { item, child } = found;
+  return (
+    <p className="truncate text-sm text-muted-foreground" aria-label="You are here">
+      {child && child.href !== item.href ? (
+        <>
+          {item.label} <span aria-hidden>/</span> <span className="font-medium text-foreground">{child.label}</span>
+        </>
+      ) : (
+        <span className="font-medium text-foreground">{item.label}</span>
+      )}
+    </p>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -230,26 +311,26 @@ const subscribe = (onChange: () => void) => {
   return () => window.removeEventListener(NAV_EVENT, onChange);
 };
 
+function setNav(next: "open" | "closed") {
+  document.documentElement.dataset.nav = next;
+  try {
+    localStorage.setItem(NAV_STORAGE_KEY, next);
+  } catch {
+    // Private mode etc.: the toggle still works for this visit.
+  }
+  window.dispatchEvent(new Event(NAV_EVENT));
+}
+
 export function NavToggle() {
   const open = useSyncExternalStore(subscribe, isOpen, () => true);
-  const toggle = () => {
-    const next = isOpen() ? "closed" : "open";
-    document.documentElement.dataset.nav = next;
-    try {
-      localStorage.setItem(NAV_STORAGE_KEY, next);
-    } catch {
-      // Private mode etc.: the toggle still works for this visit.
-    }
-    window.dispatchEvent(new Event(NAV_EVENT));
-  };
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => setNav(isOpen() ? "closed" : "open")}
       aria-expanded={open}
       aria-controls="app-nav"
       aria-label={open ? "Hide menu" : "Show menu"}
-      className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Menu className="size-5" aria-hidden />
     </button>

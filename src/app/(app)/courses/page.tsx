@@ -8,7 +8,6 @@ import { StandingBadge } from "@/shared/components/standing-badge";
 import { GpaCards } from "@/features/courses/components/gpa-cards";
 import { SemesterList, type SemesterItem } from "@/features/courses/components/semester-list";
 import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
-import { ScrollArea } from "@/shared/ui/scroll-area";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
@@ -43,61 +42,44 @@ async function CoursesContent() {
   );
 }
 
-/** A course's preview card: where it stands, its target, and what's next. */
-function CourseCardLink({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
+/** One course as a row: where it stands, its target and what is next. */
+function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
   return (
-    <Link
-      href={`/courses/${c.id}`}
-      className="group flex flex-col overflow-hidden rounded-md border bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      {/* The banner is the course's color, the same one used for it on the calendar. */}
-      <div className="h-20 shrink-0" style={{ backgroundColor: c.color }} aria-hidden />
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-primary group-hover:underline">{c.code}</h3>
-            <p className="truncate text-sm text-muted-foreground">{officialLine(c)}</p>
-          </div>
-          <StandingBadge standing={c.standing} className="shrink-0" />
+    <li>
+      <Link
+        href={`/courses/${c.id}`}
+        className="group flex items-center gap-4 px-1 py-3 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium group-hover:underline">{c.code}</div>
+          <div className="truncate text-xs text-muted-foreground">{officialLine(c)}</div>
         </div>
-        <div className="flex items-end justify-between gap-4">
-          {c.final ? (
-            <div>
-              <div className="label-caps">Final</div>
-              <div className="figure text-2xl leading-8">
-                {c.final.grade ?? "—"}
-                <span className="ml-2 text-sm font-medium text-muted-foreground">from transcript</span>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div>
-                <div className="label-caps">Current</div>
-                <div className="figure text-2xl leading-8">
-                  {formatPercent(c.current.percent)}
-                  <span className="ml-2 text-lg font-medium text-muted-foreground">{c.current.letter ?? ""}</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="label-caps">Target</div>
-                <div className="figure text-2xl leading-8">{c.targetGrade}</div>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="mt-auto truncate border-t pt-2 text-sm">
-          <span className="text-muted-foreground">Next: </span>
+        <div className="hidden min-w-0 max-w-[16rem] flex-1 truncate text-xs text-muted-foreground md:block">
           {c.nextDeadline ? (
             <>
-              <span className="font-bold">{c.nextDeadline.title}</span>
-              <span className="text-muted-foreground"> · {dueLabel(c.nextDeadline.dueAt, now, timezone)}</span>
+              Next: <span className="text-foreground">{c.nextDeadline.title}</span> ·{" "}
+              {dueLabel(c.nextDeadline.dueAt, now, timezone)}
             </>
           ) : (
-            <span className="text-muted-foreground">nothing scheduled</span>
+            "Nothing scheduled"
           )}
         </div>
-      </div>
-    </Link>
+        <div className="w-24 shrink-0 text-right">
+          {c.final ? (
+            <div className="figure text-2xl">{c.final.grade ?? "—"}</div>
+          ) : (
+            <>
+              <div className="figure text-2xl tabular-nums">{c.current.letter ?? "—"}</div>
+              <div className="text-xs text-muted-foreground tabular-nums">
+                {formatPercent(c.current.percent)} · goal {c.targetGrade}
+              </div>
+            </>
+          )}
+        </div>
+        <StandingBadge standing={c.standing} className="hidden shrink-0 sm:inline-flex" />
+      </Link>
+    </li>
   );
 }
 
@@ -106,11 +88,11 @@ async function Semesters() {
   const now = new Date();
 
   const gridFor = (cards: SemesterCourseCard[]) => (
-    <ScrollArea label="Courses" innerClassName="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
+    <ul className="divide-y rounded-[var(--radius-panel)] border bg-card px-5 shadow-[var(--shadow-box)]">
       {cards.map((c) => (
-        <CourseCardLink key={c.id} c={c} now={now} timezone={student.timezone} />
+        <CourseRow key={c.id} c={c} now={now} timezone={student.timezone} />
       ))}
-    </ScrollArea>
+    </ul>
   );
 
   const items: SemesterItem[] = groups.map(({ semester, cards }) => ({
@@ -135,12 +117,37 @@ async function Semesters() {
 
   return (
     <>
-      <GpaCards
-        latest={gpa.latest}
-        completed={gpa.completed}
-        cumulative={gpa.cumulative}
-        creditsEarned={gpa.creditsEarned}
-      />
+      <section
+        aria-label="GPA"
+        className="mb-4 rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]"
+      >
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-2">
+          <div>
+            <div className="label-caps">Cumulative GPA</div>
+            <div className="figure text-4xl tabular-nums">
+              {gpa.cumulative && gpa.cumulative.gpa !== null ? gpa.cumulative.gpa.toFixed(2) : "—"}
+            </div>
+          </div>
+          <div>
+            <div className="label-caps">Credits earned</div>
+            <div className="figure text-4xl tabular-nums">{gpa.creditsEarned ?? "—"}</div>
+          </div>
+          <Link href="/progress?tab=gpa" className="ml-auto text-sm font-medium text-primary hover:underline">
+            GPA path and honors →
+          </Link>
+        </div>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm text-muted-foreground">More GPA detail</summary>
+          <div className="mt-3">
+            <GpaCards
+              latest={gpa.latest}
+              completed={gpa.completed}
+              cumulative={gpa.cumulative}
+              creditsEarned={gpa.creditsEarned}
+            />
+          </div>
+        </details>
+      </section>
       <SemesterList items={items} />
       <Suspense fallback={null}>
         <EarlierSemesters />

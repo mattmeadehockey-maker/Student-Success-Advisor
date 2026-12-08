@@ -9,10 +9,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-lato);
-  --font-serif: var(--font-lato);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-inter);
   --font-mono: var(--font-plex-mono);
-  --font-heading: var(--font-lato);
+  --font-heading: var(--font-inter);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -55,47 +55,46 @@
 }
 
 /*
- * A learning-management-system look: white pages, light-gray panels, slate text,
- * one clear blue for links and buttons, and flat, thin-bordered boxes with small corners.
- * Only the general layout conventions are borrowed; no one's logo or name.
+ * A calm, premium look: a near-white canvas, white cards with hairline borders, graphite text, large light numerals,
+ * and one bronze accent for links, selection and focus. Dark mode keeps the same roles on near-black.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #2d3b45;
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
   --card: #ffffff;
-  --card-foreground: #2d3b45;
+  --card-foreground: #1d1d1f;
   --popover: #ffffff;
-  --popover-foreground: #2d3b45;
-  --primary: #0374b5;
+  --popover-foreground: #1d1d1f;
+  --primary: #7d6035;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #2d3b45;
-  --muted: #f5f5f5;
-  --muted-foreground: #5b6770;
-  --accent: #e9f1f6;
-  --accent-foreground: #2d3b45;
-  --destructive: #c7122b;
-  --border: #d7dbde;
-  --rule-strong: #c0c7cc;
-  --input: #8d959b;
-  --ring: #0374b5;
-  --chart-1: #0374b5;
-  --chart-2: #5b6770;
-  --chart-3: #8d959b;
-  --chart-4: #c0c7cc;
-  --chart-5: #d7dbde;
-  --radius: 0.25rem;
-  --sidebar: #f5f5f5;
-  --sidebar-foreground: #2d3b45;
-  --sidebar-primary: #0374b5;
+  --secondary: #efeff3;
+  --secondary-foreground: #1d1d1f;
+  --muted: #efeff3;
+  --muted-foreground: #6e6e73;
+  --accent: #f1eadb;
+  --accent-foreground: #1d1d1f;
+  --destructive: #c4553f;
+  --border: #e4e4e9;
+  --rule-strong: #d2d2d8;
+  --input: #c7c7cc;
+  --ring: #8d6f3f;
+  --chart-1: #8d6f3f;
+  --chart-2: #3f78c0;
+  --chart-3: #7c6bc0;
+  --chart-4: #2b8a5a;
+  --chart-5: #c9674d;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #7d6035;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9f1f6;
-  --sidebar-accent-foreground: #2d3b45;
-  --sidebar-border: #d7dbde;
-  --sidebar-ring: #0374b5;
+  --sidebar-accent: #f1eadb;
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: #e4e4e9;
+  --sidebar-ring: #8d6f3f;
   /* The dark navigation column down the left edge. */
-  --rail: #2d3b45;
-  --rail-foreground: #ffffff;
+  --rail: #ffffff;
+  --rail-foreground: #1d1d1f;
 
   /*
    * Design tokens beyond colour. Shared parts (the stat box, section header, chart frame, empty states and tab bars,
@@ -114,13 +113,13 @@
   --type-body-leading: 1.25rem;
   --type-lead: 1rem; /* a box's finding, section titles */
   --type-lead-leading: 1.5rem;
-  --type-title: 1.375rem; /* page titles */
+  --type-title: 1.75rem; /* page titles */
   /* Corners (--radius above is the base the radius scale is built on) */
-  --radius-box: calc(var(--radius) * 0.8);
-  --radius-panel: var(--radius);
+  --radius-box: 1rem;
+  --radius-panel: 1.125rem;
   /* Shadows: the look is flat; only things that float over the page get one. */
-  --shadow-box: none;
-  --shadow-float: 0 4px 12px rgb(45 59 69 / 0.16);
+  --shadow-box: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.14);
   /* Chart heights */
   --chart-lg: 16rem;
   --chart-md: 14rem;
@@ -129,41 +128,41 @@
 
 /* Dark theme: cool slate with the same blue, lightened to stay readable. */
 .dark {
-  --background: #171c20;
-  --foreground: #e6e9eb;
-  --card: #171c20;
-  --card-foreground: #e6e9eb;
-  --popover: #20262b;
-  --popover-foreground: #e6e9eb;
-  --primary: #6bb4e0;
-  --primary-foreground: #10171c;
-  --secondary: #232a30;
-  --secondary-foreground: #e6e9eb;
-  --muted: #232a30;
-  --muted-foreground: #9ba7af;
-  --accent: #2a333a;
-  --accent-foreground: #e6e9eb;
-  --destructive: #ef7d87;
-  --border: #343d45;
-  --rule-strong: #4a545d;
-  --input: #56616a;
-  --ring: #6bb4e0;
-  --chart-1: #6bb4e0;
-  --chart-2: #9ba7af;
-  --chart-3: #75818a;
-  --chart-4: #4a545d;
-  --chart-5: #343d45;
-  --sidebar: #1c2227;
-  --sidebar-foreground: #e6e9eb;
-  --sidebar-primary: #6bb4e0;
-  --sidebar-primary-foreground: #10171c;
-  --sidebar-accent: #2a333a;
-  --sidebar-accent-foreground: #e6e9eb;
-  --sidebar-border: #343d45;
-  --sidebar-ring: #6bb4e0;
-  --rail: #0e1317;
-  --rail-foreground: #e6e9eb;
-  --shadow-float: 0 4px 12px rgb(0 0 0 / 0.5);
+  --background: #0a0a0c;
+  --foreground: #f4f2ee;
+  --card: #121215;
+  --card-foreground: #f4f2ee;
+  --popover: #18181c;
+  --popover-foreground: #f4f2ee;
+  --primary: #c9a96e;
+  --primary-foreground: #17130b;
+  --secondary: #1c1c21;
+  --secondary-foreground: #f4f2ee;
+  --muted: #1c1c21;
+  --muted-foreground: #8c8a93;
+  --accent: #2a2418;
+  --accent-foreground: #f4f2ee;
+  --destructive: #e08a78;
+  --border: #25252b;
+  --rule-strong: #34343b;
+  --input: #43434b;
+  --ring: #c9a96e;
+  --chart-1: #c9a96e;
+  --chart-2: #7fa6d8;
+  --chart-3: #ab9ed6;
+  --chart-4: #82c9a2;
+  --chart-5: #dc8a73;
+  --sidebar: #0f0f12;
+  --sidebar-foreground: #f4f2ee;
+  --sidebar-primary: #c9a96e;
+  --sidebar-primary-foreground: #17130b;
+  --sidebar-accent: #2a2418;
+  --sidebar-accent-foreground: #f4f2ee;
+  --sidebar-border: #25252b;
+  --sidebar-ring: #c9a96e;
+  --rail: #0f0f12;
+  --rail-foreground: #f4f2ee;
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.6);
 }
 
 /* Status ramps: a clear green for on-track, an orange for warnings. */
@@ -216,7 +215,7 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
   h2,
   h3 {
     font-family: var(--font-heading);
-    font-weight: 700;
+    font-weight: 500;
   }
   html {
     @apply font-sans;
@@ -224,8 +223,10 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
 }
 /* Small labels: column headers, section captions, stat names. */
 @utility label-caps {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--muted-foreground);
 }
 
@@ -237,7 +238,8 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
 /* Grade figures: bold, lining, tabular. */
 @utility figure {
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 700;
+  font-weight: 300;
+  letter-spacing: -0.02em;
 }
 
 /* ---- Shared parts, built on the tokens ---------------------------------------------------------------------- */
@@ -264,9 +266,11 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
 
 /* A stat box's small title. */
 @utility ui-box-title {
-  font-size: var(--type-caption);
+  font-size: 11px;
   line-height: var(--type-caption-leading);
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--muted-foreground);
 }
 
@@ -274,20 +278,20 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
 @utility ui-finding {
   font-size: var(--type-lead);
   line-height: var(--type-lead-leading);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 /* A section's heading and the line under it. */
 @utility ui-section-title {
   font-size: var(--type-lead);
   line-height: var(--type-lead-leading);
-  font-weight: 700;
+  font-weight: 500;
 }
 /* A panel's heading inside a section (the Planner's scorecard, exam prep dates…). */
 @utility ui-panel-title {
   font-size: var(--type-body);
   line-height: var(--type-body-leading);
-  font-weight: 700;
+  font-weight: 500;
 }
 @utility ui-section-description {
   font-size: var(--type-caption);
@@ -299,9 +303,9 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
 @utility ui-page-title {
   font-family: var(--font-heading);
   font-size: var(--type-title);
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-weight: 300;
+  letter-spacing: -0.02em;
 }
 
 /* An empty state that stands in for a whole page or section. */

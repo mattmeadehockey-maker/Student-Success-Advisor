@@ -4,13 +4,14 @@ import { db } from "@/shared/db/client";
 import { keyDates, personalEvents, tasks, type Assignment } from "@/shared/db/schema";
 import { PERSONAL_COURSE } from "./personal";
 import { addDays, formatDay, formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
-import { isPassTarget, lastChange, scoreGoal } from "@/shared/grades";
+import { isPassTarget, itemShareOfFinal, lastChange, scoreGoal } from "@/shared/grades";
 import { courseContexts, priorityInputFor } from "@/features/planner/plan/context";
 import { priorityReasons, priorityScore } from "@/features/planner/plan/priority";
 import { replanFor } from "@/features/planner/plan/service";
 import { getOpenReviews, type ReviewView } from "@/features/data/data/canvas";
 import { courseHistory, getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
-import { DEFAULT_ITEM_HOURS, DUE_SOON_WINDOW_MS } from "@/shared/config";
+import { DUE_SOON_WINDOW_MS } from "@/shared/config";
+import { effectiveHours } from "@/features/planner/plan/subtasks";
 
 /** "Today", "Tomorrow", or "Fri 4". */
 function dayLabel(today: string, d: string): string {
@@ -61,6 +62,10 @@ export interface StripItem {
   /** The assignment's status, or null for a key date. */
   status: string | null;
   course: CourseRef;
+  /** Study hours counted for it (assignments only), where they come from, and the student's own value if any. */
+  hours?: number;
+  hoursSource?: "yours" | "typical";
+  estimatedHours?: number | null;
 }
 
 export interface StripDay {
@@ -70,6 +75,10 @@ export interface StripDay {
   items: StripItem[];
   /** Estimated hours of work due that day (the Calendar's load rule: 1 hour when an item has no estimate). */
   dueHours: number;
+  /** The same hours split by course, for stacking. */
+  dueByCourse: { code: string; color: string; hours: number }[];
+  /** Study time planned that day, split by course, in hours. */
+  plannedByCourse: { code: string; color: string; hours: number }[];
   /** Study time planned that day (tasks, done or not). */
   plannedMinutes: number;
   overCap: boolean;
@@ -191,13 +200,24 @@ export async function getTodayView(): Promise<TodayView | null> {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const byDay = new Map<string, StripItem[]>(days.map((d) => [d, []]));
   const dueHoursByDay = new Map<string, number>();
+  const dueByCourseByDay = new Map<string, Map<string, { code: string; color: string; hours: number }>>();
   for (const b of bundles) {
     const ref = ctx.get(b.id)!.ref;
     for (const a of b.assignments) {
       if (!a.dueAt || a.status === "excused") continue;
       const dueDay = ymdInTz(a.dueAt, tz);
-      if (byDay.has(dueDay))
-        dueHoursByDay.set(dueDay, (dueHoursByDay.get(dueDay) ?? 0) + (a.estimatedHours ?? DEFAULT_ITEM_HOURS));
+      const hours = effectiveHours({
+        title: a.title,
+        estimatedHours: a.estimatedHours,
+        shareOfFinal: itemShareOfFinal(ctx.get(b.id)!.input, a.id),
+      });
+      if (byDay.has(dueDay)) {
+        dueHoursByDay.set(dueDay, (dueHoursByDay.get(dueDay) ?? 0) + hours);
+        const perCourse = dueByCourseByDay.get(dueDay) ?? new Map();
+        const prev = perCourse.get(b.id) ?? { code: ref.code, color: ref.color, hours: 0 };
+        perCourse.set(b.id, { ...prev, hours: prev.hours + hours });
+        dueByCourseByDay.set(dueDay, perCourse);
+      }
       byDay.get(dueDay)?.push({
         id: a.id,
         title: a.title,
@@ -205,11 +225,15 @@ export async function getTodayView(): Promise<TodayView | null> {
         time: formatTime(a.dueAt, tz),
         status: a.status,
         course: ref,
+        hours,
+        hoursSource: a.estimatedHours != null && a.estimatedHours > 0 ? "yours" : "typical",
+        estimatedHours: a.estimatedHours,
       });
     }
   }
   const capMinutes = Math.round(student.dailyHoursCap * 60);
   const plannedByDay = new Map<string, number>();
+  const plannedByCourseByDay = new Map<string, Map<string, { code: string; color: string; hours: number }>>();
   for (const t of courseIdList.length
     ? db
         .select()
@@ -224,6 +248,13 @@ export async function getTodayView(): Promise<TodayView | null> {
         .all()
     : []) {
     plannedByDay.set(t.scheduledFor, (plannedByDay.get(t.scheduledFor) ?? 0) + t.estimatedMinutes);
+    const ref = ctx.get(t.courseId)?.ref;
+    if (ref) {
+      const perCourse = plannedByCourseByDay.get(t.scheduledFor) ?? new Map();
+      const prev = perCourse.get(t.courseId) ?? { code: ref.code, color: ref.color, hours: 0 };
+      perCourse.set(t.courseId, { ...prev, hours: prev.hours + t.estimatedMinutes / 60 });
+      plannedByCourseByDay.set(t.scheduledFor, perCourse);
+    }
   }
 
   const keyDateRows = courseIdList.length
@@ -297,6 +328,8 @@ export async function getTodayView(): Promise<TodayView | null> {
       isToday: d === today,
       items: byDay.get(d)!,
       dueHours: dueHoursByDay.get(d) ?? 0,
+      dueByCourse: [...(dueByCourseByDay.get(d)?.values() ?? [])],
+      plannedByCourse: [...(plannedByCourseByDay.get(d)?.values() ?? [])],
       plannedMinutes: plannedByDay.get(d) ?? 0,
       overCap: (plannedByDay.get(d) ?? 0) > capMinutes,
     })),

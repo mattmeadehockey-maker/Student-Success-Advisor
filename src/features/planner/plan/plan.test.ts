@@ -108,7 +108,8 @@ describe("weekLoad", () => {
         { title: "Final Exam", estimatedHours: null },
       ]),
     ).toEqual({
-      hours: 2,
+      // no estimate: typical hours by kind (midterm-style exam 5 h, final 8 h)
+      hours: 13,
       exams: 2,
       busy: true,
     });

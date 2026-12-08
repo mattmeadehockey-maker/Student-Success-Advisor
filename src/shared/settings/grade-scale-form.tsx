@@ -18,7 +18,7 @@ interface Row {
 const toRows = (rows: readonly GradeScaleRow[]): Row[] =>
   rows.map((r, key) => ({ key, letter: r.letter, minPercent: String(r.minPercent), points: String(r.points) }));
 
-/** The letter cutoffs and GPA points, one row per letter. `defaults` is what "Use Babson defaults" fills in. */
+/** The letter cutoffs and GPA points, one row per letter. `defaults` is what "Use standard defaults" fills in. */
 export function GradeScaleForm({
   rows,
   defaults,
@@ -128,7 +128,7 @@ export function GradeScaleForm({
             setNext(defaults.length);
           }}
         >
-          Use Babson defaults
+          Use standard defaults
         </Button>
         <Button
           type="button"
@@ -152,8 +152,8 @@ export function GradeScaleForm({
       </div>
       <p className="text-xs text-muted-foreground">
         {isDefault
-          ? "These are Babson College's undergraduate values."
-          : "You've changed the scale. “Use Babson defaults” fills the table in; press Save to keep it."}
+          ? "These are the standard starting values."
+          : "You've changed the scale. “Use standard defaults” fills the table in; press Save to keep it."}
       </p>
     </form>
   );

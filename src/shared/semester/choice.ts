@@ -54,7 +54,7 @@ const EVERY_SEMESTER = ["/planner/calendar", "/planner/plan"];
 /** Pages whose content depends on the semester; the picker shows on these, and menu links to them keep the choice. */
 export function isSemesterAware(pathname: string): boolean {
   if (EVERY_SEMESTER.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
-  return pathname === "/" || pathname === "/planner" || pathname.startsWith("/planner/");
+  return pathname === "/" || pathname === "/progress" || pathname === "/planner" || pathname.startsWith("/planner/");
 }
 
 /** Pages that can show All semesters (only Insights has career-wide views). */

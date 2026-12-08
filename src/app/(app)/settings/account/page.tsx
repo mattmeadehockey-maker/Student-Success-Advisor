@@ -6,6 +6,9 @@ import { SettingsScreen } from "@/shared/settings/parts";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { NameForm } from "@/shared/settings/name-form";
+import { ProfileForm } from "@/features/home/components/profile-form";
+import { getProfile } from "@/features/home/lib/profile";
+import { db } from "@/shared/db/client";
 import { AccountForms } from "@/shared/settings/account-sections";
 import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
@@ -78,6 +81,20 @@ async function AccountDetails() {
         </CardHeader>
         <CardContent>
           <NameForm firstName={student.firstName} lastName={student.lastName} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>
+            About you <span className="font-normal text-muted-foreground">· optional</span>
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Helps the person running this site see who it&apos;s useful for. Only they can see your answers; leave
+            anything blank.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ProfileForm initial={getProfile(db, student.id)} />
         </CardContent>
       </Card>
       <Card size="sm">

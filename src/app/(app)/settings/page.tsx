@@ -69,8 +69,8 @@ async function SettingsList() {
         <SettingsRow
           href="/settings/account"
           title="Account"
-          description="Your username and email, and signing out."
-          value={account?.username}
+          description="Your name and details about you, your username and email, and signing out."
+          value={student.firstName && student.lastName ? account?.username : "Add your name"}
         />
         <SettingsRow
           href="/settings/connections"
@@ -81,8 +81,8 @@ async function SettingsList() {
         <SettingsRow
           href="/settings/grading"
           title="Grade scale & GPA"
-          description="Letter cutoffs and GPA points (Babson College by default)."
-          value={gradeScaleIsDefault ? "Babson defaults" : "Custom"}
+          description="Letter cutoffs, GPA points, honors cutoffs and credits to graduate."
+          value={gradeScaleIsDefault ? "Standard defaults" : "Custom"}
         />
         <SettingsRow
           href="/settings/plan"

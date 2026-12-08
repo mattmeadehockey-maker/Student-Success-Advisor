@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Lato } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 import { NAV_STORAGE_KEY } from "@/shared/app-shell/nav-state";
 import { restoreGpaScript } from "@/features/courses/components/gpa-state";
 import { restoreHiddenScript } from "@/shared/components/hideable-state";
 import { applyThemeScript } from "@/shared/theme/theme";
 import "./globals.css";
 
-const lato = Lato({ variable: "--font-lato", subsets: ["latin"], weight: ["400", "700", "900"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
   subsets: ["latin"],
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 // Applies the saved menu state before first paint (see NavToggle).
-const restoreNav = `try{if(localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)})==="closed")document.documentElement.dataset.nav="closed"}catch(e){}`;
+const restoreNav = `try{var v=localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)});if(v==="closed"||(v===null&&window.innerWidth<768))document.documentElement.dataset.nav="closed"}catch(e){}`;
 
 /** The bare page. The app shell (masthead and menu) is in (app)/layout.tsx; sign-in pages have their own. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-nav="open"
       suppressHydrationWarning
-      className={`${lato.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${plexMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreNav }} />

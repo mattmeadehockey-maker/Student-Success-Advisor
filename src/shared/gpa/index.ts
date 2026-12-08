@@ -5,4 +5,5 @@
 
 export * from "./scale";
 export * from "./gpa";
+export * from "./honors";
 export * from "./transcript";

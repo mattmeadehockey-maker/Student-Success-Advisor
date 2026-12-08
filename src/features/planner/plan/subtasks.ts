@@ -6,7 +6,7 @@
  * that into calendar days is ./schedule.ts.
  */
 
-import { isExamTitle } from "./load";
+import { isExamTitle } from "./exam-title";
 import { BIG_ITEM_HOURS, BIG_ITEM_SHARE } from "@/shared/config";
 
 /** Hour estimates used when an item has none. */

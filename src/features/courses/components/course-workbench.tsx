@@ -10,6 +10,7 @@
  */
 
 import { useMemo, useState, useTransition } from "react";
+import { buildWhatIf, neededOn } from "@/features/courses/lib/what-if";
 import { GradeChart } from "@/features/courses/components/grade-chart";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -54,8 +55,8 @@ const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missin
 const selectClass = nativeSelectClass;
 
 const COURSE_MENU = [
-  { value: "plan", label: "Summary & plan" },
-  { value: "breakdown", label: "Grade breakdown" },
+  { value: "plan", label: "Outlook" },
+  { value: "breakdown", label: "Breakdown" },
   { value: "assignments", label: "Assignments" },
 ] as const;
 
@@ -165,24 +166,21 @@ export function CourseWorkbench({
       ? current.categories.filter((c) => c.weight > 0 || c.possible > 0 || c.earned > 0)
       : current.categories;
 
-  // The score to aim for on each remaining item: the realistic plan, rounded up so it still reaches the target.
-  const aimFor = (id: string): number | null => {
-    if (required.status === "locked") return null;
-    const pct = plan.percentByItem[id];
-    return pct === undefined ? null : Math.min(100, Math.ceil(pct - 1e-9));
-  };
-
-  // Sliders start at the plan (or your pace when there's no plan to reach the target).
+  // Sliders start at the student's usual score on that kind of work (their average there, else the course grade).
   const defaultPct = Math.round(Math.min(100, current.percent ?? 85));
-  const baselinePct = (id: string): number => {
-    if (required.status !== "locked" && plan.percentByItem[id] !== undefined) return aimFor(id) ?? defaultPct;
-    return Math.round(pace.assumedPercent[id] ?? defaultPct);
-  };
-  const pctFor = (id: string) => whatIfPct[id] ?? baselinePct(id);
+  const usualModel = useMemo(() => buildWhatIf(live, current.percent), [live, current.percent]);
+  const usualById = new Map(usualModel.rows.map((r) => [r.id, r]));
+  const usualPct = (id: string): number => Math.round(Math.min(100, usualById.get(id)?.usualPercent ?? defaultPct));
+  const pctFor = (id: string) => whatIfPct[id] ?? usualPct(id);
   const overrides: ScoreOverrides = Object.fromEntries(
     remaining.map((i) => [i.id, (pctFor(i.id) / 100) * i.pointsPossible]),
   );
   const whatIfFinal = whatIf(live, overrides).final;
+  // What each item needs to reach the target if every other one scores what its slider says.
+  const sliderScores = Object.fromEntries(remaining.map((i) => [i.id, pctFor(i.id)]));
+  const neededById = Object.fromEntries(
+    remaining.map((i) => [i.id, neededOn(live, i.id, sliderScores, targetPercent)]),
+  );
 
   const save = (a: AssignmentRow, next: RowState) => {
     const status = normalize(next.score, next.status, a.dueAt);
@@ -278,9 +276,10 @@ export function CourseWorkbench({
             <div className="flex flex-col gap-3">
               <Card size="sm" className="shrink-0">
                 <CardHeader>
-                  <CardTitle>Try a target</CardTitle>
+                  <CardTitle>Projected final</CardTitle>
                   <CardDescription className="text-xs">
-                    Just to explore; your saved target is in Settings.
+                    Your grade if every remaining item scores what its slider says. Sliders start at your usual score on
+                    that kind of work. Your saved target is in Settings.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
@@ -297,7 +296,7 @@ export function CourseWorkbench({
                       </select>
                     </label>
                     <span className="text-sm text-muted-foreground">
-                      Final grade with these scores{" "}
+                      Projected final{" "}
                       <span className="figure text-lg text-foreground">{formatPercent(whatIfFinal.percent)}</span>{" "}
                       <span className="text-sm font-medium">{whatIfFinal.letter}</span>
                     </span>
@@ -305,14 +304,7 @@ export function CourseWorkbench({
                   {remaining.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
-                        Plan
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setAll((id) => pace.assumedPercent[id] ?? defaultPct)}
-                      >
-                        My pace
+                        Your usual
                       </Button>
                       {required.status === "achievable" && required.requiredPercent !== null && (
                         <Button
@@ -320,39 +312,46 @@ export function CourseWorkbench({
                           variant="outline"
                           onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
                         >
-                          Even ({Math.ceil(required.requiredPercent)}%)
+                          What I need ({Math.ceil(required.requiredPercent)}% each)
                         </Button>
                       )}
                       <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
-                        All 100%
+                        Best case
                       </Button>
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              <Card size="sm" className="flex-1">
-                <CardHeader>
-                  <CardTitle>Path to {goal}</CardTitle>
-                  <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
-                    <Key line="solid" color={color} label="Your grade" />
-                    {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
-                    <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <GradeChart
-                    points={history}
-                    color={color}
-                    targetPercent={targetPercent}
-                    targetLabel={target}
-                    timeZone={timeZone}
-                    height={260}
-                    showAxes
-                    forecast={forecast}
-                  />
-                </CardContent>
-              </Card>
+              <details className="group rounded-[var(--radius-panel)] border bg-card shadow-[var(--shadow-box)]">
+                <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                  Show grade history and path to {goal}
+                </summary>
+                <div className="px-2 pb-3">
+                  <Card size="sm" className="flex-1 border-0 shadow-none">
+                    <CardHeader>
+                      <CardTitle>Path to {goal}</CardTitle>
+                      <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
+                        <Key line="solid" color={color} label="Your grade" />
+                        {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
+                        <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <GradeChart
+                        points={history}
+                        color={color}
+                        targetPercent={targetPercent}
+                        targetLabel={target}
+                        timeZone={timeZone}
+                        height={260}
+                        showAxes
+                        forecast={forecast}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+              </details>
             </div>
 
             <Card size="sm" className="min-h-0">
@@ -363,7 +362,7 @@ export function CourseWorkbench({
                     ? "Nothing left to score."
                     : plan.status === "needs-focus" && plan.focusCategoryName
                       ? `Biggest effect first. Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${goal}.`
-                      : "Biggest effect on your grade first. Drag a score to see what it does."}
+                      : 'Biggest effect on your grade first. The tick marks your usual score; "needs" is what that item must score to reach your target with the others as set.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col">
@@ -394,23 +393,35 @@ export function CourseWorkbench({
                                 {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
                               </div>
                             </div>
-                            <Slider
-                              value={[pct]}
-                              min={0}
-                              max={100}
-                              step={1}
-                              aria-label={`Score to try for ${title}`}
-                              onValueChange={(v) =>
-                                setWhatIfPct((s) => ({
-                                  ...s,
-                                  [item.id]: Array.isArray(v) ? v[0] : (v as number),
-                                }))
-                              }
-                            />
+                            <div className="relative">
+                              <Slider
+                                value={[pct]}
+                                min={0}
+                                max={100}
+                                step={1}
+                                aria-label={`Score to try for ${title}`}
+                                onValueChange={(v) =>
+                                  setWhatIfPct((s) => ({
+                                    ...s,
+                                    [item.id]: Array.isArray(v) ? v[0] : (v as number),
+                                  }))
+                                }
+                              />
+                              <span
+                                aria-hidden
+                                title={`Your usual: ${usualPct(item.id)}%`}
+                                className="pointer-events-none absolute top-1/2 h-3 w-px -translate-y-[170%] bg-foreground/50"
+                                style={{ left: `${usualPct(item.id)}%` }}
+                              />
+                            </div>
                             <span className="text-right text-sm tabular-nums">
-                              {pct}%{" "}
-                              <span className="text-xs text-muted-foreground">
-                                ({((pct / 100) * item.pointsPossible).toFixed(0)}/{item.pointsPossible})
+                              {pct}%
+                              <span className="block text-xs text-muted-foreground">
+                                {(neededById[item.id] ?? Infinity) > 100
+                                  ? "out of reach"
+                                  : neededById[item.id] === 0
+                                    ? "goal is safe"
+                                    : `needs ${Math.ceil(neededById[item.id]!)}%`}
                               </span>
                             </span>
                           </li>

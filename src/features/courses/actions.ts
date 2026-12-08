@@ -11,7 +11,14 @@ import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { checkDisplayName } from "@/shared/lib/course-name";
 import { getCurrentStudent } from "@/shared/data/courses";
-import { checkGradeScale, DEFAULT_SCALE_ROWS, parseCredits, parsePriorGpa, toLetterScale } from "@/shared/gpa";
+import {
+  checkGradeScale,
+  DEFAULT_SCALE_ROWS,
+  parseCredits,
+  parseHonors,
+  parsePriorGpa,
+  toLetterScale,
+} from "@/shared/gpa";
 import { saveStudentScale, studentScale } from "@/shared/data/gpa-store";
 import { canonicalTimeZone } from "@/shared/lib/timezone";
 import { instantInTz, isValidYmd } from "@/shared/lib/dates";
@@ -77,6 +84,27 @@ const gradeSchema = z.object({
   score: z.number().finite().min(0).max(10_000).nullable(),
   status: z.enum(ASSIGNMENT_STATUSES),
 });
+
+const hoursSchema = z.object({
+  assignmentId: z.string().min(1),
+  /** Study hours, or null to go back to the typical estimate. */
+  hours: z.number().min(0).max(100).nullable(),
+});
+
+/** Sets (or clears) the student's own study-time estimate for one assignment. */
+export async function setEstimatedHours(input: z.input<typeof hoursSchema>): Promise<ActionResult> {
+  const student = await requireStudent();
+  const parsed = hoursSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Enter hours between 0 and 100." };
+  const row = db.select().from(assignments).where(eq(assignments.id, parsed.data.assignmentId)).get();
+  if (!row || !ownsCourse(student.id, row.courseId)) return { ok: false, message: "Assignment not found." };
+  db.update(assignments)
+    .set({ estimatedHours: parsed.data.hours })
+    .where(eq(assignments.id, parsed.data.assignmentId))
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
+}
 
 export async function updateAssignmentGrade(input: z.input<typeof gradeSchema>): Promise<ActionResult> {
   const student = await requireStudent();
@@ -399,4 +427,25 @@ export async function savePriorGpa(_prev: ActionResult | null, formData: FormDat
     .run();
   refreshEverywhere();
   return { ok: true, message: parsed.prior ? "Saved" : "Removed" };
+}
+
+/**
+ * Settings → Grade scale & GPA: the Latin-honors GPA cutoffs and the credits needed to graduate. Empty cutoffs go back
+ * to the defaults; an empty credits box removes it.
+ */
+export async function saveDegreeGoals(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const honors = parseHonors(["cum", "magna", "summa"].map((k) => String(formData.get(k) ?? "")));
+  if (!honors.ok) return { ok: false, message: honors.message };
+  const raw = String(formData.get("creditsRequired") ?? "").trim();
+  let creditsRequired: number | null = null;
+  if (raw !== "") {
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 400)
+      return { ok: false, message: "Credits to graduate: a whole number from 1 to 400." };
+    creditsRequired = n;
+  }
+  db.update(students).set({ honorsCutoffs: honors.levels, creditsRequired }).where(eq(students.id, student.id)).run();
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
 }

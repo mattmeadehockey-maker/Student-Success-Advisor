@@ -9,7 +9,7 @@ import { students } from "@/shared/db/schema";
 import type { GradeScaleEntry } from "@/shared/grades";
 import { DEFAULT_SCALE_ROWS, toLetterScale, type GradeScaleRow } from "../gpa";
 
-/** The student's grade scale and GPA points: what they saved, or the Babson defaults. */
+/** The student's grade scale and GPA points: what they saved, or the standard defaults. */
 export function studentScale(db: Db, studentId: string): GradeScaleRow[] {
   const saved = db.select({ s: students.gradeScale }).from(students).where(eq(students.id, studentId)).get()?.s;
   return saved && saved.length > 0 ? saved.map((r) => ({ ...r })) : DEFAULT_SCALE_ROWS.map((r) => ({ ...r }));

@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, "../../..");
 
 describe("Planner tabs", () => {
   it("lists the Planner's tabs in order, Calendar first", () => {
-    expect(PLANNER_TABS.map((t) => t.href)).toEqual(["/planner/calendar", "/planner/plan", "/planner/insights"]);
+    expect(PLANNER_TABS.map((t) => t.href)).toEqual(["/planner/calendar", "/planner/plan"]);
   });
 
   it("has a page for every tab", () => {
@@ -24,11 +24,11 @@ describe("Planner tabs", () => {
 });
 
 describe("Plan views", () => {
-  it("has week, month and semester, with week as the default", () => {
-    expect(PLAN_VIEWS.map((v) => v.id)).toEqual(["week", "month", "semester"]);
+  it("has week and semester, with week as the default and month folded into semester", () => {
+    expect(PLAN_VIEWS.map((v) => v.id)).toEqual(["week", "semester"]);
     expect(planViewOf(undefined)).toBe("week");
     expect(planViewOf("nonsense")).toBe("week");
-    expect(planViewOf("month")).toBe("month");
+    expect(planViewOf("month")).toBe("semester");
     expect(planViewOf(["semester", "week"])).toBe("semester");
   });
 });

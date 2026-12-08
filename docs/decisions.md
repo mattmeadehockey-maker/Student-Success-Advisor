@@ -468,3 +468,20 @@ ignores Pass / Fail rows (it talks about letters).
   slide with an exam ahead counts as 1. Under 5 scores an insight is left out and joins "more insights will appear".
   Equal scores keep the old "most actionable first" order. Element ids are unchanged, so deep links still work.
 - All semesters leads with the three career boxes, then ranks the rest.
+
+## Premium redesign (branch `premium-redesign`)
+
+- **Direction:** a calm, light, premium look; each page asks one question and shows one big visual; at most three tabs;
+  every figure has a plain-language definition. No game mechanics.
+- **Today** is three rings that each say what they count: goals on pace (courses whose usual scores still reach the
+  goal), study hours this week against the 18 h busy line, and on-time submissions in the last 30 days.
+- **Outlook** (course page) starts each remaining assignment's slider at the student's usual score for that kind of
+  work and shows what that item must score to reach the goal, given the others.
+- **Plan** has two views, This week and Semester ("This month" folded into Semester). This week plots study time the
+  plan scheduled per day against the daily limit; hour estimates come from `effectiveHours` (the student's own hours,
+  else a typical amount by kind of work) and can be edited inline.
+- **Progress** replaces the Insights tab: Goals (needed vs usual), GPA (honors lines, credits, GPA still needed) and
+  Habits. The honors cutoffs (suggested 3.30 / 3.50 / 3.75) and credits to graduate are the student's own settings;
+  the app names no school as the default.
+- The name and "About you" cards moved from Today to Settings > Account.
+

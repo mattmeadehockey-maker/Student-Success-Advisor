@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageHeader } from "@/shared/app-shell/page-header";
 import { Loading, NoCourses, NoData } from "@/shared/app-shell/no-data";
 import { AddEventButton } from "@/features/planner/components/add-event";
 import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
@@ -15,15 +16,18 @@ export const metadata: Metadata = { title: "Calendar" };
 
 export default function CalendarPage({ searchParams }: PageProps<"/planner/calendar">) {
   return (
-    <Suspense
-      fallback={
-        <>
-          <Loading label="your calendar" />
-        </>
-      }
-    >
-      <CalendarContent searchParams={searchParams} />
-    </Suspense>
+    <>
+      <PageHeader title="Calendar" />
+      <Suspense
+        fallback={
+          <>
+            <Loading label="your calendar" />
+          </>
+        }
+      >
+        <CalendarContent searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

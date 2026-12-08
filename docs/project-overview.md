@@ -40,10 +40,12 @@ One SQLite file means exactly one machine; never scale out.
   `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation** (since the site reorg; names are in `glossary.md`): Home, Courses, Insights (Trends / Drivers / Lost
-points / Records), Journal, Planner (Focus / This week / This month / This semester / Calendar), Data, Settings, and
-Admin for admins. Course tabs: Summary & plan, Grade breakdown, Assignments. Syllabus upload lives in Settings
-(and per semester on Courses). Older notes call these pages Dashboard, Calendar and Statistics.
+**Navigation** (premium redesign, branch `premium-redesign`): a left sidebar with sub-menus: Today, Courses (all courses
+plus each course of the selected semester), Plan (This week / Semester / Calendar), Progress (Goals / GPA / Habits,
+at `/progress?tab=`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA / Plan preferences) and
+Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The ranked Insights list is kept at
+`/planner/insights` as "All findings", linked from Progress. Syllabus upload lives in Settings (and per semester on
+Courses). Older notes call these pages Home, Insights, Planner, Dashboard, Calendar and Statistics.
 
 **Core rules**
 - The confirmed syllabus is the source of truth for categories, weights, drops and scale. Canvas supplies scores,

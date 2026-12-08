@@ -1,43 +1,49 @@
 import { getPlanView } from "@/features/planner/data/plan";
 import { getTimelineView } from "@/features/planner/data/timeline";
 import { CourseTargets } from "./course-targets";
+import { MonthTab } from "./month-tab";
 import { RecommendationList } from "./recommendation-card";
 import { Scorecard } from "./scorecard";
-import { WeeksRow } from "./weeks-row";
+import { SemesterHours } from "./week-hours";
 
-/** This semester: the next weeks first, then the top recommendations beside the target for each course. */
+const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
+
+/** Semester: hours due each week with the busy ones marked, what to do first, and the detail one click away. */
 export async function SemesterTab() {
   const [plan, timeline] = await Promise.all([getPlanView(), getTimelineView()]);
 
   return (
-    <div className="space-y-3">
-      {timeline && (
-        <section aria-labelledby="semester-strip-title" className="space-y-1.5">
-          <h3 id="semester-strip-title" className="text-sm font-bold">
-            The next 4 weeks
-          </h3>
-          <WeeksRow timeline={timeline} />
-        </section>
-      )}
+    <div className="space-y-4">
+      {timeline && <SemesterHours timeline={timeline} />}
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-1.5">
-          <h3 id="recommendations-title" className="text-sm font-bold">
-            Do these first
-          </h3>
-          <RecommendationList
-            cards={plan.plan.semester}
-            marks={plan.marks}
-            courses={plan.courses}
-            today={plan.today}
-            empty="Nothing to recommend for the semester yet. It needs a few graded items and a letter target."
-          />
-        </section>
-        <div className="space-y-3">
-          <CourseTargets targets={plan.plan.classTargets} />
-          {plan.scorecard && <Scorecard data={plan.scorecard} />}
+      <section id="recommendations" aria-labelledby="recommendations-title" className={`${panel} scroll-mt-16`}>
+        <h2 id="recommendations-title" className="label-caps mb-3">
+          Do these first
+        </h2>
+        <RecommendationList
+          cards={plan.plan.semester.slice(0, 3)}
+          marks={plan.marks}
+          courses={plan.courses}
+          today={plan.today}
+          empty="Nothing to recommend for the semester yet. It needs a few graded items and a letter target."
+        />
+      </section>
+
+      <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 shadow-[var(--shadow-box)]">
+        <summary className="cursor-pointer text-sm font-medium">
+          More detail
+          <span className="ml-2 text-xs font-normal text-muted-foreground">
+            Targets, the next four weeks, exam prep dates
+          </span>
+        </summary>
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <CourseTargets targets={plan.plan.classTargets} />
+            {plan.scorecard && <Scorecard data={plan.scorecard} />}
+          </div>
+          <MonthTab />
         </div>
-      </div>
+      </details>
     </div>
   );
 }

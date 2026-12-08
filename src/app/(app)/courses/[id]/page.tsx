@@ -88,11 +88,11 @@ async function CourseDetailContent({
           <SyllabusNote courseId={s.id} />
           <Link
             href={`/settings/connections?course=${s.id}#upload`}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <Upload aria-hidden /> Update syllabus
           </Link>
-          <Link href={`/settings/courses/${s.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href={`/settings/courses/${s.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <Settings aria-hidden /> Course settings
           </Link>
         </div>

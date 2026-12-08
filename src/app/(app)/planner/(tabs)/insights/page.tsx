@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { PageHeader } from "@/shared/app-shell/page-header";
 import { StaleGradesNotice } from "@/features/data/canvas/components/grades-notice";
 import { InsightsTab } from "@/features/insights/components/insights-tab";
 import { InsightsList } from "@/features/insights/components/insights-list";
@@ -7,13 +9,21 @@ import { InsightsList } from "@/features/insights/components/insights-list";
 export const metadata: Metadata = { title: "Insights" };
 
 /**
- * Planner → Insights: one list of what the data says about your grades, strongest finding first. Each row is a short
+ * Progress → All findings: one list of what the data says about your grades, strongest finding first. Each row is a short
  * finding with the chart behind "Show detail". The order is worked out per student (see lib/rank.ts) and follows the
  * semester picker, including All semesters.
  */
 export default function InsightsPage({ searchParams }: PageProps<"/planner/insights">) {
   return (
     <>
+      <PageHeader
+        title="All findings"
+        actions={
+          <Link href="/progress" className="text-sm font-medium text-primary hover:underline">
+            ← Back to Progress
+          </Link>
+        }
+      />
       <Suspense fallback={null}>
         <StaleGradesNotice />
       </Suspense>
