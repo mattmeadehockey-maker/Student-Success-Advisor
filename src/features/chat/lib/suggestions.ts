@@ -46,7 +46,7 @@ export function suggestQuestions(input: SuggestionInput): string[] {
     out.push("Which class should I focus on right now?");
   }
 
-  out.push("What's due this week, and what matters most?");
+  out.push("What should I work on first this week?");
 
   const honors = honorsStatus(input.cumulativeGpa, input.honors);
   out.push(
@@ -93,7 +93,7 @@ export function suggestCourseQuestions(input: SuggestionInput, courseId: string)
     );
   else out.push(`Is my grade in ${course.code} safe?`);
   out.push(left ? `What's left in ${course.code}, and what's it worth?` : `How did ${course.code} turn out?`);
-  out.push(`How has ${course.code} been trending?`);
+  out.push(exam ? `Make me a study plan for the ${exam.title}` : `How has ${course.code} been trending?`);
   out.push(left ? `What if I score 80% on everything left?` : `Where did I lose the most points in ${course.code}?`);
   return out;
 }

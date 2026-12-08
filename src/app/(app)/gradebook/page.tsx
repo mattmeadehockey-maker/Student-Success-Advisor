@@ -7,7 +7,6 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import { EmptySemester } from "@/shared/semester/empty-semester";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
-import { cn } from "@/shared/lib/utils";
 import { CoursesTab } from "@/features/courses/components/courses-tab";
 import { GpaTab } from "@/features/progress/components/gpa-tab";
 import { HabitsTab } from "@/features/progress/components/habits-tab";
@@ -53,17 +52,14 @@ async function GradebookBody({
 
 function TabBar({ tab }: { tab: GradebookTabId }) {
   return (
-    <nav className="inline-flex rounded-lg border bg-card p-0.5 text-sm" aria-label="Gradebook views">
+    <nav className="ui-pill-track" aria-label="Gradebook views">
       {GRADEBOOK_TABS.map((t) => (
         <Link
           key={t.id}
           href={`/gradebook?tab=${t.id}`}
           title={t.blurb}
           aria-current={tab === t.id ? "page" : undefined}
-          className={cn(
-            "rounded-md px-4 py-1.5 text-muted-foreground hover:text-foreground",
-            tab === t.id && "bg-muted font-medium text-foreground",
-          )}
+          className="ui-tab"
         >
           {t.label}
         </Link>

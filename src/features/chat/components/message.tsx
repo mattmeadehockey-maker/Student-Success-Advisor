@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Copy, Sparkles } from "lucide-react";
+import { Calculator, Check, Copy, RotateCcw, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Markdown } from "../lib/markdown";
+import { parseReply } from "../lib/prompt";
 
 /** The small bronze mark beside each answer. */
 export function ChatMark({ className = "size-7" }: { className?: string }) {
@@ -27,16 +28,25 @@ export function UserMessage({ content }: { content: string }) {
 }
 
 export function AssistantMessage({
-  content,
+  content: raw,
   streaming = false,
   error = false,
+  onAsk,
+  retryQuestion,
 }: {
   content: string;
   streaming?: boolean;
   error?: boolean;
+  /** Given only on the newest answer: sends a follow-up question. */
+  onAsk?: (question: string) => void;
+  /** The question this answer replied to, so the newest answer can be asked again. */
+  retryQuestion?: string;
 }) {
   const [copied, setCopied] = useState(false);
+  // Errors are plain text; answers carry hidden markers for the math button and follow-up questions.
+  const { text: content, hasMath, followUps } = error ? { text: raw, hasMath: false, followUps: [] } : parseReply(raw);
   const thinking = streaming && !content;
+  const chips = onAsk && !streaming && !error && content ? [...(hasMath ? ["Show the math"] : []), ...followUps] : [];
   return (
     <div className="group flex gap-3.5">
       <ChatMark className="mt-0.5 size-7" />
@@ -61,8 +71,35 @@ export function AssistantMessage({
             )}
           </div>
         )}
+        {chips.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {chips.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => onAsk?.(q)}
+                className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-[13px] text-foreground/80 shadow-[var(--shadow-box)] transition-colors hover:border-primary/40 hover:text-foreground"
+              >
+                {q === "Show the math" && <Calculator className="size-3.5 text-primary" aria-hidden />}
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         {!streaming && !error && content && (
-          <div className="mt-1.5 flex h-7 items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <div
+            className={`mt-1.5 flex h-7 items-center gap-1 transition-opacity ${onAsk ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
+          >
+            {onAsk && retryQuestion && (
+              <button
+                type="button"
+                onClick={() => onAsk(retryQuestion)}
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Ask again"
+              >
+                <RotateCcw className="size-3.5" /> Retry
+              </button>
+            )}
             <button
               type="button"
               onClick={async () => {

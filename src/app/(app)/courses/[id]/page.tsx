@@ -1,4 +1,4 @@
-import { officialLine } from "@/shared/lib/course-name";
+import { canvasNameParts, officialLine } from "@/shared/lib/course-name";
 import { AlertTriangle, FileText, Settings, Upload } from "lucide-react";
 import Link from "next/link";
 import { Hideable } from "@/shared/components/hideable";
@@ -79,7 +79,12 @@ async function CourseDetailContent({
             {s.code} <span className="truncate font-normal text-muted-foreground">{officialLine(s)}</span>
           </h1>
           <p className="text-[13px] text-muted-foreground">
-            {[d.instructor, d.term, s.gradingMode === "weighted" ? "Weighted categories" : "Total points"]
+            {[
+              d.instructor,
+              d.term ?? canvasNameParts(s.name)?.term,
+              canvasNameParts(s.name)?.section,
+              s.gradingMode === "weighted" ? "Weighted categories" : "Total points",
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>

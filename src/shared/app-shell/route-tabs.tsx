@@ -41,7 +41,7 @@ export function RouteTabLinks({
 }) {
   return (
     <nav aria-label={ariaLabel} className="ui-tab-bar">
-      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+      <ul className="ui-pill-track overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t) => {
           const active = pathname === t.href || (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false));
           return (

@@ -20,9 +20,36 @@ export function courseLabel(course: { code: string; displayName?: string | null 
   return cleanDisplayName(course.displayName) ?? course.code;
 }
 
+export interface CanvasNameParts {
+  /** "Fall 2026". */
+  term: string;
+  /** "FIN 3520". */
+  code: string;
+  /** "Section 01", or null. */
+  section: string | null;
+}
+
+const CODE_LIKE =
+  /^(\d{4})\s*(Fall|Spring|Summer|Winter)[\s_-]+([A-Za-z]{2,5})\s*-?\s*(\d{3,4}[A-Za-z]?)(?:[\s_-]+(\w+))?$/i;
+
+/**
+ * Canvas often names a course by its section code ("2026Fall-AQM2000-02") instead of a title. This reads that
+ * pattern; null means the name is a real title (or something else) and should be shown as it is.
+ */
+export function canvasNameParts(name: string | null | undefined): CanvasNameParts | null {
+  const m = CODE_LIKE.exec((name ?? "").trim());
+  if (!m) return null;
+  const season = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+  return {
+    term: `${season} ${m[1]}`,
+    code: `${m[3].toUpperCase()} ${m[4].toUpperCase()}`,
+    section: m[5] ? `Section ${m[5]}` : null,
+  };
+}
+
 /** Where a course is shown by its full name rather than its code: the display name if set, else the official name. */
 export function courseFullName(course: { name: string; displayName?: string | null }): string {
-  return cleanDisplayName(course.displayName) ?? course.name;
+  return cleanDisplayName(course.displayName) ?? canvasNameParts(course.name)?.code ?? course.name;
 }
 
 /**
@@ -46,8 +73,10 @@ export function officialLine(course: {
   officialCode?: string;
   displayName?: string | null;
   name: string;
-}): string {
-  return cleanDisplayName(course.displayName) === null ? course.name : (course.officialCode ?? course.code);
+}): string | null {
+  if (cleanDisplayName(course.displayName) !== null) return course.officialCode ?? course.code;
+  // A section code like "2026Fall-AQM2000-02" says nothing the code and subtitle don't: show nothing.
+  return canvasNameParts(course.name) ? null : course.name;
 }
 
 export type DisplayNameCheck = { ok: true; value: string | null } | { ok: false; message: string };

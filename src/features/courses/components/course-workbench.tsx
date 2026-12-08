@@ -223,13 +223,14 @@ export function CourseWorkbench({
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="min-h-0 flex-1 gap-5">
         <TabsList
           aria-label="Course menu"
-          className="h-auto w-fit justify-start gap-0.5 rounded-lg border bg-card p-0.5"
+          variant="default"
+          className="h-auto justify-start gap-0.5 rounded-full bg-muted p-[3px]"
         >
           {COURSE_MENU.map(({ value, label }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-none rounded-md px-4 py-1.5 text-sm font-normal text-muted-foreground hover:text-foreground data-active:bg-muted data-active:font-medium data-active:text-foreground"
+              className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
             >
               {value === "assignments" ? `${label} (${assignments.length})` : label}
             </TabsTrigger>

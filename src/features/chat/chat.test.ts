@@ -8,6 +8,7 @@ import { buildSemester, FIXTURE_START, FIXTURE_TIME_ZONE, at } from "@/shared/st
 import { addChatMessage, clearChat, listChat } from "./data/messages";
 import { buildBrief, lettersNeeded, type BriefInput } from "./lib/brief";
 import { parseBlocks } from "./lib/markdown";
+import { chatSystemPrompt, parseReply } from "./lib/prompt";
 import { suggestCourseQuestions, suggestQuestions } from "./lib/suggestions";
 import { toTurns } from "./lib/turns";
 
@@ -124,6 +125,31 @@ describe("buildBrief focus course", () => {
     const c = courses[1];
     expect(buildBrief(briefInput({ focusCourseId: c.id }))).toContain(`The student is looking at ${c.code}`);
     expect(buildBrief(briefInput({ focusCourseId: "nope" }))).not.toContain("is looking at");
+  });
+});
+
+describe("coach prompt and reply markers", () => {
+  it("tells the model to derive answers and to offer the math", () => {
+    const p = chatSystemPrompt("FACTS");
+    expect(p).toContain("FACT SHEET");
+    expect(p).toContain("[[math]]");
+    expect(p).toContain("[[next]]");
+  });
+  it("strips the markers and returns the math flag and follow-ups", () => {
+    const r = parseReply("You need **84%**.\n[[math]]\n[[next]]\nWhat if I skip the quiz?\n- Study plan?\n");
+    expect(r.text).toBe("You need **84%**.");
+    expect(r.hasMath).toBe(true);
+    expect(r.followUps).toEqual(["What if I skip the quiz?", "Study plan?"]);
+  });
+  it("hides a half-arrived marker while streaming", () => {
+    expect(parseReply("Do the quiz first. [[ma").text).toBe("Do the quiz first.");
+    expect(parseReply("Plain answer.").hasMath).toBe(false);
+  });
+  it("lists what is due soon across courses with hours", () => {
+    const brief = buildBrief(briefInput({ now: at(8) }));
+    expect(brief).toContain("## Due in the next 14 days");
+    expect(brief).toContain("OVERDUE");
+    expect(brief).toContain("Total estimated work in this window");
   });
 });
 

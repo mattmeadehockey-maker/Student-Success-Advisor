@@ -183,11 +183,18 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
         )}
         {messages.length > 0 && (
           <div className="flex flex-col gap-6">
-            {messages.map((m) =>
+            {messages.map((m, i) =>
               m.role === "user" ? (
                 <UserMessage key={m.id} content={m.content} />
               ) : (
-                <AssistantMessage key={m.id} content={m.content} streaming={m.id === streamingId} error={m.error} />
+                <AssistantMessage
+                  key={m.id}
+                  content={m.content}
+                  streaming={m.id === streamingId}
+                  error={m.error}
+                  onAsk={i === messages.length - 1 && !streaming ? ask : undefined}
+                  retryQuestion={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
+                />
               ),
             )}
           </div>

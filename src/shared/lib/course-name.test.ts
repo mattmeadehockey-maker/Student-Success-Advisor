@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canvasNameParts,
   checkDisplayName,
   cleanDisplayName,
   courseFullName,
@@ -77,15 +78,32 @@ describe("officialLine", () => {
   it("shows the official code beside a display name, and the Canvas name otherwise", () => {
     expect(officialLine({ ...fin, displayName: "Security Valuation" })).toBe("FIN 3520");
     expect(officialLine({ ...fin, displayName: "Security Valuation", officialCode: "FIN 3520" })).toBe("FIN 3520");
-    expect(officialLine({ ...fin, displayName: "  " })).toBe("2026Fall-FIN3520-01");
-    expect(officialLine({ ...fin })).toBe("2026Fall-FIN3520-01");
+    expect(officialLine({ ...fin, displayName: "  " })).toBeNull();
+    expect(officialLine({ ...fin })).toBeNull();
+    expect(officialLine({ code: "FIN 3520", name: "Security Valuation" })).toBe("Security Valuation");
+  });
+});
+
+describe("canvasNameParts", () => {
+  it("reads a section code into term, code and section", () => {
+    expect(canvasNameParts("2026Fall-AQM2000-02")).toEqual({
+      term: "Fall 2026",
+      code: "AQM 2000",
+      section: "Section 02",
+    });
+    expect(canvasNameParts("2027 spring FIN 3520")).toEqual({ term: "Spring 2027", code: "FIN 3520", section: null });
+  });
+  it("leaves real titles alone", () => {
+    expect(canvasNameParts("Applied Quantitative Methods")).toBeNull();
+    expect(canvasNameParts(null)).toBeNull();
   });
 });
 
 describe("courseFullName", () => {
   it("prefers the display name, else the official name", () => {
     expect(courseFullName({ ...fin, displayName: "Security Valuation" })).toBe("Security Valuation");
-    expect(courseFullName({ ...fin, displayName: "  " })).toBe("2026Fall-FIN3520-01");
-    expect(courseFullName({ ...fin })).toBe("2026Fall-FIN3520-01");
+    expect(courseFullName({ ...fin, displayName: "  " })).toBe("FIN 3520");
+    expect(courseFullName({ ...fin })).toBe("FIN 3520");
+    expect(courseFullName({ name: "Security Valuation" })).toBe("Security Valuation");
   });
 });

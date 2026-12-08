@@ -5,6 +5,7 @@
  */
 
 import { computeStanding, type StandingRow } from "@/features/home/lib/standing";
+import { effectiveHours } from "@/features/planner/plan/hours";
 import { DEFAULT_GRADE_SCALE } from "@/shared/config";
 import { computeGpa, honorsStatus, type GradeScaleRow, type HonorLevel } from "@/shared/gpa";
 import {
@@ -47,9 +48,9 @@ export interface BriefInput {
 }
 
 /** How many graded items per course go into the sheet (the newest). */
-const GRADED_SHOWN = 30;
+const GRADED_SHOWN = 40;
 /** How many upcoming items per course. */
-const UPCOMING_SHOWN = 15;
+const UPCOMING_SHOWN = 25;
 
 const pct = (p: number | null | undefined, digits = 1) =>
   p === null || p === undefined || !Number.isFinite(p) ? "n/a" : `${p.toFixed(digits)}%`;
@@ -178,6 +179,39 @@ function courseSection(course: StatsCourse, row: StandingRow | undefined, input:
   return out.join("\n");
 }
 
+/**
+ * Everything due in the next 14 days (and anything past due), across all courses, soonest first, with a study-hours
+ * estimate and the weekly total, so "what should I do first?" and "how busy is my week?" can be answered directly.
+ */
+function comingUp(input: BriefInput): string[] {
+  const { now, timeZone } = input;
+  const horizon = now.getTime() + 14 * 86_400_000;
+  const rows = input.courses.flatMap((course) =>
+    course.items
+      .filter((i) => i.score === null && i.status !== "excused" && i.status !== "submitted")
+      .filter((i) => i.dueAt && i.dueAt.getTime() <= horizon)
+      .map((i) => {
+        const share = itemShareOfFinal(course.input, i.id);
+        return { course, item: i, share, hours: effectiveHours({ ...i, shareOfFinal: share ?? 0 }) };
+      }),
+  );
+  if (rows.length === 0) return [];
+  rows.sort((a, b) => (a.item.dueAt?.getTime() ?? 0) - (b.item.dueAt?.getTime() ?? 0));
+  const out = ["", "## Due in the next 14 days (and anything overdue), soonest first"];
+  let total = 0;
+  for (const r of rows) {
+    total += r.hours;
+    const due = r.item.dueAt as Date;
+    const when = formatDay(ymdInTz(due, timeZone), { weekday: "short", month: "short", day: "numeric" });
+    const late = due < now ? ", OVERDUE" : "";
+    out.push(
+      `- ${r.course.code}: ${r.item.title}, due ${when}${late}, worth ${pct(r.share)} of the final grade, about ${num(r.hours)} h of work`,
+    );
+  }
+  out.push(`Total estimated work in this window: about ${num(total)} hours.`);
+  return out;
+}
+
 /** The whole fact sheet. */
 export function buildBrief(input: BriefInput): string {
   const today = ymdInTz(input.now, input.timeZone);
@@ -211,6 +245,7 @@ export function buildBrief(input: BriefInput): string {
   out.push(`## This semester: ${input.semesterName ?? "current"}`);
   if (input.courses.length === 0) out.push("No courses yet.");
   const standing = computeStanding(input.courses, { timeZone: input.timeZone, semesterStart: input.semesterStart });
+  out.push(...comingUp(input));
   for (const course of input.courses) {
     out.push("");
     out.push(

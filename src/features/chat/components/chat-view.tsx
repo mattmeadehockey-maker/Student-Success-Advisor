@@ -155,11 +155,18 @@ export function ChatView({ firstName, initial, suggestions, semesterId, keySet, 
       </div>
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 pt-6 pb-10" aria-live="polite">
-        {messages.map((m) =>
+        {messages.map((m, i) =>
           m.role === "user" ? (
             <UserMessage key={m.id} content={m.content} />
           ) : (
-            <AssistantMessage key={m.id} content={m.content} streaming={m.id === streamingId} error={m.error} />
+            <AssistantMessage
+              key={m.id}
+              content={m.content}
+              streaming={m.id === streamingId}
+              error={m.error}
+              onAsk={i === messages.length - 1 && !streaming ? ask : undefined}
+              retryQuestion={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
+            />
           ),
         )}
         <div ref={endRef} className="h-px" />

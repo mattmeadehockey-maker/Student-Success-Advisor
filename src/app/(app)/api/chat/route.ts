@@ -12,6 +12,9 @@ import { singleSemesterId } from "@/shared/semester/choice";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { recordUse } from "@/shared/usage/usage";
 
+/** The model the chat prefers; GEMINI_CHAT_MODEL overrides it. */
+const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL?.trim() || "gemini-3.6-flash";
+
 const NO_ANSWER = "I can't help with that one. Try asking about your courses, grades or GPA.";
 
 const fail = (message: string, status: number) =>
@@ -90,18 +93,35 @@ export async function POST(request: Request) {
   brief.focusCourseId = scope.courseId ?? null;
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
-  const chunks = streamGeminiText(gemini.apiKey, {
-    model: gemini.model,
-    system: chatSystemPrompt(buildBrief(brief)),
-    turns: toTurns(history, question),
-    maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
-    signal: stop.signal,
-  })[Symbol.asyncIterator]();
+  const system = chatSystemPrompt(buildBrief(brief));
+  const turns = toTurns(history, question);
+  const open = (model: string) =>
+    streamGeminiText(gemini.apiKey as string, {
+      model,
+      system,
+      turns,
+      maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
+      signal: stop.signal,
+    })[Symbol.asyncIterator]();
 
-  // Wait for the first piece, so a bad key or a quota error comes back as an error instead of an empty answer.
+  // The chat tries a stronger model first and quietly drops to the app's default if that one isn't available to this
+  // key (not found, no access, or out of quota). Wait for the first piece, so a bad key or quota error comes back as
+  // an error instead of an empty answer.
+  let chunks = open(CHAT_MODEL);
   let first: IteratorResult<StreamChunk>;
   try {
-    first = await chunks.next();
+    try {
+      first = await chunks.next();
+    } catch (error) {
+      if (
+        CHAT_MODEL === gemini.model ||
+        !(error instanceof GeminiApiError) ||
+        ![400, 403, 404, 429].includes(error.status)
+      )
+        throw error;
+      chunks = open(gemini.model);
+      first = await chunks.next();
+    }
   } catch (error) {
     return fail(chatError(error), 502);
   }

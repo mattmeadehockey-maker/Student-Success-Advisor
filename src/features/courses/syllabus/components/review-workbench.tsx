@@ -276,13 +276,45 @@ export function ReviewWorkbench({
       )}
 
       <Tabs defaultValue="course" className="flex-1">
-        <TabsList>
-          <TabsTrigger value="course">Course &amp; scale</TabsTrigger>
-          <TabsTrigger value="categories">Categories ({draft.categories.length})</TabsTrigger>
-          {draft.refile.length > 0 && <TabsTrigger value="existing">Existing work ({draft.refile.length})</TabsTrigger>}
-          <TabsTrigger value="assignments">Assignments ({draft.assignments.length})</TabsTrigger>
-          <TabsTrigger value="dates">Key dates ({draft.keyDates.length})</TabsTrigger>
-          <TabsTrigger value="rules">Rules ({draft.rules.length})</TabsTrigger>
+        <TabsList variant="default" className="h-auto flex-wrap gap-0.5 rounded-full bg-muted p-[3px]">
+          <TabsTrigger
+            className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+            value="course"
+          >
+            Course &amp; scale
+          </TabsTrigger>
+          <TabsTrigger
+            className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+            value="categories"
+          >
+            Categories ({draft.categories.length})
+          </TabsTrigger>
+          {draft.refile.length > 0 && (
+            <TabsTrigger
+              className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+              value="existing"
+            >
+              Existing work ({draft.refile.length})
+            </TabsTrigger>
+          )}
+          <TabsTrigger
+            className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+            value="assignments"
+          >
+            Assignments ({draft.assignments.length})
+          </TabsTrigger>
+          <TabsTrigger
+            className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+            value="dates"
+          >
+            Key dates ({draft.keyDates.length})
+          </TabsTrigger>
+          <TabsTrigger
+            className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+            value="rules"
+          >
+            Rules ({draft.rules.length})
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="course" className="flex flex-col">
           <ScrollArea label="Course details" innerClassName="grid grid-cols-2 items-start gap-3">

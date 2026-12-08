@@ -343,29 +343,42 @@ html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
   z-index: 20;
   margin-inline: calc(var(--space-1) * -1);
   margin-bottom: var(--space-4);
-  border-bottom-width: 1px;
-  border-color: var(--border);
   background-color: var(--background);
-  padding-inline: var(--space-1);
+  padding: var(--space-1);
+}
+/* Pill tabs: one rounded track, the chosen tab a raised pill (no underline to clip). */
+@utility ui-pill-track {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  border-radius: 9999px;
+  background-color: var(--muted);
+  padding: 3px;
 }
 @utility ui-tab {
   display: inline-flex;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  padding: var(--space-2) var(--space-3);
+  align-items: center;
+  border-radius: 9999px;
+  padding: 6px var(--space-4);
   font-size: var(--type-body);
   line-height: var(--type-body-leading);
   font-weight: 500;
+  white-space: nowrap;
   color: var(--muted-foreground);
-  transition: color 150ms;
+  transition:
+    color 150ms,
+    background-color 150ms;
   &:hover {
     color: var(--foreground);
   }
   &:focus-visible {
     outline: 2px solid var(--ring);
   }
-  &[aria-current="page"] {
-    border-bottom-color: var(--primary);
+  &[aria-current="page"],
+  &[data-active] {
+    background-color: var(--card);
+    box-shadow: var(--shadow-box);
     color: var(--foreground);
   }
 }
