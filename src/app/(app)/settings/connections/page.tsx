@@ -121,8 +121,8 @@ async function ApiKeys() {
         <CardHeader>
           <CardTitle>Gemini API key (free)</CardTitle>
           <CardDescription className="text-xs">
-            Reads your syllabus and transcript PDFs, rewords your plan and suggests study steps. Without it the upload
-            forms below stay locked and the plan uses built-in wording.
+            Runs the Advisor chat, reads your syllabus and transcript PDFs and suggests study steps. Without it the chat
+            and the upload forms below stay locked.
           </CardDescription>
         </CardHeader>
         <CardContent>

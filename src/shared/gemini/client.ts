@@ -146,3 +146,127 @@ export function describeGeminiError(error: unknown, what = "the document", actio
         : `Google returned an error (${error.status}).`;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Streaming plain text (the Advisor chat)
+// ---------------------------------------------------------------------------
+
+export interface ChatTurn {
+  role: "user" | "model";
+  text: string;
+}
+
+export interface StreamTextRequest {
+  model: string;
+  system: string;
+  /** The conversation so far, oldest first, ending with the student's new question. */
+  turns: ChatTurn[];
+  maxOutputTokens: number;
+  temperature?: number;
+  /** Stops the request (the student pressed Stop, or closed the page). */
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+/** What one server-sent event from :streamGenerateContent carries. */
+export interface StreamChunk {
+  text: string;
+  finishReason: string | null;
+  blocked: boolean;
+}
+
+/**
+ * Splits a buffer of server-sent events into the complete `data:` payloads and the unfinished rest. Gemini sends one
+ * JSON object per event, events separated by a blank line.
+ */
+export function splitSseEvents(buffer: string): { events: string[]; rest: string } {
+  const normalized = buffer.replace(/\r\n/g, "\n");
+  const parts = normalized.split("\n\n");
+  const rest = parts.pop() ?? "";
+  const events = parts
+    .map((part) =>
+      part
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n"),
+    )
+    .filter((data) => data.length > 0);
+  return { events, rest };
+}
+
+/** One event's JSON as text and finish state; null when it isn't readable. */
+export function parseStreamChunk(data: string): StreamChunk | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  const d = json as {
+    promptFeedback?: { blockReason?: string };
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+  };
+  const candidate = d.candidates?.[0];
+  const text =
+    candidate?.content?.parts
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text ?? "")
+      .join("") ?? "";
+  return { text, finishReason: candidate?.finishReason ?? null, blocked: !!d.promptFeedback?.blockReason };
+}
+
+/**
+ * Streams a plain-text answer from Gemini, chunk by chunk. Throws GeminiApiError (no key or response text in it) when
+ * the request fails before any text arrives.
+ */
+export async function* streamGeminiText(apiKey: string, req: StreamTextRequest): AsyncGenerator<StreamChunk> {
+  const body = {
+    systemInstruction: { parts: [{ text: req.system }] },
+    contents: req.turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+    generationConfig: {
+      responseMimeType: "text/plain",
+      maxOutputTokens: req.maxOutputTokens,
+      temperature: req.temperature ?? 0.3,
+    },
+  };
+  const timeout = AbortSignal.timeout(req.timeoutMs ?? 90_000);
+  const signal = req.signal ? AbortSignal.any([req.signal, timeout]) : timeout;
+  let res: Response;
+  try {
+    res = await fetch(`${GEMINI_BASE_URL}/models/${encodeURIComponent(req.model)}:streamGenerateContent?alt=sse`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      signal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    throw new GeminiApiError(timedOut ? "Gemini timed out." : "Couldn't reach Gemini.", timedOut ? -1 : 0);
+  }
+  if (!res.ok || !res.body) throw new GeminiApiError(`Gemini returned an error (${res.status}).`, res.status);
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const { events, rest } = splitSseEvents(buffer);
+      buffer = rest;
+      for (const data of events) {
+        const chunk = parseStreamChunk(data);
+        if (chunk) yield chunk;
+      }
+    }
+    const { events } = splitSseEvents(`${buffer}\n\n`);
+    for (const data of events) {
+      const chunk = parseStreamChunk(data);
+      if (chunk) yield chunk;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}

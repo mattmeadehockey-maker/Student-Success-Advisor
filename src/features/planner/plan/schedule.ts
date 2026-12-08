@@ -9,7 +9,7 @@
  *   2. Eligible steps are placed earliest deadline first (higher priority
  *      breaks ties) until the day's cap is used; what doesn't fit rolls
  *      forward to the next day. Deadline order is what keeps work from
- *      piling up on deadline days; the Today list is still ranked by
+ *      piling up on deadline days; the day's list is still ranked by
  *      priority.
  *   3. A step never rolls past its last allowed day: the due day for small
  *      items, the day before for big ones (or the due day if that's today).

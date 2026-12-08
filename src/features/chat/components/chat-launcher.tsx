@@ -1,0 +1,245 @@
+"use client";
+
+import { Maximize2, PenSquare, Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { ChatMessage } from "../data/messages";
+import { Composer } from "./composer";
+import { KeyNote, Suggestions } from "./chat-view";
+import { AssistantMessage, ChatMark, UserMessage } from "./message";
+import { useChat } from "./use-chat";
+
+interface Opening {
+  messages: ChatMessage[];
+  suggestions: string[];
+  keySet: boolean;
+  staleNote: string | null;
+  semesterId: string | null;
+  courseId: string | null;
+  courseCode: string | null;
+}
+
+const MAX_LENGTH = 2000;
+
+/** The course a course page is about, from its address. */
+const courseIdOf = (pathname: string | null) => /^\/courses\/([^/?#]+)/.exec(pathname ?? "")?.[1];
+
+/**
+ * The floating sparkle button on every page but Advisor itself. It opens the same conversation as a small pop-up; on
+ * a course page the pop-up knows the course and suggests that course's questions.
+ */
+export function ChatLauncher() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [open, setOpen] = useState(false);
+  if (pathname === "/") return null;
+  const courseId = courseIdOf(pathname);
+  const semester = params?.get("semester") ?? undefined;
+
+  return (
+    <>
+      {open && (
+        <ChatPopup
+          // A new course or semester starts a fresh load (the conversation itself is the same everywhere).
+          key={`${courseId ?? ""}|${semester ?? ""}`}
+          courseId={courseId}
+          semester={semester}
+          onClose={() => setOpen(false)}
+        />
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label={open ? "Close Advisor" : "Ask Advisor"}
+        aria-expanded={open}
+        title="Ask Advisor"
+        className="fixed right-4 bottom-20 z-40 inline-flex size-12 items-center justify-center rounded-full border border-primary/25 bg-card text-primary shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:right-3 max-md:bottom-[4.25rem] max-md:size-11"
+      >
+        {open ? <X className="size-5" /> : <Sparkles className="size-5" strokeWidth={1.75} />}
+      </button>
+    </>
+  );
+}
+
+function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semester?: string; onClose(): void }) {
+  const [opening, setOpening] = useState<Opening | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const scrollToEnd = (behavior: ScrollBehavior = "auto") =>
+    bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior });
+
+  const chat = useChat({
+    initial: [],
+    semesterId: opening?.semesterId ?? undefined,
+    courseId: opening?.courseId ?? undefined,
+    keySet: opening?.keySet ?? false,
+    onSent: () => scrollToEnd("smooth"),
+  });
+  const { messages, setMessages, draft, setDraft, streamingId, streaming, clearing, composerRef, ask, stop, newChat } =
+    chat;
+
+  // Load the conversation and this page's questions when the pop-up opens.
+  useEffect(() => {
+    const q = new URLSearchParams();
+    if (courseId) q.set("courseId", courseId);
+    if (semester) q.set("semester", semester);
+    let live = true;
+    fetch(`/api/chat?${q}`)
+      .then((r) => (r.ok ? (r.json() as Promise<Opening>) : Promise.reject(new Error(String(r.status)))))
+      .then((data) => {
+        if (!live) return;
+        setOpening(data);
+        setMessages(data.messages);
+        requestAnimationFrame(() => {
+          scrollToEnd();
+          composerRef.current?.focus();
+        });
+      })
+      .catch(() => live && setLoadError(true));
+    return () => {
+      live = false;
+    };
+    // Runs once per pop-up (the launcher remounts it for a new course or semester).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Esc closes (and stops an answer in progress).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        stop();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stop, onClose]);
+
+  // Follow the answer as it streams in.
+  const last = messages.at(-1);
+  useEffect(() => {
+    if (streaming) scrollToEnd();
+  }, [last?.content, streaming]);
+
+  const courseCode = opening?.courseCode ?? undefined;
+  const label = courseCode ?? "your grades";
+
+  return (
+    <section
+      role="dialog"
+      aria-label="Advisor chat"
+      className="fixed right-4 bottom-36 z-50 flex h-[min(36rem,calc(100dvh-11rem))] w-[25rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border bg-background shadow-[var(--shadow-float)] max-md:inset-0 max-md:h-auto max-md:w-auto max-md:rounded-none"
+    >
+      <header className="flex shrink-0 items-center gap-2.5 border-b bg-card px-4 py-3">
+        <ChatMark className="size-7" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm leading-tight font-medium">Advisor</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {courseCode ? `Looking at ${courseCode}` : "Ask about your grades"}
+          </p>
+        </div>
+        {messages.length > 0 && (
+          <IconButton label="New chat" onClick={newChat} disabled={clearing}>
+            <PenSquare className="size-4" />
+          </IconButton>
+        )}
+        <Link
+          href="/"
+          onClick={onClose}
+          aria-label="Open Advisor full page"
+          title="Open full page"
+          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <Maximize2 className="size-4" />
+        </Link>
+        <IconButton
+          label="Close"
+          onClick={() => {
+            stop();
+            onClose();
+          }}
+        >
+          <X className="size-4" />
+        </IconButton>
+      </header>
+
+      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5" aria-live="polite">
+        {!opening && !loadError && (
+          <div className="flex flex-col gap-3" role="status" aria-label="Loading">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+          </div>
+        )}
+        {loadError && <p className="text-sm text-destructive">Couldn&apos;t load the chat. Close it and try again.</p>}
+        {opening && messages.length === 0 && (
+          <div className="flex flex-1 flex-col justify-end gap-4">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <ChatMark className="size-9" />
+              <p className="text-lg font-light tracking-tight">What do you want to know about {label}?</p>
+            </div>
+            {opening.keySet && <Suggestions items={opening.suggestions} onPick={ask} compact />}
+          </div>
+        )}
+        {messages.length > 0 && (
+          <div className="flex flex-col gap-6">
+            {messages.map((m) =>
+              m.role === "user" ? (
+                <UserMessage key={m.id} content={m.content} />
+              ) : (
+                <AssistantMessage key={m.id} content={m.content} streaming={m.id === streamingId} error={m.error} />
+              ),
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className="flex shrink-0 flex-col gap-1.5 px-3 pt-1 pb-3">
+        <Composer
+          ref={composerRef}
+          value={draft}
+          onChange={setDraft}
+          onSend={() => ask(draft)}
+          onStop={stop}
+          streaming={streaming}
+          disabled={!opening?.keySet}
+          maxLength={MAX_LENGTH}
+          placeholder={
+            opening && !opening.keySet
+              ? "Add a Gemini key to start chatting"
+              : courseCode
+                ? `Ask about ${courseCode}…`
+                : "Ask about your grades…"
+          }
+        />
+        {opening && !opening.keySet && <KeyNote className="text-xs" />}
+        {opening?.staleNote && <p className="text-center text-[11px] text-muted-foreground">{opening.staleNote}</p>}
+      </footer>
+    </section>
+  );
+}
+
+function IconButton({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick(): void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+    >
+      {children}
+    </button>
+  );
+}

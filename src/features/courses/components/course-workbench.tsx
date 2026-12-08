@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Live grade workbench for one course, in three tabs: Summary & plan (where you
- * stand, and the scores you can still change), Grade breakdown (the syllabus's
+ * Live grade workbench for one course, in three tabs: Outlook (the goal and projected
+ * final, and the scores you can still change), Grade breakdown (the syllabus's
  * categories and how far along each is), and Assignments.
  *
  * The grade engine runs here in the browser, so every edit and slider move
  * recomputes instantly. Score/status edits are also saved via server action.
  */
 
-import { GradeLetter, withGradeLetters } from "@/shared/components/grade-letter";
+import { GradeLetter } from "@/shared/components/grade-letter";
 import { InfoTitle } from "@/shared/components/info-button";
 import { useMemo, useState, useTransition } from "react";
 import { buildWhatIf, neededOn } from "@/features/courses/lib/what-if";
@@ -32,21 +32,18 @@ import {
   computeGrade,
   currentGrade,
   dropNotes,
-  highestReachable,
   levers,
   PASS_TARGET,
   UNCATEGORIZED_ID,
   isPassTarget,
   targetPercentFor,
   paceProjection,
-  pathSummary,
   realisticPlan,
   remainingItems,
   requiredAverage,
   whatIf,
   type AssignmentStatus,
   type CourseGradeInput,
-  type PathTone,
   type ScoreOverrides,
 } from "@/shared/grades";
 import { cn } from "@/shared/lib/utils";
@@ -88,13 +85,6 @@ interface Props {
 
 type RowState = { score: number | null; status: AssignmentStatus };
 type SaveState = "saving" | "saved" | "error";
-
-const TONE_BORDER: Record<PathTone, string> = {
-  good: "border-emerald-600",
-  watch: "border-amber-600",
-  risk: "border-destructive",
-  neutral: "border-rule-strong",
-};
 
 /** Mirrors the server's normalization in updateAssignmentGrade. */
 function normalize(score: number | null, status: AssignmentStatus, dueAt: Date | null): AssignmentStatus {
@@ -141,18 +131,8 @@ export function CourseWorkbench({
   const remaining = useMemo(() => remainingItems(live), [live]);
   const pace = useMemo(() => paceProjection(live), [live]);
   const plan = useMemo(() => realisticPlan(live, targetPercent), [live, targetPercent]);
-  const reachable = useMemo(() => highestReachable(live), [live]);
   const leverList = useMemo(() => levers(live), [live]);
   const drops = useMemo(() => dropNotes(live), [live]);
-  const summary = pathSummary({
-    currentPercent: current.percent,
-    currentLetter: current.letter,
-    targetLetter: target,
-    required,
-    pace,
-    plan,
-    reachable,
-  });
 
   const byId = new Map(assignments.map((a) => [a.id, a]));
   // A weighted category with nothing entered yet stands in as one item; it has no assignment to name it.
@@ -256,54 +236,53 @@ export function CourseWorkbench({
           ))}
         </TabsList>
 
-        {/* Outlook: where you stand, your goal and what-ifs, the scores you can still change, then the path ------- */}
+        {/* Outlook: the goal and projected final pinned on top, the scores you can still change, then the path ----- */}
         <TabsContent value="plan" className="flex max-w-4xl flex-col gap-4">
-          <div className={cn("shrink-0 border-l-2 pl-3", TONE_BORDER[summary.tone])}>
-            <p className="font-heading text-[17px] leading-snug font-semibold" title={summary.detail ?? undefined}>
-              {withGradeLetters(summary.headline)}
-            </p>
-            {summary.detail && (
-              <p className="text-[13px] leading-snug text-muted-foreground">{withGradeLetters(summary.detail)}</p>
-            )}
-            {canvasCurrentScore !== null &&
-              current.percent !== null &&
-              Math.abs(current.percent - canvasCurrentScore) > 1 && (
-                <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />
+          <section
+            aria-label="Goal and projected final"
+            className="sticky -top-4 z-10 -mt-1 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-panel)] border bg-card/95 px-5 py-3.5 shadow-[var(--shadow-box)] backdrop-blur supports-[backdrop-filter]:bg-card/85"
+          >
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Goal</span>
+              <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
+                {scale.map((s) => (
+                  <option key={s.letter} value={s.letter}>
+                    {s.letter}
+                  </option>
+                ))}
+                <option value={PASS_TARGET}>Pass / Fail</option>
+              </select>
+            </label>
+            <div className="flex items-baseline gap-2">
+              <InfoTitle
+                label="About the projected final"
+                className="label-caps"
+                note={
+                  <>
+                    Your grade if every remaining item scores what its slider says. Sliders start at your typical score
+                    on that kind of work.
+                  </>
+                }
+              >
+                Projected
+              </InfoTitle>
+              <span className="figure text-3xl tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
+              <GradeLetter grade={whatIfFinal.letter} className="text-base" />
+              {whatIfFinal.percent !== null && (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-xs font-medium",
+                    whatIfFinal.percent >= targetPercent - 1e-9
+                      ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+                      : "bg-amber-600/10 text-amber-700 dark:text-amber-400",
+                  )}
+                >
+                  {whatIfFinal.percent >= targetPercent - 1e-9 ? `reaches ${goal}` : `short of ${goal}`}
+                </span>
               )}
-          </div>
-
-          <section className={panelClass} aria-label="Goal and what-ifs">
-            <InfoTitle
-              label="About the projected final"
-              className="label-caps"
-              note={
-                <>
-                  Your grade if every remaining item scores what its slider says. Sliders start at your typical score on
-                  that kind of work.
-                </>
-              }
-            >
-              Projected final
-            </InfoTitle>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <label className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Goal</span>
-                <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
-                  {scale.map((s) => (
-                    <option key={s.letter} value={s.letter}>
-                      {s.letter}
-                    </option>
-                  ))}
-                  <option value={PASS_TARGET}>Pass / Fail</option>
-                </select>
-              </label>
-              <p className="flex items-baseline gap-2">
-                <span className="figure text-3xl tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
-                <GradeLetter grade={whatIfFinal.letter} className="text-base" />
-              </p>
             </div>
             {remaining.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="ml-auto flex flex-wrap gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
                   Typical
                 </Button>
@@ -324,53 +303,92 @@ export function CourseWorkbench({
                 </Button>
               </div>
             )}
+            {canvasCurrentScore !== null &&
+              current.percent !== null &&
+              Math.abs(current.percent - canvasCurrentScore) > 1 && (
+                <div className="basis-full">
+                  <CanvasCheck ours={current.percent} canvas={canvasCurrentScore} />
+                </div>
+              )}
           </section>
 
           <section className={panelClass} aria-label="What you can still change">
-            <InfoTitle
-              label="About these scores"
-              className="label-caps"
-              note={
-                <>
-                  Biggest effect first. The tick marks your typical score; &ldquo;needs&rdquo; is what that item must
-                  score to reach your goal with the others as set.
-                  {plan.status === "needs-focus" && plan.focusCategoryName
-                    ? ` Sliders start at the plan, with ${plan.focusCategoryName} raised.`
-                    : ""}
-                </>
-              }
-            >
-              What you can still change
-            </InfoTitle>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <InfoTitle
+                label="About these scores"
+                className="label-caps"
+                note={
+                  <>
+                    Biggest effect first. Drag a slider to try a score. &ldquo;Needs&rdquo; is what that item must score
+                    to reach your goal with the others as set.
+                    {plan.status === "needs-focus" && plan.focusCategoryName
+                      ? ` Sliders start at the plan, with ${plan.focusCategoryName} raised.`
+                      : ""}
+                  </>
+                }
+              >
+                What you can still change
+              </InfoTitle>
+              {upcoming.length > 0 && (
+                <p className="flex items-center gap-4 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden className="h-3 w-0.5 rounded-full bg-foreground/45" />
+                    Your typical
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden className="h-3 w-0.5 rounded-full bg-primary" />
+                    Needed for {goal}
+                  </span>
+                </p>
+              )}
+            </div>
             {upcoming.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">Nothing left to score.</p>
             ) : (
-              <ul className="mt-2 divide-y">
+              <ul className="mt-3 divide-y">
                 {upcoming.map((item) => {
                   const title = itemTitle(item.id);
                   const pct = pctFor(item.id);
-                  const lever = leverList.find((l) => l.itemId === item.id);
+                  const typical = usualPct(item.id);
+                  const needed = neededById[item.id] ?? Infinity;
+                  const showNeed = needed > 0 && needed <= 100;
+                  const needLabel =
+                    needed > 100 ? "out of reach" : needed <= 0 ? "goal is safe" : `needs ${Math.ceil(needed)}%`;
                   return (
                     <li
                       key={item.id}
-                      className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-x-4 gap-y-2 py-3 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_6rem]"
-                      title={lever ? `Each +10% on it adds ${lever.perTenPercent.toFixed(1)} to your grade` : undefined}
+                      className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-5 gap-y-2.5 py-3.5 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium" title={title}>
                           {title}
                         </div>
-                        <div className="line-clamp-2 text-xs text-muted-foreground">
+                        <div className="truncate text-xs text-muted-foreground">
                           {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
                         </div>
                       </div>
-                      <div className="relative order-3 col-span-2 md:order-none md:col-span-1">
+                      <div className="relative order-3 col-span-2 pt-2 md:order-none md:col-span-1">
+                        <span
+                          aria-hidden
+                          title={`Your typical: ${typical}%`}
+                          className="pointer-events-none absolute top-0 h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground/45"
+                          style={{ left: `${typical}%` }}
+                        />
+                        {showNeed && (
+                          <span
+                            aria-hidden
+                            title={`Needed for ${goal}: ${Math.ceil(needed)}%`}
+                            className="pointer-events-none absolute top-0 h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-primary"
+                            style={{ left: `${Math.min(100, Math.ceil(needed))}%` }}
+                          />
+                        )}
                         <Slider
                           value={[pct]}
                           min={0}
                           max={100}
                           step={1}
                           aria-label={`Score to try for ${title}`}
+                          aria-valuetext={`${pct}%, ${needLabel}`}
                           onValueChange={(v) =>
                             setWhatIfPct((s) => ({
                               ...s,
@@ -378,23 +396,24 @@ export function CourseWorkbench({
                             }))
                           }
                         />
-                        <span
-                          aria-hidden
-                          title={`Your typical: ${usualPct(item.id)}%`}
-                          className="pointer-events-none absolute top-1/2 h-3 w-px -translate-y-[170%] bg-foreground/50"
-                          style={{ left: `${usualPct(item.id)}%` }}
-                        />
                       </div>
-                      <span className="text-right text-sm tabular-nums">
-                        {pct}%
-                        <span className="block text-xs text-muted-foreground">
-                          {(neededById[item.id] ?? Infinity) > 100
-                            ? "out of reach"
-                            : neededById[item.id] === 0
-                              ? "goal is safe"
-                              : `needs ${Math.ceil(neededById[item.id]!)}%`}
-                        </span>
-                      </span>
+                      <div className="text-right">
+                        <div className="text-sm font-medium tabular-nums">{pct}%</div>
+                        <div
+                          className={cn(
+                            "text-xs tabular-nums",
+                            needed > 100
+                              ? "text-destructive"
+                              : needed <= 0
+                                ? "text-emerald-700 dark:text-emerald-400"
+                                : pct >= needed
+                                  ? "text-muted-foreground"
+                                  : "text-amber-700 dark:text-amber-400",
+                          )}
+                        >
+                          {needLabel}
+                        </div>
+                      </div>
                     </li>
                   );
                 })}

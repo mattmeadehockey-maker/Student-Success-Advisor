@@ -14,7 +14,7 @@ Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden
 
 | Page           | Address                                                                              | What is on it                                                                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Home**       | `/`                                                                                  | Getting started (new accounts), the headline strip (**Do this**, **Heads up**, **Win**, **What's working**) and **Course standing**                                                  |
+| **Advisor**    | `/`                                                                                  | A chat about your grades (Gemini, your own key); Getting started for new accounts. A floating button opens the same chat on every page                                             |
 | **Courses**    | `/courses`                                                                           | GPA cards, semesters with their courses, uploaded syllabi                                                                                                                            |
 | ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Summary & plan**, **Grade breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                                |
 | **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                                          |
@@ -162,7 +162,7 @@ Sign up at `/signup` with a username, an email address and a password (8 charact
 
 ## Getting started (a new account)
 
-A new account opens on Home with a **Getting started** card of three steps, each a link to where it is done:
+A new account opens on Advisor with a **Getting started** card of three steps, each a link to where it is done:
 
 1. **Confirm your time zone** (Settings → Account). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
 2. **Connect your course site** (Settings → Links & API connectors): paste your calendar feed link.
@@ -250,7 +250,8 @@ Code is grouped by feature. A page in `src/app` is a thin shell that puts a feat
 ```
 src/app/                  Pages and routes (App Router). (app)/ needs a signed-in account, (auth)/ is sign-in and sign-up
 src/features/
-  home/                   Home: headline strip, course standing, getting started
+  chat/                   Advisor: the grade chat, its fact sheet and the pop-up
+  home/                   Getting started, profile, course standing maths
   courses/                Courses and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
   insights/               The Planner's Insights tab: trends, drivers, lost points, records; transcript history maths
   journal/                Journal page, quick add, journal analysis

@@ -8,7 +8,7 @@
  * graded, removed or past due) deleted. Done tasks and tasks the engine
  * didn't make are never touched, and their minutes count toward the cap.
  *
- * Cheap and idempotent, so it runs whenever the Today screen loads.
+ * Cheap and idempotent, so it runs whenever the plan loads.
  */
 
 import { withCourseLabel } from "@/shared/lib/course-name";

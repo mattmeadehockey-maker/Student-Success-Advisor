@@ -473,8 +473,7 @@ ignores Pass / Fail rows (it talks about letters).
 
 - **Direction:** a calm, light, premium look; each page asks one question and shows one big visual; at most three tabs;
   every figure has a plain-language definition. No game mechanics.
-- **Today** is three rings that each say what they count: goals on pace (courses whose usual scores still reach the
-  goal), study hours this week against the 18 h busy line, and on-time submissions in the last 30 days.
+- **Today** was three rings (goals on pace, study hours, on-time submissions); it was replaced by **Advisor** (below).
 - **Outlook** (course page) starts each remaining assignment's slider at the student's usual score for that kind of
   work and shows what that item must score to reach the goal, given the others.
 - **Plan** has two views, This week and Semester ("This month" folded into Semester). This week plots study time the
@@ -484,4 +483,18 @@ ignores Pass / Fail rows (it talks about letters).
   Habits. The honors cutoffs (suggested 3.30 / 3.50 / 3.75) and credits to graduate are the student's own settings;
   the app names no school as the default.
 - The name and "About you" cards moved from Today to Settings > Account.
+
+## Advisor (2026-12-07, branch `premium-redesign`)
+
+- The home page (`/`) is **Advisor**: a chat about the student's own grades, replacing Today. Answers stream from Gemini
+  with the student's own key. The model reads a fact sheet the app works out first (`src/features/chat/lib/brief.ts`:
+  grades, what each letter needs, upcoming work, GPA, honors, other semesters, transcript), so it never does the maths.
+  Journal entries are left out. One rolling conversation per student (`chat_messages`), cleared with "New chat".
+- A floating sparkle button opens the same conversation as a pop-up on every other page; on a course page it knows the
+  course and suggests that course's questions.
+- Removed because the chat answers the same questions: the All findings (Insights) list, the Progress Goals tab, the
+  Plan page's "What to do next" and "Where you're headed" boxes, and Gemini rewording of the plan (the plan keeps its
+  template wording; Gemini still reads PDFs, suggests study steps and runs the chat).
+- The course Outlook drops its summary sentence; its what-if sliders keep a sticky result bar and a goal mark on each
+  slider.
 

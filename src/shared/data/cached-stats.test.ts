@@ -18,17 +18,9 @@ import {
 } from "@/shared/stats/test-fixtures";
 import type { StatsCourse } from "@/shared/stats/types";
 import type { JournalEntryView } from "@/features/journal/lib/journal-view";
-import { computeStanding } from "@/features/home/lib/standing";
-import { personalRecords } from "@/features/insights/lib/records";
 import { submissionTiming } from "@/features/insights/lib/canvas-data";
-import { crunchPenalty, examVsHomework, journalInsights, spillover } from "@/features/insights/lib/drivers";
-import { scoresByWeekday } from "@/features/insights/lib/weekday";
-import { gpaWaterfall, performanceByKind, pointsLost } from "@/features/insights/lib/points-lost";
-import { semesterArc } from "@/features/insights/lib/trajectory";
-import { improvingOrSlipping } from "@/features/insights/lib/direction";
-import { entriesByWeek } from "@/features/journal/lib/journal-view";
-import { cumulativeBase, focusRanking, safetyNets } from "@/features/planner/lib/next";
-import { whereHeaded } from "@/features/planner/lib/outlook";
+import { performanceByKind } from "@/features/insights/lib/points-lost";
+import { cumulativeBase } from "@/features/planner/lib/next";
 
 const rows = [...DEFAULT_SCALE_ROWS];
 
@@ -72,23 +64,8 @@ function contextFor(courses: StatsCourse[], studentId = "student-a"): Statistics
 
 /** Every cached analysis beside the same calculation done directly, uncached. */
 const PAIRS: [string, (c: StatisticsContext) => unknown, (c: StatisticsContext) => unknown][] = [
-  ["standing", cached.standingFor, (c) => computeStanding(c.courses, scoredOf(c))],
-  ["records", cached.recordsFor, (c) => personalRecords(c.courses, scoredOf(c))],
-  ["focus", cached.focusFor, (c) => focusRanking(c.courses, c.scaleRows, scoredOf(c))],
-  ["safety nets", cached.safetyNetsFor, (c) => safetyNets(c.courses, scoredOf(c))],
-  ["where headed", cached.headedFor, (c) => whereHeaded(c.courses, c.scaleRows, scoredOf(c))],
   ["timing", cached.timingFor, (c) => submissionTiming(c.courses, scoredOf(c))],
-  ["weekday", cached.weekdayFor, (c) => scoresByWeekday(c.courses, scoredOf(c))],
-  ["busy weeks", cached.crunchFor, (c) => crunchPenalty(c.courses, c.examDates, scoredOf(c))],
-  ["spillover", cached.spilloverFor, (c) => spillover(c.courses, scoredOf(c))],
-  ["journal", cached.journalInsightsFor, (c) => journalInsights(c.courses, c.journal, scoredOf(c))],
-  ["exams vs homework", cached.examVsHomeworkFor, (c) => examVsHomework(c.courses, scoredOf(c))],
-  ["GPA waterfall", cached.waterfallFor, (c) => gpaWaterfall(c.courses, c.scaleRows, scoredOf(c))],
-  ["points lost", cached.pointsLostFor, (c) => pointsLost(c.courses, scoredOf(c))],
   ["by kind of work", cached.byKindFor, (c) => performanceByKind(c.courses, scoredOf(c))],
-  ["semester arc", cached.arcFor, (c) => semesterArc(c.courses, c.examDates, scoredOf(c))],
-  ["direction", cached.directionFor, (c) => improvingOrSlipping(c.courses, scoredOf(c))],
-  ["journal by week", cached.journalByWeekFor, (c) => entriesByWeek(c.journal, scoredOf(c))],
 ];
 
 const SEMESTERS: [string, () => StatsCourse[]][] = [
@@ -120,31 +97,21 @@ describe("cached statistics", () => {
 
   it("serves the new numbers after a score changes", () => {
     const before = contextFor(buildSemester());
-    const firstStanding = cached.standingFor(before);
-    const firstRecords = cached.recordsFor(before);
+    const first = cached.byKindFor(before);
 
     const changed = buildSemester();
     const item = changed[0].items.find((i) => i.score !== null && i.pointsPossible)!;
     item.score = 0;
     const after = contextFor(changed);
 
-    expect(cached.standingFor(after)).toEqual(computeStanding(changed, scoredOf(after)));
-    expect(cached.standingFor(after)).not.toEqual(firstStanding);
-    expect(cached.recordsFor(after)).toEqual(personalRecords(changed, scoredOf(after)));
-    expect(cached.recordsFor(after)).not.toEqual(firstRecords);
-  });
-
-  it("serves the new numbers after a journal entry is added", () => {
-    const ctx = contextFor(buildSemester());
-    cached.journalInsightsFor(ctx);
-    const more = { ...contextFor(buildSemester()), journal: [...ctx.journal, entry("4", 7, "Sick")] };
-    expect(cached.journalInsightsFor(more)).toEqual(journalInsights(more.courses, more.journal, scoredOf(more)));
+    expect(cached.byKindFor(after)).toEqual(performanceByKind(changed, scoredOf(after)));
+    expect(cached.byKindFor(after)).not.toEqual(first);
   });
 
   it("never gives one student another's results", () => {
     const a = contextFor(buildSemester(), "student-a");
     const b = contextFor(buildSingleCourseSemester(), "student-b");
-    cached.standingFor(a);
-    expect(cached.standingFor(b)).toEqual(computeStanding(b.courses, scoredOf(b)));
+    cached.byKindFor(a);
+    expect(cached.byKindFor(b)).toEqual(performanceByKind(b.courses, scoredOf(b)));
   });
 });

@@ -4,7 +4,7 @@
  * tested in one place.
  */
 
-export type MenuIcon = "today" | "courses" | "plan" | "progress" | "journal" | "settings";
+export type MenuIcon = "advisor" | "courses" | "plan" | "progress" | "journal" | "settings";
 
 export interface MenuChild {
   /** Where it goes. A `?view=` query picks one of the Plan page's views. */
@@ -45,7 +45,7 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
 /** The menu for a student whose current semester has these courses. */
 export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
   return [
-    { id: "today", label: "Today", icon: "today", href: "/", match: ["/"] },
+    { id: "advisor", label: "Advisor", icon: "advisor", href: "/", match: ["/"] },
     {
       id: "courses",
       label: "Courses",
@@ -73,10 +73,9 @@ export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
       id: "progress",
       label: "Progress",
       icon: "progress",
-      href: "/progress",
-      match: ["/progress", "/planner/insights"],
+      href: "/progress?tab=gpa",
+      match: ["/progress"],
       children: [
-        { href: "/progress?tab=goals", label: "Goals" },
         { href: "/progress?tab=gpa", label: "GPA" },
         { href: "/progress?tab=habits", label: "Habits" },
       ],

@@ -881,3 +881,22 @@ export const usageEvents = sqliteTable(
     index("usage_day_idx").on(t.day),
   ],
 );
+
+export const CHAT_ROLES = ["user", "assistant"] as const;
+
+/** The Advisor chat: one rolling conversation per student. "New chat" deletes the student's rows. */
+export const chatMessages = sqliteTable(
+  "chat_messages",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    role: text("role", { enum: CHAT_ROLES }).notNull(),
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_messages_student_idx").on(t.studentId, t.createdAt)],
+);
+
+export type ChatMessageRow = typeof chatMessages.$inferSelect;

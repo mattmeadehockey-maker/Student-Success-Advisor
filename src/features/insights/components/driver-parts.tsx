@@ -43,20 +43,3 @@ export function GapBar({ value, max, label }: { value: number; max: number; labe
     </div>
   );
 }
-
-/** A small label above a number, in the app's number style. */
-export function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div>
-      <p className="label-caps">{label}</p>
-      <p className="figure text-2xl">{value}</p>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-    </div>
-  );
-}
-
-/** A long assignment title cut down for a table cell: "Exam #1 - Requires LockDown Browser" becomes "Exam #1". */
-export function shortTitle(title: string, max = 34): string {
-  const head = title.split(/\s[-–—]\s/)[0].trim() || title;
-  return head.length <= max ? head : `${head.slice(0, max - 1).trimEnd()}…`;
-}

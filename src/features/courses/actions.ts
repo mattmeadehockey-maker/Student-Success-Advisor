@@ -43,7 +43,7 @@ export interface ActionResult {
 
 /**
  * Refresh the page being viewed and drop every page the client kept (the course page you opened
- * before changing a target, Today, the course list), so no screen keeps showing the old value.
+ * before changing a target, the Advisor, the course list), so no screen keeps showing the old value.
  */
 function refreshEverywhere() {
   revalidatePath("/", "layout");

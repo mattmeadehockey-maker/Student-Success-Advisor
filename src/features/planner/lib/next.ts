@@ -8,7 +8,6 @@
  * - GPA path: the term GPA needed to reach a target cumulative GPA. Plain arithmetic on two typed numbers.
  */
 
-import { confidenceFor } from "@/shared/stats/confidence";
 import { computeGpa, pointsFor, type GradeScaleRow, type PriorGpa } from "@/shared/gpa";
 import {
   currentGrade,
@@ -243,20 +242,6 @@ export function focusRanking(
     takeaway = "The next letter is out of reach in most courses, so focus on keeping what you have.";
   }
   return { rows, takeaway, sample: rows.reduce((s, r) => s + r.scores, 0) };
-}
-
-/**
- * The one course to work on first: the first course in the ranking within reach of its next letter, else the first
- * within a stretch, that has a next letter and enough scores to say so. The single priority pick: Home's "Do this"
- * card and the Planner's focus list both use it, so they always name the same course.
- */
-export function topPriority(ranking: FocusRanking): FocusRow | null {
-  for (const realism of ["within", "stretch"] as const) {
-    const row = ranking.rows.find((r) => r.realism === realism && r.nextLetter !== null && r.needed !== null);
-    // Too few scores to trust the first one of a kind: try the next kind, as the Do this card always has.
-    if (row && confidenceFor(row.scores) !== "hidden") return row;
-  }
-  return null;
 }
 
 // ---------------------------------------------------------------------------

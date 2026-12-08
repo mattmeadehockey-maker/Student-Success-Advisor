@@ -7,7 +7,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { usageEvents } from "@/shared/db/schema";
 
-export const USAGE_FEATURES = ["syllabus", "canvas-sync", "plan", "journal", "transcript"] as const;
+export const USAGE_FEATURES = ["syllabus", "canvas-sync", "plan", "journal", "transcript", "chat"] as const;
 export type UsageFeature = (typeof USAGE_FEATURES)[number];
 
 export const USAGE_LABELS: Record<UsageFeature, string> = {
@@ -16,6 +16,7 @@ export const USAGE_LABELS: Record<UsageFeature, string> = {
   plan: "Plan",
   journal: "Journal",
   transcript: "Transcript",
+  chat: "Chat",
 };
 
 /** "YYYY-MM-DD" in UTC; the same day boundary for everyone keeps the counts simple. */

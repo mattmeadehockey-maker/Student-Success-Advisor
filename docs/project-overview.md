@@ -34,17 +34,17 @@ One SQLite file means exactly one machine; never scale out.
 
 **Code layout** (`src/`):
 - `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `healthz`, `privacy`.
-- `features/`: `home` (Home), `courses` (Courses, course pages), `insights` (Insights), `planner` (Planner),
+- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses, course pages), `insights` (statistics maths for Progress and the plan), `planner` (Planner),
   `journal`, `data`, `admin`.
 - `shared/`: `auth`, `db` (schema, migrations in `drizzle/`, seed), `grades` (grade engine), `gpa`, `stats`,
   `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation** (premium redesign, branch `premium-redesign`): a left sidebar with sub-menus: Today, Courses (all courses
-plus each course of the selected semester), Plan (This week / Semester / Calendar), Progress (Goals / GPA / Habits,
+**Navigation** (premium redesign, branch `premium-redesign`): a left sidebar with sub-menus: Advisor (the grade chat at `/`), Courses (all courses
+plus each course of the selected semester), Plan (This week / Semester / Calendar), Progress (GPA / Habits,
 at `/progress?tab=`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA / Plan preferences) and
-Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The ranked Insights list is kept at
-`/planner/insights` as "All findings", linked from Progress. Syllabus upload lives in Settings (and per semester on
+Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The ranked Insights list was removed (the
+chat answers those questions; `/planner/insights` redirects to `/`). Syllabus upload lives in Settings (and per semester on
 Courses). Older notes call these pages Home, Insights, Planner, Dashboard, Calendar and Statistics.
 
 **Core rules**

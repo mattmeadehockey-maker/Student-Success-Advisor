@@ -10,7 +10,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  Sun,
+  Sparkles,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
@@ -20,21 +20,13 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
-import {
-  buildMenu,
-  destinations,
-  isChildActive,
-  isItemActive,
-  locate,
-  type MenuCourse,
-  type MenuIcon,
-} from "./menu";
+import { buildMenu, destinations, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
 import { NAV_STORAGE_KEY } from "./nav-state";
 
 const APP_NAME = "Student Success Advisor";
 
 const ICONS: Record<MenuIcon, LucideIcon> = {
-  today: Sun,
+  advisor: Sparkles,
   courses: BookOpen,
   plan: CalendarRange,
   progress: TrendingUp,
@@ -167,9 +159,7 @@ function JumpTo({ courses }: { courses: readonly MenuCourse[] }) {
   const [open, setOpen] = useState(false);
   const places = destinations(buildMenu(courses));
   const q = text.trim().toLowerCase();
-  const matches = q
-    ? places.filter((p) => `${p.group} ${p.label}`.toLowerCase().includes(q)).slice(0, 6)
-    : [];
+  const matches = q ? places.filter((p) => `${p.group} ${p.label}`.toLowerCase().includes(q)).slice(0, 6) : [];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -267,7 +257,7 @@ function Brand() {
   return (
     <Link
       href="/"
-      aria-label={`${APP_NAME}: Today`}
+      aria-label={`${APP_NAME}: Advisor`}
       className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">

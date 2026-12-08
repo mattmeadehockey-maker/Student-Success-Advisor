@@ -1,11 +1,9 @@
 /**
- * Server wiring for Plan's saved snapshots: rebuild the plan (with the student's own Gemini key when they have
- * one), one run at a time per student so two open tabs don't both pay for a rewrite.
+ * Server wiring for Plan's saved snapshots: rebuild the plan, one run at a time per student so two open tabs don't
+ * both rebuild it.
  */
 
 import "server-only";
-import { createGeminiClient } from "@/shared/gemini/client";
-import { resolveGemini } from "@/shared/gemini/config";
 import { db } from "@/shared/db/client";
 import type { PlanInputs } from "./signals";
 import { generatePlan, savePlan, type Generated } from "./snapshots";
@@ -18,13 +16,9 @@ const runs = (g.__planRuns ??= new Map<string, Promise<Generated>>());
 export function rebuildPlan(studentId: string, inputs: PlanInputs, now: Date = new Date()): Promise<Generated> {
   const running = runs.get(studentId);
   if (running) return running;
-  const gemini = resolveGemini(studentId);
-  const run = generatePlan(inputs, {
-    skipKeys: recentNotUsefulKeys(db, studentId, now),
-    ai: gemini.apiKey ? { client: createGeminiClient(gemini.apiKey), model: gemini.model } : null,
-  })
+  const run = generatePlan(inputs, { skipKeys: recentNotUsefulKeys(db, studentId, now) })
     .then((generated) => {
-      savePlan(db, studentId, inputs, generated, gemini.model, now);
+      savePlan(db, studentId, inputs, generated, null, now);
       return generated;
     })
     .finally(() => {

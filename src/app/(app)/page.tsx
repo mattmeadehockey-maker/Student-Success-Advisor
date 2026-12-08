@@ -2,27 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NoCourses } from "@/shared/app-shell/no-data";
-import { PageHeader } from "@/shared/app-shell/page-header";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
-import { EmptySemester } from "@/shared/semester/empty-semester";
 import { isDemoActive } from "@/shared/data/demo";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
-import { TodayOverview, TodayOverviewSkeleton } from "@/features/home/components/today-overview";
+import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
 
-export const metadata: Metadata = { title: "Today" };
+export const metadata: Metadata = { title: "Advisor" };
 
 /**
- * Today: one big ring for how much of the semester is earned, then three plain figures. The semester comes from the shared choice in the top bar.
+ * Advisor: a chat about the student's own grades. Ask anything (what a letter needs, what's due, GPA, trends) and the
+ * answer comes from their courses. The semester comes from the shared choice in the top bar.
  */
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
-      <PageHeader title="Today" />
-      <Suspense fallback={<TodayOverviewSkeleton />}>
+      <h1 className="sr-only">Advisor</h1>
+      <Suspense fallback={<ChatPageSkeleton />}>
         <HomeContent searchParams={searchParams} />
       </Suspense>
     </>
@@ -36,44 +35,36 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   const demo = await isDemoActive();
   const needsName = !demo && !(student.firstName && student.lastName);
-  const hello = student.firstName && !demo && (
-    <p className="text-sm text-muted-foreground">Welcome back, {student.firstName}.</p>
-  );
-  const nameNote = needsName && (
-    <p className="text-sm text-muted-foreground">
-      Add your name and a few optional details in{" "}
-      <Link href="/settings/account" className="text-primary underline">
-        Settings → Account
-      </Link>
-      .
-    </p>
-  );
 
   if (!anyCourses) {
     return (
-      <>
-        {hello}
-        {nameNote}
+      <div className="flex flex-col gap-3">
+        {student.firstName && !demo && (
+          <p className="text-sm text-muted-foreground">Welcome back, {student.firstName}.</p>
+        )}
+        {needsName && (
+          <p className="text-sm text-muted-foreground">
+            Add your name and a few optional details in{" "}
+            <Link href="/settings/account" className="text-primary underline">
+              Settings → Account
+            </Link>
+            .
+          </p>
+        )}
         {setup && <SetupChecklist {...setup} />}
         <NoCourses />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {hello}
-      {setup && <SetupChecklist {...setup} />}
-      {ctx.courses.length === 0 ? (
-        <EmptySemester name={ctx.selected?.name ?? null} />
-      ) : (
-        <>
-          <Suspense fallback={<TodayOverviewSkeleton />}>
-            <TodayOverview semesterId={semesterId} />
-          </Suspense>
-        </>
+    <>
+      {setup && (
+        <div className="mx-auto mb-4 w-full max-w-3xl">
+          <SetupChecklist {...setup} />
+        </div>
       )}
-      {nameNote}
-    </div>
+      <ChatPage student={student} semesterId={semesterId} />
+    </>
   );
 }

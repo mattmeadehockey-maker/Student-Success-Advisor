@@ -1,5 +1,5 @@
 /**
- * Per-course grade context for ranking: shared by the Today screen and the
+ * Per-course grade context for ranking: shared by the planner and the
  * plan engine so both rank items the same way.
  */
 

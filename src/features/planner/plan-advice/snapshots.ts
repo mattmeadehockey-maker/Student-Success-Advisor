@@ -1,18 +1,15 @@
 /**
- * Builds a plan, has Gemini reword it when a key is set, and saves it as three snapshots (week, month, semester).
- * The Plan page reads the saved snapshots, so it never waits for Gemini and Gemini is never called per page view.
- * Plain functions over a database handle and an injected client, so they are tested without the network.
+ * Builds a plan and saves it as three snapshots (week, month, semester). The Plan page reads the saved snapshots.
+ * Plain functions over a database handle, so they are tested without the network.
  */
 
 import { createHash } from "node:crypto";
-import type { GeminiClient } from "@/shared/gemini/client";
 import type { Conn } from "@/shared/semesters/semesters";
 import { buildPlan } from "./build";
 import { needsRegeneration, stateKey, triggerStateOf, type TriggerState } from "./refresh";
 import type { PlanInputs } from "./signals";
 import { latestSnapshot, saveSnapshot } from "./store";
 import type { Candidate, CourseTarget, ExamPrepDate, PlanResult } from "./types";
-import { PlanWriterError, writeCards } from "./writer";
 
 export interface SavedPlan {
   /** When the plan was built. */
@@ -24,22 +21,9 @@ export interface SavedPlan {
 
 const hashOf = (text: string) => createHash("sha1").update(text).digest("hex").slice(0, 16);
 
-/** Applies Gemini's accepted rewrites to a list of cards; the rest keep their template sentences. */
-function reword(
-  cards: readonly Candidate[],
-  written: ReadonlyMap<string, { action: string; why: string }>,
-): Candidate[] {
-  return cards.map((c) => {
-    const w = written.get(c.key);
-    return w ? { ...c, text: w.action, why: w.why } : c;
-  });
-}
-
 export interface GenerateOptions {
   /** Keys marked "Not useful" recently; left out of the new plan. */
   skipKeys: ReadonlySet<string>;
-  /** Set when the student has a Gemini key; null or missing means template sentences only. */
-  ai?: { client: GeminiClient; model: string } | null;
 }
 
 export interface Generated {
@@ -49,33 +33,13 @@ export interface Generated {
   note: string | null;
 }
 
-/** Builds the plan and rewords it. Never throws for a Gemini failure: the templates are used instead. */
+/** Builds the plan with its template sentences. (The Advisor chat answers follow-up questions, so the plan is no
+ * longer reworded by Gemini.) Async so callers keep one shape if a slower writer comes back. */
 export async function generatePlan(inputs: PlanInputs, opts: GenerateOptions): Promise<Generated> {
   const built = buildPlan(inputs, opts.skipKeys);
   const { signals: _signals, ...template } = built;
   void _signals;
-  if (!opts.ai) return { plan: template, writer: "template", note: null };
-
-  const cards = [...template.week, ...template.month, ...template.semester];
-  try {
-    const result = await writeCards(cards, inputs.today, template.focus, opts.ai);
-    const plan: PlanResult = {
-      ...template,
-      week: reword(template.week, result.cards),
-      month: reword(template.month, result.cards),
-      semester: reword(template.semester, result.cards),
-      focus: result.focus ?? template.focus,
-    };
-    const used = result.cards.size > 0 || result.focus !== null;
-    // A few sentences keeping the standard wording is the design working, not something to tell the student.
-    return { plan, writer: used ? "gemini" : "template", note: null };
-  } catch (error) {
-    return {
-      plan: template,
-      writer: "template",
-      note: error instanceof PlanWriterError ? error.message : "Rewording the plan failed.",
-    };
-  }
+  return { plan: template, writer: "template", note: null };
 }
 
 /** Saves a plan as the newest snapshot of each time frame. */

@@ -13,9 +13,9 @@ describe("menu", () => {
     expect(item("courses").children?.map((c) => c.label)).toEqual(["All courses", "CHEM 201", "ECON 101"]);
   });
 
-  it("matches Today on the home page only", () => {
-    expect(isItemActive("/", item("today"))).toBe(true);
-    expect(isItemActive("/courses", item("today"))).toBe(false);
+  it("matches Advisor on the home page only", () => {
+    expect(isItemActive("/", item("advisor"))).toBe(true);
+    expect(isItemActive("/courses", item("advisor"))).toBe(false);
   });
 
   it("keeps a section active on pages beneath it", () => {

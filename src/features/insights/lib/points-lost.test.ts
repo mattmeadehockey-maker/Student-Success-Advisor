@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeGpa, DEFAULT_SCALE_ROWS } from "@/shared/gpa";
-import { currentGrade, letterFor } from "@/shared/grades";
-import { gpaWaterfall, lostItems, performanceByKind, pointsLost } from "./points-lost";
+import { lostItems, performanceByKind } from "./points-lost";
 import {
   buildEmptySemester,
   buildSemester,
@@ -9,85 +7,8 @@ import {
   FIXTURE_START,
   FIXTURE_TIME_ZONE,
 } from "@/shared/stats/test-fixtures";
-import { DEFAULT_GRADE_SCALE, LEADERBOARD_SIZE } from "@/shared/config";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
-const rows = [...DEFAULT_SCALE_ROWS];
-
-describe("gpaWaterfall", () => {
-  const semester = buildSemester();
-  const result = gpaWaterfall(semester, rows, ctx);
-
-  it("steps down from the top of the scale to the semester GPA, one counted course at a time", () => {
-    expect(result.top).toBe(4);
-    const expected = computeGpa(
-      semester.map((c) => ({
-        id: c.id,
-        code: c.code,
-        targetGrade: c.targetGrade,
-        gradedCredits: c.gradedCredits,
-        letter: letterFor(currentGrade(c.input).percent, [...DEFAULT_GRADE_SCALE]),
-      })),
-      rows,
-    );
-    expect(result.gpa).toBe(expected.gpa);
-    expect(result.credits).toBe(expected.credits);
-    const lost = result.steps.reduce((s, x) => s + x.loss, 0);
-    expect(result.top - lost).toBeCloseTo(result.gpa!, 2);
-  });
-
-  it("lists the biggest loss first and weights it by credits", () => {
-    const losses = result.steps.map((s) => s.loss);
-    expect(losses).toEqual([...losses].sort((a, b) => b - a));
-    const step = result.steps[0];
-    expect(step.loss).toBeCloseTo((step.credits * (4 - step.gradePoints)) / result.credits);
-  });
-
-  it("leaves out courses the GPA leaves out, and says why", () => {
-    expect(result.steps.map((s) => s.code)).not.toContain("SEM 100");
-    expect(result.skipped).toEqual(
-      expect.arrayContaining([
-        { code: "SEM 100", reason: "Pass / Fail" },
-        { code: "NEW 101", reason: "nothing graded yet" },
-      ]),
-    );
-  });
-
-  it("uses the top of the student's own scale, not a fixed 4.0", () => {
-    const five = rows.map((r) => ({ ...r, points: r.points * 1.25 }));
-    expect(gpaWaterfall(semester, five, ctx).top).toBe(5);
-  });
-
-  it("has nothing to show without a counted course", () => {
-    const none = gpaWaterfall(buildEmptySemester(), rows, ctx);
-    expect(none).toMatchObject({ gpa: null, steps: [], sample: 0, takeaway: null });
-  });
-
-  it("names the only course below the top of the scale", () => {
-    const make = (id: string, percent: number) =>
-      course(id, id.toUpperCase(), "#000", {
-        credits: 3,
-        categories: [{ name: "Homework", weight: 100 }],
-        items: [1, 2, 3, 4, 5].map((i) => ({ title: `H${i}`, category: "Homework", percent, week: i })),
-      });
-    const r = gpaWaterfall([make("a", 100), make("b", 85)], rows, ctx);
-    expect(r.steps[0].code).toBe("B");
-    expect(r.takeaway).toBe("B (B) is the only course below the top of your scale, costing 0.50 GPA points.");
-  });
-
-  it("says so when every course is at the top", () => {
-    const perfect = [
-      course("p", "PERF 100", "#000", {
-        credits: 3,
-        categories: [{ name: "Homework", weight: 100 }],
-        items: [1, 2, 3, 4, 5].map((i) => ({ title: `H${i}`, category: "Homework", percent: 100, week: i })),
-      }),
-    ];
-    const r = gpaWaterfall(perfect, rows, ctx);
-    expect(r.gpa).toBe(4);
-    expect(r.takeaway).toBe("Every course that counts is at the top of your scale (4.00).");
-  });
-});
 
 describe("lostItems", () => {
   const simple = (
@@ -155,25 +76,6 @@ describe("lostItems", () => {
       ],
     );
     expect(lostItems(c, ctx)[0].share).toBeCloseTo(50);
-  });
-});
-
-describe("pointsLost", () => {
-  const result = pointsLost(buildSemester(), ctx);
-
-  it("ranks the biggest leaks across all courses, at most five", () => {
-    expect(result.top.length).toBeLessThanOrEqual(LEADERBOARD_SIZE);
-    const lost = result.top.map((i) => i.lost);
-    expect(lost).toEqual([...lost].sort((a, b) => b - a));
-    expect(result.top.every((i) => i.lost > 0)).toBe(true);
-  });
-
-  it("names the biggest one, and its course", () => {
-    expect(result.takeaway).toContain(`${result.top[0].title} in ${result.top[0].code} cost the most`);
-  });
-
-  it("finds nothing in an empty semester", () => {
-    expect(pointsLost(buildEmptySemester(), ctx)).toMatchObject({ top: [], total: 0, sample: 0, takeaway: null });
   });
 });
 

@@ -1,118 +1,17 @@
 /**
- * Section 4, "Where points leak": where the grade and the GPA lose ground.
+ * Where the grade loses ground.
  *
- * - The GPA waterfall steps down from the top of the student's scale to this semester's GPA, one course at a time.
  * - Points lost: for every graded assignment, how many points of its course's final grade it cost. This comes
  *   from the grade engine ("what would the final grade be had this been perfect?"), so weights, drop-lowest
  *   and extra credit are all handled by the engine's own rules and nothing is re-derived here.
  * - Performance by type: how each kind of work scores, and how much of the lost points it holds.
  */
 
-import { computeGpa, pointsFor, type GradeScaleRow } from "@/shared/gpa";
 import { itemShareOfFinal, whatIf } from "@/shared/grades";
 import { WORK_KINDS, WORK_KIND_LABEL, type WorkKind } from "@/shared/stats/kind-of-work";
 import type { ScoredItem, StatsCourse } from "@/shared/stats/types";
-import { LEADERBOARD_SIZE } from "@/shared/config";
 import { mean } from "@/shared/stats/numbers";
-import { toGpaCourse } from "@/shared/stats/gpa-course";
 import { type ScoredItemContext, scoredItems } from "@/shared/stats/scored-items";
-
-const points = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
-
-// ---------------------------------------------------------------------------
-// GPA waterfall
-
-export interface WaterfallStep {
-  courseId: string;
-  code: string;
-  name: string;
-  color: string;
-  credits: number;
-  letter: string;
-  /** GPA points the letter is worth. */
-  gradePoints: number;
-  /** GPA points this course takes off the semester GPA (credit-weighted). */
-  loss: number;
-}
-
-export interface GpaWaterfall {
-  /** The most GPA points the scale gives (4.00 on the default scale). */
-  top: number;
-  /** The semester GPA, rounded as everywhere else; null when no course counts. */
-  gpa: number | null;
-  credits: number;
-  /** Counted courses, biggest loss first. */
-  steps: WaterfallStep[];
-  /** Courses left out of the GPA, and why. */
-  skipped: { code: string; reason: string }[];
-  /** Graded scores in the counted courses. */
-  sample: number;
-  takeaway: string | null;
-}
-
-const SKIP_REASON: Record<string, string> = {
-  "pass-fail": "Pass / Fail",
-  "no-credits": "no credits entered",
-  "no-grade": "nothing graded yet",
-  "no-points": "its letter isn't on your scale",
-};
-
-export function gpaWaterfall(
-  courses: readonly StatsCourse[],
-  scaleRows: readonly GradeScaleRow[],
-  ctx: ScoredItemContext,
-): GpaWaterfall {
-  const top = Math.max(0, ...scaleRows.map((r) => r.points)) || 4;
-  // The same GPA function and course letters as the Courses page decide which courses count and what the GPA is
-  // (a finished course counts with its final grade from the transcript).
-  const counted = new Map(courses.map((c) => [c.id, toGpaCourse(c)]));
-  const result = computeGpa([...counted.values()], scaleRows);
-  const skippedIds = new Map(result.skipped.map((s) => [s.id, s]));
-
-  const steps: WaterfallStep[] = [];
-  for (const c of courses) {
-    if (skippedIds.has(c.id)) continue;
-    const letter = counted.get(c.id)!.letter!;
-    const gradePoints = pointsFor(scaleRows, letter)!;
-    const credits = counted.get(c.id)!.gradedCredits!;
-    steps.push({
-      courseId: c.id,
-      code: c.code,
-      name: c.name,
-      color: c.color,
-      credits,
-      letter,
-      gradePoints,
-      loss: (credits * (top - gradePoints)) / result.credits,
-    });
-  }
-  steps.sort((a, b) => b.loss - a.loss || a.code.localeCompare(b.code));
-
-  const sample = courses.filter((c) => !skippedIds.has(c.id)).reduce((s, c) => s + scoredItems(c, ctx).length, 0);
-
-  let takeaway: string | null = null;
-  if (result.gpa !== null && steps.length > 0) {
-    const gap = top - result.gpa;
-    const worst = steps[0];
-    if (gap < 0.005) takeaway = `Every course that counts is at the top of your scale (${top.toFixed(2)}).`;
-    else if (steps[1] && steps[1].loss < 0.005)
-      takeaway = `${worst.code} (${worst.letter}) is the only course below the top of your scale, costing ${worst.loss.toFixed(2)} GPA points.`;
-    else if (steps.length === 1)
-      takeaway = `${worst.code} (${worst.letter}) is your whole GPA: ${result.gpa.toFixed(2)}.`;
-    else
-      takeaway = `${worst.code} (${worst.letter}) takes the most off your GPA: ${worst.loss.toFixed(2)} of the ${gap.toFixed(2)} points below ${top.toFixed(2)}.`;
-  }
-
-  return {
-    top,
-    gpa: result.gpa,
-    credits: result.credits,
-    steps,
-    skipped: result.skipped.map((s) => ({ code: s.code, reason: SKIP_REASON[s.reason] ?? s.reason })),
-    sample: result.gpa === null ? 0 : sample,
-    takeaway,
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Points lost
@@ -160,31 +59,6 @@ export function lostItems(course: StatsCourse, ctx: ScoredItemContext): LostItem
     });
   }
   return out;
-}
-
-export interface PointsLost {
-  /** The biggest leaks across all courses, most lost first. */
-  top: LostItem[];
-  /** Everything lost across all courses, in each course's own final-grade points. */
-  total: number;
-  /** Graded scores the figures come from. */
-  sample: number;
-  takeaway: string | null;
-}
-
-export function pointsLost(courses: readonly StatsCourse[], ctx: ScoredItemContext): PointsLost {
-  const all = courses.flatMap((c) => lostItems(c, ctx));
-  all.sort((a, b) => b.lost - a.lost || a.title.localeCompare(b.title));
-  const total = all.reduce((s, i) => s + i.lost, 0);
-  const sample = courses.reduce((s, c) => s + scoredItems(c, ctx).length, 0);
-  const top = all.slice(0, LEADERBOARD_SIZE);
-  let takeaway: string | null = null;
-  if (top.length > 0) {
-    const first = top[0];
-    const topShare = (top.reduce((s, i) => s + i.lost, 0) / total) * 100;
-    takeaway = `${first.title} in ${first.code} cost the most: ${points(first.lost)} pts of that course's final grade. The top ${top.length} hold ${Math.round(topShare)}% of everything you've lost.`;
-  }
-  return { top, total, sample, takeaway };
 }
 
 // ---------------------------------------------------------------------------

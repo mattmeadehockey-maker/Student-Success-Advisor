@@ -6,6 +6,7 @@ import { exitDemo } from "@/shared/auth/admin-actions";
 import { isDemoActive } from "@/shared/data/demo";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
+import { ChatLauncher } from "@/features/chat/components/chat-launcher";
 import { SemesterBar } from "@/shared/semester/semester-bar";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
@@ -48,6 +49,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <AutoSync />
           <Suspense fallback={null}>
             <JournalFab />
+          </Suspense>
+          <Suspense fallback={null}>
+            <ChatLauncher />
           </Suspense>
         </main>
       </div>

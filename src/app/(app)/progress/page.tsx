@@ -8,14 +8,13 @@ import { EmptySemester } from "@/shared/semester/empty-semester";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { cn } from "@/shared/lib/utils";
-import { GoalsTab } from "@/features/progress/components/goals-tab";
 import { GpaTab } from "@/features/progress/components/gpa-tab";
 import { HabitsTab } from "@/features/progress/components/habits-tab";
 import { PROGRESS_TABS, progressTabOf } from "@/features/progress/routes";
 
 export const metadata: Metadata = { title: "Progress" };
 
-/** Progress: are you on the way to your goals, where is your GPA heading, and which habits go with your best scores. */
+/** Progress: where your GPA is heading, and which habits go with your best scores. */
 export default function ProgressPage({ searchParams }: PageProps<"/progress">) {
   return (
     <>
@@ -60,17 +59,9 @@ async function ProgressBody({
         <GpaTab ctx={ctx} />
       ) : ctx.courses.length === 0 ? (
         <EmptySemester name={ctx.selected?.name ?? null} />
-      ) : tab === "habits" ? (
-        <HabitsTab ctx={ctx} />
       ) : (
-        <GoalsTab ctx={ctx} />
+        <HabitsTab ctx={ctx} />
       )}
-
-      <p className="text-sm">
-        <Link href="/planner/insights" className="font-medium text-primary hover:underline">
-          All findings →
-        </Link>
-      </p>
     </div>
   );
 }

@@ -31,15 +31,12 @@ const nextConfig: NextConfig = {
       // The Planner opens on the Calendar; its week, month and semester pages are views of one Plan page.
       { source: "/planner", destination: "/planner/calendar", permanent: false },
       { source: "/planner/:view(week|month|semester)", destination: "/planner/plan?view=:view", permanent: false },
-      // Insights is the Planner's third tab (Records joined Trends; Lost points joined the drivers).
-      { source: "/insights", destination: "/planner/insights", permanent: false },
-      { source: "/insights/trends", destination: "/planner/insights#trends", permanent: false },
-      { source: "/insights/records", destination: "/planner/insights#trends", permanent: false },
-      { source: "/insights/drivers", destination: "/planner/insights#drivers", permanent: false },
-      { source: "/insights/lost-points", destination: "/planner/insights#drivers", permanent: false },
-      // The old Statistics page, in both of its old places, and Data (now a section of the Settings page).
-      { source: "/statistics", destination: "/planner/insights", permanent: false },
-      { source: "/insights/statistics", destination: "/planner/insights", permanent: false },
+      // Insights and the old Statistics page were removed: the Advisor chat answers those questions.
+      { source: "/planner/insights", destination: "/", permanent: false },
+      { source: "/insights", destination: "/", permanent: false },
+      { source: "/insights/:path*", destination: "/", permanent: false },
+      { source: "/statistics", destination: "/", permanent: false },
+      // Data is now a section of the Settings page.
       { source: "/data", destination: "/settings/connections#data", permanent: false },
     ];
   },
