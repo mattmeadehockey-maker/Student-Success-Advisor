@@ -5,24 +5,19 @@
 
 import "server-only";
 import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
 import { cache } from "react";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { courses } from "@/shared/db/schema";
 import { listSemesters } from "@/shared/semesters/semesters";
 import { ALL_SEMESTERS } from "@/shared/stats/scope";
-import { SEMESTER_COOKIE, semesterChoice, type SemesterChoice } from "./choice";
+import { semesterChoice, type SemesterChoice } from "./choice";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-/** The cookie's raw value (for the picker, which works out the choice in the browser too). */
-export async function semesterCookie(): Promise<string | undefined> {
-  return (await cookies()).get(SEMESTER_COOKIE)?.value;
-}
-
 export async function getSemesterChoice(searchParams: SearchParams): Promise<SemesterChoice> {
-  return semesterChoice(searchParams, await semesterCookie());
+  // The remembered-semester cookie is retired with the dropdown: no link means the newest semester.
+  return semesterChoice(searchParams, undefined);
 }
 
 /** The id the statistics loaders take: a semester id, "all", or undefined for the default semester. */

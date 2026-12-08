@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { InfoTitle } from "@/shared/components/info-button";
-import { cn } from "@/shared/lib/utils";
 import type { GpaRange } from "@/features/progress/lib/gpa-range";
 
 const LOW = 2.5;
@@ -45,30 +44,27 @@ export function GpaCard({
   return (
     <section aria-labelledby="gpa-now" className={panel}>
       {term && (
-        <div
-          className="mb-4 inline-flex rounded-lg border bg-muted/40 p-0.5 text-sm"
-          role="group"
-          aria-label="GPA scope"
-        >
-          {(
-            [
-              ["all", "All semesters"],
-              ["term", "This semester"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={scope === id}
-              onClick={() => setScope(id)}
-              className={cn(
-                "rounded-md px-3 py-1 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                scope === id && "bg-card font-medium text-foreground shadow-sm",
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mb-4 inline-flex items-center gap-2 text-sm" role="group" aria-label="GPA scope">
+          <span className="text-muted-foreground">Show</span>
+          <span className="ui-pill-track">
+            {(
+              [
+                ["all", "All semesters"],
+                ["term", "This semester"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={scope === id}
+                onClick={() => setScope(id)}
+                className="ui-tab !py-1"
+                data-active={scope === id ? "" : undefined}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
         </div>
       )}
 
@@ -126,12 +122,12 @@ export function GpaCard({
       <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <li>
           <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-foreground align-middle" />
-          Now
+          Now (at today&apos;s grades)
         </li>
         {range && (
           <li>
             <span className="mr-1.5 inline-block h-1.5 w-4 rounded-full bg-primary/25 align-middle" />
-            Possible range
+            Where it could end
           </li>
         )}
         {levels.map((l) => (
@@ -149,7 +145,7 @@ export function GpaCard({
           </span>
         )}
         <Link href="/settings/grading" className="text-primary hover:underline">
-          Change the lines
+          Change the honors lines
         </Link>
       </p>
     </section>

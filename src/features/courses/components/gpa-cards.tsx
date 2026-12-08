@@ -58,12 +58,13 @@ function GpaCard({
 
 /**
  * The GPA section of the Gradebook's Courses tab: this semester's GPA, the cumulative GPA before it, and the cumulative GPA
- * after it if this semester's grades stay where they are today. It can be hidden; the choice is kept in this browser.
+ * if every course ends at its goal grade. It can be hidden; the choice is kept in this browser.
  */
 export function GpaCards({
   latest,
   completed,
   cumulative,
+  atGoals,
   creditsEarned = null,
 }: {
   latest: SemesterGpa | null;
@@ -71,6 +72,8 @@ export function GpaCards({
   completed: GpaResult;
   /** The cumulative GPA with the newest semester at today's letters. */
   cumulative: GpaResult;
+  /** The cumulative GPA if every course in the newest semester ends at its goal grade. */
+  atGoals: GpaResult;
   /** Total credits earned, from the transcript; null without one. */
   creditsEarned?: number | null;
 }) {
@@ -81,7 +84,7 @@ export function GpaCards({
   // Compare the unrounded GPAs: two figures that both show 3.73 can still differ by a few thousandths.
   const exact = (r: GpaResult) => (r.credits > 0 ? r.qualityPoints / r.credits : null);
   const before = exact(completed);
-  const after = exact(cumulative);
+  const after = exact(atGoals);
   const change = before !== null && after !== null ? Math.round((after - before) * 1000) / 1000 : null;
   const panelId = "gpa-panel";
 
@@ -133,10 +136,11 @@ export function GpaCards({
             ]}
           />
           <GpaCard
-            title="GPA after this semester"
-            value={gpaText(cumulative)}
+            title="GPA if you hit your goals"
+            value={gpaText(atGoals)}
             lines={[
-              `If ${semester}'s grades stay where they are · ${credits(cumulative.credits)} graded credits`,
+              `If every ${semester} course ends at its goal grade · ${credits(atGoals.credits)} graded credits`,
+              cumulative.gpa === null ? null : `At today's grades it would be ${gpaText(cumulative)}`,
               change === null || latest === null
                 ? null
                 : change === 0

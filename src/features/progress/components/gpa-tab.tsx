@@ -51,18 +51,34 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
         )
       : null;
 
+  const fmt = (g: number | null) => (g === null ? null : g.toFixed(2));
+  const goalsGpa = fmt(gpa.atGoals.gpa);
+  const todayGpa = fmt(gpa.cumulative.gpa);
+  const summary =
+    fmt(gpa.completed.gpa) !== null || todayGpa !== null
+      ? [
+          `Your cumulative GPA is ${todayGpa ?? "not available yet"} at today's grades.`,
+          goalsGpa !== null && gpa.latest
+            ? `If you reach every goal grade in ${gpa.latest.name}, it becomes ${goalsGpa}.`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : null;
+
   return (
     <div className="space-y-4">
+      {summary && <p className="text-lg font-light">{summary}</p>}
       <GpaCard all={all} term={term} levels={levels} />
 
       <section aria-labelledby="gpa-needed" className={panel}>
         <h2 id="gpa-needed" className="label-caps">
-          What you still need
+          What you still need for each honors level
         </h2>
         {required === null ? (
           <p className="mt-2 text-sm text-muted-foreground">
             <Link href="/settings/grading" className="text-primary hover:underline">
-              Add credits to graduate in Settings
+              Add your credits to graduate in Settings to see what you need
             </Link>
           </p>
         ) : (
@@ -91,7 +107,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
                   return (
                     <li key={l.label} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
                       <span>
-                        {l.label} <span className="text-muted-foreground">({l.minGpa.toFixed(2)})</span>
+                        {l.label} <span className="text-muted-foreground">(GPA {l.minGpa.toFixed(2)} or higher)</span>
                       </span>
                       <span className="tabular-nums">
                         {p.status === "invalid"
@@ -99,8 +115,8 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
                           : p.status === "secure"
                             ? "Already secure"
                             : p.status === "out-of-reach"
-                              ? `Out of reach (needs ${p.needed.toFixed(2)})`
-                              : `${p.needed.toFixed(2)} GPA on your last ${remaining} credits`}
+                              ? `Out of reach: it would take a ${p.needed.toFixed(2)} GPA, above the scale's top`
+                              : `Earn a ${p.needed.toFixed(2)} GPA over your last ${remaining} credits`}
                       </span>
                     </li>
                   );
@@ -112,7 +128,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
       </section>
 
       <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 text-sm shadow-[var(--shadow-box)]">
-        <summary className="cursor-pointer font-medium">Try your own goal</summary>
+        <summary className="cursor-pointer font-medium">Try a different goal GPA</summary>
         <div className="mt-3">
           <GpaPath base={base} top={top} />
         </div>

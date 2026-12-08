@@ -109,13 +109,25 @@ export function gpaSummary(
   rows: readonly GradeScaleRow[],
   prior: PriorGpa | null = null,
   history: HistorySummary | null = null,
-): { latest: SemesterGpa | null; completed: GpaResult; cumulative: GpaResult; creditsEarned: number | null } {
+): {
+  latest: SemesterGpa | null;
+  completed: GpaResult;
+  cumulative: GpaResult;
+  /** The cumulative GPA if every course in the newest semester ends at its goal grade. */
+  atGoals: GpaResult;
+  creditsEarned: number | null;
+} {
   const newest = semesters.find((s) => s.courses.length > 0);
   const older = semesters.filter((s) => s !== newest).flatMap((s) => s.courses);
+  // The newest semester's courses at their goal letters (pass/fail ones keep counting as they do today).
+  const atGoalCourses = (newest?.courses ?? []).map((c) =>
+    isPassTarget(c.targetGrade) ? c : { ...c, letter: c.targetGrade },
+  );
   return {
     latest: newest ? { semesterId: newest.id, name: newest.name, result: computeGpa(newest.courses, rows) } : null,
     completed: cumulativeGpa(older, rows, prior, history),
     cumulative: cumulativeGpa([...semesters.flatMap((s) => s.courses), ...loose], rows, prior, history),
+    atGoals: cumulativeGpa([...older, ...atGoalCourses, ...loose], rows, prior, history),
     creditsEarned: history && history.rowCount > 0 ? history.totals.creditsEarned : null,
   };
 }

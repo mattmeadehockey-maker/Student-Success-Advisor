@@ -7,19 +7,18 @@ import {
   GraduationCap,
   Menu,
   NotebookPen,
-  Search,
   Settings,
   ShieldCheck,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
-import { buildMenu, destinations, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
+import { buildMenu, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
 import { NAV_STORAGE_KEY } from "./nav-state";
 
 const APP_NAME = "Student Success Advisor";
@@ -147,93 +146,13 @@ export function SidebarLinks({
   );
 }
 
-/** The sidebar's search box: type a page name, Enter goes to the first match. Ctrl or Cmd + K focuses it. */
-function JumpTo({ courses }: { courses: readonly MenuCourse[] }) {
-  const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
-  const places = destinations(buildMenu(courses));
-  const q = text.trim().toLowerCase();
-  const matches = q ? places.filter((p) => `${p.group} ${p.label}`.toLowerCase().includes(q)).slice(0, 6) : [];
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        input.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const go = (href: string) => {
-    setText("");
-    setOpen(false);
-    input.current?.blur();
-    closeOnPhone();
-    router.push(href);
-  };
-
-  return (
-    <div className="relative mb-3">
-      <label className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2 text-sm text-muted-foreground focus-within:outline-2 focus-within:outline-ring">
-        <Search className="size-4 shrink-0" aria-hidden />
-        <input
-          ref={input}
-          type="search"
-          value={text}
-          placeholder="Jump to"
-          aria-label="Jump to a page"
-          aria-controls="jump-results"
-          autoComplete="off"
-          onChange={(e) => setText(e.target.value)}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 120)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && matches[0]) go(matches[0].href);
-            if (e.key === "Escape") {
-              setText("");
-              input.current?.blur();
-            }
-          }}
-          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
-        />
-        <kbd className="rounded border px-1.5 text-[10px] text-muted-foreground max-md:hidden">Ctrl K</kbd>
-      </label>
-      {open && matches.length > 0 && (
-        <ul
-          id="jump-results"
-          className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border bg-popover py-1 shadow-[var(--shadow-float)]"
-        >
-          {matches.map((m) => (
-            <li key={m.href}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => go(m.href)}
-                className="flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
-              >
-                <span>{m.label}</span>
-                {m.group && <span className="text-xs text-muted-foreground">{m.group}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** The whole left column: the name, jump-to search and the menu. Reads the URL, so render it inside <Suspense>. */
+/** The whole left column: the name and the menu. Reads the URL, so render it inside <Suspense>. */
 export function Sidebar({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
   const pathname = usePathname();
   const params = useSearchParams();
   return (
     <>
       <Brand />
-      <JumpTo courses={courses} />
       <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} />
     </>
   );

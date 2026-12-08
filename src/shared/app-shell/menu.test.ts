@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMenu, destinations, isChildActive, isItemActive, locate } from "./menu";
+import { buildMenu, isChildActive, isItemActive, locate } from "./menu";
 
 const courses = [
   { id: "c1", code: "CHEM 201", color: "#c9674d" },
@@ -40,12 +40,5 @@ describe("menu", () => {
     expect(found?.item.id).toBe("settings");
     expect(found?.child?.label).toBe("Account");
     expect(locate(menu, "/nowhere")).toBeUndefined();
-  });
-
-  it("offers every section and entry to the jump-to search", () => {
-    const all = destinations(menu);
-    expect(all.some((d) => d.label === "Grading scale" && d.group === "Settings")).toBe(true);
-    expect(all.filter((d) => d.label === "Gradebook")).toHaveLength(1);
-    expect(all.some((d) => d.label === "CHEM 201" && d.group === "Gradebook")).toBe(true);
   });
 });

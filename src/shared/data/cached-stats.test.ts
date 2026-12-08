@@ -18,7 +18,7 @@ import {
 } from "@/shared/stats/test-fixtures";
 import type { StatsCourse } from "@/shared/stats/types";
 import type { JournalEntryView } from "@/features/journal/lib/journal-view";
-import { submissionTiming } from "@/features/insights/lib/canvas-data";
+import { scoreByMonth, submissionTiming } from "@/features/insights/lib/canvas-data";
 import { performanceByKind } from "@/features/insights/lib/points-lost";
 import { cumulativeBase } from "@/features/progress/lib/gpa-path";
 
@@ -65,6 +65,7 @@ function contextFor(courses: StatsCourse[], studentId = "student-a"): Statistics
 /** Every cached analysis beside the same calculation done directly, uncached. */
 const PAIRS: [string, (c: StatisticsContext) => unknown, (c: StatisticsContext) => unknown][] = [
   ["timing", cached.timingFor, (c) => submissionTiming(c.courses, scoredOf(c))],
+  ["by month", cached.monthsFor, (c) => scoreByMonth(c.courses, scoredOf(c))],
   ["by kind of work", cached.byKindFor, (c) => performanceByKind(c.courses, scoredOf(c))],
 ];
 

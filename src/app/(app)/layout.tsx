@@ -7,7 +7,6 @@ import { isDemoActive } from "@/shared/data/demo";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { ChatLauncher } from "@/features/chat/components/chat-launcher";
-import { SemesterBar } from "@/shared/semester/semester-bar";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 /**
@@ -38,9 +37,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <AppCrumb />
           </Suspense>
           <div className="ml-auto flex items-center gap-2">
-            <Suspense fallback={null}>
-              <SemesterBar />
-            </Suspense>
             <ThemeToggle />
           </div>
         </header>

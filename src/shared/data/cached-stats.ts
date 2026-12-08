@@ -8,7 +8,7 @@
 import "server-only";
 import { memoStats } from "@/shared/stats/memo";
 import type { StatisticsContext } from "@/shared/data/statistics";
-import { submissionTiming } from "@/features/insights/lib/canvas-data";
+import { scoreByMonth, submissionTiming } from "@/features/insights/lib/canvas-data";
 import { performanceByKind } from "@/features/insights/lib/points-lost";
 
 type Ctx = StatisticsContext;
@@ -17,4 +17,5 @@ type Ctx = StatisticsContext;
 export const scoredOf = (ctx: Ctx) => ({ timeZone: ctx.timeZone, semesterStart: ctx.semesterStart });
 
 export const timingFor = (ctx: Ctx) => memoStats(ctx, "timing", () => submissionTiming(ctx.courses, scoredOf(ctx)));
+export const monthsFor = (ctx: Ctx) => memoStats(ctx, "by-month", () => scoreByMonth(ctx.courses, scoredOf(ctx)));
 export const byKindFor = (ctx: Ctx) => memoStats(ctx, "by-kind", () => performanceByKind(ctx.courses, scoredOf(ctx)));

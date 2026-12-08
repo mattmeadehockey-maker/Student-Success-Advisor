@@ -1,5 +1,5 @@
 import type { StatisticsContext } from "@/shared/data/statistics";
-import { byKindFor, timingFor } from "@/shared/data/cached-stats";
+import { byKindFor, monthsFor, timingFor } from "@/shared/data/cached-stats";
 import { confidenceText } from "@/shared/stats/confidence";
 import { InfoTitle } from "@/shared/components/info-button";
 
@@ -33,6 +33,7 @@ function Bars({ rows }: { rows: { label: string; avg: number | null; count: numb
 export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
   const timing = timingFor(ctx);
   const kinds = byKindFor(ctx);
+  const months = monthsFor(ctx);
   return (
     <div className="space-y-4">
       <section aria-labelledby="habit-timing" className={panel}>
@@ -49,13 +50,59 @@ export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
         >
           Score by when you hand work in
         </InfoTitle>
-        {timing.takeaway && <p className="mt-2 text-lg font-light">{timing.takeaway}</p>}
-        {timing.sample === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Needs graded work with submission times.</p>
-        ) : (
-          <Bars rows={timing.buckets.map((b) => ({ label: b.label, avg: b.avg, count: b.count }))} />
+        {(timing.takeaway ?? timing.fallback) && (
+          <p className="mt-2 text-lg font-light">{timing.takeaway ?? timing.fallback}</p>
         )}
-        <p className="mt-4 text-xs text-muted-foreground">{confidenceText(timing.sample)}</p>
+        {timing.coverage.timed > 0 ? (
+          <Bars rows={timing.buckets.map((b) => ({ label: b.label, avg: b.avg, count: b.count }))} />
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {timing.coverage.graded === 0
+              ? "Nothing is graded yet this semester. Once scores arrive, this shows how early you hand work in and how it scores."
+              : `None of the ${timing.coverage.graded} graded ${timing.coverage.graded === 1 ? "item has" : "items have"} a submission time. Canvas only records one for work handed in through Canvas, so work submitted on paper or in class can't be timed.`}
+          </p>
+        )}
+        <p className="mt-4 text-xs text-muted-foreground">
+          {timing.coverage.graded === 0
+            ? null
+            : `Canvas gave a deadline and submission time for ${timing.coverage.timed} of ${timing.coverage.graded} graded items.${
+                timing.coverage.timed > 0 && timing.takeaway === null
+                  ? " Groups of three or more items are needed before the bars are compared."
+                  : ""
+              }`}
+        </p>
+      </section>
+
+      <section aria-labelledby="habit-months" className={panel}>
+        <InfoTitle
+          id="habit-months"
+          label="About these bars"
+          className="label-caps"
+          note={
+            <>
+              Each bar is your average score on graded work due in that month. The number in brackets is how many graded
+              items it rests on. It needs no submission times, so it fills in as soon as grades arrive.
+            </>
+          }
+        >
+          Score by month
+        </InfoTitle>
+        {months.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            No graded work with a due date yet. Averages by month appear as scores come in.
+          </p>
+        ) : (
+          <>
+            {months.length > 1 && (
+              <p className="mt-2 text-lg font-light">
+                {months.at(-1)!.avg >= months[0].avg
+                  ? `Your average has gone from ${Math.round(months[0].avg)}% in ${months[0].label} to ${Math.round(months.at(-1)!.avg)}% in ${months.at(-1)!.label}.`
+                  : `Your average has slipped from ${Math.round(months[0].avg)}% in ${months[0].label} to ${Math.round(months.at(-1)!.avg)}% in ${months.at(-1)!.label}.`}
+              </p>
+            )}
+            <Bars rows={months.map((m) => ({ label: m.label, avg: m.avg, count: m.count }))} />
+          </>
+        )}
       </section>
 
       <section aria-labelledby="habit-kind" className={panel}>
@@ -74,11 +121,13 @@ export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
         </InfoTitle>
         {kinds.takeaway && <p className="mt-2 text-lg font-light">{kinds.takeaway}</p>}
         {kinds.rows.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Needs a few graded items first.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            No graded work this semester yet. Averages by assignment, quiz, exam and so on appear as scores come in.
+          </p>
         ) : (
           <Bars rows={kinds.rows.map((r) => ({ label: r.label, avg: r.avg, count: r.count }))} />
         )}
-        <p className="mt-4 text-xs text-muted-foreground">{confidenceText(kinds.sample)}</p>
+        {kinds.rows.length > 0 && <p className="mt-4 text-xs text-muted-foreground">{confidenceText(kinds.sample)}</p>}
       </section>
     </div>
   );

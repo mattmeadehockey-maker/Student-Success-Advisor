@@ -112,6 +112,7 @@ export async function CoursesTab() {
               latest={gpa.latest}
               completed={gpa.completed}
               cumulative={gpa.cumulative}
+              atGoals={gpa.atGoals}
               creditsEarned={gpa.creditsEarned}
             />
           </div>

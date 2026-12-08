@@ -94,13 +94,3 @@ export function locate(
   const child = item.children?.find((c) => isChildActive(pathname, c));
   return { item, child };
 }
-
-/** Every place the jump-to search can go: each section, then each sub-menu entry with its section's name. */
-export function destinations(menu: readonly MenuItem[]): { href: string; label: string; group: string }[] {
-  return menu.flatMap((m) => [
-    { href: m.href, label: m.label, group: "" },
-    ...(m.children ?? [])
-      .filter((c) => c.href !== m.href)
-      .map((c) => ({ href: c.href, label: c.label, group: m.label })),
-  ]);
-}

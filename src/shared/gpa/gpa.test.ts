@@ -151,6 +151,18 @@ describe("gpaSummary", () => {
     expect(r.cumulative.gpa).toBe(3); // (4*4 + 2*4) / 8
   });
 
+  it("works out the cumulative GPA if the newest semester ends at its goals", () => {
+    const now = { id: "s1", name: "Fall 2026", courses: [course({ id: "a", targetGrade: "A", letter: "C" })] };
+    const r = gpaSummary([now, spring], [], DEFAULT_SCALE_ROWS);
+    expect(r.cumulative.gpa).toBe(2); // C and C today: (2*4 + 2*4) / 8
+    expect(r.atGoals.gpa).toBe(3); // A goal and the old C: (4*4 + 2*4) / 8
+  });
+
+  it("leaves pass/fail goals out of the goals GPA", () => {
+    const now = { id: "s1", name: "Fall 2026", courses: [course({ id: "a", targetGrade: "Pass", letter: null })] };
+    expect(gpaSummary([now, spring], [], DEFAULT_SCALE_ROWS).atGoals.gpa).toBe(2);
+  });
+
   it("counts courses outside any semester in the cumulative only", () => {
     const r = gpaSummary([fall], [course({ id: "z", letter: "F" })], DEFAULT_SCALE_ROWS);
     expect(r.latest?.result.gpa).toBe(4);

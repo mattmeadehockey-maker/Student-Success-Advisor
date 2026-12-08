@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { submissionTiming, timingBucketOf } from "./canvas-data";
+import { scoreByMonth, submissionTiming, timingBucketOf } from "./canvas-data";
 import { course, FIXTURE_START, FIXTURE_TIME_ZONE, type ItemSpec } from "@/shared/stats/test-fixtures";
 
 const ctx = { timeZone: FIXTURE_TIME_ZONE, semesterStart: FIXTURE_START };
@@ -65,10 +65,17 @@ describe("submissionTiming", () => {
       { percent: 89, daysEarly: 3.2 },
       { percent: 80, daysEarly: 0.5 },
     ]);
-    expect(submissionTiming([few], ctx)).toMatchObject({ sample: 0, takeaway: null });
+    expect(submissionTiming([few], ctx)).toMatchObject({
+      sample: 0,
+      takeaway: null,
+      coverage: { graded: 4, timed: 4, late: 0 },
+      fallback: "All 4 timed items were handed in on time or early.",
+    });
     const none = one("b", [{ percent: 90 }, { percent: 80 }, { percent: 70 }, { percent: 60 }]);
     const t = submissionTiming([none], ctx);
     expect(t.sample).toBe(0);
+    expect(t.coverage).toEqual({ graded: 4, timed: 0, late: 0 });
+    expect(t.fallback).toBeNull();
     expect(t.buckets.every((b) => b.count === 0 && b.avg === null)).toBe(true);
   });
 
@@ -79,5 +86,16 @@ describe("submissionTiming", () => {
       { percent: 90, daysEarly: 4, status: "excused" },
     ]);
     expect(submissionTiming([c], ctx).buckets.reduce((s, b) => s + b.count, 0)).toBe(1);
+  });
+});
+
+describe("scoreByMonth", () => {
+  it("averages graded work by the month it was due, oldest first, without needing submission times", () => {
+    const c = one("a", [{ percent: 90 }, { percent: 80 }, { percent: 70 }, { percent: 60 }], 1);
+    const months = scoreByMonth([c], ctx);
+    expect(months.length).toBeGreaterThan(0);
+    expect(months.reduce((n, m) => n + m.count, 0)).toBe(4);
+    expect([...months].sort((a, b) => a.month.localeCompare(b.month))).toEqual(months);
+    expect(months[0].label).toMatch(/^[A-Z][a-z]{2} \d{4}$/);
   });
 });
