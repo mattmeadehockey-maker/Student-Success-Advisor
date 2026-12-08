@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { AdminResult } from "@/shared/auth/admin-actions";
@@ -49,7 +49,7 @@ function ActionButton({
 }) {
   const [state, run, pending] = useActionState<AdminResult, FormData>(action, null);
   return (
-    <form action={run} className="space-y-1">
+    <form action={run} className="max-w-full space-y-1">
       <input type="hidden" name="accountId" value={accountId} />
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
@@ -65,7 +65,7 @@ function ActionButton({
 function DeleteAccount({ accountId, username }: { accountId: string; username: string }) {
   const [state, run, pending] = useActionState<AdminResult, FormData>(adminDeleteAccount, null);
   return (
-    <form action={run} className="space-y-2 rounded-md border border-destructive/40 p-3">
+    <form action={run} className="max-w-xl space-y-2 rounded-md border border-destructive/40 p-3">
       <input type="hidden" name="accountId" value={accountId} />
       <label htmlFor={`confirm-${accountId}`} className="block text-xs">
         Delete the account and all of its data. This can&apos;t be undone (except from a backup). Type <b>{username}</b>{" "}
@@ -97,47 +97,43 @@ export interface ManagedUser {
   self: boolean;
 }
 
-/** The actions for one account, opened from its row. */
-export function ManageUser({ user }: { user: ManagedUser }) {
-  const [open, setOpen] = useState(false);
+/** The actions for one account, shown in its row's detail panel: buttons in a wrapping row, deleting on its own line. */
+export function UserActions({ user }: { user: ManagedUser }) {
   return (
-    <div>
-      <Button type="button" size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {open ? "Close" : "Manage"}
-      </Button>
-      {open && (
-        <div className="mt-2 flex w-72 flex-col gap-2">
-          {!user.verified && (
-            <>
-              <ActionButton action={adminResendVerification} accountId={user.id} label="Resend confirmation email" />
-              <ActionButton action={adminMarkVerified} accountId={user.id} label="Mark email confirmed" />
-            </>
-          )}
-          <ActionButton action={adminSendReset} accountId={user.id} label="Email a password reset link" />
-          {user.self ? (
-            <p className="text-xs text-muted-foreground">
-              This is you. Use Settings → Account for your own password or to delete your account.
-            </p>
-          ) : (
-            <>
-              <ActionButton action={adminOneTimePassword} accountId={user.id} label="Make a one-time password" />
-              <ActionButton
-                action={adminSetAdmin}
-                accountId={user.id}
-                label={user.isAdmin ? "Remove admin" : "Make admin"}
-                fields={{ admin: user.isAdmin ? "no" : "yes" }}
-              />
-              <ActionButton
-                action={adminSetDisabled}
-                accountId={user.id}
-                label={user.disabled ? "Turn account back on" : "Turn account off"}
-                fields={{ disable: user.disabled ? "no" : "yes" }}
-                variant={user.disabled ? "outline" : "destructive"}
-              />
-              <DeleteAccount accountId={user.id} username={user.username} />
-            </>
-          )}
-        </div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-start gap-2">
+        {!user.verified && (
+          <>
+            <ActionButton action={adminResendVerification} accountId={user.id} label="Resend confirmation email" />
+            <ActionButton action={adminMarkVerified} accountId={user.id} label="Mark email confirmed" />
+          </>
+        )}
+        <ActionButton action={adminSendReset} accountId={user.id} label="Email a password reset link" />
+        {!user.self && (
+          <>
+            <ActionButton action={adminOneTimePassword} accountId={user.id} label="Make a one-time password" />
+            <ActionButton
+              action={adminSetAdmin}
+              accountId={user.id}
+              label={user.isAdmin ? "Remove admin" : "Make admin"}
+              fields={{ admin: user.isAdmin ? "no" : "yes" }}
+            />
+            <ActionButton
+              action={adminSetDisabled}
+              accountId={user.id}
+              label={user.disabled ? "Turn account back on" : "Turn account off"}
+              fields={{ disable: user.disabled ? "no" : "yes" }}
+              variant={user.disabled ? "outline" : "destructive"}
+            />
+          </>
+        )}
+      </div>
+      {user.self ? (
+        <p className="text-xs text-muted-foreground">
+          This is you. Use Settings → Account for your own password or to delete your account.
+        </p>
+      ) : (
+        <DeleteAccount accountId={user.id} username={user.username} />
       )}
     </div>
   );
