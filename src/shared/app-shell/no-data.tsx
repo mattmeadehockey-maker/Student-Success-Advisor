@@ -27,7 +27,7 @@ export function NoCourses() {
         <Link href="/settings/connections#links" className={link}>
           connecting your course site
         </Link>{" "}
-        and linking your courses. Your due dates, grades and daily plan show up here once you have one.
+        and linking your courses. Your due dates and grades show up here once you have one.
       </p>
     </div>
   );

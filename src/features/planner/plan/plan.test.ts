@@ -1,83 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isExamTitle, weekLoad } from "./load";
-import { priorityReasons, priorityScore, type PriorityInput } from "./priority";
-import { PRIORITY_WEIGHTS } from "@/shared/config";
-
-const NY = "America/New_York";
-const NOW = new Date("2026-12-02T17:00:00Z"); // Wed noon NY
-
-const base: PriorityInput = {
-  dueAt: new Date("2026-12-03T15:00:00Z"), // tomorrow
-  shareOfFinal: 10,
-  currentPercent: 85,
-  targetPercent: 87,
-  estimatedHours: 3,
-};
-
-describe("priorityScore", () => {
-  it("computes each factor as documented", () => {
-    const r = priorityScore(base, NOW, NY);
-    expect(r.daysUntilDue).toBe(1);
-    expect(r.factors.urgency).toBeCloseTo(0.5, 9); // 1 / (1 + 1)
-    expect(r.factors.gradeWeight).toBeCloseTo(0.5, 9); // 10 / 20
-    expect(r.factors.targetGap).toBeCloseTo(0.2, 9); // (87 − 85) / 10
-    expect(r.factors.effort).toBeCloseTo(0.5, 9); // 3h / 2 days / 3
-    // 0.4·0.5 + 0.3·0.5 + 0.2·0.2 + 0.1·0.5 = 0.2 + 0.15 + 0.04 + 0.05
-    expect(r.score).toBeCloseTo(0.44, 9);
-  });
-
-  it("ranks sooner, heavier, further-behind items higher", () => {
-    const s = (p: Partial<PriorityInput>) => priorityScore({ ...base, ...p }, NOW, NY).score;
-    expect(s({ dueAt: new Date("2026-12-02T23:00:00Z") })).toBeGreaterThan(s({}));
-    expect(s({ shareOfFinal: 25 })).toBeGreaterThan(s({}));
-    expect(s({ currentPercent: 75 })).toBeGreaterThan(s({}));
-    expect(s({ estimatedHours: 8 })).toBeGreaterThan(s({}));
-  });
-
-  it("treats overdue as maximally urgent and undated as not urgent", () => {
-    expect(priorityScore({ ...base, dueAt: new Date("2026-12-01T12:00:00Z") }, NOW, NY).factors.urgency).toBe(1);
-    const undated = priorityScore({ ...base, dueAt: null }, NOW, NY);
-    expect(undated.factors.urgency).toBe(0);
-    expect(undated.factors.effort).toBe(0);
-    expect(undated.daysUntilDue).toBeNull();
-  });
-
-  it("caps factors at 1 and treats at/above target as no gap", () => {
-    const r = priorityScore({ ...base, shareOfFinal: 60, currentPercent: 95, estimatedHours: 40 }, NOW, NY);
-    expect(r.factors.gradeWeight).toBe(1);
-    expect(r.factors.targetGap).toBe(0);
-    expect(r.factors.effort).toBe(1);
-  });
-
-  it("accepts weight overrides", () => {
-    const urgencyOnly = { urgency: 1, gradeWeight: 0, targetGap: 0, effort: 0 };
-    expect(priorityScore(base, NOW, NY, urgencyOnly).score).toBeCloseTo(0.5, 9);
-    expect(Object.values(PRIORITY_WEIGHTS).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
-  });
-});
-
-describe("priorityReasons", () => {
-  it("explains the ranking", () => {
-    expect(priorityReasons(base, NOW, NY)).toEqual([
-      "Due tomorrow",
-      "10% of final grade",
-      "2.0 pts below goal",
-      "~3h of work",
-    ]);
-  });
-
-  it("handles small shares, above target and no grades", () => {
-    expect(priorityReasons({ ...base, shareOfFinal: 0.4, currentPercent: 90, estimatedHours: 0.5 }, NOW, NY)).toEqual([
-      "Due tomorrow",
-      "<1% of final grade",
-      "3.0 pts above goal",
-    ]);
-    expect(priorityReasons({ ...base, currentPercent: null, dueAt: null, shareOfFinal: 0 }, NOW, NY)).toEqual([
-      "no grades yet",
-      "~3h of work",
-    ]);
-  });
-});
+import { DEFAULT_HOURS, effectiveHours } from "./hours";
 
 describe("weekLoad", () => {
   it("flags busy weeks by hours or exam count", () => {
@@ -113,5 +36,22 @@ describe("weekLoad", () => {
       exams: 2,
       busy: true,
     });
+  });
+});
+
+describe("effectiveHours", () => {
+  const item = (title: string, estimatedHours: number | null = null, shareOfFinal = 5) => ({
+    title,
+    estimatedHours,
+    shareOfFinal,
+  });
+  it("uses the item's own estimate when it has one", () => {
+    expect(effectiveHours(item("Midterm Exam", 3))).toBe(3);
+  });
+  it("falls back to a default by kind", () => {
+    expect(effectiveHours(item("Final Exam"))).toBe(DEFAULT_HOURS.finalExam);
+    expect(effectiveHours(item("Midterm Exam"))).toBe(DEFAULT_HOURS.exam);
+    expect(effectiveHours(item("Final Research Project"))).toBe(DEFAULT_HOURS.writing);
+    expect(effectiveHours(item("Homework 3"))).toBe(DEFAULT_HOURS.small);
   });
 });

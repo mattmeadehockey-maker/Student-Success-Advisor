@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  BookOpen,
-  CalendarRange,
+  BookOpenCheck,
+  CalendarDays,
   ChevronRight,
   GraduationCap,
   Menu,
@@ -11,7 +11,6 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -27,9 +26,8 @@ const APP_NAME = "Student Success Advisor";
 
 const ICONS: Record<MenuIcon, LucideIcon> = {
   advisor: Sparkles,
-  courses: BookOpen,
-  plan: CalendarRange,
-  progress: TrendingUp,
+  gradebook: BookOpenCheck,
+  calendar: CalendarDays,
   journal: NotebookPen,
   settings: Settings,
 };
@@ -60,13 +58,11 @@ export function SidebarLinks({
   courses,
   isAdmin,
   pathname,
-  view = null,
   query = null,
 }: {
   courses: readonly MenuCourse[];
   isAdmin: boolean;
   pathname: string | null;
-  view?: string | null;
   query?: URLSearchParams | null;
 }) {
   const menu = buildMenu(courses);
@@ -106,7 +102,7 @@ export function SidebarLinks({
             {item.children && open && (
               <ul id={submenuId} className="mt-0.5 mb-1.5 ml-6 flex flex-col gap-px border-l pl-3">
                 {item.children.map((child) => {
-                  const here = isChildActive(pathname, view, child);
+                  const here = isChildActive(pathname, child);
                   return (
                     <li key={child.href}>
                       <Link
@@ -238,7 +234,7 @@ export function Sidebar({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: 
     <>
       <Brand />
       <JumpTo courses={courses} />
-      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} view={params.get("view")} query={params} />
+      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} />
     </>
   );
 }
@@ -268,11 +264,10 @@ function Brand() {
   );
 }
 
-/** "Courses / CHEM 201": where you are, in the top bar. Reads the URL, so render it inside <Suspense>. */
+/** "Gradebook / CHEM 201": where you are, in the top bar. Reads the URL, so render it inside <Suspense>. */
 export function Crumb({ courses }: { courses: MenuCourse[] }) {
   const pathname = usePathname();
-  const view = useSearchParams().get("view");
-  const found = locate(buildMenu(courses), pathname, view);
+  const found = locate(buildMenu(courses), pathname);
   if (!found) return null;
   const { item, child } = found;
   return (

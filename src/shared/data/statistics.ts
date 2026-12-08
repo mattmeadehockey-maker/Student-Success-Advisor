@@ -25,7 +25,7 @@ import { withoutReplaced } from "@/shared/gpa";
 import { careerSummary, careerTerms, type CareerSummary, type CareerTerm } from "@/features/insights/lib/history";
 import { isAllSemesters } from "@/shared/stats/scope";
 import { toStatsCourse as bundleToStats } from "@/shared/stats/from-bundle";
-import { cumulativeBase, type CumulativeBase } from "@/features/planner/lib/next";
+import { cumulativeBase, type CumulativeBase } from "@/features/progress/lib/gpa-path";
 import { numberEntries, type JournalEntryView } from "@/features/journal/lib/journal-view";
 import type { StatsCourse } from "@/shared/stats/types";
 import { allScoredItems, semesterStart } from "@/shared/stats/scored-items";

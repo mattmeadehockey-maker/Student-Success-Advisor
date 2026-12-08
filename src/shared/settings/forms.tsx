@@ -10,7 +10,6 @@ import {
   updateCourseSettings,
   updateDisplayName,
   updateGradeBreakdown,
-  updatePlanSettings,
   updateTimeZone,
   type ActionResult,
 } from "@/features/courses/actions";
@@ -420,29 +419,6 @@ function BreakdownForm({
           <Result state={state} />
         </div>
       </details>
-    </form>
-  );
-}
-
-export function PlanSettingsForm({ dailyHoursCap }: { dailyHoursCap: number }) {
-  const [state, action, pending] = useActionState(updatePlanSettings, null);
-  return (
-    <form action={action} onSubmit={submitWithoutReset(action)} className="flex flex-wrap items-center gap-2">
-      <Label htmlFor="dailyHoursCap">Daily study cap (hours)</Label>
-      <Input
-        id="dailyHoursCap"
-        name="dailyHoursCap"
-        type="number"
-        min={0.5}
-        max={16}
-        step={0.5}
-        defaultValue={dailyHoursCap}
-        className="w-20"
-      />
-      <Button type="submit" size="sm" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
-      </Button>
-      <Result state={state} />
     </form>
   );
 }

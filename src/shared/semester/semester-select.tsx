@@ -66,7 +66,7 @@ export function SemesterSelect({
   if (!aware || semesters.length === 0) return null;
 
   const known = choice.semesterId && semesters.some((s) => s.id === choice.semesterId) ? choice.semesterId : null;
-  // Outside Insights, a remembered "All semesters" shows the default semester (that is what those pages load).
+  // Where All semesters isn't offered, a remembered "All semesters" shows the default semester (what those pages load).
   const value = choice.all && allowAll ? ALL_SEMESTERS_VALUE : (known ?? defaultId ?? "");
 
   return (

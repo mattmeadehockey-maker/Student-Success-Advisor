@@ -11,16 +11,17 @@ of what to do next. Built so friends can use it too: each account has its own cl
 
 ## 2. Where things stand
 
-| Item | State |
-| --- | --- |
-| Live site | https://ssadvisor.fly.dev (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB) |
-| Sign-up | Open. Everyone after the first account confirms their email. First (oldest) account is admin |
-| Email | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified) |
+| Item          | State                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Live site     | https://ssadvisor.fly.dev (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB)                                                                                 |
+| Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                             |
+| Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                         |
 | Custom domain | studentsuccessadvisor.com: DNS and Fly certs done. Switch-over commit is on branch `custom-domain`, **not on master, not deployed** (campus Wi-Fi blocks the new domain) |
-| Branch rule | `master` = what is live. `statistics-and-plan` and `site-reorg` are already merged into master |
-| Backups | `backups/` locally; `npm run backup` on the server |
+| Branch rule   | `master` = what is live. `statistics-and-plan` and `site-reorg` are already merged into master                                                                           |
+| Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                       |
 
 ### Open items
+
 - Merge and deploy `custom-domain` once the domain loads on campus Wi-Fi (steps in section 6).
 - Statistics/Plan questions never answered: scorecard-to-outcome link (needs a schema change); a "syllabus weights add up to 100" audit check.
 - Semesters can't be deleted yet. Old semesters show computed grades, not transcript grades.
@@ -33,21 +34,24 @@ differs from older versions), React 19, SQLite via better-sqlite3 + Drizzle, Tai
 One SQLite file means exactly one machine; never scale out.
 
 **Code layout** (`src/`):
+
 - `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `healthz`, `privacy`.
-- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses, course pages), `insights` (statistics maths for Progress and the plan), `planner` (Planner),
+- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA and Habits tabs), `insights` (statistics maths), `planner` (Calendar),
   `journal`, `data`, `admin`.
 - `shared/`: `auth`, `db` (schema, migrations in `drizzle/`, seed), `grades` (grade engine), `gpa`, `stats`,
   `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation** (premium redesign, branch `premium-redesign`): a left sidebar with sub-menus: Advisor (the grade chat at `/`), Courses (all courses
-plus each course of the selected semester), Plan (This week / Semester / Calendar), Progress (GPA / Habits,
-at `/progress?tab=`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA / Plan preferences) and
-Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The ranked Insights list was removed (the
-chat answers those questions; `/planner/insights` redirects to `/`). Syllabus upload lives in Settings (and per semester on
-Courses). Older notes call these pages Home, Insights, Planner, Dashboard, Calendar and Statistics.
+**Navigation** (since 2026-12-08, branch `gradebook`): a left sidebar with Advisor (the grade chat at `/`), Gradebook
+(`/gradebook?tab=courses|gpa|habits`; it expands to each course of the selected semester, whose pages stay at
+`/courses/<id>`), Calendar (`/calendar`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA) and
+Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The Plan pages (study plan, semester view) and the
+Insights list were removed; the Advisor chat answers those questions. Old addresses redirect (`next.config.ts`).
+Syllabus upload lives in Settings. Older notes call these pages Home, Today, Courses, Plan, Progress, Insights, Planner,
+Dashboard and Statistics.
 
 **Core rules**
+
 - The confirmed syllabus is the source of truth for categories, weights, drops and scale. Canvas supplies scores,
   due dates and points only. Filing goes through `suggestCategory`.
 - Targets are a letter from the course's scale, or "Pass".
@@ -56,6 +60,7 @@ Courses). Older notes call these pages Home, Insights, Planner, Dashboard, Calen
 - No class averages exist for this student, so there are no "vs the class" comparisons.
 
 **Accounts and security**
+
 - Username + email + password. Cookie `ssa_session` (400 days, DB sessions). Unconfirmed users go to /verify-email.
 - Canvas link/token and Claude key are stored per student, encrypted (`APP_ENCRYPTION_KEY` or `data/secret.key`).
 - Uploads in `data/uploads/<studentId>/`. Isolation tests, security headers, upload limits, outbound-address guard
@@ -66,12 +71,14 @@ Courses). Older notes call these pages Home, Insights, Planner, Dashboard, Calen
 only, never Instructure branding. Pages may scroll.
 
 ## 4. Configuration (Fly `[env]` in fly.toml, secrets via `fly secrets set`)
+
 - `ALLOW_SIGNUPS` (open / invite / closed; Admin → Site overrides it), `APP_URL`, `EMAIL_FROM`, `TRUST_PROXY=fly`.
 - Secret: `RESEND_API_KEY`. Optional `APP_ENCRYPTION_KEY`.
 - Data volume `data` mounted at `/app/data` (database, uploads, backups).
 - Health check: `/healthz`.
 
 ## 5. Commands (npm scripts)
+
 - Dev: `npm run dev`, `test`, `typecheck`, `lint`, `build`.
 - Database: `db:generate`, `db:seed`, `db:reset`, `db:fresh`, `db:studio`.
 - Ops: `backup`, `admin -- grant|revoke|list`, `invite`, `account:reset`.
@@ -81,13 +88,16 @@ only, never Instructure branding. Pages may scroll.
 ## 6. Routine tasks
 
 Deploy an update (from master, tests passing):
+
 ```
 fly ssh console -u node -C "npm run backup"
 fly deploy --ha=false
 ```
+
 Then check `/healthz` and sign in.
 
 Switch to the custom domain (when it loads on campus Wi-Fi):
+
 1. Confirm https://studentsuccessadvisor.com loads on campus.
 2. `git merge custom-domain` into master (fast-forward).
 3. Back up, then `fly deploy --ha=false`.
@@ -98,6 +108,7 @@ Make someone an admin: `npm run admin -- grant <username>`. If sign-ups are abus
 invite or closed (see `running-the-site.md` section 6).
 
 ## 7. Where to read more
+
 - `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost.
 - `deploy.md`: Fly setup, backups and restore, outages.
 - `multi-user-plan.md`, `statistics-spec.md`, `plan-spec.md`, `decisions.md`, `glossary.md`.

@@ -96,7 +96,7 @@ export interface SemesterGpa {
 }
 
 /**
- * The GPA figures on the Courses page. Standings are as of today, from the grades entered so far.
+ * The GPA figures on the Gradebook's Courses tab. Standings are as of today, from the grades entered so far.
  * - latest: the newest semester (first in the student's order) that has any courses.
  * - completed: the cumulative GPA before that semester: the transcript history (or the hand-entered earlier GPA)
  *   plus every older semester.

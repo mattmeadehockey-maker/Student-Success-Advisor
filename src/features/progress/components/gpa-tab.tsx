@@ -2,10 +2,10 @@ import Link from "next/link";
 import { getSemesterGroups } from "@/shared/data/courses";
 import type { StatisticsContext } from "@/shared/data/statistics";
 import { honorLevels, honorsStatus } from "@/shared/gpa";
-import { gpaPath } from "@/features/planner/lib/next";
+import { gpaPath } from "@/features/progress/lib/gpa-path";
 import { GpaCard, type ScopeData } from "@/features/progress/components/gpa-card";
 import { gpaRange, projectSemester, type GpaRange } from "@/features/progress/lib/gpa-range";
-import { GpaPath } from "@/features/planner/components/gpa-path";
+import { GpaPath } from "@/features/progress/components/gpa-path";
 
 const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
 

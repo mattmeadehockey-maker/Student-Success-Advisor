@@ -22,7 +22,6 @@ import {
 import { saveStudentScale, studentScale } from "@/shared/data/gpa-store";
 import { canonicalTimeZone } from "@/shared/lib/timezone";
 import { instantInTz, isValidYmd } from "@/shared/lib/dates";
-import { replan } from "@/features/planner/plan/replan";
 import { db } from "@/shared/db/client";
 import { scaleFor } from "@/shared/db/mappers";
 import { isPassTarget, isValidTarget, type GradeScaleEntry } from "@/shared/grades";
@@ -33,7 +32,6 @@ import {
   gradeScaleEntries,
   gradingCategories,
   students,
-  tasks,
 } from "@/shared/db/schema";
 
 export interface ActionResult {
@@ -66,45 +64,11 @@ function ownsCourse(studentId: string, courseId: string): boolean {
 
 // ---------------------------------------------------------------------------
 
-export async function setTaskDone(taskId: string, done: boolean): Promise<ActionResult> {
-  const student = await requireStudent();
-  const parsed = z.object({ taskId: z.string().min(1), done: z.boolean() }).safeParse({ taskId, done });
-  if (!parsed.success) return { ok: false, message: "Invalid task update." };
-
-  const task = db.select({ courseId: tasks.courseId }).from(tasks).where(eq(tasks.id, taskId)).get();
-  if (!task || !ownsCourse(student.id, task.courseId)) return { ok: false, message: "Task not found." };
-
-  db.update(tasks).set({ done }).where(eq(tasks.id, taskId)).run();
-  refresh();
-  return { ok: true, message: done ? "Done" : "Reopened" };
-}
-
 const gradeSchema = z.object({
   assignmentId: z.string().min(1),
   score: z.number().finite().min(0).max(10_000).nullable(),
   status: z.enum(ASSIGNMENT_STATUSES),
 });
-
-const hoursSchema = z.object({
-  assignmentId: z.string().min(1),
-  /** Study hours, or null to go back to the typical estimate. */
-  hours: z.number().min(0).max(100).nullable(),
-});
-
-/** Sets (or clears) the student's own study-time estimate for one assignment. */
-export async function setEstimatedHours(input: z.input<typeof hoursSchema>): Promise<ActionResult> {
-  const student = await requireStudent();
-  const parsed = hoursSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Enter hours between 0 and 100." };
-  const row = db.select().from(assignments).where(eq(assignments.id, parsed.data.assignmentId)).get();
-  if (!row || !ownsCourse(student.id, row.courseId)) return { ok: false, message: "Assignment not found." };
-  db.update(assignments)
-    .set({ estimatedHours: parsed.data.hours })
-    .where(eq(assignments.id, parsed.data.assignmentId))
-    .run();
-  refreshEverywhere();
-  return { ok: true, message: "Saved" };
-}
 
 export async function updateAssignmentGrade(input: z.input<typeof gradeSchema>): Promise<ActionResult> {
   const student = await requireStudent();
@@ -349,25 +313,15 @@ export async function updateGradeBreakdown(_prev: ActionResult | null, formData:
   };
 }
 
-export async function updatePlanSettings(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const student = await requireStudent();
-  const parsed = z.coerce.number().min(0.5).max(16).safeParse(formData.get("dailyHoursCap"));
-  if (!parsed.success) return { ok: false, message: "Enter between 0.5 and 16 hours." };
-  db.update(students).set({ dailyHoursCap: parsed.data }).where(eq(students.id, student.id)).run();
-  refresh();
-  return { ok: true, message: "Saved" };
-}
-
 /**
  * Settings → Account: the student's time zone. It decides what "today" is and which day a due time falls on,
- * so the plan is rebuilt for the new zone straight away.
+ * and when the calendar's days start.
  */
 export async function updateTimeZone(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
   const zone = canonicalTimeZone(formData.get("timezone"));
   if (!zone) return { ok: false, message: "Pick a time zone from the list." };
   db.update(students).set({ timezone: zone, timezoneSet: true }).where(eq(students.id, student.id)).run();
-  replan(db, student.id);
   refreshEverywhere();
   return { ok: true, message: "Saved" };
 }

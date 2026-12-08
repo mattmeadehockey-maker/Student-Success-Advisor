@@ -96,7 +96,7 @@ export const students = sqliteTable("students", {
   honorsCutoffs: text("honors_cutoffs", { mode: "json" }).$type<{ label: string; minGpa: number }[]>(),
   /** Credits needed to graduate, for the GPA path (null when not given). */
   creditsRequired: integer("credits_required"),
-  /** Daily plan cap (section 6). */
+  /** Daily study-hours cap for the old study plan (removed 2026-12-08); unused, kept so no live data is lost. */
   dailyHoursCap: real("daily_hours_cap").notNull().default(3),
   createdAt: createdAt(),
 });
@@ -390,7 +390,7 @@ export const transcriptTerms = sqliteTable(
     termKey: text("term_key"),
     /** Oldest first: year * 10 + season order. */
     sortKey: integer("sort_key").notNull().default(0),
-    /** Where the student dragged this semester on the Courses page; null until they reorder (then newest first). */
+    /** Where the student dragged this semester on the Gradebook's Courses tab; null until they reorder (then newest first). */
     position: integer("position"),
     statedPeriod: text("stated_period", { mode: "json" }).$type<TranscriptTotals | null>(),
     statedCumulative: text("stated_cumulative", { mode: "json" }).$type<TranscriptTotals | null>(),

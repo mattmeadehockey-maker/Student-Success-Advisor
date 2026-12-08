@@ -86,7 +86,7 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
         <SyncNowButton />
         {view.openReviews > 0 && (
           <p className="text-sm">
-            <Link href="/planner/calendar" className="font-medium underline underline-offset-4">
+            <Link href="/calendar" className="font-medium underline underline-offset-4">
               {view.openReviews} item{view.openReviews === 1 ? "" : "s"} need
               {view.openReviews === 1 ? "s" : ""} review on the Calendar
             </Link>

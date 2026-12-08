@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreNav }} />
-        {/* Whether the Courses page's GPA section was hidden (see GpaToggle). */}
+        {/* Whether the Gradebook's Courses tab's GPA section was hidden (see GpaToggle). */}
         <script dangerouslySetInnerHTML={{ __html: restoreGpaScript }} />
         {/* Warnings the student dismissed (see Hideable). */}
         <script dangerouslySetInnerHTML={{ __html: restoreHiddenScript }} />

@@ -73,7 +73,7 @@ async function CourseDetailContent({
     <div className="flex flex-1 flex-col gap-3">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <Breadcrumb trail={[{ label: "Courses", href: "/courses" }, { label: s.code }]} />
+          <Breadcrumb trail={[{ label: "Gradebook", href: "/gradebook" }, { label: s.code }]} />
           <h1 className="flex items-baseline gap-2 font-heading text-[22px] leading-tight font-semibold tracking-tight">
             <CourseDot color={s.color} className="size-3 self-center" />
             {s.code} <span className="truncate font-normal text-muted-foreground">{officialLine(s)}</span>

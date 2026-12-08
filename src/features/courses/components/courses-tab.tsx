@@ -1,47 +1,14 @@
-import { GradeLetter } from "@/shared/components/grade-letter";
-import { officialLine } from "@/shared/lib/course-name";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Loading } from "@/shared/app-shell/no-data";
-import { PageHeader } from "@/shared/app-shell/page-header";
+import { GradeLetter } from "@/shared/components/grade-letter";
 import { StandingBadge } from "@/shared/components/standing-badge";
-import { GpaCards } from "@/features/courses/components/gpa-cards";
-import { SemesterList, type SemesterItem } from "@/features/courses/components/semester-list";
-import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
+import { officialLine } from "@/shared/lib/course-name";
 import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
-
-export const metadata: Metadata = { title: "Courses" };
-
-const DESCRIPTION = "Your GPA and your courses by semester. What to do next is in the Planner.";
-
-export default function CoursesPage() {
-  return (
-    <Suspense
-      fallback={
-        <>
-          <PageHeader title="Courses" description={DESCRIPTION} />
-          <Loading label="your courses" />
-        </>
-      }
-    >
-      <CoursesContent />
-    </Suspense>
-  );
-}
-
-async function CoursesContent() {
-  return (
-    <>
-      <PageHeader title="Courses" description={DESCRIPTION} />
-      <Suspense fallback={<Loading label="your courses" />}>
-        <Semesters />
-      </Suspense>
-    </>
-  );
-}
+import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
+import { GpaCards } from "./gpa-cards";
+import { SemesterList, type SemesterItem } from "./semester-list";
 
 /** One course as a row: where it stands, its goal and what is next. */
 function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
@@ -84,7 +51,8 @@ function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; tim
   );
 }
 
-async function Semesters() {
+/** Gradebook's Courses tab: your GPA up top, then your courses by semester. Reads the session, so render it inside <Suspense>. */
+export async function CoursesTab() {
   const { student, groups, unsorted, gpa } = await getSemesterGroups();
   const now = new Date();
 
@@ -133,7 +101,7 @@ async function Semesters() {
             <div className="label-caps">Credits earned</div>
             <div className="figure text-4xl tabular-nums">{gpa.creditsEarned ?? "—"}</div>
           </div>
-          <Link href="/progress?tab=gpa" className="ml-auto text-sm font-medium text-primary hover:underline">
+          <Link href="/gradebook?tab=gpa" className="ml-auto text-sm font-medium text-primary hover:underline">
             GPA path and honors →
           </Link>
         </div>

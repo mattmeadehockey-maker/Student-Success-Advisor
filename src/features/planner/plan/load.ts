@@ -7,7 +7,7 @@
 
 import { BUSY_WEEK_EXAMS, BUSY_WEEK_HOURS } from "@/shared/config";
 import { isExamTitle } from "./exam-title";
-import { effectiveHours } from "./subtasks";
+import { effectiveHours } from "./hours";
 
 export { isExamTitle };
 

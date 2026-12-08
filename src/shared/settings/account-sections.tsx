@@ -28,10 +28,10 @@ export function AccountForms() {
             and token and your API keys (encrypted).
           </p>
           <p>
-            Syllabus and transcript PDFs, and the details of your plan (assignment names and due dates), are sent to
-            Google Gemini to be read and worded, using your own free key. Whoever runs this app&apos;s server can
-            technically read what is stored, including the keys, so only use it if you trust them. Nothing is sent to
-            your email address.
+            Syllabus and transcript PDFs, and your course details when you ask the Advisor (assignment names, scores and
+            due dates), are sent to Google Gemini to be read and answered, using your own free key. Whoever runs this
+            app&apos;s server can technically read what is stored, including the keys, so only use it if you trust them.
+            Nothing is sent to your email address.
           </p>
           <p>
             If you forget your password, ask the person who runs the app to reset it; they can give you a one-time

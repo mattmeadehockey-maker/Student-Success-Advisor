@@ -51,7 +51,7 @@ describe("semesterQuery", () => {
 
 describe("which pages", () => {
   it("knows the semester-aware pages", () => {
-    for (const p of ["/", "/planner", "/planner/insights"]) {
+    for (const p of ["/", "/gradebook"]) {
       expect(isSemesterAware(p)).toBe(true);
     }
     for (const p of [
@@ -60,8 +60,9 @@ describe("which pages", () => {
       "/settings",
       "/plannerx",
       "/transcript",
-      "/planner/calendar",
-      "/planner/plan",
+      "/calendar",
+      "/planner",
+      "/progress",
       "/data",
       "/insights",
       "/journal",
@@ -70,11 +71,8 @@ describe("which pages", () => {
     }
   });
 
-  it("offers All semesters on Insights only", () => {
-    expect(allowsAllSemesters("/planner/insights")).toBe(true);
-    expect(allowsAllSemesters("/planner/plan")).toBe(false);
-    expect(allowsAllSemesters("/planner")).toBe(false);
-    expect(allowsAllSemesters("/")).toBe(false);
+  it("offers All semesters nowhere", () => {
+    for (const p of ["/", "/gradebook", "/calendar", "/planner/insights"]) expect(allowsAllSemesters(p)).toBe(false);
   });
 
   it("turns All semesters into the default on one-semester pages", () => {

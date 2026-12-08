@@ -6,7 +6,6 @@ import { db } from "@/shared/db/client";
 import { accounts, students, type Student } from "@/shared/db/schema";
 import { DEMO_STUDENT_NAME, buildSeedData } from "@/shared/db/seed-data";
 import { writeSeed } from "@/shared/db/seed-write";
-import { replan } from "@/features/planner/plan/replan";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
 
@@ -63,7 +62,5 @@ export async function createDemoStudent(timezone: string): Promise<string> {
   await deleteDemoStudents();
   const data = buildSeedData();
   data.student.timezone = timezone;
-  const id = writeSeed(db, data);
-  replan(db, id);
-  return id;
+  return writeSeed(db, data);
 }

@@ -20,7 +20,7 @@ import type { StatsCourse } from "@/shared/stats/types";
 import type { JournalEntryView } from "@/features/journal/lib/journal-view";
 import { submissionTiming } from "@/features/insights/lib/canvas-data";
 import { performanceByKind } from "@/features/insights/lib/points-lost";
-import { cumulativeBase } from "@/features/planner/lib/next";
+import { cumulativeBase } from "@/features/progress/lib/gpa-path";
 
 const rows = [...DEFAULT_SCALE_ROWS];
 

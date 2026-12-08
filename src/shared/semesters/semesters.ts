@@ -1,5 +1,5 @@
 /**
- * Semesters: the named groups the Courses page lists courses under. Plain functions over a database
+ * Semesters: the named groups the Gradebook's Courses tab lists courses under. Plain functions over a database
  * handle (no server-only, no UI) so seed, Canvas linking, the syllabus import and tests share them.
  */
 

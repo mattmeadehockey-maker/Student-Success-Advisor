@@ -33,9 +33,6 @@ export function SavedNotice({
   return (
     <div className="space-y-3" role="status">
       <p className="text-sm font-medium">Saved to your journal.</p>
-      <p className="text-xs text-muted-foreground">
-        It counts in your plan and appears as a marker on the Insights charts.
-      </p>
       {payoff && <p className="text-sm">{payoff} A pattern, not proof of cause.</p>}
       {undoError && (
         <p role="alert" className="text-sm text-destructive">

@@ -49,7 +49,7 @@ function EventForm({
       <div>
         <DialogTitle>Add an event</DialogTitle>
         <DialogDescription>
-          It shows on your calendar and in the Plan. Pick a course, or no course for something personal.
+          It shows on your calendar. Pick a course, or no course for something personal.
         </DialogDescription>
       </div>
       <div className="space-y-1.5">

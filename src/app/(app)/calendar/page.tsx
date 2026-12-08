@@ -14,7 +14,7 @@ import { cn } from "@/shared/lib/utils";
 
 export const metadata: Metadata = { title: "Calendar" };
 
-export default function CalendarPage({ searchParams }: PageProps<"/planner/calendar">) {
+export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   return (
     <>
       <PageHeader title="Calendar" />
@@ -68,7 +68,7 @@ async function CalendarContent({
             {(["calendar", "list"] as const).map((v) => (
               <Link
                 key={v}
-                href={v === "list" ? "/planner/calendar?view=list" : `/planner/calendar?month=${month}`}
+                href={v === "list" ? "/calendar?view=list" : `/calendar?month=${month}`}
                 aria-current={mode === v ? "page" : undefined}
                 className={cn(
                   "rounded-md px-3 py-1 text-muted-foreground capitalize hover:text-foreground",

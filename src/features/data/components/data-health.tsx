@@ -40,8 +40,8 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
           <li>
             {noCredits} course{noCredits === 1 ? " has" : "s have"} no credits set, so{" "}
             {noCredits === 1 ? "it isn't" : "they aren't"} in your GPA.{" "}
-            <Link href="/courses" className={LINK}>
-              Set credits on Courses
+            <Link href="/gradebook" className={LINK}>
+              Set credits in the Gradebook
             </Link>
           </li>
         )}
@@ -53,7 +53,7 @@ export async function SyncHealth({ semesterId }: { semesterId: string | undefine
         )}
         {view.openReviews > 0 && (
           <li>
-            <Link href="/planner/calendar" className={LINK}>
+            <Link href="/calendar" className={LINK}>
               {view.openReviews} Canvas item{view.openReviews === 1 ? " needs" : "s need"} review on the Calendar
             </Link>
           </li>

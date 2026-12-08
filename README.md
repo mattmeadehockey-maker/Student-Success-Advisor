@@ -8,21 +8,21 @@ Runs on your machine. Data lives in a local SQLite file (`data/app.db`). You sig
 
 The menu has six pages, then Settings. Pages that show a semester carry it in the address (`?semester=<id>`, or `?scope=all` on Insights), and the semester picker at the top changes it.
 
-**Past semesters can be filled in by hand** (Courses → Earlier semesters). Each past course has **Edit grade, credits, note** (what you type counts for GPA in place of the transcript's value), **Track assignments and scores** (makes it a normal course you can add assignments to under its Assignments tab; the final grade still comes from the transcript), and **Remove** if you added it yourself. **Add a past course** at the bottom adds a course the transcript lacks, in an existing or new semester. Uploading a newer transcript keeps everything entered by hand.
+**Past semesters can be filled in by hand** (Gradebook → Courses → Earlier semesters). Each past course has **Edit grade, credits, note** (what you type counts for GPA in place of the transcript's value), **Track assignments and scores** (makes it a normal course you can add assignments to under its Assignments tab; the final grade still comes from the transcript), and **Remove** if you added it yourself. **Add a past course** at the bottom adds a course the transcript lacks, in an existing or new semester. Uploading a newer transcript keeps everything entered by hand.
 
 Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
 
-| Page           | Address                                                                              | What is on it                                                                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Advisor**    | `/`                                                                                  | A chat about your grades (Gemini, your own key); Getting started for new accounts. A floating button opens the same chat on every page                                               |
-| **Courses**    | `/courses`                                                                           | GPA cards, semesters with their courses, uploaded syllabi                                                                                                                            |
-| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Summary & plan**, **Grade breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                                |
-| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                                          |
-| **Planner**    | `/planner` → `/planner/calendar`                                                     | Tabs: **Calendar** (`/planner/calendar`, with **Needs review**), **Plan** (`/planner/plan?view=week                                                                                  | month | semester`; the semester view also has the focus ranking and the GPA path), **Insights** (`/planner/insights`: trends, records, what drives your grades) |
-| **Settings**   | `/settings`                                                                          | Account, **Links & API connectors** (course site, Gemini key, uploads, data checks and backups), Grade scale & GPA, Daily plan, and one screen per course (`/settings/courses/<id>`) |
-| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                                       |
+| Page           | Address                                                                              | What is on it                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Advisor**    | `/`                                                                                  | A chat about your grades (Gemini, your own key); Getting started for new accounts. A floating button opens the same chat on every page                                   |
+| **Gradebook**  | `/gradebook`                                                                         | Tabs: **Courses** (GPA cards, semesters with their courses, earlier semesters), **GPA** (`?tab=gpa`: cumulative GPA, honors lines, GPA path), **Habits** (`?tab=habits`) |
+| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Outlook** (what-if sliders), **Breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                               |
+| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                              |
+| **Calendar**   | `/calendar`                                                                          | Month and list views (`?view=list`), events you add, and **Needs review** for Canvas changes                                                                             |
+| **Settings**   | `/settings`                                                                          | Account, **Links & API connectors** (course site, Gemini key, uploads, data checks and backups), Grade scale & GPA, and one screen per course (`/settings/courses/<id>`) |
+| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                           |
 
-Old addresses (`/calendar`, `/plan`, `/insights/*`, `/data`, `/planner/week`, `/courses?tab=week`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
+Old addresses (`/courses`, `/progress`, `/planner/*`, `/plan`, `/settings/plan`, `/insights/*`, `/data`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
 
 **Names.** Every label, heading, message and code identifier uses the words in [docs/glossary.md](docs/glossary.md) (course, semester, score, grade, category, kind of work…). Its second table maps the old page and section names to the new ones.
 
@@ -101,18 +101,18 @@ Restart `npm run dev` after changing `.env.local`. Keys are read only on the ser
 
 ## Config reference
 
-Every number the analysis uses lives in [src/shared/config.ts](src/shared/config.ts), grouped by section, each with a comment saying what it means and its unit. Change one there and every page, statistic, plan step and empty-state message that uses it follows.
+Every number the analysis uses lives in [src/shared/config.ts](src/shared/config.ts), grouped by section, each with a comment saying what it means and its unit. Change one there and every page, statistic and empty-state message that uses it follows.
 
-| Section                             | Main settings                                                                                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Letter cutoffs and GPA points       | `DEFAULT_GRADE_SCALE` (A ≥ 93 … F), `BABSON_POINTS`, `FALLBACK_PASSING_PERCENT` (60)                                                                   |
-| How many scores a finding needs     | `CONFIDENCE_THRESHOLDS` (5 / 15 / 30 scores for low / medium / high), `DRIVER_MIN_GROUP`, `DIRECTION_MIN_SCORES`, `RECORDS_MIN_PER_HALF`, `STREAK_MIN` |
-| What a score means                  | `STRONG_SCORE_PERCENT` (90), `SUSPECT_DROP` (40 points)                                                                                                |
-| Momentum, consistency and direction | `MOMENTUM_WINDOW`, `MOMENTUM_MARGIN`, `CONSISTENCY_CUTOFF`, `DIRECTION_STEADY_WITHIN`                                                                  |
-| When a difference is real           | `SPILLOVER_CLEAR_GAP`, `WEEKDAY_MIN_GAP`, `WATCH_MARGIN`, `WITHIN_REACH_MARGIN`, the gradebook-audit and outlier limits                                |
-| Timing and busy weeks               | `TIMING_*_HOURS`, `JOURNAL_WINDOW_DAYS`, `BUSY_WEEK_HOURS` (18), `BUSY_WEEK_EXAMS` (2)                                                                 |
-| Planner                             | `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` (the daily plan's ranking), `PLAN_CAPS`, `PLAN_HORIZON_DAYS` (21), `BIG_ITEM_HOURS` (3), `BIG_ITEM_SHARE` (10%) |
-| Freshness                           | `GRADES_STALE_MS` (24 h), `CANVAS_AUTO_SYNC_AFTER_MS` (6 h), `DUE_SOON_WINDOW_MS` (48 h)                                                               |
+| Section                         | Main settings                                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Letter cutoffs and GPA points   | `DEFAULT_GRADE_SCALE` (A ≥ 93 … F), `BABSON_POINTS`, `FALLBACK_PASSING_PERCENT` (60)                                  |
+| How many scores a finding needs | `CONFIDENCE_THRESHOLDS` (5 / 15 / 30 scores for low / medium / high), `DRIVER_MIN_GROUP`                              |
+| What a score means              | `SUSPECT_DROP` (40 points)                                                                                            |
+| Momentum and consistency        | `MOMENTUM_WINDOW`, `MOMENTUM_MARGIN`, `CONSISTENCY_CUTOFF`                                                            |
+| When a difference is real       | `SPILLOVER_CLEAR_GAP`, `WATCH_MARGIN`, the gradebook-audit and outlier limits                                         |
+| Timing and busy weeks           | `TIMING_*_HOURS`, `JOURNAL_WINDOW_DAYS`, `BUSY_WEEK_HOURS` (18), `BUSY_WEEK_EXAMS` (2)                                |
+| Study hours                     | `BIG_ITEM_SHARE` (10%): an assignment without an hour estimate counts as bigger work at this share of the final grade |
+| Freshness                       | `GRADES_STALE_MS` (24 h), `CANVAS_AUTO_SYNC_AFTER_MS` (6 h)                                                           |
 
 Input limits, security settings (sign-in throttling, password cost, sessions) and chart padding are kept next to the code they protect, not in the config. The colour and size tokens (`--chart-sm/md/lg`, the light and dark palettes) are in `src/app/globals.css`. The light/dark switch is in the page header; the choice is saved in the browser (`localStorage.theme`); with none saved the app follows the device.
 
@@ -172,7 +172,7 @@ The card goes away once all three are done, or sooner with **Hide this**. Accoun
 
 ## GPA and grade scale
 
-The top of the Courses page shows two GPAs, both **as of today** from the grades entered so far: the newest semester (the first one in your order that has courses) and the cumulative GPA over every course.
+The top of the Gradebook's Courses tab shows two GPAs, both **as of today** from the grades entered so far: the newest semester (the first one in your order that has courses) and the cumulative GPA over every course.
 
 - GPA is credit-weighted: the sum of (graded credits x GPA points) divided by the total credits, rounded to hundredths, which is how Babson College describes it.
 - **Graded credits** are a whole number from 1 to 12 set per course in Settings (the course's row). The box is greyed out when the course's target is **Pass / Fail**, and pass/fail courses are not counted. Courses with no credits set or no grade yet are listed as "Not counted" under the figure.
@@ -192,7 +192,7 @@ The **Courses** page shows your GPA and then lists courses under semesters ("Fal
 
 ## Settings
 
-Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Transcript** (your Workday transcript, for the full college history), **Canvas** (connection, sync, linking), **Grade scale & GPA**, **Daily plan** (daily cap), and one row per course (target grade, term start). How healthy the Canvas sync is, the gradebook audit and backups are on the **Data** page.
+Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Transcript** (your Workday transcript, for the full college history), **Canvas** (connection, sync, linking), **Grade scale & GPA**, and one row per course (target grade, term start). How healthy the Canvas sync is, the gradebook audit and backups are on the **Data** page.
 
 ## Syllabus upload
 
@@ -205,7 +205,7 @@ Settings is a list; each row opens its own screen: **Account** (username, email,
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
    - Problems that block importing are listed at the bottom (for example a missing course code, or a points-based course with assignments lacking points), along with softer warnings (weights not adding to 100, assignments with no date or category).
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
-4. Uploads that are read but not imported stay listed on the Courses page and in Settings → Syllabi. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
+4. Uploads that are read but not imported stay listed in the Gradebook and in Settings → Links & API connectors. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
 ## Canvas sync
 
@@ -220,24 +220,13 @@ How changes are merged: the app remembers what Canvas said last time.
 
 - If only Canvas changed (a new grade, a moved due date), the app takes it.
 - If only you changed it, your value stays.
-- If both changed and disagree, it goes to **Needs review** at the top of **Planner → Calendar**, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
+- If both changed and disagree, it goes to **Needs review** at the top of the **Calendar**, where you pick **Use Canvas** or **Keep mine**. Either way the question isn't asked again unless Canvas changes the value once more.
 - The first time a course links, empty fields are filled from Canvas. A due date that differs only by time takes Canvas's time; other disagreements go to review.
 - An assignment that disappears from Canvas goes to review with **Delete it** or **Keep it** (keep unlinks it).
 
 The course page compares the app's calculated grade with Canvas's own current score, so you can spot a category weight or rule that's off.
 
 With only the calendar feed, sync adds assignments and keeps due dates current. Courses seen in the feed appear under Canvas courses by their bracketed label, for example `CHEM-201-01`.
-
-## Daily plan
-
-The Planner's tabs show a daily plan: study tasks scheduled for each day, plus anything due in the next 48 hours that has no task. It's rebuilt whenever the Planner loads, so new assignments, changed due dates, grades and your daily cap are picked up on their own.
-
-- **What gets planned:** upcoming assignments with a due date in the next 21 days. Graded, submitted, excused and undated items aren't planned.
-- **Ranking:** one priority score per item from days until due, share of the final grade, how far the course is below your target, and hours of work per day left. The formula is documented at the top of `src/features/planner/plan/priority.ts`; edit `PRIORITY_WEIGHTS` / `PRIORITY_SCALES` in `src/shared/config.ts` to tune it. Each task shows the reasons behind its rank.
-- **Big items** (estimated over 3 hours, or 10% or more of the final grade) are split into steps counted back from the due date, for example an exam: review notes 5 days before, practice problems 3 days before, practice exam the day before. Items without an hour estimate get one by kind (exam 5h, final 8h, essay or project 6h). Small items get a single task the day before.
-- **Sub-task titles:** with a Gemini key saved, Gemini suggests steps specific to each big item (one request covering up to 8 items, asked once per item, then stored). Without a key, or until Gemini answers, built-in templates are used. Gemini only suggests titles, lead days and minutes; the dates are always worked out by the app.
-- **Daily cap** (Settings → Daily plan, default 3 hours): each day is filled by priority up to the cap and the rest rolls to the next day. Work never rolls past its deadline (the due day for small items, the day before for big ones). If it can't fit by then, it stays on its last possible day and the day is marked **over cap**. Tasks you've checked off stay put and count toward their day.
-- **Unfinished tasks** roll forward the next day. If an item is graded or submitted, its remaining tasks disappear.
 
 ## Demo data
 
@@ -252,11 +241,12 @@ src/app/                  Pages and routes (App Router). (app)/ needs a signed-i
 src/features/
   chat/                   Advisor: the grade chat, its fact sheet and the pop-up
   home/                   Getting started, profile, course standing maths
-  courses/                Courses and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
-  insights/               The Planner's Insights tab: trends, drivers, lost points, records; transcript history maths
+  courses/                The Courses tab and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
+  gradebook/              The Gradebook's tabs (Courses, GPA, Habits)
+  insights/               Statistics maths the Advisor and Habits use: drivers, lost points, trajectory; transcript history maths
   journal/                Journal page, quick add, journal analysis
-  planner/                Planner tabs (Calendar, Plan, Insights) and calendar; plan/ is the daily plan (priority, scheduler, sub-tasks),
-                          plan-advice/ the week, month and semester plans
+  planner/                The Calendar: timeline, events you add, busy-week load and hour estimates
+  progress/               The GPA and Habits tabs and the GPA path maths
   data/                   Data checks (on Links & API connectors): gradebook audit, backups; canvas/ is the Canvas client, sync and review,
                           transcript/ the Workday transcript reader
   <feature>/components/   UI       <feature>/data/   server-only reads       <feature>/lib/   pure logic, unit-tested

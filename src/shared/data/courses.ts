@@ -96,12 +96,12 @@ export interface SemesterGroup {
   cards: CourseCard[];
 }
 
-/** A course card on the Courses page, with the final grade from the transcript once the course is finished. */
+/** A course card on the Gradebook's Courses tab, with the final grade from the transcript once the course is finished. */
 export interface SemesterCourseCard extends CourseCard {
   final: FinalGrade | null;
 }
 
-/** The Courses page: every semester in the student's order, each with its course cards. */
+/** The Gradebook's Courses tab: every semester in the student's order, each with its course cards. */
 export async function getSemesterGroups(): Promise<{
   student: Student;
   groups: (SemesterGroup & { cards: SemesterCourseCard[] })[];

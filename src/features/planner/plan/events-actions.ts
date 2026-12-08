@@ -2,7 +2,7 @@
 
 /**
  * Calendar events the student adds themselves (an exam date, a day off, a club deadline). They are saved as the
- * course's key dates, so the Calendar, the week and month views and the exam prep dates all pick them up.
+ * course's key dates, so the Calendar and the busy-week load pick them up.
  */
 
 import { and, eq } from "drizzle-orm";
@@ -12,7 +12,6 @@ import { db } from "@/shared/db/client";
 import { courses, KEY_DATE_TYPES, keyDates, personalEvents } from "@/shared/db/schema";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { isValidYmd } from "@/shared/lib/dates";
-import { replan } from "@/features/planner/plan/replan";
 import { EVENT_TITLE_MAX } from "./events-limits";
 
 export interface EventResult {
@@ -42,7 +41,6 @@ export async function addCalendarEvent(input: z.input<typeof eventSchema>): Prom
 
   if (courseId === "") {
     db.insert(personalEvents).values({ studentId: student.id, title, date, type }).run();
-    replan(db, student.id);
     done();
     return { ok: true, message: "Event added" };
   }
@@ -55,7 +53,6 @@ export async function addCalendarEvent(input: z.input<typeof eventSchema>): Prom
   if (!owns) return { ok: false, message: "Course not found." };
 
   db.insert(keyDates).values({ courseId, title, date, type }).run();
-  replan(db, student.id);
   done();
   return { ok: true, message: "Event added" };
 }
@@ -70,7 +67,6 @@ export async function removeCalendarEvent(id: string): Promise<EventResult> {
     .get();
   if (personal) {
     db.delete(personalEvents).where(eq(personalEvents.id, id)).run();
-    replan(db, student.id);
     done();
     return { ok: true, message: "Event removed" };
   }
@@ -82,7 +78,6 @@ export async function removeCalendarEvent(id: string): Promise<EventResult> {
     .get();
   if (!row) return { ok: false, message: "Event not found." };
   db.delete(keyDates).where(eq(keyDates.id, id)).run();
-  replan(db, student.id);
   done();
   return { ok: true, message: "Event removed" };
 }

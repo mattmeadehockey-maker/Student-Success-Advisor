@@ -81,7 +81,7 @@ export async function trackPastCourseAction(rowId: string): Promise<ActionResult
   redirect(`/courses/${tracked.value}`);
 }
 
-/** Saves the order the past semesters were dragged into on the Courses page. */
+/** Saves the order the past semesters were dragged into on the Gradebook's Courses tab. */
 export async function setPastSemesterOrder(orderedIds: string[]): Promise<ActionResult> {
   const student = await requireStudent();
   const ids = z.array(z.string().min(1).max(64)).max(500).safeParse(orderedIds);

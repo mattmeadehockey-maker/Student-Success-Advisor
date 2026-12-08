@@ -7,30 +7,35 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Don't announce the framework and version on every response.
   poweredByHeader: false,
-  // Old addresses keep working. The timeline became the Calendar, which moved from / to the Planner when / became
-  // Home; syllabi are uploaded in Settings (now Links & API connectors); Plan became the Dashboard's tabs and then the Planner's; Statistics was
-  // split between Home, the Planner and Settings; Insights and Data moved into the Planner and Settings.
-  // Query strings (?view=list, ?course=…, ?semester=…) carry over.
+  // Old addresses keep working. The Calendar is its own page at /calendar; the Plan pages and their study plan were
+  // removed, so their links open the Calendar. Courses and Progress are tabs of the Gradebook. Syllabi are uploaded in
+  // Settings. Insights and Statistics were removed: the Advisor chat answers those questions.
+  // Query strings (?view=list, ?month=…, ?semester=…) carry over.
   async redirects() {
     const planTab = { type: "query" as const, key: "tab", value: "(?<tab>week|month|semester)" };
+    const progressTab = { type: "query" as const, key: "tab", value: "(?<tab>gpa|habits)" };
     return [
-      { source: "/timeline", destination: "/planner/calendar", permanent: false },
-      // Old Calendar links: "/?view=list" and "/?month=2026-09" still open the Calendar. A bare "/" is Home.
-      { source: "/", has: [{ type: "query", key: "view" }], destination: "/planner/calendar", permanent: false },
-      { source: "/", has: [{ type: "query", key: "month" }], destination: "/planner/calendar", permanent: false },
-      { source: "/calendar", destination: "/planner/calendar", permanent: false },
+      { source: "/timeline", destination: "/calendar", permanent: false },
+      // Old Calendar links: "/?view=list" and "/?month=2026-09" still open the Calendar. A bare "/" is the Advisor.
+      { source: "/", has: [{ type: "query", key: "view" }], destination: "/calendar", permanent: false },
+      { source: "/", has: [{ type: "query", key: "month" }], destination: "/calendar", permanent: false },
+      { source: "/planner", destination: "/calendar", permanent: false },
+      { source: "/planner/calendar", destination: "/calendar", permanent: false },
       // Syllabi, the transcript, the course site and the API keys now share one Settings page.
       { source: "/syllabus/new", destination: "/settings/connections#upload", permanent: false },
       { source: "/settings/syllabi", destination: "/settings/connections#upload", permanent: false },
       { source: "/settings/transcript", destination: "/settings/connections#upload", permanent: false },
       { source: "/settings/canvas", destination: "/settings/connections#links", permanent: false },
-      // The plan tabs: /courses?tab=week (Dashboard) and /plan?tab=month (older) open the Planner's page for them.
-      { source: "/courses", has: [planTab], destination: "/planner/plan?view=:tab", permanent: false },
-      { source: "/plan", has: [planTab], destination: "/planner/plan?view=:tab", permanent: false },
-      { source: "/plan", destination: "/planner/plan", permanent: false },
-      // The Planner opens on the Calendar; its week, month and semester pages are views of one Plan page.
-      { source: "/planner", destination: "/planner/calendar", permanent: false },
-      { source: "/planner/:view(week|month|semester)", destination: "/planner/plan?view=:view", permanent: false },
+      // The Plan pages (week, month, semester) and their preferences were removed.
+      { source: "/courses", has: [planTab], destination: "/calendar", permanent: false },
+      { source: "/plan", destination: "/calendar", permanent: false },
+      { source: "/planner/plan", destination: "/calendar", permanent: false },
+      { source: "/planner/:view(week|month|semester)", destination: "/calendar", permanent: false },
+      { source: "/settings/plan", destination: "/settings", permanent: false },
+      // Courses and Progress became the Gradebook's tabs. Course pages keep their /courses/<id> address.
+      { source: "/courses", destination: "/gradebook", permanent: false },
+      { source: "/progress", has: [progressTab], destination: "/gradebook?tab=:tab", permanent: false },
+      { source: "/progress", destination: "/gradebook?tab=gpa", permanent: false },
       // Insights and the old Statistics page were removed: the Advisor chat answers those questions.
       { source: "/planner/insights", destination: "/", permanent: false },
       { source: "/insights", destination: "/", permanent: false },

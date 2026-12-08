@@ -4,10 +4,10 @@
  * tested in one place.
  */
 
-export type MenuIcon = "advisor" | "courses" | "plan" | "progress" | "journal" | "settings";
+export type MenuIcon = "advisor" | "gradebook" | "calendar" | "journal" | "settings";
 
 export interface MenuChild {
-  /** Where it goes. A `?view=` query picks one of the Plan page's views. */
+  /** Where it goes. */
   href: string;
   label: string;
   /** A course colour, shown as a dot before the label. */
@@ -39,7 +39,6 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
   { href: "/settings/account", label: "Account" },
   { href: "/settings/connections", label: "Connections" },
   { href: "/settings/grading", label: "Grading scale" },
-  { href: "/settings/plan", label: "Plan preferences" },
 ];
 
 /** The menu for a student whose current semester has these courses. */
@@ -47,39 +46,18 @@ export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
   return [
     { id: "advisor", label: "Advisor", icon: "advisor", href: "/", match: ["/"] },
     {
-      id: "courses",
-      label: "Courses",
-      icon: "courses",
-      href: "/courses",
-      match: ["/courses"],
+      id: "gradebook",
+      label: "Gradebook",
+      icon: "gradebook",
+      href: "/gradebook",
+      // Course pages keep their /courses/<id> address but belong to the Gradebook.
+      match: ["/gradebook", "/courses"],
       children: [
-        { href: "/courses", label: "All courses", exact: true },
+        { href: "/gradebook", label: "All courses", exact: true },
         ...courses.map((c) => ({ href: `/courses/${c.id}`, label: c.code, color: c.color })),
       ],
     },
-    {
-      id: "plan",
-      label: "Plan",
-      icon: "plan",
-      href: "/planner/plan?view=week",
-      match: ["/planner/plan", "/planner/calendar"],
-      children: [
-        { href: "/planner/plan?view=week", label: "This week" },
-        { href: "/planner/plan?view=semester", label: "Semester" },
-        { href: "/planner/calendar", label: "Calendar" },
-      ],
-    },
-    {
-      id: "progress",
-      label: "Progress",
-      icon: "progress",
-      href: "/progress?tab=gpa",
-      match: ["/progress"],
-      children: [
-        { href: "/progress?tab=gpa", label: "GPA" },
-        { href: "/progress?tab=habits", label: "Habits" },
-      ],
-    },
+    { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
     {
       id: "settings",
@@ -100,25 +78,20 @@ export function isItemActive(pathname: string | null, item: MenuItem): boolean {
   return item.match.some((m) => (m === "/" ? pathname === "/" : underPath(pathname, m)));
 }
 
-/** Whether a sub-menu entry is the page being shown. `view` is the current `?view=` value, if any. */
-export function isChildActive(pathname: string | null, view: string | null, child: MenuChild): boolean {
+/** Whether a sub-menu entry is the page being shown. */
+export function isChildActive(pathname: string | null, child: MenuChild): boolean {
   if (pathname === null) return false;
-  const [path, query] = child.href.split("?");
-  if (child.exact ? pathname !== path : !underPath(pathname, path)) return false;
-  if (!query) return true;
-  const wanted = new URLSearchParams(query).get("view");
-  return wanted === (view ?? "week");
+  return child.exact ? pathname === child.href : underPath(pathname, child.href);
 }
 
 /** The section and sub-menu entry for an address, for the breadcrumb. */
 export function locate(
   menu: readonly MenuItem[],
   pathname: string | null,
-  view: string | null,
 ): { item: MenuItem; child?: MenuChild } | undefined {
   const item = menu.find((m) => isItemActive(pathname, m));
   if (!item) return undefined;
-  const child = item.children?.find((c) => isChildActive(pathname, view, c));
+  const child = item.children?.find((c) => isChildActive(pathname, c));
   return { item, child };
 }
 

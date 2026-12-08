@@ -6,7 +6,15 @@ import { PERSONAL_COURSE } from "./personal";
 import { formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
 import { weekLoad, type WeekLoad } from "@/features/planner/plan/load";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
-import type { CourseRef } from "./today";
+
+/** A course as the Calendar shows it: a coloured chip with its code. */
+export interface CourseRef {
+  id: string;
+  code: string;
+  /** The official code, shown on hover when `code` is a display name. */
+  officialCode?: string;
+  color: string;
+}
 
 export interface TimelineItem {
   id: string;

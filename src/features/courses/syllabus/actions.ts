@@ -139,7 +139,7 @@ export async function discardSyllabus(docId: string): Promise<ActionResult> {
   if (doc.status === "confirmed") return { ok: false, message: "This syllabus was already imported." };
   db.delete(syllabusDocs).where(eq(syllabusDocs.id, doc.id)).run();
   await deleteUpload(student.id, doc.filePath);
-  redirect(doc.courseId ? `/courses/${doc.courseId}` : "/courses");
+  redirect(doc.courseId ? `/courses/${doc.courseId}` : "/gradebook");
 }
 
 export interface ConfirmResult extends ActionResult {

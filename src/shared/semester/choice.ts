@@ -1,5 +1,5 @@
 /**
- * Owns which semester the semester-aware pages (Home, Insights, Planner, Data) show. The choice lives in the address
+ * Owns which semester the semester-aware pages (Advisor, Gradebook) show. The choice lives in the address
  * (`?semester=<id>`, or `?scope=all` for All semesters) so a link opens the same view, and in a cookie so it carries
  * over when the address has none (opening the app, or a menu link). The address wins over the cookie. Pure: the
  * server helper reads the cookie and the picker writes it.
@@ -46,20 +46,19 @@ export function semesterQuery(choice: { semesterId?: string | null; all?: boolea
 }
 
 /**
- * Pages under the semester-aware sections that don't follow the choice: the Calendar lists every course, and the plan
- * pages are always for the current semester.
+ * Pages whose content depends on the semester; the picker shows on these, and menu links to them keep the choice.
+ * Calendar lists every course, and course pages belong to one course, so neither follows it.
  */
-const EVERY_SEMESTER = ["/planner/calendar", "/planner/plan"];
-
-/** Pages whose content depends on the semester; the picker shows on these, and menu links to them keep the choice. */
 export function isSemesterAware(pathname: string): boolean {
-  if (EVERY_SEMESTER.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
-  return pathname === "/" || pathname === "/progress" || pathname === "/planner" || pathname.startsWith("/planner/");
+  return pathname === "/" || pathname === "/gradebook";
 }
 
-/** Pages that can show All semesters (only Insights has career-wide views). */
+/** Pages with career-wide views, which can show All semesters. Empty since Insights, the only one, was removed. */
+const ALL_SEMESTER_PAGES: ReadonlySet<string> = new Set();
+
+/** Whether a page can show All semesters (the picker offers it only there). */
 export function allowsAllSemesters(pathname: string): boolean {
-  return pathname === "/planner/insights" || pathname.startsWith("/planner/insights/");
+  return ALL_SEMESTER_PAGES.has(pathname);
 }
 
 /** The semester for pages that show one semester only: "All semesters" there means the default semester. */

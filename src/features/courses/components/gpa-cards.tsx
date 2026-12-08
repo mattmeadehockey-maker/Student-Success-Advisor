@@ -57,7 +57,7 @@ function GpaCard({
 }
 
 /**
- * The GPA section of the Courses page: this semester's GPA, the cumulative GPA before it, and the cumulative GPA
+ * The GPA section of the Gradebook's Courses tab: this semester's GPA, the cumulative GPA before it, and the cumulative GPA
  * after it if this semester's grades stay where they are today. It can be hidden; the choice is kept in this browser.
  */
 export function GpaCards({

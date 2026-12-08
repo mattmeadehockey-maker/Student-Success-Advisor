@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@/shared/ui/input";
-import { gpaPath, type CumulativeBase } from "@/features/planner/lib/next";
+import { gpaPath, type CumulativeBase } from "@/features/progress/lib/gpa-path";
 
 /** Text to a number; empty or not a number gives NaN so the path reports it. */
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));

@@ -20,7 +20,7 @@ export function MonthNav({ month, today }: { month: string; today: string }) {
   return (
     <div className="flex items-center gap-1">
       <Link
-        href={`/planner/calendar?month=${addMonths(month, -1)}`}
+        href={`/calendar?month=${addMonths(month, -1)}`}
         className="rounded-md p-1 hover:bg-muted"
         aria-label="Previous month"
       >
@@ -28,14 +28,14 @@ export function MonthNav({ month, today }: { month: string; today: string }) {
       </Link>
       <h2 className="min-w-36 text-center text-sm font-semibold">{monthLabel}</h2>
       <Link
-        href={`/planner/calendar?month=${addMonths(month, 1)}`}
+        href={`/calendar?month=${addMonths(month, 1)}`}
         className="rounded-md p-1 hover:bg-muted"
         aria-label="Next month"
       >
         <ChevronRight className="size-4" />
       </Link>
       {month !== monthOf(today) && (
-        <Link href="/planner/calendar" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
+        <Link href="/calendar" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
           This month
         </Link>
       )}
@@ -65,7 +65,7 @@ function ItemChip({ item, today }: { item: TimelineItem; today: string }) {
   const done = item.status === "graded" || item.status === "submitted";
   return (
     <Link
-      href={courseHref(item.course) ?? "/planner/calendar"}
+      href={courseHref(item.course) ?? "/calendar"}
       className={cn(
         "block shrink-0 truncate rounded-sm border-l-[3px] bg-muted/40 px-1.5 text-xs leading-[18px] hover:bg-muted",
         (past || done) && "opacity-75",
@@ -173,7 +173,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
     <ScrollArea label="Due dates by week" innerClassName="space-y-3">
       {pastCount > 0 && (
         <Link
-          href={showPast ? "/planner/calendar?view=list" : "/planner/calendar?view=list&past=1"}
+          href={showPast ? "/calendar?view=list" : "/calendar?view=list&past=1"}
           className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           {showPast ? "Hide earlier weeks" : `Show ${pastCount} earlier week${pastCount > 1 ? "s" : ""}`}
@@ -207,7 +207,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                   <span className="flex min-w-0 items-center gap-2">
                     <CourseDot color={i.course.color} />
                     <Link
-                      href={courseHref(i.course) ?? "/planner/calendar?view=list"}
+                      href={courseHref(i.course) ?? "/calendar?view=list"}
                       className={cn(
                         "truncate hover:underline",
                         i.isExam && "font-semibold",

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Transcript history" };
 export default function TranscriptHistoryPage() {
   return (
     <>
-      <Breadcrumb trail={[{ label: "Courses", href: "/courses" }, { label: "Transcript history" }]} />
+      <Breadcrumb trail={[{ label: "Gradebook", href: "/gradebook" }, { label: "Transcript history" }]} />
       <PageHeader
         title="Transcript history"
         description="Your past semesters from your transcript. Grades here are read-only; you can give a course your own name."

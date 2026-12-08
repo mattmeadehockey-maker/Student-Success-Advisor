@@ -1,4 +1,4 @@
-/** localStorage key for whether the Courses page's GPA section is shown ("shown") or hidden ("hidden"). */
+/** localStorage key for whether the Gradebook's Courses tab's GPA section is shown ("shown") or hidden ("hidden"). */
 export const GPA_STORAGE_KEY = "gpa-section";
 
 /** Fired on window when the GPA section is hidden or shown, so the toggle's state follows. */

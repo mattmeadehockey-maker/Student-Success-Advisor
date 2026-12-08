@@ -11,7 +11,6 @@ import path from "node:path";
 import { count, eq, ne } from "drizzle-orm";
 import { openDb, type Db } from "./connection";
 import * as s from "./schema";
-import { replan } from "@/features/planner/plan/replan";
 import { UPLOAD_DIR } from "@/features/courses/syllabus/uploads";
 import { buildSeedData, DEMO_STUDENT_NAME } from "./seed-data";
 import { writeSeed } from "./seed-write";
@@ -83,12 +82,10 @@ function main() {
   }
 
   const data = buildSeedData();
-  const studentId = writeSeed(db, data);
-  // Build the daily plan (template steps; Gemini refines them in the app when a key is set).
-  const plan = replan(db, studentId);
+  writeSeed(db, data);
   const count = data.courses.reduce((n, c) => n + c.assignments.length, 0);
   console.log(
-    `Seeded ${data.courses.length} courses, ${count} assignments, ${plan.inserted} planned tasks (${data.term}, term start ${data.termStartDate}, tz ${data.student.timezone}).`,
+    `Seeded ${data.courses.length} courses, ${count} assignments (${data.term}, term start ${data.termStartDate}, tz ${data.student.timezone}).`,
   );
 }
 

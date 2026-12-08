@@ -84,12 +84,6 @@ async function SettingsList() {
           description="Letter cutoffs, GPA points, honors cutoffs and credits to graduate."
           value={gradeScaleIsDefault ? "Standard defaults" : "Custom"}
         />
-        <SettingsRow
-          href="/settings/plan"
-          title="Daily plan"
-          description="The most study time planned for one day."
-          value={`${student.dailyHoursCap} h a day`}
-        />
       </Group>
 
       <section aria-label="Warnings" className="space-y-1.5">

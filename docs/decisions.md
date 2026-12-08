@@ -51,36 +51,36 @@ You asked me to work without waiting for approval and to write down every choice
 Every stat box, label and section name found in the code, with its new name, tab and stable link id. A link looks like
 `/statistics?tab=patterns#busy-weeks`.
 
-| Tab (`?tab=`) | Old name | New name | Link id |
-|---|---|---|---|
-| Summary (`summary`, the default) | Win | Biggest win | `biggest-win` |
-| | Heads up | Biggest risk | `biggest-risk` |
-| | Do this | Top priority | `top-priority` |
-| | What's working | When you do your best work | `best-work` |
-| | Personal records (section 8) | Personal bests | `personal-bests` |
-| Current standing (`standing`) | Where each course stands (section 1) | Grade status by class | `grade-status` |
-| Trends (`trends`) | Running grade by course | Grade by class over time | `grade-over-time` |
-| | Semester arc | Average score by week | `weekly-average` |
-| | GPA trajectory | GPA over time | `gpa-over-time` |
-| | Class got harder, or you slipped? | Did the work get harder, or did you change? | `difficulty` |
-| Patterns (`patterns`) | Exams vs homework | Exams vs homework | `exams-vs-homework` |
-| | Crunch penalty | Busy weeks vs light weeks | `busy-weeks` |
-| | Submission timing | Scores by how early you submit | `early-submission` |
-| | Bounce-back | Recovery after a low score | `recovery` |
-| | Spillover between courses | How one class affects another | `class-spillover` |
-| | Early warning before exams | Do your quizzes predict your exams? | `quiz-vs-exam` |
-| | Your real strengths | You vs the class average | `vs-class` |
-| | Journal insights | How life events affect your scores | `life-events` |
-| Lost points (`lost-points`) | GPA waterfall | GPA lost by class | `gpa-lost` |
-| | Points lost leaderboard | Assignments that cost you the most | `costliest-assignments` |
-| | Performance by type of work | Scores by assignment type | `assignment-types` |
-| | Rubric weak spots | Where you lose rubric points | not built (rubrics were not approved), so no box and no id |
-| Grade targets (`targets`) | Where to focus | Points needed for the next letter | `next-letter` |
-| | Safety nets | Dropped scores | `dropped-scores` |
-| | GPA sensitivity | GPA if a grade changes | `gpa-what-if` |
-| | Cumulative GPA path | Path to your GPA goal | `gpa-goal` |
-| Error check (`errors`) | Possible gradebook errors | Possible grading errors | `grading-errors` |
-| Journal (`journal`) | (header button) + Your entries | New entry + Your entries | `new-entry`, `entries` |
+| Tab (`?tab=`)                    | Old name                             | New name                                    | Link id                                                    |
+| -------------------------------- | ------------------------------------ | ------------------------------------------- | ---------------------------------------------------------- |
+| Summary (`summary`, the default) | Win                                  | Biggest win                                 | `biggest-win`                                              |
+|                                  | Heads up                             | Biggest risk                                | `biggest-risk`                                             |
+|                                  | Do this                              | Top priority                                | `top-priority`                                             |
+|                                  | What's working                       | When you do your best work                  | `best-work`                                                |
+|                                  | Personal records (section 8)         | Personal bests                              | `personal-bests`                                           |
+| Current standing (`standing`)    | Where each course stands (section 1) | Grade status by class                       | `grade-status`                                             |
+| Trends (`trends`)                | Running grade by course              | Grade by class over time                    | `grade-over-time`                                          |
+|                                  | Semester arc                         | Average score by week                       | `weekly-average`                                           |
+|                                  | GPA trajectory                       | GPA over time                               | `gpa-over-time`                                            |
+|                                  | Class got harder, or you slipped?    | Did the work get harder, or did you change? | `difficulty`                                               |
+| Patterns (`patterns`)            | Exams vs homework                    | Exams vs homework                           | `exams-vs-homework`                                        |
+|                                  | Crunch penalty                       | Busy weeks vs light weeks                   | `busy-weeks`                                               |
+|                                  | Submission timing                    | Scores by how early you submit              | `early-submission`                                         |
+|                                  | Bounce-back                          | Recovery after a low score                  | `recovery`                                                 |
+|                                  | Spillover between courses            | How one class affects another               | `class-spillover`                                          |
+|                                  | Early warning before exams           | Do your quizzes predict your exams?         | `quiz-vs-exam`                                             |
+|                                  | Your real strengths                  | You vs the class average                    | `vs-class`                                                 |
+|                                  | Journal insights                     | How life events affect your scores          | `life-events`                                              |
+| Lost points (`lost-points`)      | GPA waterfall                        | GPA lost by class                           | `gpa-lost`                                                 |
+|                                  | Points lost leaderboard              | Assignments that cost you the most          | `costliest-assignments`                                    |
+|                                  | Performance by type of work          | Scores by assignment type                   | `assignment-types`                                         |
+|                                  | Rubric weak spots                    | Where you lose rubric points                | not built (rubrics were not approved), so no box and no id |
+| Grade targets (`targets`)        | Where to focus                       | Points needed for the next letter           | `next-letter`                                              |
+|                                  | Safety nets                          | Dropped scores                              | `dropped-scores`                                           |
+|                                  | GPA sensitivity                      | GPA if a grade changes                      | `gpa-what-if`                                              |
+|                                  | Cumulative GPA path                  | Path to your GPA goal                       | `gpa-goal`                                                 |
+| Error check (`errors`)           | Possible gradebook errors            | Possible grading errors                     | `grading-errors`                                           |
+| Journal (`journal`)              | (header button) + Your entries       | New entry + Your entries                    | `new-entry`, `entries`                                     |
 
 Choices:
 
@@ -123,14 +123,14 @@ low score only. All of them work per semester, so last semester's signals come f
 
 **What the Calendar page (`src/app/(app)/page.tsx`) holds today, and where each piece goes**
 
-| Piece | Where it goes |
-|---|---|
-| Month view and List view, month navigation, course legend | Stay on the Calendar |
-| Weekly "Load" column (`LoadLabel`, amber row tint) and the "Heavy week" legend | Plan (day strip and 4-week strip) |
-| One-line due summary (`calendarLine`) | Plan, under the header |
-| `AutoPlan` (asks Claude for sub-task steps on big items) | Plan (daily-plan feature) |
+| Piece                                                                                                  | Where it goes                                                                    |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Month view and List view, month navigation, course legend                                              | Stay on the Calendar                                                             |
+| Weekly "Load" column (`LoadLabel`, amber row tint) and the "Heavy week" legend                         | Plan (day strip and 4-week strip)                                                |
+| One-line due summary (`calendarLine`)                                                                  | Plan, under the header                                                           |
+| `AutoPlan` (asks Claude for sub-task steps on big items)                                               | Plan (daily-plan feature)                                                        |
 | Daily task list (`FocusList`, `getTodayView().entries`) and the 7-day `WeekStrip` with planned minutes | Plan, This week (they exist as components but the Calendar no longer shows them) |
-| Setup checklist and the Canvas "needs review" panel | Stay on the Calendar: they are app setup and sync items, not advice |
+| Setup checklist and the Canvas "needs review" panel                                                    | Stay on the Calendar: they are app setup and sync items, not advice              |
 
 The load rule itself (`src/lib/plan/load.ts`, `weekLoad`) is untouched; the Calendar's heavy-week tint is removed
 with the column. The Statistics "Busy weeks vs light weeks" link changes from the Calendar to Plan.
@@ -385,7 +385,7 @@ Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing i
 - **How each grade type counts (`transcriptRowEffect`):** letter = attempted, earned (0 for F), in the GPA; pass/fail =
   attempted and earned, not in the GPA; withdrawal and incomplete = attempted, nothing earned, not in the GPA; transfer
   and AP/test = earned only; in progress and repeated = count for nothing. **Deviation to know about:** a withdrawal
-  counts as credits *attempted* but earns none; if the school doesn't count W as attempted the student can change the
+  counts as credits _attempted_ but earns none; if the school doesn't count W as attempted the student can change the
   row's type in review.
 - **Repeats are explicit.** The student marks the earlier try "Repeated (not counted)". The app doesn't guess which of
   two rows with the same code is the replaced one (it only lists them in the review notes).
@@ -419,6 +419,7 @@ Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing i
   transcript's grade even though the totals used the app's. The row now prints the value that counts.
 
 ## Statistics: leaving out likely mistakes
+
 - A score counts as a likely mistake when it is 40 or more points below the mean of the course's other scores (25 for
   participation or attendance, which are often placeholder zeros), and the course has at least 3 other scores.
   Extra credit is never flagged. Chosen so one stray 0% does not become a "biggest risk" while a bad exam still does.
@@ -427,18 +428,21 @@ Built on branch `statistics-and-plan` in five commits (phases 1 to 5). Nothing i
   actually happened to the grade.
 
 ## Statistics: no class averages, and what replaced them
+
 Canvas does not share class averages for this student's classes, so every box that compared the student with the class
 was removed rather than left empty. "Did the work get harder, or did you change?" became **Improving or slipping, by
 class**, which only uses the student's own scores (older half against newer half). The database column and the loader
 still carry the class numbers, so nothing needs migrating if they come back.
 
 ## Plan lives on the Dashboard
+
 Plan and the Dashboard repeated each other (the class path line, the GPA goal). Plan is now three tabs on the
 Dashboard (This week, This month, This semester), next to Classes. The old addresses redirect; a bare `/plan` opens
 This week. The path to a GPA goal exists only in This semester; Statistics → Targets keeps the table of what each
 class needs.
 
 ## Targets: keeping a letter, and Pass / Fail
+
 "Possible GPA Gain / Loss" shows both directions because dropping a letter costs about as much as gaining one helps.
 "To keep what you have" uses the same recent-average idea as Outlook: Safe means what it takes is 5 or more points
 below your recent scores, At risk means above them. A Pass / Fail class has no letters, so its row shows the passing
@@ -498,3 +502,19 @@ ignores Pass / Fail rows (it talks about letters).
 - The course Outlook drops its summary sentence; its what-if sliders keep a sticky result bar and a goal mark on each
   slider.
 
+## Gradebook and a shorter menu (2026-12-08, branch `gradebook`)
+
+- The menu is Advisor, Gradebook, Calendar, Journal, Settings (and Admin). With the Advisor chat answering questions,
+  the Courses, Plan and Progress items went.
+- **Gradebook** (`/gradebook`) is one page with tabs: **Courses** (the old Courses page), **GPA** and **Habits** (the old
+  Progress tabs). In the sidebar it expands to each course; course pages keep their `/courses/<id>` address, so the
+  chat and journal pop-ups and every course link still work.
+- **Calendar** is its own page at `/calendar` (was `/planner/calendar`).
+- **The study plan is gone**: the week plan (auto-planned study sessions, hours per day), the semester view, Settings →
+  Plan preferences and the scheduling engine that filled them. The GPA path chart was already on the GPA tab. Adding a
+  calendar event no longer rebuilds study tasks. Hour estimates stay, for the Calendar's busy weeks.
+- The `tasks`, `subtask_plans`, `plan_snapshots` and `plan_feedback` tables and `students.daily_hours_cap` are left in
+  the database, unused, so nothing is deleted from live data; a later migration can drop them.
+- Config constants that only the removed Plan and Insights code used were deleted.
+- Old addresses redirect: `/courses` and `/progress` to the Gradebook, `/planner/*` and `/plan` to the Calendar,
+  `/settings/plan` to Settings.

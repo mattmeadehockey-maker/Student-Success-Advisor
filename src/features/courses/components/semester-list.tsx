@@ -29,7 +29,7 @@ export interface SemesterItem {
 }
 
 /**
- * The Courses page's semesters: each drops down to show its courses and a syllabus upload. Click a name
+ * The Gradebook Courses tab's semesters: each drops down to show its courses and a syllabus upload. Click a name
  * to rename it; drag a row by its handle (or focus the handle and press the up and down arrow keys) to
  * reorder. The order is saved as soon as it changes.
  */

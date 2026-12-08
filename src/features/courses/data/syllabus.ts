@@ -142,7 +142,7 @@ async function listSyllabi(courseId?: string): Promise<SyllabusListItem[]> {
     }));
 }
 
-/** All uploaded syllabi, for the Courses page. */
+/** All uploaded syllabi, for the Gradebook's Courses tab. */
 export const getSyllabusList = () => listSyllabi();
 
 /** One course's syllabi, newest first, for its page. */

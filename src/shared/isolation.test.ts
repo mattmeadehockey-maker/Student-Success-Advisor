@@ -71,12 +71,10 @@ import {
   hideSetupChecklist,
   saveGradeScale,
   savePriorGpa,
-  setTaskDone,
   updateAssignmentGrade,
   updateCourseSettings,
   updateDisplayName,
   updateGradeBreakdown,
-  updatePlanSettings,
   updateTimeZone,
 } from "@/features/courses/actions";
 import { getSetupChecklist } from "@/features/home/data/setup";
@@ -93,7 +91,6 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import { ALL_SEMESTERS } from "@/shared/stats/scope";
 import { getSyllabusReview, getUploadFormData } from "@/features/courses/data/syllabus";
 import { getTimelineView } from "@/features/planner/data/timeline";
-import { getTodayView } from "@/features/planner/data/today";
 import { openDb } from "@/shared/db/connection";
 import {
   assignments,
@@ -113,20 +110,8 @@ import {
 } from "@/shared/db/schema";
 import { saveCanvasConnection as storeCanvas } from "@/shared/integrations/canvas-store";
 import { saveGeminiKey } from "@/shared/integrations/gemini-store";
-import { replan } from "@/features/planner/plan/replan";
-import { refinePlan } from "@/features/planner/plan/actions";
 import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/features/journal/lib/actions";
 import { addJournalEntry, listJournal } from "@/features/journal/lib/journal";
-import {
-  clearFeedback,
-  latestSnapshot,
-  listFeedback,
-  recentNotUsefulKeys,
-  addRecommendationToTasks,
-  feedbackStates,
-  saveSnapshot,
-  setFeedback,
-} from "@/features/planner/plan-advice/store";
 import { getTranscriptHistory, getTranscriptReview, getTranscriptSettings } from "@/features/data/data/transcript";
 import {
   applyTranscript,
@@ -361,15 +346,6 @@ async function expectNoChange<T>(fn: () => Promise<T> | T): Promise<T | Error> {
 }
 
 describe("src/features/courses/actions.ts", () => {
-  it("setTaskDone: A can't tick B's task", async () => {
-    const r = await expectNoChange(() => setTaskDone(B.taskId, true));
-    expect(r).toMatchObject({ ok: false });
-  });
-  it("setTaskDone control: the owner can", async () => {
-    expect(await setTaskDone(A.taskId, true)).toMatchObject({ ok: true });
-    expect(h.db.select().from(tasks).where(eq(tasks.id, A.taskId)).get()!.done).toBe(true);
-  });
-
   it("updateAssignmentGrade: A can't grade B's assignment", async () => {
     const r = await expectNoChange(() =>
       updateAssignmentGrade({ assignmentId: B.assignmentId, score: 100, status: "graded" }),
@@ -464,12 +440,6 @@ describe("src/features/courses/actions.ts", () => {
       }),
     );
     expect(r).toMatchObject({ ok: true });
-    expect(snapshotOf(B)).toBe(before);
-  });
-
-  it("updatePlanSettings only ever changes the signed-in student", async () => {
-    const before = snapshotOf(B);
-    await updatePlanSettings(null, fd({ dailyHoursCap: "9" }));
     expect(snapshotOf(B)).toBe(before);
   });
 });
@@ -833,60 +803,6 @@ describe("src/features/journal/lib/actions.ts", () => {
     await expect(createJournalEntry(entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(updateJournalEntry(bEntryId, entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(deleteJournalEntry(bEntryId)).rejects.toThrow("NEXT_REDIRECT");
-  });
-});
-
-describe("src/features/planner/plan-advice/store.ts", () => {
-  const snap = (hash: string) => ({
-    timeFrame: "week" as const,
-    periodKey: "2026-11-30",
-    inputHash: hash,
-    signals: [],
-    candidates: [],
-    recommendations: { focus: hash },
-    writer: "template" as const,
-    model: null,
-  });
-
-  beforeEach(() => {
-    saveSnapshot(h.db, B.studentId, snap("B private plan"));
-    setFeedback(h.db, B.studentId, "B-key", "not-useful");
-  });
-
-  it("A's snapshots and marks never change or reveal B's", async () => {
-    const before = snapshotOf(B);
-    saveSnapshot(h.db, A.studentId, snap("A plan"));
-    setFeedback(h.db, A.studentId, "A-key", "done");
-    clearFeedback(h.db, A.studentId, "B-key"); // B's key, A's id: nothing to clear
-    expect(snapshotOf(B)).toBe(before);
-    expect(latestSnapshot(h.db, A.studentId, "week")!.inputHash).toBe("A plan");
-    expect(JSON.stringify(listFeedback(h.db, A.studentId))).not.toContain("B-key");
-    expect(recentNotUsefulKeys(h.db, A.studentId).size).toBe(0);
-    expect([...recentNotUsefulKeys(h.db, B.studentId)]).toEqual(["B-key"]);
-  });
-
-  it("a mark can't be linked to B's task", () => {
-    const before = snapshot(h.db);
-    expect(setFeedback(h.db, A.studentId, "k", "done", B.taskId)).toMatchObject({ ok: false });
-    expect(snapshot(h.db)).toBe(before);
-  });
-
-  it("a task made from a recommendation can't go on B's course, and B's marks stay hidden from A", () => {
-    const before = snapshot(h.db);
-    const input = { title: "Start it", courseId: B.courseId, date: ymd(dayPlus(2)), minutes: 30 };
-    expect(addRecommendationToTasks(h.db, A.studentId, "k", input, ymd(NOW))).toMatchObject({ ok: false });
-    expect(snapshot(h.db)).toBe(before);
-    expect(
-      addRecommendationToTasks(h.db, A.studentId, "A-k", { ...input, courseId: A.courseId }, ymd(NOW)),
-    ).toMatchObject({ ok: true });
-    expect([...feedbackStates(h.db, A.studentId).keys()]).toEqual(["A-k"]);
-    expect([...feedbackStates(h.db, B.studentId).keys()]).toEqual(["B-key"]);
-  });
-
-  it("deleting the account removes its snapshots and marks", () => {
-    h.db.delete(students).where(eq(students.id, B.studentId)).run();
-    expect(latestSnapshot(h.db, B.studentId, "week")).toBeNull();
-    expect(listFeedback(h.db, B.studentId)).toEqual([]);
   });
 });
 
@@ -1306,23 +1222,13 @@ describe("src/features/data/canvas/actions.ts and sync", () => {
   });
 });
 
-describe("plan, today and timeline", () => {
-  it("refinePlan and replan for A leave B's tasks alone", async () => {
-    const before = snapshotOf(B);
-    await refinePlan();
-    replan(h.db, A.studentId, NOW);
-    expect(snapshotOf(B)).toBe(before);
-  });
-
-  it("Today and Timeline for A never mention B", async () => {
-    const today = await getTodayView();
-    const timeline = await getTimelineView();
-    const text = JSON.stringify([today, timeline]);
+describe("timeline", () => {
+  it("the Calendar's timeline for A never mentions B", async () => {
+    const text = JSON.stringify(await getTimelineView());
     expect(text).toContain("Private Assignment A");
     expect(text).not.toContain("Private Assignment B");
     expect(text).not.toContain("Secret Course B");
     expect(text).not.toContain("Exam B");
-    expect(text).not.toContain("Task B");
   });
 });
 
@@ -1354,9 +1260,8 @@ describe("signed out", () => {
   it("every action redirects to sign-in instead of acting", async () => {
     h.current = "";
     const before = snapshot(h.db);
-    await expect(setTaskDone(A.taskId, true)).rejects.toThrow("NEXT_REDIRECT /login");
     await expect(updateAssignmentGrade({ assignmentId: A.assignmentId, score: 1, status: "graded" })).rejects.toThrow(
-      "NEXT_REDIRECT",
+      "NEXT_REDIRECT /login",
     );
     await expect(renameSemester(A.semesterId, "x")).rejects.toThrow("NEXT_REDIRECT");
     await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");

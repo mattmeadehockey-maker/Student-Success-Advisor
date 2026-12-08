@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { EmptySemester } from "./empty-semester";
 
 describe("EmptySemester", () => {
-  it("names the semester and points to the Courses page", () => {
+  it("names the semester and points to the Gradebook", () => {
     const html = renderToStaticMarkup(h(EmptySemester, { name: "Spring 2027" }));
     expect(html).toContain("Spring 2027 has no courses yet.");
-    expect(html).toContain('href="/courses"');
+    expect(html).toContain('href="/gradebook"');
     expect(html).toContain("ui-empty-page");
   });
 

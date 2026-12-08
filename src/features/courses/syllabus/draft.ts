@@ -421,7 +421,7 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
   const noDate = asg.filter((a) => !a.due.date).length;
   if (noDate)
     warnings.push(
-      `${plural(noDate, "assignment has", "assignments have")} no due date; they won't appear in your plan or the calendar.`,
+      `${plural(noDate, "assignment has", "assignments have")} no due date; they won't appear on the calendar.`,
     );
   if (draft.gradingMode === "weighted") {
     const uncategorized = asg.filter((a) => !a.categoryKey || !includedKeys.has(a.categoryKey)).length;
