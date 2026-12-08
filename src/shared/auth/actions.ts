@@ -12,6 +12,7 @@ import { endSession, startSession } from "./session";
 import { sendVerificationEmail } from "./mailer";
 import { currentSignupPolicy } from "./site-settings";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
+import { logHealth } from "@/shared/health/log";
 import { validateSignUp, type SignUpField } from "./validate";
 
 export type AuthState = {
@@ -110,6 +111,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!account || !ok) {
     recordFailure(username);
     recordHit(SIGN_IN_FAILURES, address);
+    logHealth(db, { kind: "signin", ok: false, source: "password" });
     return { message: "Wrong username or password.", values };
   }
 
@@ -117,6 +119,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     return { message: "This account has been turned off. Ask the person who runs this site.", values };
 
   recordSuccess(username);
+  logHealth(db, { kind: "signin", ok: true, source: "password" });
   await startSession(account.id);
   forgetCachedPages();
   if (!account.emailVerifiedAt) redirect("/verify-email");

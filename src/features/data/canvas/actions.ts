@@ -8,6 +8,7 @@
 
 import { eq } from "drizzle-orm";
 import { recordUse } from "@/shared/usage/usage";
+import { logHealth } from "@/shared/health/log";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
@@ -51,9 +52,14 @@ function runSync(student: Student, onlyCourseId?: string): Promise<SyncResult> {
     timezone: student.timezone,
     config: resolveCanvasConfig(student.id).config,
     onlyCourseId,
-  }).finally(() => {
-    syncs.delete(student.id);
-  });
+  })
+    .then((r) => {
+      logHealth(db, { kind: "sync", ok: r.ok, source: "canvas", detail: r.ok ? null : r.errors.join(" ") });
+      return r;
+    })
+    .finally(() => {
+      syncs.delete(student.id);
+    });
   syncs.set(student.id, run);
   return run;
 }

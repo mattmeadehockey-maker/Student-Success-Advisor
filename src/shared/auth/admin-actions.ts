@@ -18,7 +18,12 @@ import { adminCount, logAdminEvent, setAdmin, setDisabled } from "./admin-store"
 import { requireAdmin } from "./admin";
 import { markEmailVerified } from "./email-tokens";
 import { createInvite, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, revokeInvite } from "./invites";
-import { sendPasswordResetEmail, sendVerificationEmail } from "./mailer";
+import { sendLogged, sendPasswordResetEmail, sendVerificationEmail } from "./mailer";
+import path from "node:path";
+import { backupDatabase } from "@/features/data/lib/backup";
+import { defaultDbPath } from "@/shared/db/connection";
+import { appLink, emailConfig } from "@/shared/email/config";
+import { testEmailMessage } from "@/shared/email/templates";
 import { resetPassword } from "./reset";
 import { isSignupPolicy, setSignupPolicy } from "./site-settings";
 
@@ -140,6 +145,29 @@ export async function adminSetSignupMode(_prev: AdminResult, formData: FormData)
         ? "Sign-ups need an invite code."
         : "Sign-ups are closed.",
   );
+}
+
+/** Makes a backup copy of the database right now (the same kind the daily job makes). */
+export async function adminBackupNow(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  try {
+    const file = backupDatabase(defaultDbPath(), path.join(path.dirname(defaultDbPath()), "backups"));
+    log(admin, "made a backup", path.basename(file));
+    return done(`Backed up as ${path.basename(file)}. A backup made today replaces the earlier one from today.`);
+  } catch {
+    return { ok: false, message: "The backup didn't work. Try again, or ask whoever runs the site." };
+  }
+}
+
+/** Sends a test email to the admin's own address, to prove email works end to end. */
+export async function adminSendTestEmail(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const account = findAccountById(db, admin.accountId);
+  if (!account) return { ok: false, message: "Couldn't find your account." };
+  const sent = await sendLogged("test", testEmailMessage(account.email, account.username, appLink(emailConfig(), "/")));
+  if (!sent.ok) return sent;
+  log(admin, "sent a test email", account.username);
+  return done(`Sent a test email to ${account.email}. If it doesn't arrive in a minute, check spam.`);
 }
 
 /** Turns demo mode on: seeds a fake student and shows it instead of the admin's own data. */

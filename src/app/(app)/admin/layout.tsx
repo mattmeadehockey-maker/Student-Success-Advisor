@@ -4,6 +4,7 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { RouteTabLinks, RouteTabs } from "@/shared/app-shell/route-tabs";
 import { requireAdmin } from "@/shared/auth/admin";
+import { HealthStrip } from "@/features/admin/health-strip";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -28,6 +29,9 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
       <PageHeader title="Admin" description="Who uses the site, and who can sign up." />
       <Suspense fallback={<RouteTabLinks tabs={ADMIN_TABS} ariaLabel="Admin" pathname={null} />}>
         <RouteTabs tabs={ADMIN_TABS} ariaLabel="Admin" />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HealthStrip />
       </Suspense>
       {children}
     </>

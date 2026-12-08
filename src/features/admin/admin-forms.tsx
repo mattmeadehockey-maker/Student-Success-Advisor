@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { AdminResult } from "@/shared/auth/admin-actions";
 import {
+  adminBackupNow,
   adminCreateInvite,
   adminDeleteAccount,
   adminMarkVerified,
@@ -12,6 +13,7 @@ import {
   adminResendVerification,
   adminRevokeInvite,
   adminSendReset,
+  adminSendTestEmail,
   adminSetAdmin,
   adminSetDisabled,
   adminSetSignupMode,
@@ -168,6 +170,23 @@ export function SignupModeForm({ mode }: { mode: SignupPolicy }) {
     </form>
   );
 }
+
+function OneButton({ action, label, busy }: { action: () => Promise<AdminResult>; label: string; busy: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(() => action(), null);
+  return (
+    <form action={run} className="space-y-2">
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? busy : label}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export const BackupNowButton = () => <OneButton action={adminBackupNow} label="Back up now" busy="Backing up…" />;
+export const TestEmailButton = () => (
+  <OneButton action={adminSendTestEmail} label="Send me a test email" busy="Sending…" />
+);
 
 export function CreateInviteForm() {
   const [state, run, pending] = useActionState<AdminResult, FormData>(adminCreateInvite, null);

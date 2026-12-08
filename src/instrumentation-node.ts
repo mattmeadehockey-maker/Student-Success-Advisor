@@ -1,0 +1,61 @@
+/**
+ * The Node-only half of instrumentation.ts (kept apart so the edge build never tries to bundle the database).
+ * Runs once when the server starts. Connects the site's health log to the places that can't reach the database
+ * themselves (the Gemini client) and records server errors (route and error name only, never what was in the page).
+ */
+
+export async function registerNode() {
+  const [{ db }, { logHealth }, { setGeminiObserver }] = await Promise.all([
+    import("@/shared/db/client"),
+    import("@/shared/health/log"),
+    import("@/shared/gemini/client"),
+  ]);
+  setGeminiObserver((e) => logHealth(db, { kind: "ai", ok: e.ok, source: e.source, detail: e.detail }));
+  if (process.env.NODE_ENV === "production") startAlertChecks();
+}
+
+const g = globalThis as unknown as { __alertTimer?: NodeJS.Timeout };
+
+/** Every 30 minutes, email the admins if something has turned red (at most once per problem per day). */
+function startAlertChecks() {
+  if (g.__alertTimer) return;
+  const check = async () => {
+    try {
+      const [
+        { db },
+        { healthSummary },
+        { healthTiles },
+        { readServerFacts },
+        { sendUrgentAlerts },
+        { sendEmail },
+        { emailConfig },
+      ] = await Promise.all([
+        import("@/shared/db/client"),
+        import("@/shared/health/log"),
+        import("@/shared/health/status"),
+        import("@/shared/health/facts"),
+        import("@/shared/health/alerts"),
+        import("@/shared/email/send"),
+        import("@/shared/email/config"),
+      ]);
+      await sendUrgentAlerts(db, healthTiles(healthSummary(db), readServerFacts()), sendEmail, emailConfig().appUrl);
+    } catch {
+      // Shows up on the Admin page as a site error.
+      const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+      logHealth(db, { kind: "error", ok: false, source: "alert check", detail: "check failed" });
+    }
+  };
+  g.__alertTimer = setInterval(check, 30 * 60_000);
+  g.__alertTimer.unref();
+  setTimeout(check, 2 * 60_000).unref();
+}
+
+export async function reportRequestError(err: unknown, request: { path: string }) {
+  const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+  const name = err instanceof Error ? err.name : "Error";
+  // Route only: ids in the path are swapped out, and the query string is dropped.
+  const route = request.path
+    .split("?")[0]
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ":id");
+  logHealth(db, { kind: "error", ok: false, source: route, detail: name });
+}

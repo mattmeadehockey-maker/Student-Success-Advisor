@@ -37,6 +37,26 @@ export function verifyEmailMessage(to: string, username: string, link: string): 
   };
 }
 
+/** Sent from the Admin page to prove email works. */
+export function testEmailMessage(to: string, username: string, link: string): EmailMessage {
+  const name = escapeHtml(username);
+  return {
+    to,
+    subject: `Test email from ${APP_NAME}`,
+    html: layout(
+      "Email is working",
+      `Hi ${name}, this is the test email you asked for from the Admin page. If you can read it, sign-up and password-reset emails will arrive too.`,
+      "Open the site",
+      link,
+      "Nothing else to do.",
+    ),
+    text: `Hi ${username},
+
+This is the test email you asked for from the Admin page. If you can read it, sign-up and password-reset emails will arrive too.
+${link}`,
+  };
+}
+
 export function resetPasswordMessage(to: string, username: string, link: string): EmailMessage {
   const name = escapeHtml(username);
   return {

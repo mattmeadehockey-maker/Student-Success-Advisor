@@ -952,3 +952,25 @@ export const notifications = sqliteTable(
 );
 
 export type NotificationRow = typeof notifications.$inferSelect;
+
+export const HEALTH_KINDS = ["email", "sync", "signin", "ai", "error"] as const;
+
+/**
+ * One line per thing that happened to the site itself (an email sent or refused, a Canvas sync, a sign-in, an
+ * AI call, an error). Only the outcome: no student id, address, IP, browser, message or answer text. Pruned after
+ * a few weeks.
+ */
+export const healthEvents = sqliteTable(
+  "health_events",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    ok: integer("ok", { mode: "boolean" }).notNull(),
+    /** Which part: "verify", "reset", "canvas", "ics", "chat", "syllabus", a route, and so on. */
+    source: text("source").notNull(),
+    /** A short reason when something failed (status code or one sentence). */
+    detail: text("detail"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("health_kind_created_idx").on(t.kind, t.createdAt)],
+);

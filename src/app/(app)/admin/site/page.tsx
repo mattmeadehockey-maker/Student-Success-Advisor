@@ -15,7 +15,13 @@ import { emailConfig } from "@/shared/email/config";
 import { listBackups } from "@/features/data/lib/backup";
 import { CLASS_YEAR_LABELS, HEARD_FROM_LABELS } from "@/features/home/lib/profile";
 import { USAGE_LABELS } from "@/shared/usage/usage";
-import { CreateInviteForm, RevokeInviteButton, SignupModeForm } from "@/features/admin/admin-forms";
+import {
+  BackupNowButton,
+  CreateInviteForm,
+  RevokeInviteButton,
+  SignupModeForm,
+  TestEmailButton,
+} from "@/features/admin/admin-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export default function AdminSitePage() {
@@ -179,6 +185,10 @@ async function Site() {
               </dd>
             </div>
           </dl>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 border-t pt-3">
+            <BackupNowButton />
+            <TestEmailButton />
+          </div>
         </CardContent>
       </Card>
 

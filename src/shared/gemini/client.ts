@@ -102,7 +102,22 @@ export async function probeGeminiKey(apiKey: string): Promise<void> {
   await call(apiKey, "/models?pageSize=1", { method: "GET" }, 20_000);
 }
 
+/** Told how each Gemini call went (set once at start-up); the client itself knows nothing about the database. */
+export type GeminiObserver = (e: { source: string; ok: boolean; detail?: string }) => void;
+let observer: GeminiObserver | null = null;
+export function setGeminiObserver(fn: GeminiObserver | null): void {
+  observer = fn;
+}
+function note(source: string, ok: boolean, detail?: string) {
+  try {
+    observer?.({ source, ok, detail });
+  } catch {
+    // Observing must never break a call.
+  }
+}
+
 async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: number): Promise<unknown> {
+  const isKeyCheck = path.startsWith("/models?"); // checking a pasted key says nothing about the site
   let res: Response;
   try {
     res = await fetch(`${GEMINI_BASE_URL}${path}`, {
@@ -113,12 +128,19 @@ async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: 
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    if (!isKeyCheck) note("generate", false, timedOut ? "timed out" : "unreachable");
     throw new GeminiApiError(timedOut ? "Gemini timed out." : "Couldn't reach Gemini.", timedOut ? -1 : 0);
   }
-  if (!res.ok) throw new GeminiApiError(`Gemini returned an error (${res.status}).`, res.status);
+  if (!res.ok) {
+    if (!isKeyCheck) note("generate", false, `status ${res.status}`);
+    throw new GeminiApiError(`Gemini returned an error (${res.status}).`, res.status);
+  }
   try {
-    return await res.json();
+    const body = await res.json();
+    if (!isKeyCheck) note("generate", true);
+    return body;
   } catch {
+    if (!isKeyCheck) note("generate", false, "unreadable response");
     throw new GeminiApiError("Gemini sent an unreadable response.", res.status);
   }
 }
@@ -243,8 +265,10 @@ export async function* streamGeminiText(apiKey: string, req: StreamTextRequest):
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    note("chat", false, timedOut ? "timed out" : "unreachable");
     throw new GeminiApiError(timedOut ? "Gemini timed out." : "Couldn't reach Gemini.", timedOut ? -1 : 0);
   }
+  note("chat", res.ok && !!res.body, res.ok ? undefined : `status ${res.status}`);
   if (!res.ok || !res.body) throw new GeminiApiError(`Gemini returned an error (${res.status}).`, res.status);
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
