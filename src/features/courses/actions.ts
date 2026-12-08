@@ -15,7 +15,7 @@ import {
   checkGradeScale,
   DEFAULT_SCALE_ROWS,
   parseCredits,
-  parseHonors,
+  checkHonors,
   parsePriorGpa,
   toLetterScale,
 } from "@/shared/gpa";
@@ -384,13 +384,27 @@ export async function savePriorGpa(_prev: ActionResult | null, formData: FormDat
 }
 
 /**
- * Settings → Grade scale & GPA: the Latin-honors GPA cutoffs and the credits needed to graduate. Empty cutoffs go back
- * to the defaults; an empty credits box removes it.
+ * Settings → Grade scale & GPA: the honors levels (the student's own list, none, or the suggested ones when the field
+ * is "null").
  */
-export async function saveDegreeGoals(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+export async function saveHonors(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
-  const honors = parseHonors(["cum", "magna", "summa"].map((k) => String(formData.get(k) ?? "")));
+  let input: unknown;
+  try {
+    input = JSON.parse(String(formData.get("honors") ?? "null"));
+  } catch {
+    return { ok: false, message: "Enter the honors levels again." };
+  }
+  const honors = checkHonors(input);
   if (!honors.ok) return { ok: false, message: honors.message };
+  db.update(students).set({ honorsCutoffs: honors.levels }).where(eq(students.id, student.id)).run();
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
+}
+
+/** Settings → Grade scale & GPA: the total credits needed to graduate, graded and pass/fail together. Empty removes it. */
+export async function saveCreditsRequired(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
   const raw = String(formData.get("creditsRequired") ?? "").trim();
   let creditsRequired: number | null = null;
   if (raw !== "") {
@@ -399,7 +413,7 @@ export async function saveDegreeGoals(_prev: ActionResult | null, formData: Form
       return { ok: false, message: "Credits to graduate: a whole number from 1 to 400." };
     creditsRequired = n;
   }
-  db.update(students).set({ honorsCutoffs: honors.levels, creditsRequired }).where(eq(students.id, student.id)).run();
+  db.update(students).set({ creditsRequired }).where(eq(students.id, student.id)).run();
   refreshEverywhere();
-  return { ok: true, message: "Saved" };
+  return { ok: true, message: creditsRequired === null ? "Removed" : "Saved" };
 }

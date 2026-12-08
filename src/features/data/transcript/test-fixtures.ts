@@ -2,7 +2,7 @@
  * A made-up transcript with the layout of a Workday "Unofficial Transcript": a header (name, student ID, date of
  * birth, program), one block per term including a summer, "Period Totals" and "Cumulative Totals" under each, an
  * "In Progress" current term and a diagonal watermark line. The name, ID and courses are invented.
- * The totals are worked out by hand from the Babson points (A 4.00, A- 3.67, B+ 3.33): the last cumulative GPA is 3.76.
+ * The totals are worked out by hand from the default scale points (A 4.00, A- 3.67, B+ 3.33): the last cumulative GPA is 3.76.
  */
 
 import type { TranscriptExtraction } from "./extraction-schema";

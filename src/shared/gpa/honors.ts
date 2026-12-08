@@ -1,6 +1,6 @@
 /**
- * Latin-honors levels: the GPA each one needs. Pure. The defaults are only a starting point (schools differ), so the
- * student can change every cutoff in Settings; nothing here names a school.
+ * Honors levels: the GPA each one needs. Pure. The suggested Latin-honors levels are only a starting point (schools
+ * differ), so the student can rename, add or remove levels, or have none, in Settings; nothing here names a school.
  */
 
 export interface HonorLevel {
@@ -31,20 +31,41 @@ export function honorsStatus(gpa: number | null, levels: readonly HonorLevel[]):
   return { earned, next };
 }
 
-/** Reads the three cutoffs from a form: each must be a GPA from 0 to 4.5 and they must rise. Empty fields mean "use the defaults". */
-export function parseHonors(
-  values: readonly (string | null)[],
+export const MAX_HONOR_LEVELS = 6;
+const MAX_LABEL = 40;
+
+/**
+ * Checks the honors levels a student typed: any number from none to six, each with a name and a minimum GPA from 0 to
+ * 4.5. Names can't repeat and neither can GPAs. Returned lowest first. `null` input means "use the suggested levels";
+ * an empty list means "my school has no honors".
+ */
+export function checkHonors(
+  input: unknown,
 ): { ok: true; levels: HonorLevel[] | null } | { ok: false; message: string } {
-  if (values.every((v) => v === null || v.trim() === "")) return { ok: true, levels: null };
-  const numbers = values.map((v) => (v === null || v.trim() === "" ? Number.NaN : Number(v)));
-  if (numbers.some((n) => !Number.isFinite(n) || n < 0 || n > 4.5))
-    return { ok: false, message: "Enter all three cutoffs as GPAs from 0 to 4.5, or leave all three empty." };
-  for (let i = 1; i < numbers.length; i++)
-    if (numbers[i] <= numbers[i - 1])
-      return { ok: false, message: "Each level needs a higher GPA than the one before." };
-  return { ok: true, levels: DEFAULT_HONORS.map((d, i) => ({ label: d.label, minGpa: numbers[i] })) };
+  if (input === null) return { ok: true, levels: null };
+  if (!Array.isArray(input)) return { ok: false, message: "Enter the honors levels again." };
+  if (input.length > MAX_HONOR_LEVELS) return { ok: false, message: `Use ${MAX_HONOR_LEVELS} levels or fewer.` };
+  const levels: HonorLevel[] = [];
+  const names = new Set<string>();
+  for (const [i, raw] of input.entries()) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const label = typeof r.label === "string" ? r.label.trim() : "";
+    if (!label || label.length > MAX_LABEL)
+      return { ok: false, message: `Level ${i + 1}: give it a name of 1 to ${MAX_LABEL} characters.` };
+    if (names.has(label.toLowerCase())) return { ok: false, message: `${label} is listed twice.` };
+    names.add(label.toLowerCase());
+    const minGpa = typeof r.minGpa === "number" ? r.minGpa : Number.NaN;
+    if (!Number.isFinite(minGpa) || minGpa < 0 || minGpa > 4.5)
+      return { ok: false, message: `${label}: the minimum GPA must be 0 to 4.5.` };
+    levels.push({ label, minGpa });
+  }
+  levels.sort((a, b) => a.minGpa - b.minGpa);
+  for (let i = 1; i < levels.length; i++)
+    if (levels[i].minGpa === levels[i - 1].minGpa)
+      return { ok: false, message: "Each level needs a different minimum GPA." };
+  return { ok: true, levels };
 }
 
-/** The levels to show: the student's own, or the defaults. */
+/** The levels to show: the student's own (an empty list means no honors), or the suggested ones when never set. */
 export const honorLevels = (saved: readonly HonorLevel[] | null | undefined): readonly HonorLevel[] =>
-  saved && saved.length > 0 ? saved : DEFAULT_HONORS;
+  saved ?? DEFAULT_HONORS;

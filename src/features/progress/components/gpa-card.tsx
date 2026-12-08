@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 import { InfoTitle } from "@/shared/components/info-button";
 import type { GpaRange } from "@/features/progress/lib/gpa-range";
 
@@ -9,103 +6,82 @@ const LOW = 2.5;
 const HIGH = 4;
 const at = (gpa: number) => `${Math.max(0, Math.min(100, ((gpa - LOW) / (HIGH - LOW)) * 100))}%`;
 
-export interface ScopeData {
-  gpa: number | null;
-  range: GpaRange | null;
-  /** Honors status for `gpa`: the level reached, the next one and the distance to it. */
-  earned: string | null;
-  next: { label: string; gap: number } | null;
-  note: string;
-}
-
 export interface HonorLine {
   label: string;
   minGpa: number;
 }
 
-const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
+export interface RangeData {
+  /** The cumulative GPA at today's grades. */
+  gpa: number | null;
+  /** Where it could end, when the newest semester is still being graded. */
+  range: GpaRange | null;
+  /** The GPA if every goal is met (goals out of reach already counted at their best grade). */
+  goal: number | null;
+  /** The honors level reached today, and the next one with the distance to it. */
+  earned: string | null;
+  next: { label: string; gap: number } | null;
+}
 
-/** The GPA card: a switch between all semesters and this semester, the figure, its possible range and the honors lines. */
-export function GpaCard({
-  all,
-  term,
-  levels,
-}: {
-  all: ScopeData;
-  term: ScopeData | null;
-  levels: readonly HonorLine[];
-}) {
-  const [scope, setScope] = useState<"all" | "term">("all");
-  const d = scope === "term" && term ? term : all;
-  const range = d.range;
+const panel = "rounded-[var(--radius-panel)] border bg-card p-5 shadow-[var(--shadow-box)]";
+
+/** One bar for the cumulative GPA: the honors lines, where you are now, where it could end and your goal. */
+export function GpaCard({ data, levels }: { data: RangeData; levels: readonly HonorLine[] }) {
+  const { gpa, range, goal } = data;
+  const hasLevels = levels.length > 0;
 
   return (
     <section aria-labelledby="gpa-now" className={panel}>
-      {term && (
-        <div className="mb-4 inline-flex items-center gap-2 text-sm" role="group" aria-label="GPA scope">
-          <span className="text-muted-foreground">Show</span>
-          <span className="ui-pill-track">
-            {(
-              [
-                ["all", "All semesters"],
-                ["term", "This semester"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={scope === id}
-                onClick={() => setScope(id)}
-                className="ui-tab !py-1"
-                data-active={scope === id ? "" : undefined}
-              >
-                {label}
-              </button>
-            ))}
-          </span>
-        </div>
-      )}
-
-      <InfoTitle id="gpa-now" label="About this GPA" className="label-caps" note={d.note}>
-        Where you stand against the honors lines
+      <InfoTitle
+        id="gpa-now"
+        label="About this bar"
+        className="label-caps"
+        note="Your cumulative GPA at today's grades, where it could end (low if the work still to come scores your lowest so far, high if it all scores 100%), and the GPA if every goal is met."
+      >
+        Where you could finish
       </InfoTitle>
-      {range && (
+      {range ? (
         <p className="mt-2 text-sm">
           <span className="text-muted-foreground">Could finish </span>
           <span className="tabular-nums">
             {range.low.toFixed(2)} – {range.high.toFixed(2)}
           </span>
-          <span className="text-muted-foreground"> · likely </span>
+          <span className="text-muted-foreground">, usually around </span>
           <span className="tabular-nums">{range.likely.toFixed(2)}</span>
+          <span className="text-muted-foreground"> at your typical scores.</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          The range shows for the newest semester while it is being graded.
         </p>
       )}
 
-      <div className="relative mt-8 h-1.5 rounded-full bg-muted" role="img" aria-label="GPA against the honors lines">
+      <div className="relative mt-9 h-1.5 rounded-full bg-muted" role="img" aria-label="GPA against the honors lines">
         {range && (
-          <>
-            <span
-              className="absolute inset-y-0 rounded-full bg-primary/25"
-              style={{ left: at(range.low), width: `calc(${at(range.high)} - ${at(range.low)})` }}
-              title={`Could finish ${range.low.toFixed(2)} to ${range.high.toFixed(2)}`}
-            />
-            <span
-              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
-              style={{ left: at(range.likely) }}
-              title={`Likely ${range.likely.toFixed(2)}`}
-            />
-          </>
+          <span
+            className="absolute inset-y-0 rounded-full bg-primary/25"
+            style={{ left: at(range.low), width: `calc(${at(range.high)} - ${at(range.low)})` }}
+            title={`Could finish ${range.low.toFixed(2)} to ${range.high.toFixed(2)}`}
+          />
         )}
-        {d.gpa !== null && (
+        {goal !== null && (
+          <span
+            className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-primary"
+            style={{ left: at(goal) }}
+            title={`If every goal is met: ${goal.toFixed(2)}`}
+          />
+        )}
+        {gpa !== null && (
           <span
             className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-card"
-            style={{ left: at(d.gpa) }}
-            title={`Now ${d.gpa.toFixed(2)}`}
+            style={{ left: at(gpa) }}
+            title={`Now ${gpa.toFixed(2)}`}
           />
         )}
         {levels.map((l) => (
           <span
             key={l.label}
-            className="absolute top-1/2 h-4 w-0.5 -translate-y-1/2 bg-primary"
+            className="absolute top-1/2 h-4 w-0.5 -translate-y-1/2 bg-primary/70"
             style={{ left: at(l.minGpa) }}
             title={`${l.label}: ${l.minGpa.toFixed(2)}`}
           >
@@ -115,35 +91,45 @@ export function GpaCard({
           </span>
         ))}
       </div>
-      <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+
+      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <li>
           <span className="mr-1.5 inline-block size-2.5 rounded-full border-2 border-foreground align-middle" />
-          Now (at today&apos;s grades)
+          Now
         </li>
         {range && (
           <li>
             <span className="mr-1.5 inline-block h-1.5 w-4 rounded-full bg-primary/25 align-middle" />
-            Where it could end
+            Could finish
+          </li>
+        )}
+        {goal !== null && (
+          <li>
+            <span className="mr-1.5 inline-block size-2 rotate-45 bg-primary align-middle" />
+            If every goal is met
           </li>
         )}
         {levels.map((l) => (
           <li key={l.label}>
-            <span className="mr-1.5 inline-block h-3 w-0.5 bg-primary align-middle" />
-            {l.label} {l.minGpa.toFixed(2)}
+            <span className="mr-1.5 inline-block h-3 w-0.5 bg-primary/70 align-middle" />
+            {l.label}
           </li>
         ))}
       </ul>
-      <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-sm">
-        <span>{d.earned ? `${d.earned} level` : "Below the lowest honors line"}</span>
-        {d.next && (
-          <span className="text-muted-foreground">
-            · {d.next.gap.toFixed(2)} to {d.next.label}
-          </span>
-        )}
-        <Link href="/settings/grading" className="text-primary hover:underline">
-          Change the honors lines
-        </Link>
-      </p>
+
+      {hasLevels && (
+        <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span>{data.earned ? `${data.earned} today` : "Below the lowest honors line today"}</span>
+          {data.next && (
+            <span className="text-muted-foreground">
+              · {data.next.gap.toFixed(2)} to {data.next.label}
+            </span>
+          )}
+          <Link href="/settings/grading" className="text-primary hover:underline">
+            Change the honors lines
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

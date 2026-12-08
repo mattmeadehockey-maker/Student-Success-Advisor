@@ -19,6 +19,8 @@ export interface GpaCourse {
   gradedCredits: number | null;
   /** The letter the course stands at today, or null before any grade counts. */
   letter: string | null;
+  /** The highest letter the course can still reach; its goal can't count above it. Unset: no limit known. */
+  bestLetter?: string | null;
 }
 
 export interface GpaResult {
@@ -84,7 +86,7 @@ export interface FinalGrade {
 export function withFinalGrade(course: GpaCourse, final: FinalGrade | null | undefined): GpaCourse {
   if (!final) return course;
   if (final.gradeType === "letter" && final.grade)
-    return { ...course, targetGrade: final.grade, letter: final.grade, gradedCredits: final.credits };
+    return { ...course, targetGrade: final.grade, letter: final.grade, gradedCredits: final.credits, bestLetter: null };
   if (final.gradeType === "pass-fail") return { ...course, targetGrade: "Pass", letter: null };
   return { ...course, letter: null };
 }
@@ -115,19 +117,31 @@ export function gpaSummary(
   cumulative: GpaResult;
   /** The cumulative GPA if every course in the newest semester ends at its goal grade. */
   atGoals: GpaResult;
+  /** Courses whose goal grade is out of reach: counted at the best grade still possible instead. */
+  capped: { code: string; goal: string; best: string }[];
   creditsEarned: number | null;
 } {
   const newest = semesters.find((s) => s.courses.length > 0);
   const older = semesters.filter((s) => s !== newest).flatMap((s) => s.courses);
-  // The newest semester's courses at their goal letters (pass/fail ones keep counting as they do today).
-  const atGoalCourses = (newest?.courses ?? []).map((c) =>
-    isPassTarget(c.targetGrade) ? c : { ...c, letter: c.targetGrade },
-  );
+  // The newest semester's courses at their goal letters (pass/fail ones keep counting as they do today). A goal that
+  // is out of reach counts at the best grade still possible, so this GPA never exceeds what can be reached.
+  const capped: { code: string; goal: string; best: string }[] = [];
+  const atGoalCourses = (newest?.courses ?? []).map((c) => {
+    if (isPassTarget(c.targetGrade)) return c;
+    const goalPoints = pointsFor(rows, c.targetGrade);
+    const bestPoints = c.bestLetter ? pointsFor(rows, c.bestLetter) : null;
+    if (c.bestLetter && goalPoints !== null && bestPoints !== null && bestPoints < goalPoints) {
+      capped.push({ code: c.code, goal: c.targetGrade, best: c.bestLetter });
+      return { ...c, letter: c.bestLetter };
+    }
+    return { ...c, letter: c.targetGrade };
+  });
   return {
     latest: newest ? { semesterId: newest.id, name: newest.name, result: computeGpa(newest.courses, rows) } : null,
     completed: cumulativeGpa(older, rows, prior, history),
     cumulative: cumulativeGpa([...semesters.flatMap((s) => s.courses), ...loose], rows, prior, history),
     atGoals: cumulativeGpa([...older, ...atGoalCourses, ...loose], rows, prior, history),
+    capped,
     creditsEarned: history && history.rowCount > 0 ? history.totals.creditsEarned : null,
   };
 }

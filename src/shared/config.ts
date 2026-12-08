@@ -33,8 +33,8 @@ export const DEFAULT_GRADE_SCALE: readonly GradeScaleEntry[] = [
   { letter: "F", minPercent: 0 },
 ];
 
-/** Babson College undergraduate quality points per letter (catalog: "Grading System"). */
-export const BABSON_POINTS: Readonly<Record<string, number>> = {
+/** The common 4.0 plus/minus scale: GPA points per letter. A starting point; Settings → Grade scale changes it. */
+export const DEFAULT_GRADE_POINTS: Readonly<Record<string, number>> = {
   A: 4,
   "A-": 3.67,
   "B+": 3.33,

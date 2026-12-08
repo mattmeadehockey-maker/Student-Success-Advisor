@@ -7,7 +7,7 @@ import * as config from "./config";
  */
 const DEFAULTS: Record<string, unknown> = {
   ALL_GRADED_PERCENT: 99.5,
-  BABSON_POINTS: {
+  DEFAULT_GRADE_POINTS: {
     A: 4,
     "A-": 3.67,
     "B+": 3.33,
@@ -98,7 +98,7 @@ describe("config defaults", () => {
   it("lists letter cutoffs from highest to lowest, each with GPA points", () => {
     const mins = config.DEFAULT_GRADE_SCALE.map((e) => e.minPercent);
     expect(mins).toEqual([...mins].sort((a, b) => b - a));
-    for (const e of config.DEFAULT_GRADE_SCALE) expect(config.BABSON_POINTS[e.letter]).toBeTypeOf("number");
+    for (const e of config.DEFAULT_GRADE_SCALE) expect(config.DEFAULT_GRADE_POINTS[e.letter]).toBeTypeOf("number");
   });
 
   it("keeps the confidence levels and audit severities in rising order", () => {

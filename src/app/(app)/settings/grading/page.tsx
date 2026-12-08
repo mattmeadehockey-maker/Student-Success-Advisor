@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { GradeScaleForm } from "@/shared/settings/grade-scale-form";
-import { DegreeGoalsForm } from "@/shared/settings/degree-goals-form";
+import { HonorsForm } from "@/shared/settings/honors-form";
+import { CreditsForm } from "@/shared/settings/credits-form";
 import { PriorGpaForm } from "@/shared/settings/prior-gpa-form";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -74,15 +75,26 @@ async function GradingDetails() {
       </Card>
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Honors and degree</CardTitle>
+          <CardTitle>Honors</CardTitle>
           <CardDescription className="text-xs">
-            The GPA each honors level needs at your school, and how many credits you need to graduate. They drive the
-            honors lines and the GPA you still need on Progress → GPA. Leave the cutoffs empty to use the suggested ones
-            shown in the boxes.
+            The GPA each honors level needs at your school. They draw the honors lines and the GPA you still need on
+            Gradebook → GPA. Use the suggested levels, type your school&apos;s own, or choose none.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <DegreeGoalsForm honors={student.honorsCutoffs} creditsRequired={student.creditsRequired} />
+          <HonorsForm honors={student.honorsCutoffs} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Credits to graduate</CardTitle>
+          <CardDescription className="text-xs">
+            The total your degree needs: count every course, graded and pass/fail together. The GPA tab shows your
+            credits earned out of this number.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CreditsForm creditsRequired={student.creditsRequired} />
         </CardContent>
       </Card>
     </>

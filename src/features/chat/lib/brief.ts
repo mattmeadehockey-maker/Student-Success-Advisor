@@ -236,9 +236,11 @@ export function buildBrief(input: BriefInput): string {
   );
   const honors = honorsStatus(input.cumulativeGpa, input.honors);
   out.push(
-    `Latin honors (cutoffs ${input.honors.map((h) => `${h.label} ${h.minGpa.toFixed(2)}`).join(", ")}): ${
-      honors.earned ? `currently at ${honors.earned.label}` : "below the lowest level"
-    }${honors.next && input.cumulativeGpa !== null ? `; next is ${honors.next.label}, ${(honors.next.minGpa - input.cumulativeGpa).toFixed(2)} GPA points away` : ""}.`,
+    input.honors.length === 0
+      ? "Honors: the student's school has no honors levels set up."
+      : `Honors (cutoffs ${input.honors.map((h) => `${h.label} ${h.minGpa.toFixed(2)}`).join(", ")}): ${
+          honors.earned ? `currently at ${honors.earned.label}` : "below the lowest level"
+        }${honors.next && input.cumulativeGpa !== null ? `; next is ${honors.next.label}, ${(honors.next.minGpa - input.cumulativeGpa).toFixed(2)} GPA points away` : ""}.`,
   );
 
   out.push("");

@@ -130,7 +130,14 @@ export async function getSemesterGroups(): Promise<{
   // A finished course counts with its final grade from the transcript; any other with its letter today.
   const forGpa = (c: SemesterCourseCard): GpaCourse =>
     withFinalGrade(
-      { id: c.id, code: c.code, targetGrade: c.targetGrade, gradedCredits: c.gradedCredits, letter: c.current.letter },
+      {
+        id: c.id,
+        code: c.code,
+        targetGrade: c.targetGrade,
+        gradedCredits: c.gradedCredits,
+        letter: c.current.letter,
+        bestLetter: c.bestLetter,
+      },
       c.final,
     );
   const scaleRows = studentScale(db, student.id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_HONORS, honorLevels, honorsStatus, parseHonors } from "./honors";
+import { checkHonors, DEFAULT_HONORS, honorLevels, honorsStatus } from "./honors";
 
 describe("honorsStatus", () => {
   it("finds the level reached and the next one", () => {
@@ -19,28 +19,46 @@ describe("honorsStatus", () => {
   });
 });
 
-describe("parseHonors", () => {
-  it("accepts rising cutoffs and keeps the labels", () => {
-    const r = parseHonors(["3.2", "3.4", "3.7"]);
+describe("checkHonors", () => {
+  it("accepts any number of named levels and sorts them lowest first", () => {
+    const r = checkHonors([
+      { label: "High honors", minGpa: 3.7 },
+      { label: "Honors", minGpa: 3.2 },
+    ]);
     expect(r).toEqual({
       ok: true,
       levels: [
-        { label: "Cum laude", minGpa: 3.2 },
-        { label: "Magna cum laude", minGpa: 3.4 },
-        { label: "Summa cum laude", minGpa: 3.7 },
+        { label: "Honors", minGpa: 3.2 },
+        { label: "High honors", minGpa: 3.7 },
       ],
     });
   });
-  it("treats all-empty as the defaults", () => {
-    expect(parseHonors(["", " ", null])).toEqual({ ok: true, levels: null });
+  it("treats null as the suggested levels and an empty list as no honors", () => {
+    expect(checkHonors(null)).toEqual({ ok: true, levels: null });
+    expect(checkHonors([])).toEqual({ ok: true, levels: [] });
   });
-  it("rejects partial, out-of-range and non-rising input", () => {
-    expect(parseHonors(["3.2", "", "3.7"]).ok).toBe(false);
-    expect(parseHonors(["3.2", "5", "3.7"]).ok).toBe(false);
-    expect(parseHonors(["3.5", "3.4", "3.7"]).ok).toBe(false);
+  it("rejects bad names, GPAs and repeats", () => {
+    expect(checkHonors([{ label: " ", minGpa: 3 }]).ok).toBe(false);
+    expect(checkHonors([{ label: "A", minGpa: 5 }]).ok).toBe(false);
+    expect(checkHonors([{ label: "A", minGpa: Number.NaN }]).ok).toBe(false);
+    expect(
+      checkHonors([
+        { label: "A", minGpa: 3 },
+        { label: "a", minGpa: 3.5 },
+      ]).ok,
+    ).toBe(false);
+    expect(
+      checkHonors([
+        { label: "A", minGpa: 3 },
+        { label: "B", minGpa: 3 },
+      ]).ok,
+    ).toBe(false);
+    expect(checkHonors(Array.from({ length: 7 }, (_, i) => ({ label: `L${i}`, minGpa: 3 + i / 10 }))).ok).toBe(false);
+    expect(checkHonors("x").ok).toBe(false);
   });
-  it("uses saved levels or the defaults", () => {
+  it("uses saved levels, the suggested ones when never set, and none when saved empty", () => {
     expect(honorLevels(null)).toBe(DEFAULT_HONORS);
     expect(honorLevels([{ label: "X", minGpa: 3 }])).toHaveLength(1);
+    expect(honorLevels([])).toEqual([]);
   });
 });

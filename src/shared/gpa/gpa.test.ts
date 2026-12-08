@@ -29,7 +29,7 @@ const course = (o: Partial<GpaCourse> & { id: string }): GpaCourse => ({
   ...o,
 });
 
-describe("Babson defaults", () => {
+describe("default scale", () => {
   it("matches the catalog's quality points", () => {
     const pts = Object.fromEntries(DEFAULT_SCALE_ROWS.map((r) => [r.letter, r.points]));
     expect(pts).toEqual({
@@ -156,6 +156,30 @@ describe("gpaSummary", () => {
     const r = gpaSummary([now, spring], [], DEFAULT_SCALE_ROWS);
     expect(r.cumulative.gpa).toBe(2); // C and C today: (2*4 + 2*4) / 8
     expect(r.atGoals.gpa).toBe(3); // A goal and the old C: (4*4 + 2*4) / 8
+  });
+
+  it("counts a goal that is out of reach at the best grade still possible", () => {
+    const now = {
+      id: "s1",
+      name: "Fall 2026",
+      courses: [course({ id: "a", code: "CHEM 201", targetGrade: "A", letter: "C", bestLetter: "B" })],
+    };
+    const r = gpaSummary([now, spring], [], DEFAULT_SCALE_ROWS);
+    expect(r.atGoals.gpa).toBe(2.5); // B (3) and the old C (2): (3*4 + 2*4) / 8
+    expect(r.capped).toEqual([{ code: "CHEM 201", goal: "A", best: "B" }]);
+  });
+
+  it("leaves a reachable goal, or one with no known best grade, alone", () => {
+    const reachable = {
+      id: "s1",
+      name: "Fall 2026",
+      courses: [course({ id: "a", targetGrade: "B", letter: "C", bestLetter: "A" })],
+    };
+    expect(gpaSummary([reachable, spring], [], DEFAULT_SCALE_ROWS).capped).toEqual([]);
+    const unknown = { ...reachable, courses: [course({ id: "a", targetGrade: "A", letter: "C" })] };
+    const r = gpaSummary([unknown, spring], [], DEFAULT_SCALE_ROWS);
+    expect(r.capped).toEqual([]);
+    expect(r.atGoals.gpa).toBe(3);
   });
 
   it("leaves pass/fail goals out of the goals GPA", () => {

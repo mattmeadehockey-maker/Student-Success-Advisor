@@ -1,13 +1,13 @@
 /**
  * Owns the student's grade scale as GPA reads it: for each letter, the lowest percent that earns it and the GPA
- * points it is worth, plus checking a scale or a credits / earlier-GPA entry typed in Settings. The default rows are
- * Babson College's undergraduate scale (cutoffs and points come from src/lib/config.ts). A course whose syllabus gave
+ * points it is worth, plus checking a scale or a credits / earlier-GPA entry typed in Settings. The default rows are the
+ * common 4.0 plus/minus scale (cutoffs and points come from src/shared/config.ts). A course whose syllabus gave
  * its own letter cutoffs keeps them; this scale is used for every other course, and its points turn any letter into
  * GPA. No GPA arithmetic here (see ./gpa.ts) and no transcript rules (see ./transcript.ts).
  */
 
 import type { GradeScaleEntry } from "@/shared/grades";
-import { BABSON_POINTS, DEFAULT_GRADE_SCALE } from "@/shared/config";
+import { DEFAULT_GRADE_POINTS, DEFAULT_GRADE_SCALE } from "@/shared/config";
 
 export interface GradeScaleRow {
   letter: string;
@@ -18,7 +18,7 @@ export interface GradeScaleRow {
 export const DEFAULT_SCALE_ROWS: readonly GradeScaleRow[] = DEFAULT_GRADE_SCALE.map((e) => ({
   letter: e.letter,
   minPercent: e.minPercent,
-  points: BABSON_POINTS[e.letter] ?? 0,
+  points: DEFAULT_GRADE_POINTS[e.letter] ?? 0,
 }));
 
 export const MAX_SCALE_ROWS = 30;

@@ -31,18 +31,24 @@ function leftOut(result: GpaResult): { passFail: string | null; other: string | 
 function GpaCard({
   title,
   value,
+  suffix,
   lines,
   children,
 }: {
   title: string;
   value: string;
+  /** Quiet text after the figure, e.g. "of 120". */
+  suffix?: string;
   lines: (string | null)[];
   children?: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1 p-4">
-      <h3 className="text-sm font-bold text-muted-foreground">{title}</h3>
-      <div className="figure text-3xl leading-9">{value}</div>
+    <div className="space-y-1 p-5">
+      <h3 className="label-caps">{title}</h3>
+      <div className="figure text-4xl leading-10 tabular-nums">
+        {value}
+        {suffix && <span className="ml-2 text-lg font-normal text-muted-foreground">{suffix}</span>}
+      </div>
       {lines
         .filter((l): l is string => !!l)
         .map((l) => (
@@ -67,6 +73,7 @@ export function GpaCards({
   atGoals,
   creditsEarned = null,
   creditsRequired = null,
+  capped = [],
 }: {
   latest: SemesterGpa | null;
   /** The cumulative GPA before the newest semester. */
@@ -79,6 +86,8 @@ export function GpaCards({
   creditsEarned?: number | null;
   /** Credits needed to graduate, when set in Settings. */
   creditsRequired?: number | null;
+  /** Goals that are out of reach, counted at their best grade in the goals GPA. */
+  capped?: { code: string; goal: string; best: string }[];
 }) {
   const semester = latest?.name ?? "this semester";
   const now = latest?.result ?? null;
@@ -90,17 +99,19 @@ export function GpaCards({
   const after = exact(atGoals);
   const change = before !== null && after !== null ? Math.round((after - before) * 1000) / 1000 : null;
   const earned = creditsEarned ?? cumulative.credits;
+  // Earned credits the GPA doesn't count: pass/fail, transfer and the like (from finished semesters only).
+  const otherCredits = fromTranscript ? earned - completed.credits : 0;
 
   return (
     <section aria-label="GPA" className="shrink-0">
       <div className="grid grid-cols-1 divide-y rounded-[var(--radius-panel)] border bg-card shadow-[var(--shadow-box)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         <GpaCard
-          title="This semester GPA"
+          title="Semester GPA"
           value={gpaText(now)}
           lines={[
             latest
               ? now && now.credits > 0
-                ? `${semester} · ${plural(now.counted, "course")}, ${credits(now.credits)} credits · at today's grades`
+                ? `${semester} · ${plural(now.counted, "course")} · ${credits(now.credits)} credits`
                 : `${semester} · no course counts yet`
               : "Add a course to see it",
           ]}
@@ -121,38 +132,44 @@ export function GpaCards({
           title="Cumulative GPA"
           value={gpaText(cumulative)}
           lines={[
-            cumulative.credits > 0
-              ? `${credits(cumulative.credits)} graded credits · includes ${semester} at today's grades`
-              : "No graded credits yet",
-            before === null ? null : `Before ${semester}: ${gpaText(completed)}`,
+            cumulative.credits > 0 ? `Counts ${semester} at today's grades` : "No graded credits yet",
+            // Only worth saying when this semester moves it.
+            gpaText(completed) !== gpaText(cumulative) && completed.gpa !== null
+              ? `${gpaText(completed)} before ${semester}`
+              : null,
             !fromTranscript && completed.priorCredits > 0
               ? `Includes the earlier GPA you entered (${credits(completed.priorCredits)} credits)`
               : null,
           ]}
         />
         <GpaCard
-          title="GPA if you hit your goals"
+          title="GPA at your goals"
           value={gpaText(atGoals)}
           lines={[
-            `If every ${semester} course ends at its goal grade`,
+            latest ? "If every goal is met" : null,
+            ...capped.map((c) => `${c.code} can't reach its ${c.goal} goal, so it counts at ${c.best}`),
             change === null || latest === null
               ? null
               : change === 0
                 ? "No change from your cumulative GPA"
-                : `${change > 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(Math.abs(change) >= 0.01 ? 2 : 3)} from your cumulative GPA`,
+                : `${change > 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(Math.abs(change) >= 0.01 ? 2 : 3)} from ${gpaText(completed)}`,
           ]}
         />
         <GpaCard
           title="Credits earned"
           value={credits(earned)}
+          suffix={creditsRequired !== null ? `of ${credits(creditsRequired)}` : undefined}
           lines={[
-            fromTranscript ? "From your transcript" : "Graded credits so far",
-            creditsRequired !== null ? `of ${credits(creditsRequired)} to graduate` : null,
+            otherCredits > 0.001
+              ? `${credits(completed.credits)} count toward GPA · ${credits(otherCredits)} pass/fail and other`
+              : fromTranscript
+                ? "From your transcript"
+                : "Graded credits so far",
           ]}
         >
-          {creditsRequired !== null && creditsRequired > 0 && (
+          {creditsRequired !== null && creditsRequired > 0 ? (
             <div
-              className="mt-1 h-1.5 rounded-full bg-muted"
+              className="mt-2 h-1.5 rounded-full bg-muted"
               role="img"
               aria-label={`${credits(earned)} of ${credits(creditsRequired)} credits`}
             >
@@ -161,15 +178,18 @@ export function GpaCards({
                 style={{ width: `${Math.min(100, (earned / creditsRequired) * 100)}%` }}
               />
             </div>
+          ) : (
+            <p className="text-xs">
+              <Link href="/settings/grading" className="text-primary hover:underline">
+                Set your credits to graduate
+              </Link>
+            </p>
           )}
         </GpaCard>
       </div>
-      <p className="mt-1.5 text-xs text-muted-foreground">
-        GPA is credit-weighted: each course&apos;s grade points times its credits, divided by the credits that count.{" "}
-        {fromTranscript
-          ? "Finished courses use the final grade on your transcript; the rest use their letter today."
-          : "Each course counts with its letter today, from the scores entered so far."}{" "}
-        Pass/fail courses never count.{" "}
+      <p className="mt-2 max-w-3xl text-xs text-muted-foreground">
+        Credit-weighted, at today&apos;s grades; finished courses use their transcript grade, and pass/fail courses
+        never count.{" "}
         <Link href="/settings/grading" className="underline underline-offset-4">
           Grade scale &amp; GPA
         </Link>

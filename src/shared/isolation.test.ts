@@ -585,7 +585,7 @@ describe("grade scale and credits", () => {
     expect(await saveGradeScale(null, scaleJson(custom))).toMatchObject({ ok: true });
     expect(snapshotOf(B)).toBe(before);
     expect(studentScale(h.db, A.studentId).map((r) => r.letter)).toEqual(["A", "B", "C", "F"]);
-    expect(studentScale(h.db, B.studentId)).toHaveLength(12); // still Babson
+    expect(studentScale(h.db, B.studentId)).toHaveLength(12); // still the defaults
   });
 
   it("refuses bad scales and unreadable input without changing anything", async () => {
@@ -600,7 +600,7 @@ describe("grade scale and credits", () => {
     expect(String((r as { message: string }).message)).toContain("B+");
   });
 
-  it("saving the Babson table again goes back to the defaults (no stored copy)", async () => {
+  it("saving the default table again goes back to the defaults (no stored copy)", async () => {
     await saveGradeScale(null, scaleJson(custom));
     await saveGradeScale(null, scaleJson(DEFAULT_SCALE_ROWS));
     expect(h.db.select().from(students).where(eq(students.id, A.studentId)).get()!.gradeScale).toBeNull();

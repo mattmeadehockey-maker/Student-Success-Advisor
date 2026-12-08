@@ -120,6 +120,8 @@ export interface CourseSummary {
   standing: CourseStanding;
   nextDeadline: { id: string; title: string; dueAt: Date } | null;
   unmodeledRuleCount: number;
+  /** The highest letter still reachable (every remaining item at 100%), or null when nothing says. */
+  bestLetter: string | null;
 }
 
 export function summarizeCourse(course: CourseBundle, now: Date = new Date()): CourseSummary {
@@ -162,5 +164,6 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
     standing: courseStanding(current.percent, required),
     nextDeadline: next ? { id: next.id, title: next.title, dueAt: next.dueAt! } : null,
     unmodeledRuleCount: course.gradeRules.length,
+    bestLetter: highestReachable(input).letter,
   };
 }
