@@ -218,6 +218,13 @@
       "when": 1797200000000,
       "tag": "0030_dismissed_warnings",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797300000000,
+      "tag": "0031_notifications",
+      "breakpoints": true
     }
   ]
 }

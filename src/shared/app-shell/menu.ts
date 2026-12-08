@@ -4,7 +4,7 @@
  * tested in one place.
  */
 
-export type MenuIcon = "advisor" | "gradebook" | "calendar" | "journal" | "settings";
+export type MenuIcon = "advisor" | "gradebook" | "calendar" | "journal" | "notifications" | "settings";
 
 export interface MenuChild {
   /** Where it goes. */
@@ -59,6 +59,13 @@ export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
     },
     { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
+    {
+      id: "notifications",
+      label: "Notifications",
+      icon: "notifications",
+      href: "/notifications",
+      match: ["/notifications"],
+    },
     {
       id: "settings",
       label: "Settings",

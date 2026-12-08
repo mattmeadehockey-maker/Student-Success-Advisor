@@ -7,6 +7,8 @@ import { GpaCard, type RangeData } from "@/features/progress/components/gpa-card
 import { gpaRange, projectSemester } from "@/features/progress/lib/gpa-range";
 import { GpaPath } from "@/features/progress/components/gpa-path";
 import { GpaCards } from "@/features/progress/components/gpa-cards";
+import { HonorsNeeds } from "@/features/progress/components/honors-needs";
+import { creditsLeft } from "@/features/progress/lib/honors-mixes";
 
 const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
 
@@ -19,16 +21,23 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
   const required = student.creditsRequired;
   // The requirement counts graded and pass/fail credits together, so what's left is measured from credits earned.
   const earned = gpa.creditsEarned ?? base.credits;
-  const remaining = required !== null ? Math.max(0, required - earned) : null;
+  // The semester in progress is already in the cumulative GPA, so what is left starts after it.
+  const remaining = creditsLeft(required, earned, gpa.latest?.result.credits ?? 0);
+  // The grades a remaining class can earn: the scale's top five letters.
+  const gradeLetters = [...ctx.scaleRows]
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 5)
+    .map((r) => r.letter);
 
   // The range only makes sense for the newest semester, which is the one still being graded.
   const projectable = ctx.scope === "this" && ctx.selected?.id === gpa.latest?.semesterId;
   const sem = projectable ? projectSemester(ctx.courses, ctx.scaleRows) : null;
+  const rangeNow = sem ? gpaRange(sem, gpa.completed) : null;
   const status = honorsStatus(gpa.cumulative.gpa, levels);
   const rangeData: RangeData = {
     gpa: gpa.cumulative.gpa,
-    range: sem ? gpaRange(sem, gpa.completed) : null,
-    goal: gpa.latest ? gpa.atGoals.gpa : null,
+    range: rangeNow,
+    goal: sem && rangeNow ? rangeNow.goal : gpa.latest ? gpa.atGoals.gpa : null,
     earned: status.earned?.label ?? null,
     next:
       status.next && gpa.cumulative.gpa !== null
@@ -43,9 +52,10 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
         completed={gpa.completed}
         cumulative={gpa.cumulative}
         atGoals={gpa.atGoals}
+        goalGpa={rangeNow ? rangeNow.goal : undefined}
         creditsEarned={gpa.creditsEarned}
         creditsRequired={required}
-        capped={gpa.capped}
+        capped={sem ? sem.capped : gpa.capped}
       />
       <GpaCard data={rangeData} levels={levels} />
 
@@ -65,27 +75,28 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               {remaining === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">Credits complete.</p>
               ) : (
-                <ul className="mt-4 divide-y text-sm">
-                  {levels.map((l) => {
+                <HonorsNeeds
+                  rows={levels.map((l) => {
                     const p = gpaPath(base, l.minGpa, remaining as number, top);
-                    return (
-                      <li key={l.label} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                        <span>
-                          {l.label} <span className="text-muted-foreground">(GPA {l.minGpa.toFixed(2)} or higher)</span>
-                        </span>
-                        <span className="tabular-nums">
-                          {p.status === "invalid"
-                            ? "—"
-                            : p.status === "secure"
-                              ? "Already secure"
-                              : p.status === "out-of-reach"
-                                ? `Out of reach: it would take a ${p.needed.toFixed(2)} GPA, above the scale's top`
-                                : `Earn a ${p.needed.toFixed(2)} GPA over your last ${remaining} credits`}
-                        </span>
-                      </li>
-                    );
+                    return {
+                      label: l.label,
+                      minGpa: l.minGpa,
+                      text:
+                        p.status === "invalid"
+                          ? "—"
+                          : p.status === "secure"
+                            ? "Already secure"
+                            : p.status === "out-of-reach"
+                              ? `Out of reach: it would take a ${p.needed.toFixed(2)} GPA, above the scale's top`
+                              : `Earn a ${p.needed.toFixed(2)} GPA over your last ${remaining} credits`,
+                    };
                   })}
-                </ul>
+                  levels={[...levels]}
+                  base={{ credits: base.credits, qualityPoints: base.qualityPoints }}
+                  scale={ctx.scaleRows}
+                  gradeLetters={gradeLetters}
+                  creditsLeft={remaining as number}
+                />
               )}
             </>
           )}

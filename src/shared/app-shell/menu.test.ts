@@ -31,8 +31,15 @@ describe("menu", () => {
     expect(isChildActive("/courses/c1", chem)).toBe(true);
   });
 
-  it("has Advisor, Gradebook, Calendar, Journal and Settings in that order", () => {
-    expect(menu.map((m) => m.label)).toEqual(["Advisor", "Gradebook", "Calendar", "Journal", "Settings"]);
+  it("has Advisor, Gradebook, Calendar, Journal, Notifications and Settings in that order", () => {
+    expect(menu.map((m) => m.label)).toEqual([
+      "Advisor",
+      "Gradebook",
+      "Calendar",
+      "Journal",
+      "Notifications",
+      "Settings",
+    ]);
   });
 
   it("finds the section and entry for the breadcrumb", () => {

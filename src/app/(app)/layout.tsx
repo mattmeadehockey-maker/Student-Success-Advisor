@@ -11,6 +11,7 @@ import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { listDismissed } from "@/shared/warnings/store";
+import { getNotifications } from "@/features/notifications/server";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 /**
@@ -82,8 +83,8 @@ async function DemoBanner() {
 
 /** The menu, with the courses of the chosen semester. Reads the session and cookie, so it sits in <Suspense>. */
 async function AppSidebar() {
-  const [courses, isAdmin] = await Promise.all([getMenuCourses(), isAdminSession()]);
-  return <Sidebar courses={courses} isAdmin={isAdmin} />;
+  const [courses, isAdmin, notes] = await Promise.all([getMenuCourses(), isAdminSession(), getNotifications()]);
+  return <Sidebar courses={courses} isAdmin={isAdmin} unread={notes.filter((n) => !n.read).length} />;
 }
 
 /** Hands the warnings saved to the account to the browser, which hides them. */

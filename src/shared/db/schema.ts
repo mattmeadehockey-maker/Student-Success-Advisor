@@ -920,3 +920,35 @@ export const dismissedWarnings = sqliteTable(
 );
 
 export type DismissedWarningRow = typeof dismissedWarnings.$inferSelect;
+
+export const NOTIFICATION_KINDS = ["transcript", "deadline", "grade", "canvas"] as const;
+
+/**
+ * In-app notifications. Each is worked out from the student's data when the app opens (see src/features/notifications),
+ * stored once per `key`, shown in the Notifications page, and marked resolved when the thing it says is no longer true.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    /** What it is about, stable across visits, e.g. "transcript:<semesterId>". */
+    key: text("key").notNull(),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    href: text("href"),
+    createdAt: createdAt(),
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+    /** Set when it stopped being true (the transcript was uploaded, the deadline passed, ...). */
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    uniqueIndex("notifications_student_key").on(t.studentId, t.key),
+    index("notifications_student_idx").on(t.studentId, t.createdAt),
+  ],
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   BookOpenCheck,
   CalendarDays,
   ChevronRight,
@@ -28,6 +29,7 @@ const ICONS: Record<MenuIcon, LucideIcon> = {
   gradebook: BookOpenCheck,
   calendar: CalendarDays,
   journal: NotebookPen,
+  notifications: Bell,
   settings: Settings,
 };
 
@@ -58,11 +60,14 @@ export function SidebarLinks({
   isAdmin,
   pathname,
   query = null,
+  unread = 0,
 }: {
   courses: readonly MenuCourse[];
   isAdmin: boolean;
   pathname: string | null;
   query?: URLSearchParams | null;
+  /** Notifications not read yet, shown as a badge on the Notifications entry. */
+  unread?: number;
 }) {
   const menu = buildMenu(courses);
   const [manual, setManual] = useState<Record<string, boolean>>({});
@@ -84,6 +89,14 @@ export function SidebarLinks({
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden />
                 <span className="truncate">{item.label}</span>
+                {item.id === "notifications" && unread > 0 && (
+                  <span
+                    className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] leading-5 font-medium text-primary-foreground"
+                    aria-label={`${unread} unread`}
+                  >
+                    {unread}
+                  </span>
+                )}
               </Link>
               {item.children && (
                 <button
@@ -147,13 +160,21 @@ export function SidebarLinks({
 }
 
 /** The whole left column: the name and the menu. Reads the URL, so render it inside <Suspense>. */
-export function Sidebar({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
+export function Sidebar({
+  courses,
+  isAdmin,
+  unread = 0,
+}: {
+  courses: MenuCourse[];
+  isAdmin: boolean;
+  unread?: number;
+}) {
   const pathname = usePathname();
   const params = useSearchParams();
   return (
     <>
       <Brand />
-      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} />
+      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} unread={unread} />
     </>
   );
 }

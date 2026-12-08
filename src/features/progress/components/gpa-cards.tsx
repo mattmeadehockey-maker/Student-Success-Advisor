@@ -71,6 +71,7 @@ export function GpaCards({
   completed,
   cumulative,
   atGoals,
+  goalGpa,
   creditsEarned = null,
   creditsRequired = null,
   capped = [],
@@ -86,6 +87,8 @@ export function GpaCards({
   creditsEarned?: number | null;
   /** Credits needed to graduate, when set in Settings. */
   creditsRequired?: number | null;
+  /** The goals GPA worked out with the could-finish range, so the two always agree; falls back to `atGoals`. */
+  goalGpa?: number;
   /** Goals that are out of reach, counted at their best grade in the goals GPA. */
   capped?: { code: string; goal: string; best: string }[];
 }) {
@@ -96,7 +99,7 @@ export function GpaCards({
   // Compare the unrounded GPAs: two figures that both show 3.73 can still differ by a few thousandths.
   const exact = (r: GpaResult) => (r.credits > 0 ? r.qualityPoints / r.credits : null);
   const before = exact(completed);
-  const after = exact(atGoals);
+  const after = goalGpa !== undefined ? goalGpa : exact(atGoals);
   const change = before !== null && after !== null ? Math.round((after - before) * 1000) / 1000 : null;
   const earned = creditsEarned ?? cumulative.credits;
   // Earned credits the GPA doesn't count: pass/fail, transfer and the like (from finished semesters only).
@@ -144,7 +147,7 @@ export function GpaCards({
         />
         <GpaCard
           title="GPA at your goals"
-          value={gpaText(atGoals)}
+          value={goalGpa !== undefined ? goalGpa.toFixed(2) : gpaText(atGoals)}
           lines={[
             latest ? "If every goal is met" : null,
             ...capped.map((c) => `${c.code} can't reach its ${c.goal} goal, so it counts at ${c.best}`),

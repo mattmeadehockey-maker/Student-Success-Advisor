@@ -36,19 +36,18 @@ export function GpaCard({ data, levels }: { data: RangeData; levels: readonly Ho
         id="gpa-now"
         label="About this bar"
         className="label-caps"
-        note="Your cumulative GPA at today's grades, where it could end (low if the work still to come scores your lowest so far, high if it all scores 100%), and the GPA if every goal is met."
+        note="Your cumulative GPA once this semester ends. The low end assumes the work still to come scores your lowest so far; the high end assumes 100% on all of it; around the middle is your typical scores. Your goal GPA counts each course at its goal grade, or at the best it can still reach."
       >
-        Where you could finish
+        What your GPA could end at
       </InfoTitle>
       {range ? (
         <p className="mt-2 text-sm">
-          <span className="text-muted-foreground">Could finish </span>
-          <span className="tabular-nums">
-            {range.low.toFixed(2)} – {range.high.toFixed(2)}
+          Between <span className="tabular-nums">{range.low.toFixed(2)}</span> and{" "}
+          <span className="tabular-nums">{range.high.toFixed(2)}</span> when this semester ends.{" "}
+          <span className="text-muted-foreground">
+            Hitting every goal gives <span className="tabular-nums text-foreground">{range.goal.toFixed(2)}</span>
+            {range.goal === range.high ? " (the most you can reach)" : ""}.
           </span>
-          <span className="text-muted-foreground">, usually around </span>
-          <span className="tabular-nums">{range.likely.toFixed(2)}</span>
-          <span className="text-muted-foreground"> at your typical scores.</span>
         </p>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
@@ -100,7 +99,7 @@ export function GpaCard({ data, levels }: { data: RangeData; levels: readonly Ho
         {range && (
           <li>
             <span className="mr-1.5 inline-block h-1.5 w-4 rounded-full bg-primary/25 align-middle" />
-            Could finish
+            Could end between
           </li>
         )}
         {goal !== null && (

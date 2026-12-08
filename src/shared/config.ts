@@ -179,3 +179,13 @@ export const GRADES_STALE_MS = 24 * 60 * 60 * 1000;
 export const CANVAS_AUTO_SYNC_AFTER_MS = 6 * 60 * 60 * 1000;
 /** ...but not more often than this, so a failing Canvas isn't hit on every page view. */
 export const CANVAS_RETRY_MS = 15 * 60 * 1000;
+
+// ---------------------------------------------------------------------------
+// Notifications
+
+/** A semester is taken to have ended this many weeks after its courses start, unless an assignment is due later. */
+export const SEMESTER_WEEKS = 16;
+/** An exam or big assignment that is not handed in yet is flagged this many days before it is due. */
+export const DEADLINE_ALERT_DAYS = 3;
+/** Canvas is flagged as out of date after this many days without a good sync. */
+export const CANVAS_STALE_DAYS = 3;

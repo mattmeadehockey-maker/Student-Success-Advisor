@@ -50,6 +50,41 @@ describe("projectSemester", () => {
   });
 });
 
+describe("the goal case", () => {
+  // Two scores (90, 80) and two open items: even 100% on both leaves the final well under an A.
+  it("never exceeds the high case, and says which goals were out of reach", () => {
+    const r = projectSemester([course({ code: "CHEM 201", targetGrade: "A" })], DEFAULT_SCALE_ROWS);
+    expect(r.points.goal).toBeLessThanOrEqual(r.points.high);
+    expect(r.points.goal).toBeGreaterThanOrEqual(r.points.low);
+    expect(r.capped).toHaveLength(1);
+    expect(r.capped[0]).toMatchObject({ code: "CHEM 201", goal: "A" });
+  });
+
+  it("counts a reachable goal as typed", () => {
+    const r = projectSemester([course({ targetGrade: "C" })], DEFAULT_SCALE_ROWS);
+    expect(r.capped).toEqual([]);
+    expect(r.points.goal).toBe(2 * 4); // C is 2.0 points over 4 credits
+  });
+
+  it("uses the final grade, and leaves Pass / Fail out", () => {
+    const fin = projectSemester(
+      [course({ targetGrade: "A", final: { grade: "B", gradeType: "letter", credits: 3 } })],
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(fin.points.goal).toBe(fin.points.high);
+    expect(projectSemester([course({ targetGrade: "Pass" })], DEFAULT_SCALE_ROWS).credits).toBe(0);
+  });
+
+  it("is in the range as a GPA between low and high", () => {
+    const r = gpaRange(projectSemester([course({ targetGrade: "A" })], DEFAULT_SCALE_ROWS), {
+      credits: 60,
+      qualityPoints: 180,
+    })!;
+    expect(r.goal).toBeLessThanOrEqual(r.high);
+    expect(r.goal).toBeGreaterThanOrEqual(r.low);
+  });
+});
+
 describe("gpaRange", () => {
   it("blends earlier credits into the cumulative range", () => {
     const sem = projectSemester([course()], DEFAULT_SCALE_ROWS);

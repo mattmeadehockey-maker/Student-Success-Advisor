@@ -12,6 +12,8 @@ import type { CourseGradeInput } from "@/shared/grades";
 import { pointsFor, type FinalGrade, type GradeScaleRow } from "@/shared/gpa";
 
 export interface RangeCourse {
+  /** Shown when a goal is out of reach. */
+  code?: string;
   input: CourseGradeInput;
   /** Credits counted in GPA, or null when not set. */
   gradedCredits: number | null;
@@ -24,7 +26,10 @@ export type Case = "low" | "likely" | "high";
 export interface SemesterRange {
   /** Credits that count, and the credits-times-points total for each case. */
   credits: number;
-  points: Record<Case, number>;
+  /** The `goal` total counts every course at its goal grade, or at its best possible grade when the goal is out of reach. */
+  points: Record<Case | "goal", number>;
+  /** Courses whose goal grade is out of reach, counted at the best grade still possible. */
+  capped: { code: string; goal: string; best: string }[];
 }
 
 const CASES: Case[] = ["low", "likely", "high"];
@@ -42,15 +47,18 @@ function lowestGraded(input: CourseGradeInput): number | null {
 }
 
 export function projectSemester(courses: readonly RangeCourse[], rows: readonly GradeScaleRow[]): SemesterRange {
-  const out: SemesterRange = { credits: 0, points: { low: 0, likely: 0, high: 0 } };
+  const out: SemesterRange = { credits: 0, points: { low: 0, likely: 0, high: 0, goal: 0 }, capped: [] };
   for (const c of courses) {
     if (isPassTarget(c.targetGrade)) continue;
     const credits = c.final?.gradeType === "letter" && c.final.grade ? c.final.credits : c.gradedCredits;
     if (!credits) continue;
 
     const letters: Record<Case, string | null> = { low: null, likely: null, high: null };
+    let goalLetter: string | null = null;
+    let cappedEntry: SemesterRange["capped"][number] | null = null;
     if (c.final?.gradeType === "letter" && c.final.grade) {
       for (const k of CASES) letters[k] = c.final.grade;
+      goalLetter = c.final.grade;
     } else if (c.final) {
       continue;
     } else {
@@ -65,11 +73,21 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
         scores.low[i.id] = Math.max(0, Math.min(likely[i.id] ?? 0, floor ?? (likely[i.id] ?? 0) - 10));
       }
       for (const k of CASES) letters[k] = letterFor(projectFinal(c.input, scores[k]), c.input.scale ?? undefined);
+      // The goal can't count above the best this course can still do, so the goal GPA never passes the high case.
+      const goalPts = pointsFor(rows, c.targetGrade);
+      const highPts = letters.high ? pointsFor(rows, letters.high) : null;
+      if (goalPts !== null && highPts !== null && goalPts > highPts) {
+        goalLetter = letters.high;
+        cappedEntry = { code: c.code ?? "A course", goal: c.targetGrade, best: letters.high! };
+      } else goalLetter = c.targetGrade;
     }
     const pts = CASES.map((k) => (letters[k] ? pointsFor(rows, letters[k]!) : null));
-    if (pts.some((p) => p === null)) continue;
+    const goalPoints = goalLetter ? pointsFor(rows, goalLetter) : null;
+    if (pts.some((p) => p === null) || goalPoints === null) continue;
+    if (cappedEntry) out.capped.push(cappedEntry);
     out.credits += credits;
     CASES.forEach((k, idx) => (out.points[k] += pts[idx]! * credits));
+    out.points.goal += goalPoints * credits;
   }
   return out;
 }
@@ -78,6 +96,8 @@ export interface GpaRange {
   low: number;
   likely: number;
   high: number;
+  /** If every goal is met (a goal that is out of reach counts at the best grade still possible). */
+  goal: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -89,6 +109,6 @@ export function gpaRange(
 ): GpaRange | null {
   const credits = semester.credits + (before?.credits ?? 0);
   if (credits <= 0 || semester.credits <= 0) return null;
-  const at = (k: Case) => round2(((before?.qualityPoints ?? 0) + semester.points[k]) / credits);
-  return { low: at("low"), likely: at("likely"), high: at("high") };
+  const at = (k: Case | "goal") => round2(((before?.qualityPoints ?? 0) + semester.points[k]) / credits);
+  return { low: at("low"), likely: at("likely"), high: at("high"), goal: at("goal") };
 }
