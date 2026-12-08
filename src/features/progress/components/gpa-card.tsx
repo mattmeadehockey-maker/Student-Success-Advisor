@@ -11,8 +11,6 @@ const at = (gpa: number) => `${Math.max(0, Math.min(100, ((gpa - LOW) / (HIGH - 
 
 export interface ScopeData {
   gpa: number | null;
-  /** "14 credits · before 3.21" and the like. */
-  caption: string;
   range: GpaRange | null;
   /** Honors status for `gpa`: the level reached, the next one and the distance to it. */
   earned: string | null;
@@ -69,12 +67,10 @@ export function GpaCard({
       )}
 
       <InfoTitle id="gpa-now" label="About this GPA" className="label-caps" note={d.note}>
-        {scope === "term" && term ? "Semester GPA" : "Cumulative GPA"}
+        Where you stand against the honors lines
       </InfoTitle>
-      <p className="figure mt-1 text-5xl tabular-nums">{d.gpa === null ? "—" : d.gpa.toFixed(2)}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{d.caption}</p>
       {range && (
-        <p className="mt-1 text-sm">
+        <p className="mt-2 text-sm">
           <span className="text-muted-foreground">Could finish </span>
           <span className="tabular-nums">
             {range.low.toFixed(2)} – {range.high.toFixed(2)}
@@ -84,7 +80,7 @@ export function GpaCard({
         </p>
       )}
 
-      <div className="relative mt-10 h-1.5 rounded-full bg-muted" role="img" aria-label="GPA against the honors lines">
+      <div className="relative mt-8 h-1.5 rounded-full bg-muted" role="img" aria-label="GPA against the honors lines">
         {range && (
           <>
             <span

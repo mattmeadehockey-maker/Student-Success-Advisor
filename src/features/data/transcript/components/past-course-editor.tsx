@@ -23,6 +23,7 @@ export function PastCourseEditor({
   manual,
   matchedId,
   canTrack,
+  defaultOpen = false,
 }: {
   id: string;
   code: string;
@@ -34,8 +35,10 @@ export function PastCourseEditor({
   matchedId: string | null;
   /** Letter and pass/fail courses can track assignments; a withdrawal or transfer can't. */
   canTrack: boolean;
+  /** Start with the edit form showing (the row's pencil already asked for it). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [state, action, pending] = useActionState(savePastCourse, null);
   const [busy, startBusy] = useTransition();
   const [message, setMessage] = useState<string | null>(null);

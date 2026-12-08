@@ -1,7 +1,10 @@
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { pastDisplayOrder } from "@/features/data/transcript/past-order";
 import { PastSemesterList } from "@/features/data/transcript/components/past-semester-list";
+import { GradeLetter } from "@/shared/components/grade-letter";
+import { PastCourseRow } from "@/features/data/transcript/components/past-course-row";
 import { AddPastCourse } from "@/features/data/transcript/components/add-past-course";
 import { PastCourseEditor } from "@/features/data/transcript/components/past-course-editor";
 import { PastCourseName } from "@/features/data/transcript/components/past-course-name";
@@ -17,66 +20,61 @@ function finalGrade(c: PastCourseView): { big: string; note: string | null } {
   return { big: c.grade ?? "—", note: GRADE_TYPE_LABELS[c.gradeType] };
 }
 
-/** A past course as a card, laid out like a current course's card: banner, name, final grade and credits. */
-function PastCourseCard({ c }: { c: PastCourseView }) {
-  const { big, note } = finalGrade(c);
+/** What the row says about where the numbers came from. */
+function sourceNote(c: PastCourseView): ReactNode {
   const open = c.check?.open ?? 0;
   const overridden = c.check?.overridden ?? 0;
+  if (open > 0)
+    return (
+      <Link href="/transcript" className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-500">
+        <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+        Differs from the app. Review
+      </Link>
+    );
+  if (overridden > 0) return "Using the app's value (overridden)";
+  if (c.manual) return "Entered by you";
+  return "From your transcript";
+}
+
+/** A past course as a row, laid out like a current course's row: name, where the numbers came from, final grade, credits. */
+function PastCourseRowView({ c }: { c: PastCourseView }) {
+  const { big, note } = finalGrade(c);
+  const label = c.displayName ?? c.title;
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border bg-card">
-      <div className="h-20 shrink-0 bg-muted" aria-hidden />
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="min-w-0">
-          <PastCourseName
-            id={c.id}
-            label={c.displayName ?? c.title}
-            officialTitle={c.title}
-            displayName={c.displayName}
-          />
-          <p className="truncate text-sm text-muted-foreground">{c.officialCode}</p>
-        </div>
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <div className="label-caps">Final</div>
-            <div className="figure text-2xl leading-8">
-              {big}
-              {note && <span className="ml-2 text-sm font-medium text-muted-foreground">{note}</span>}
-            </div>
+    <PastCourseRow
+      label={label}
+      main={
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_3.5rem] items-center gap-x-4 px-1 py-3 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.3fr)_auto_3.5rem]">
+          <span className="size-2.5 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden />
+          <div className="min-w-0">
+            <PastCourseName id={c.id} label={label} officialTitle={c.title} displayName={c.displayName} />
+            <div className="truncate text-xs text-muted-foreground">{c.officialCode}</div>
           </div>
-          <div className="text-right">
-            <div className="label-caps">Credits</div>
-            <div className="figure text-2xl leading-8">{credits(c.creditsEarned)}</div>
+          <div className="hidden min-w-0 truncate text-xs text-muted-foreground md:block">{sourceNote(c)}</div>
+          <div className="flex flex-col items-end gap-0.5 text-right">
+            <GradeLetter grade={big} className="text-lg" />
+            {note && <div className="text-xs text-muted-foreground">{note}</div>}
+          </div>
+          <div className="text-right text-sm tabular-nums text-muted-foreground">
+            {credits(c.creditsEarned)} <span className="text-xs">cr</span>
           </div>
         </div>
-        <div className="mt-auto space-y-2 border-t pt-2">
-          <PastCourseEditor
-            id={c.id}
-            code={c.officialCode}
-            title={c.title}
-            grade={c.grade}
-            credits={c.creditsAttempted}
-            notes={c.notes}
-            manual={c.manual}
-            matchedId={c.matched?.id ?? null}
-            canTrack={c.gradeType === "letter" || c.gradeType === "pass-fail"}
-          />
-          <div className="truncate text-sm text-muted-foreground">
-            {open > 0 ? (
-              <Link href="/transcript" className="flex items-center gap-1.5 text-amber-700 dark:text-amber-500">
-                <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-                Differs from the app. Review
-              </Link>
-            ) : overridden > 0 ? (
-              "Using the app's value (overridden)"
-            ) : c.manual ? (
-              "Entered by you"
-            ) : (
-              "From your transcript"
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+      }
+      editor={
+        <PastCourseEditor
+          id={c.id}
+          code={c.officialCode}
+          title={c.title}
+          grade={c.grade}
+          credits={c.creditsAttempted}
+          notes={c.notes}
+          manual={c.manual}
+          matchedId={c.matched?.id ?? null}
+          canTrack={c.gradeType === "letter" || c.gradeType === "pass-fail"}
+          defaultOpen
+        />
+      }
+    />
   );
 }
 
@@ -110,7 +108,7 @@ export async function EarlierSemesters() {
           content: (
             <>
               {t.courses.map((c) => (
-                <PastCourseCard key={c.id} c={c} />
+                <PastCourseRowView key={c.id} c={c} />
               ))}
             </>
           ),

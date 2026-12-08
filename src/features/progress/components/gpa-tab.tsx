@@ -6,6 +6,7 @@ import { gpaPath } from "@/features/progress/lib/gpa-path";
 import { GpaCard, type ScopeData } from "@/features/progress/components/gpa-card";
 import { gpaRange, projectSemester, type GpaRange } from "@/features/progress/lib/gpa-range";
 import { GpaPath } from "@/features/progress/components/gpa-path";
+import { GpaCards } from "@/features/progress/components/gpa-cards";
 
 const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
 
@@ -21,11 +22,10 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
   // The range only makes sense for the newest semester, which is the one still being graded.
   const projectable = ctx.scope === "this" && ctx.selected?.id === gpa.latest?.semesterId;
   const sem = projectable ? projectSemester(ctx.courses, ctx.scaleRows) : null;
-  const scopeData = (g: number | null, caption: string, range: GpaRange | null, note: string): ScopeData => {
+  const scopeData = (g: number | null, range: GpaRange | null, note: string): ScopeData => {
     const status = honorsStatus(g, levels);
     return {
       gpa: g,
-      caption,
       range,
       earned: status.earned?.label ?? null,
       next: status.next && g !== null ? { label: status.next.label, gap: status.next.minGpa - g } : null,
@@ -36,7 +36,6 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
     " The range is where it could end: low if the work still to come scores your lowest so far, high if it all scores 100%, likely at your typical scores.";
   const all = scopeData(
     gpa.cumulative.gpa,
-    `${base.credits} credits${gpa.completed.gpa !== null ? ` · before this semester ${gpa.completed.gpa.toFixed(2)}` : ""}`,
     sem ? gpaRange(sem, gpa.completed) : null,
     `Counts finished semesters plus this one at today's grades.${rangeNote}`,
   );
@@ -45,30 +44,21 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
     latest && latest.gpa !== null
       ? scopeData(
           latest.gpa,
-          `${latest.credits} credits · ${gpa.latest!.name}`,
           sem ? gpaRange(sem) : null,
           `Only this semester's courses, at today's grades.${rangeNote}`,
         )
       : null;
 
-  const fmt = (g: number | null) => (g === null ? null : g.toFixed(2));
-  const goalsGpa = fmt(gpa.atGoals.gpa);
-  const todayGpa = fmt(gpa.cumulative.gpa);
-  const summary =
-    fmt(gpa.completed.gpa) !== null || todayGpa !== null
-      ? [
-          `Your cumulative GPA is ${todayGpa ?? "not available yet"} at today's grades.`,
-          goalsGpa !== null && gpa.latest
-            ? `If you reach every goal grade in ${gpa.latest.name}, it becomes ${goalsGpa}.`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : null;
-
   return (
     <div className="space-y-4">
-      {summary && <p className="text-lg font-light">{summary}</p>}
+      <GpaCards
+        latest={gpa.latest}
+        completed={gpa.completed}
+        cumulative={gpa.cumulative}
+        atGoals={gpa.atGoals}
+        creditsEarned={gpa.creditsEarned}
+        creditsRequired={required}
+      />
       <GpaCard all={all} term={term} levels={levels} />
 
       <section aria-labelledby="gpa-needed" className={panel}>
@@ -83,21 +73,6 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
           </p>
         ) : (
           <>
-            <div className="mt-2 flex items-center gap-4">
-              <div
-                className="h-2 flex-1 rounded-full bg-muted"
-                role="img"
-                aria-label={`${base.credits} of ${required} credits`}
-              >
-                <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${Math.min(100, (base.credits / required) * 100)}%` }}
-                />
-              </div>
-              <span className="text-sm tabular-nums text-muted-foreground">
-                {base.credits} of {required} credits
-              </span>
-            </div>
             {remaining === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">Credits complete.</p>
             ) : (

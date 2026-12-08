@@ -196,13 +196,6 @@ html[data-nav="closed"] [data-slot="app-nav"] {
   display: none;
 }
 
-/* The Gradebook Courses tab's GPA section, hidden or shown with its own button (see GpaToggle). */
-html[data-gpa="hidden"] [data-slot="gpa-panel"],
-html[data-gpa="hidden"] [data-gpa-when="shown"],
-html:not([data-gpa="hidden"]) [data-gpa-when="hidden"] {
-  display: none;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

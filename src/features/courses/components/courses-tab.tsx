@@ -7,7 +7,6 @@ import { officialLine } from "@/shared/lib/course-name";
 import { dueLabel } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
 import { EarlierSemesters } from "@/features/data/transcript/components/earlier-semesters";
-import { GpaCards } from "./gpa-cards";
 import { SemesterList, type SemesterItem } from "./semester-list";
 
 const creditsText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -53,9 +52,9 @@ function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; tim
   );
 }
 
-/** Gradebook's Courses tab: your GPA up top, then your courses by semester. Reads the session, so render it inside <Suspense>. */
+/** Gradebook's Courses tab: your courses by semester. Reads the session, so render it inside <Suspense>. */
 export async function CoursesTab() {
-  const { student, groups, unsorted, gpa } = await getSemesterGroups();
+  const { student, groups, unsorted } = await getSemesterGroups();
   const now = new Date();
 
   const gridFor = (cards: SemesterCourseCard[]) => (
@@ -94,38 +93,6 @@ export async function CoursesTab() {
 
   return (
     <>
-      <section
-        aria-label="GPA"
-        className="mb-4 rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]"
-      >
-        <div className="flex flex-wrap items-end gap-x-10 gap-y-2">
-          <div>
-            <div className="label-caps">Cumulative GPA</div>
-            <div className="figure text-4xl tabular-nums">
-              {gpa.cumulative && gpa.cumulative.gpa !== null ? gpa.cumulative.gpa.toFixed(2) : "—"}
-            </div>
-          </div>
-          <div>
-            <div className="label-caps">Credits earned</div>
-            <div className="figure text-4xl tabular-nums">{gpa.creditsEarned ?? "—"}</div>
-          </div>
-          <Link href="/gradebook?tab=gpa" className="ml-auto text-sm font-medium text-primary hover:underline">
-            GPA path and honors →
-          </Link>
-        </div>
-        <details className="mt-4">
-          <summary className="cursor-pointer text-sm text-muted-foreground">More GPA detail</summary>
-          <div className="mt-3">
-            <GpaCards
-              latest={gpa.latest}
-              completed={gpa.completed}
-              cumulative={gpa.cumulative}
-              atGoals={gpa.atGoals}
-              creditsEarned={gpa.creditsEarned}
-            />
-          </div>
-        </details>
-      </section>
       <SemesterList items={items} />
       <Suspense fallback={null}>
         <EarlierSemesters />
