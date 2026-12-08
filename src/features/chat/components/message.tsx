@@ -1,6 +1,7 @@
 "use client";
 
 import { Calculator, Check, Copy, RotateCcw, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Markdown } from "../lib/markdown";
 import { parseReply } from "../lib/prompt";
@@ -44,7 +45,12 @@ export function AssistantMessage({
 }) {
   const [copied, setCopied] = useState(false);
   // Errors are plain text; answers carry hidden markers for the math button and follow-up questions.
-  const { text: content, hasMath, followUps } = error ? { text: raw, hasMath: false, followUps: [] } : parseReply(raw);
+  const {
+    text: content,
+    hasMath,
+    followUps,
+    sources,
+  } = error ? { text: raw, hasMath: false, followUps: [], sources: [] } : parseReply(raw);
   const thinking = streaming && !content;
   const chips = onAsk && !streaming && !error && content ? [...(hasMath ? ["Show the math"] : []), ...followUps] : [];
   return (
@@ -70,6 +76,27 @@ export function AssistantMessage({
               <span aria-hidden className="-mt-2 inline-block h-4 w-[3px] animate-pulse rounded-full bg-primary/70" />
             )}
           </div>
+        )}
+        {!streaming && sources.length > 0 && (
+          <ul className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Sources">
+            <li>Sources:</li>
+            {sources.map((s) => (
+              <li key={s.n}>
+                {s.href ? (
+                  <Link
+                    href={s.href}
+                    className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5 hover:border-primary/40 hover:text-foreground"
+                  >
+                    <span className="tabular-nums">[{s.n}]</span> {s.title}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-0.5">
+                    <span className="tabular-nums">[{s.n}]</span> {s.title}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
         {chips.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">

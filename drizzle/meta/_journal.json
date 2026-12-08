@@ -232,6 +232,13 @@
       "when": 1797400000000,
       "tag": "0032_health_events",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797500000000,
+      "tag": "0033_knowledge",
+      "breakpoints": true
     }
   ]
 }

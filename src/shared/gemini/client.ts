@@ -97,6 +97,45 @@ export function createGeminiClient(apiKey: string): GeminiClient {
   };
 }
 
+export interface ToolCallRequest {
+  model: string;
+  system: string;
+  turns: ChatTurn[];
+  tools: { name: string; description: string; parameters: unknown }[];
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+}
+
+/**
+ * One non-streaming call that lets the model ask for tools. Returns the calls it asked for (none when it needs no
+ * calculation). Throws GeminiApiError like the other calls.
+ */
+export async function callGeminiTools(
+  apiKey: string,
+  req: ToolCallRequest,
+): Promise<{ calls: { name: string; args: Record<string, unknown> }[] }> {
+  const body = {
+    systemInstruction: { parts: [{ text: req.system }] },
+    contents: req.turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+    tools: [{ functionDeclarations: req.tools }],
+    toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+    generationConfig: { maxOutputTokens: req.maxOutputTokens ?? 600, temperature: 0 },
+  };
+  const json = (await call(
+    apiKey,
+    `/models/${encodeURIComponent(req.model)}:generateContent`,
+    { method: "POST", body: JSON.stringify(body) },
+    req.timeoutMs ?? 20_000,
+  )) as {
+    candidates?: { content?: { parts?: { functionCall?: { name?: string; args?: Record<string, unknown> } }[] } }[];
+  };
+  const parts = json.candidates?.[0]?.content?.parts ?? [];
+  const calls = parts
+    .filter((p) => p.functionCall?.name)
+    .map((p) => ({ name: p.functionCall!.name as string, args: p.functionCall!.args ?? {} }));
+  return { calls };
+}
+
 /** Lists one model: the cheap call used to check a pasted key. Throws GeminiApiError. */
 export async function probeGeminiKey(apiKey: string): Promise<void> {
   await call(apiKey, "/models?pageSize=1", { method: "GET" }, 20_000);

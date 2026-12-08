@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { currentGrade, highestReachable, remainingItems, requiredAverage, whatIf } from "@/shared/grades";
+import { buildSemester } from "@/shared/stats/test-fixtures";
+import { runTool, TOOLS } from "./lib/tools";
+
+const courses = buildSemester();
+const open = courses.find((c) => remainingItems(c.input).length > 0)!;
+
+describe("chat tools", () => {
+  it("declares the three calculations", () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(["course_status", "required_average", "what_if"]);
+  });
+
+  it("course_status quotes the engine's current grade and best reachable letter", () => {
+    const out = runTool("course_status", { course: open.code }, courses);
+    expect(out).toContain(`${currentGrade(open.input).percent!.toFixed(1)}%`);
+    const best = highestReachable(open.input);
+    if (best.letter) expect(out).toContain(`Best reachable final: ${best.letter}`);
+  });
+
+  it("required_average matches requiredAverage for a letter", () => {
+    const scale = open.input.scale ?? [];
+    const row = scale.find((e) => requiredAverage(open.input, e.minPercent).status === "achievable");
+    if (!row) return;
+    const need = requiredAverage(open.input, row.minPercent).requiredPercent!;
+    expect(runTool("required_average", { course: open.code, target: row.letter }, courses)).toContain(
+      `${need.toFixed(1)}%`,
+    );
+    expect(runTool("required_average", { course: open.code, target: String(row.minPercent) }, courses)).toContain(
+      `${need.toFixed(1)}%`,
+    );
+  });
+
+  it("what_if applies a score to a matched assignment and matches whatIf", () => {
+    const item = open.items.find((i) => i.status !== "graded" && !i.isExtraCredit)!;
+    const word = item.title.split(/\s+/)[0];
+    const expected = whatIf(open.input, { [item.id]: 0.8 * item.pointsPossible }).final.percent!;
+    const out = runTool("what_if", { course: open.code, scores: [{ item: word, percent: 80 }] }, courses);
+    expect(out).toContain(`${expected.toFixed(1)}%`);
+  });
+
+  it("explains instead of guessing when the course or item is unknown", () => {
+    expect(runTool("course_status", { course: "ZZZ 999" }, courses)).toContain("No course matches");
+    expect(
+      runTool("what_if", { course: open.code, scores: [{ item: "nonexistent-thing", percent: 50 }] }, courses),
+    ).toContain("nothing to calculate");
+    expect(runTool("nope", { course: open.code }, courses)).toContain("Unknown tool");
+    expect(runTool("required_average", { course: open.code, target: "Q" }, courses)).toContain("not a letter");
+  });
+});

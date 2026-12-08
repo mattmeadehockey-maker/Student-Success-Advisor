@@ -1,0 +1,63 @@
+/** Splitting text into passages and making search words. Pure. */
+
+import { createHash } from "node:crypto";
+
+export const hashText = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 24);
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+
+/**
+ * Splits long text into passages of about `maxWords` words, breaking at paragraph ends (blank lines) where it can and
+ * carrying the last `overlap` words into the next passage so a sentence on a boundary is still found whole.
+ * Short text comes back as one passage.
+ */
+export function splitText(text: string, maxWords = 350, overlap = 40): string[] {
+  const clean = text
+    .replace(/\r/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .trim();
+  if (!clean) return [];
+  if (words(clean).length <= maxWords) return [clean];
+
+  const paragraphs = clean.split(/\n{2,}/).flatMap((p) => {
+    const w = words(p);
+    if (w.length <= maxWords) return [p.trim()];
+    // One huge paragraph: cut it into runs of maxWords.
+    const parts: string[] = [];
+    for (let i = 0; i < w.length; i += maxWords) parts.push(w.slice(i, i + maxWords).join(" "));
+    return parts;
+  });
+
+  const out: string[] = [];
+  let current: string[] = [];
+  const count = () => current.reduce((n, p) => n + words(p).length, 0);
+  for (const p of paragraphs) {
+    if (current.length && count() + words(p).length > maxWords) {
+      out.push(current.join("\n\n"));
+      const tail = words(current.join(" ")).slice(-overlap).join(" ");
+      current = tail ? [tail] : [];
+    }
+    current.push(p);
+  }
+  if (current.length) out.push(current.join("\n\n"));
+  return out;
+}
+
+const STOP = new Set(
+  (
+    "a an and are as at be but by can do does did for from had has have how i if in into is it its me my of on or our " +
+    "so than that the their them then there these they this to was we were what when where which who why will with " +
+    "would you your about any some very just also not no yes much many more most should could"
+  ).split(" "),
+);
+
+/** The words worth searching for in a question: lower-case, no filler, no duplicates, at most `max`. */
+export function searchWords(query: string, max = 12): string[] {
+  const seen = new Set<string>();
+  for (const w of query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) {
+    if (w.length < 2 || STOP.has(w)) continue;
+    seen.add(w);
+    if (seen.size >= max) break;
+  }
+  return [...seen];
+}

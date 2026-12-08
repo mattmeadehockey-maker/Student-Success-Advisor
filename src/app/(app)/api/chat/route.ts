@@ -2,11 +2,20 @@ import { chatContext, courseSemester } from "@/features/chat/data/context";
 import { addChatMessage, HISTORY_FOR_MODEL, listChat, MAX_QUESTION_LENGTH } from "@/features/chat/data/messages";
 import { buildBrief } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
-import { CHAT_MAX_OUTPUT_TOKENS, chatSystemPrompt } from "@/features/chat/lib/prompt";
+import { ensureIndex } from "@/features/chat/data/index-sync";
+import { CHAT_MAX_OUTPUT_TOKENS, chatSystemPrompt, refsTail, type SourceLine } from "@/features/chat/lib/prompt";
+import { search } from "@/shared/knowledge/store";
 import { toTurns } from "@/features/chat/lib/turns";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { describeGeminiError, GeminiApiError, streamGeminiText, type StreamChunk } from "@/shared/gemini/client";
+import {
+  callGeminiTools,
+  describeGeminiError,
+  GeminiApiError,
+  streamGeminiText,
+  type StreamChunk,
+} from "@/shared/gemini/client";
+import { runTool, TOOLS } from "@/features/chat/lib/tools";
 import { geminiConfigured, resolveGemini } from "@/shared/gemini/config";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { getSemesterChoice } from "@/shared/semester/server";
@@ -93,7 +102,33 @@ export async function POST(request: Request) {
   brief.focusCourseId = scope.courseId ?? null;
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
-  const system = chatSystemPrompt(buildBrief(brief));
+  // Passages that may help: the student's syllabi, notes, to-dos, older courses and chats, and the school library.
+  // A short follow-up ("what about the final?") is searched together with the question before it.
+  await ensureIndex(student);
+  const lastAsked = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
+  const searchText = question.split(/\s+/).length < 8 ? `${question} ${lastAsked}` : question;
+  const hits = search(db, student.id, searchText, { courseId: scope.courseId, limit: 8 });
+  const sources: SourceLine[] = hits.map((h, i) => ({ tag: `S${i + 1}`, title: h.title, text: h.text }));
+  const known = Object.fromEntries(hits.map((h, i) => [`S${i + 1}`, { title: h.title, href: h.href }]));
+  // Exact numbers: a quick first pass lets the model ask the grade engine for what-ifs and needed averages, so the
+  // answer quotes real calculations. If it needs none, or the pass fails, the answer simply goes ahead without.
+  const calculations: string[] = [];
+  if (brief.courses.length > 0) {
+    try {
+      const planned = await callGeminiTools(gemini.apiKey, {
+        model: gemini.model,
+        system:
+          "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course. Otherwise reply with nothing. Courses: " +
+          brief.courses.map((c) => c.code).join(", "),
+        turns: toTurns(history.slice(-4), question),
+        tools: TOOLS,
+      });
+      for (const c of planned.calls.slice(0, 4)) calculations.push(runTool(c.name, c.args, brief.courses));
+    } catch {
+      // Carry on without calculations.
+    }
+  }
+  const system = chatSystemPrompt(buildBrief(brief), sources, calculations);
   const turns = toTurns(history, question);
   const open = (model: string) =>
     streamGeminiText(gemini.apiKey as string, {
@@ -152,6 +187,12 @@ export async function POST(request: Request) {
         if (!answer.trim()) {
           answer = blocked ? NO_ANSWER : "I couldn't come up with an answer. Try asking another way.";
           controller.enqueue(encoder.encode(answer));
+        }
+        // Tell the screen which sources the answer cited (the markers in the text are only tags).
+        const tail = refsTail(answer, known);
+        if (tail) {
+          answer += tail;
+          controller.enqueue(encoder.encode(tail));
         }
         save();
         controller.close();

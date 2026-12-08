@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { GeminiKeyForm } from "@/shared/gemini/gemini-key-form";
+import { JournalSwitch } from "@/features/chat/components/journal-switch";
 import { geminiStatus } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { CourseSiteSection } from "@/features/data/canvas/components/course-site-section";
@@ -127,6 +128,17 @@ async function ApiKeys() {
         </CardHeader>
         <CardContent>
           <GeminiKeyForm source={gemini.source} model={gemini.model} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>What the Advisor can read</CardTitle>
+          <CardDescription className="text-xs">
+            The Advisor searches your syllabi, to-dos, dates, grades, past chats and the school library to answer you.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <JournalSwitch initial={student.advisorUsesJournal} />
         </CardContent>
       </Card>
     </>

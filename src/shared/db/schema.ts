@@ -86,6 +86,8 @@ export const students = sqliteTable("students", {
   timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
   /** True once the student closed the first-run checklist (on Home). */
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
+  /** Whether the Advisor may search the student's journal notes (on by default; the student can turn it off). */
+  advisorUsesJournal: integer("advisor_uses_journal", { mode: "boolean" }).notNull().default(true),
   /** Letter cutoffs and GPA points the student set; null means the standard defaults (src/lib/gpa.ts). */
   /** Cumulative GPA from before the courses tracked here, entered by hand (null when not given). */
   priorGpa: real("prior_gpa"),
@@ -973,4 +975,32 @@ export const healthEvents = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("health_kind_created_idx").on(t.kind, t.createdAt)],
+);
+
+export const KNOWLEDGE_KINDS = ["syllabus", "journal", "task", "event", "plan", "chat", "course", "library"] as const;
+
+/**
+ * What the Advisor can search: one row per passage of a syllabus, a journal note, a task, a past chat exchange, a
+ * course's grades and so on, rebuilt from the real tables (so it is never the source of truth). `student_id` is null
+ * for the shared school library. A full-text index over title and text (`knowledge_fts`) is made by the migration.
+ */
+export const knowledgeChunks = sqliteTable(
+  "knowledge_chunks",
+  {
+    id: id(),
+    studentId: text("student_id").references(() => students.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: KNOWLEDGE_KINDS }).notNull(),
+    /** The row this came from (a journal entry id, a syllabus doc id, ...). A source can have several chunks. */
+    sourceId: text("source_id").notNull(),
+    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    text: text("text").notNull(),
+    /** Where the student can open the original (a site path). */
+    href: text("href"),
+    /** Hash of the whole source's text, so an unchanged source is skipped on the next refresh. */
+    contentHash: text("content_hash").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("knowledge_student_source_idx").on(t.studentId, t.kind, t.sourceId)],
 );

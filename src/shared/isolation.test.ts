@@ -302,7 +302,7 @@ function snapshot(db: Db): string {
       .all() as { name: string }[]
   )
     .map((r) => r.name)
-    .filter((n) => !n.startsWith("sqlite_"));
+    .filter((n) => !n.startsWith("sqlite_") && !n.startsWith("knowledge_fts")); // the search index mirrors knowledge_chunks
   return JSON.stringify(
     names.map((n) => [n, raw.prepare(`select * from "${n}" order by rowid`).all()]),
     (_k, v) => (typeof v === "bigint" ? String(v) : v),
