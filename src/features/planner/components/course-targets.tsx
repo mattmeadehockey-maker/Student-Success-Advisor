@@ -9,7 +9,7 @@ const STANCE: Record<Exclude<CourseTarget["stance"], "none">, { label: string; c
   push: {
     label: "Push",
     className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-    note: "A higher letter is within reach if you put extra time in.",
+    note: "Higher letters are within reach if you put extra time in.",
   },
   protect: {
     label: "Protect",

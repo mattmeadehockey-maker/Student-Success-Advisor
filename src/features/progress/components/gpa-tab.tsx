@@ -3,85 +3,57 @@ import { getSemesterGroups } from "@/shared/data/courses";
 import type { StatisticsContext } from "@/shared/data/statistics";
 import { honorLevels, honorsStatus } from "@/shared/gpa";
 import { gpaPath } from "@/features/planner/lib/next";
+import { GpaCard, type ScopeData } from "@/features/progress/components/gpa-card";
+import { gpaRange, projectSemester, type GpaRange } from "@/features/progress/lib/gpa-range";
 import { GpaPath } from "@/features/planner/components/gpa-path";
 
 const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
-const LOW = 2.5;
-const HIGH = 4;
-const at = (gpa: number) => `${Math.max(0, Math.min(100, ((gpa - LOW) / (HIGH - LOW)) * 100))}%`;
 
 /** Progress → GPA: where the cumulative GPA stands against honors lines, credits toward graduation, and what is still needed. */
 export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
   const { student, gpa } = await getSemesterGroups();
-  const gpaNow = gpa.cumulative.gpa;
   const levels = honorLevels(student.honorsCutoffs);
-  const status = honorsStatus(gpaNow, levels);
   const base = ctx.cumulative;
   const top = Math.max(...ctx.scaleRows.map((r) => r.points), 0) || 4;
   const required = student.creditsRequired;
   const remaining = required !== null ? Math.max(0, required - base.credits) : null;
 
+  // The range only makes sense for the newest semester, which is the one still being graded.
+  const projectable = ctx.scope === "this" && ctx.selected?.id === gpa.latest?.semesterId;
+  const sem = projectable ? projectSemester(ctx.courses, ctx.scaleRows) : null;
+  const scopeData = (g: number | null, caption: string, range: GpaRange | null, note: string): ScopeData => {
+    const status = honorsStatus(g, levels);
+    return {
+      gpa: g,
+      caption,
+      range,
+      earned: status.earned?.label ?? null,
+      next: status.next && g !== null ? { label: status.next.label, gap: status.next.minGpa - g } : null,
+      note,
+    };
+  };
+  const rangeNote =
+    " The range is where it could end: low if the work still to come scores your lowest so far, high if it all scores 100%, likely at your typical scores.";
+  const all = scopeData(
+    gpa.cumulative.gpa,
+    `${base.credits} credits${gpa.completed.gpa !== null ? ` · before this semester ${gpa.completed.gpa.toFixed(2)}` : ""}`,
+    sem ? gpaRange(sem, gpa.completed) : null,
+    `Counts finished semesters plus this one at today's grades.${rangeNote}`,
+  );
+  const latest = gpa.latest?.result;
+  const term =
+    latest && latest.gpa !== null
+      ? scopeData(
+          latest.gpa,
+          `${latest.credits} credits · ${gpa.latest!.name}`,
+          sem ? gpaRange(sem) : null,
+          `Only this semester's courses, at today's grades.${rangeNote}`,
+        )
+      : null;
+
   return (
     <div className="space-y-4">
-      <section aria-labelledby="gpa-now" className={panel}>
-        <h2 id="gpa-now" className="label-caps">
-          Cumulative GPA
-        </h2>
-        <p className="figure text-5xl tabular-nums">{gpaNow === null ? "—" : gpaNow.toFixed(2)}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          If this semester&apos;s grades stay where they are today. {base.credits} graded credits so far
-          {gpa.latest?.result.gpa != null && ` · this semester ${gpa.latest.result.gpa.toFixed(2)}`}
-          {gpa.completed.gpa !== null && ` · before it ${gpa.completed.gpa.toFixed(2)}`}.
-        </p>
-
-        <div
-          className="relative mt-10 h-1.5 rounded-full bg-muted"
-          role="img"
-          aria-label="Your GPA against the honors lines"
-        >
-          {gpaNow !== null && (
-            <span
-              className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-card"
-              style={{ left: at(gpaNow) }}
-              title={`Your GPA ${gpaNow.toFixed(2)}`}
-            />
-          )}
-          {levels.map((l) => (
-            <span
-              key={l.label}
-              className="absolute top-1/2 h-4 w-0.5 -translate-y-1/2 bg-primary"
-              style={{ left: at(l.minGpa) }}
-              title={`${l.label}: ${l.minGpa.toFixed(2)}`}
-            >
-              <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] whitespace-nowrap text-muted-foreground">
-                {l.minGpa.toFixed(2)}
-              </span>
-            </span>
-          ))}
-        </div>
-        <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          {levels.map((l) => (
-            <li key={l.label}>
-              <span className="mr-1.5 inline-block h-3 w-0.5 bg-primary align-middle" />
-              {l.label} {l.minGpa.toFixed(2)}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-sm">
-          {status.earned
-            ? `At this GPA you would be at ${status.earned.label} level.`
-            : "Below the lowest honors line right now."}
-          {status.next && gpaNow !== null && (
-            <span className="text-muted-foreground">
-              {" "}
-              {(status.next.minGpa - gpaNow).toFixed(2)} to {status.next.label}.
-            </span>
-          )}{" "}
-          <Link href="/settings/grading" className="text-primary hover:underline">
-            Change the lines
-          </Link>
-        </p>
-      </section>
+      <GpaCard all={all} term={term} levels={levels} />
 
       <section aria-labelledby="gpa-needed" className={panel}>
         <h2 id="gpa-needed" className="label-caps">
@@ -89,11 +61,9 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
         </h2>
         {required === null ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Add how many credits you need to graduate in{" "}
             <Link href="/settings/grading" className="text-primary hover:underline">
-              Settings → Grade scale &amp; GPA
-            </Link>{" "}
-            to see the GPA you need on the rest of your degree.
+              Add credits to graduate in Settings
+            </Link>
           </p>
         ) : (
           <>
@@ -113,7 +83,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               </span>
             </div>
             {remaining === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">You have the credits needed to graduate.</p>
+              <p className="mt-3 text-sm text-muted-foreground">Credits complete.</p>
             ) : (
               <ul className="mt-4 divide-y text-sm">
                 {levels.map((l) => {
@@ -142,7 +112,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
       </section>
 
       <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 text-sm shadow-[var(--shadow-box)]">
-        <summary className="cursor-pointer font-medium">Try your own target</summary>
+        <summary className="cursor-pointer font-medium">Try your own goal</summary>
         <div className="mt-3">
           <GpaPath base={base} top={top} />
         </div>

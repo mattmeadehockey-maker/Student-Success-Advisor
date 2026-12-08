@@ -361,7 +361,7 @@ export function ReviewWorkbench({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="target">Target grade</Label>
+                  <Label htmlFor="target">Goal grade</Label>
                   <select
                     id="target"
                     className={cn(nativeSelectClass, "w-full")}

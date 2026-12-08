@@ -63,10 +63,10 @@ export function goalRow(course: StatsCourse): GoalRow {
 }
 
 export const GOAL_STATE_LABEL: Record<GoalState, string> = {
-  safe: "Goal is locked in",
+  safe: "Locked in",
   "on-pace": "On pace",
-  stretch: "A stretch: you need more than usual",
+  stretch: "Stretch",
   "out-of-reach": "Out of reach",
   done: "Finished",
-  "no-data": "Not enough graded work yet",
+  "no-data": "No data yet",
 };

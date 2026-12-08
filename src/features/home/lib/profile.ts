@@ -17,10 +17,10 @@ export const CLASS_YEAR_LABELS: Record<(typeof CLASS_YEARS)[number], string> = {
 };
 
 export const HEARD_FROM_LABELS: Record<(typeof HEARD_FROM)[number], string> = {
-  friend: "A friend",
+  friend: "Friend",
   invite: "An invite from Matt",
   social: "Social media",
-  class: "A class or club",
+  class: "Class or club",
   search: "Searching online",
   other: "Somewhere else",
 };

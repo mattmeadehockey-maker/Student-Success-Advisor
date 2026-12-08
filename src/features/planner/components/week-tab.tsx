@@ -25,7 +25,7 @@ export async function WeekTab() {
 
       <section id="recommendations" aria-labelledby="recommendations-title" className={`${panel} scroll-mt-16`}>
         <h2 id="recommendations-title" className="label-caps mb-3">
-          Do these first
+          Consider this
         </h2>
         <RecommendationList
           cards={plan.plan.week.slice(0, 3)}

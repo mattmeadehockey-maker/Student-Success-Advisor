@@ -96,7 +96,7 @@ export async function DriversSection({ semesterId, only }: { semesterId: string 
         emptyHint={
           ctx.journal.length === 0
             ? `Add entries with the Journal button in the corner of any page. Tags need graded work due in the ${JOURNAL_WINDOW_DAYS} days after them.`
-            : `A tag needs at least ${DRIVER_MIN_GROUP}, and ${CONFIDENCE_THRESHOLDS.low} in all, graded scores due in the ${JOURNAL_WINDOW_DAYS} days after its entries.`
+            : `Each tag needs at least ${DRIVER_MIN_GROUP}, and ${CONFIDENCE_THRESHOLDS.low} in all, graded scores due in the ${JOURNAL_WINDOW_DAYS} days after its entries.`
         }
         takeaway={journal.takeaway ?? undefined}
       >
@@ -117,7 +117,7 @@ export async function DriversSection({ semesterId, only }: { semesterId: string 
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">A pattern, not proof of cause.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Pattern, not proof of cause.</p>
       </StatBox>
     ),
   };

@@ -153,7 +153,7 @@ export async function ExamsVsHomeworkSection({ semesterId }: { semesterId: strin
       subtitle="Your average on exams minus your average on homework"
       sampleSize={exams.sample}
       emptyMessage="No exam-versus-homework comparison yet"
-      emptyHint={`A course needs at least ${EXAM_HOMEWORK_MIN_EXAMS} graded exam and ${EXAM_HOMEWORK_MIN_HOMEWORK} graded homework scores, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
+      emptyHint={`Each course needs at least ${EXAM_HOMEWORK_MIN_EXAMS} graded exam and ${EXAM_HOMEWORK_MIN_HOMEWORK} graded homework scores, and ${CONFIDENCE_THRESHOLDS.low} graded scores in all.`}
       takeaway={exams.takeaway ?? undefined}
       link={{ href: "/courses", label: "Open a course to see its categories" }}
     >

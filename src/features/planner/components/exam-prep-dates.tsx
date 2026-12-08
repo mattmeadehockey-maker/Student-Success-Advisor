@@ -11,7 +11,7 @@ export function ExamPrepDates({ dates, today }: { dates: ExamPrepDate[]; today: 
       <h3
         id="exam-prep-title"
         className="ui-panel-title"
-        title="A week before by default. Earlier when your quizzes are sliding or your exams run below your homework."
+        title="One week before by default. Earlier when your quizzes are sliding or your exams run below your homework."
       >
         Exam prep start dates
       </h3>

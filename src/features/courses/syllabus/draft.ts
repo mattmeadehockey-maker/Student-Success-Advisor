@@ -370,7 +370,7 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
   }
   if (!isValidYmd(c.termStartDate)) errors.push("Enter the semester start date.");
   if (!isValidTarget(c.targetGrade, draftLetters(draft)))
-    errors.push("Pick a target grade from the scale, or Pass / Fail.");
+    errors.push("Pick a goal grade from the scale, or Pass / Fail.");
   if (c.passingPercent !== null && !(c.passingPercent >= 0 && c.passingPercent <= 100))
     errors.push("Passing grade must be a percent from 0 to 100.");
 

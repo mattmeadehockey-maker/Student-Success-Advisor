@@ -313,7 +313,7 @@ describe("checkDraft", () => {
     const { errors } = checkDraft(bad);
     expect(errors).toContain("Enter a course code.");
     expect(errors).toContain("Enter the semester start date.");
-    expect(errors).toContain("Pick a target grade from the scale, or Pass / Fail.");
+    expect(errors).toContain("Pick a goal grade from the scale, or Pass / Fail.");
     expect(errors).toContain("Some due times aren't valid (use HH:MM).");
     expect(errors.join(" ")).toContain("Enter points for 1 assignment");
     expect(errors).toContain("Every included key date needs a date.");
@@ -327,7 +327,7 @@ describe("checkDraft", () => {
       ...d,
       course: { ...d.course, targetGrade: "Pass", passingPercent: 70 },
     };
-    expect(checkDraft(pass).errors).not.toContain("Pick a target grade from the scale, or Pass / Fail.");
+    expect(checkDraft(pass).errors).not.toContain("Pick a goal grade from the scale, or Pass / Fail.");
     expect(checkDraft(pass).errors.join(" ")).not.toContain("Passing grade");
     const bad: SyllabusDraft = {
       ...pass,

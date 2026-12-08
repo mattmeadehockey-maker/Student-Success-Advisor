@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
+import type { CourseGradeInput, GradeItem } from "@/shared/grades";
+import { gpaRange, projectSemester, type RangeCourse } from "./gpa-range";
+
+const item = (id: string, score: number | null): GradeItem => ({
+  id,
+  categoryId: "all",
+  pointsPossible: 100,
+  score,
+  status: score === null ? "upcoming" : "graded",
+  isExtraCredit: false,
+});
+
+// One category: two graded scores (90, 80) and two open items.
+const input: CourseGradeInput = {
+  mode: "weighted",
+  categories: [{ id: "all", name: "Work", weight: 100, dropLowest: 0 }],
+  items: [item("a", 90), item("b", 80), item("c", null), item("d", null)],
+};
+const course = (over: Partial<RangeCourse> = {}): RangeCourse => ({
+  input,
+  gradedCredits: 4,
+  targetGrade: "A",
+  ...over,
+});
+
+describe("projectSemester", () => {
+  it("orders low, likely and high", () => {
+    const r = projectSemester([course()], DEFAULT_SCALE_ROWS);
+    expect(r.credits).toBe(4);
+    expect(r.points.low).toBeLessThanOrEqual(r.points.likely);
+    expect(r.points.likely).toBeLessThanOrEqual(r.points.high);
+  });
+
+  it("skips Pass / Fail, no-credit and ungraded courses", () => {
+    const none = { ...input, items: [item("c", null)] };
+    const r = projectSemester(
+      [course({ targetGrade: "Pass" }), course({ gradedCredits: null }), course({ input: none })],
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(r.credits).toBe(0);
+    expect(gpaRange(r)).toBeNull();
+  });
+
+  it("uses a final grade for all three cases", () => {
+    const r = projectSemester([course({ final: { grade: "B", gradeType: "letter", credits: 3 } })], DEFAULT_SCALE_ROWS);
+    expect(r.credits).toBe(3);
+    expect(r.points.low).toBe(r.points.high);
+  });
+});
+
+describe("gpaRange", () => {
+  it("blends earlier credits into the cumulative range", () => {
+    const sem = projectSemester([course()], DEFAULT_SCALE_ROWS);
+    const alone = gpaRange(sem)!;
+    const blended = gpaRange(sem, { credits: 60, qualityPoints: 60 * 3 })!;
+    expect(alone.high).toBeGreaterThanOrEqual(alone.low);
+    expect(Math.abs(blended.high - blended.low)).toBeLessThan(alone.high - alone.low + 1e-9);
+    expect(blended.likely).toBeGreaterThan(2.9);
+  });
+});

@@ -76,7 +76,7 @@ export async function RecordsSection({ semesterId }: { semesterId: string | unde
             <p className="text-muted-foreground">
               {records.courseComparisons > 0
                 ? "No course is ahead of its first half."
-                : `A course needs ${RECORDS_MIN_PER_HALF * 2} scores to compare its halves.`}
+                : `Each course needs ${RECORDS_MIN_PER_HALF * 2} scores to compare its halves.`}
             </p>
           )}
         </div>

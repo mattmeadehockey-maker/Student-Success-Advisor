@@ -363,7 +363,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
         targetDate: next.day,
         itemId: next.item.id,
         text: `${next.item.title} (${next.course.code}) is a good place to save time: your lowest ${net.categoryName} score is dropped.`,
-        why: `A score below ${r0(net.floor)}% on it counts the same as ${r0(net.floor)}%.`,
+        why: `Any score below ${r0(net.floor)}% on it counts the same as ${r0(net.floor)}%.`,
         focus: `keep ${next.item.title} quick`,
         payoffPoints: PLAN_FLAT_PAYOFF.dropped,
         payoffLabel: "Time back for other courses",
@@ -394,7 +394,7 @@ export function weekRecipes(i: PlanInputs, s: Signals): Candidate[] {
             : "It's worth a quick check.",
         focus: `follow up on ${f.check === "ungraded" ? "work waiting for a score" : "a possible grading error"} in ${course.code}`,
         payoffPoints: f.severity === "high" ? PLAN_FLAT_PAYOFF.auditHigh : PLAN_FLAT_PAYOFF.auditMedium,
-        payoffLabel: "A possible grade correction",
+        payoffLabel: "Possible grade correction",
         evidence: [ev("grading-errors", "Open flags", s.audit.findings.length, "count")],
         sample: 0,
         confidence: f.severity === "high" ? "high" : "medium",
@@ -486,7 +486,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
         why: `It has about ${r0(w.hours)} hours of work${w.exams > 0 ? ` and ${w.exams} ${w.exams === 1 ? "exam" : "exams"}` : ""}${gapReal ? `, and busy weeks have cost you ${pts(-gap)}` : ""}.`,
         focus: `start work for the week of ${fmtDay(w.weekStart)} early`,
         payoffPoints: (effect * share) / 100,
-        payoffLabel: gapReal ? `Up to ${pts(-gap)} on that week's work` : "A calmer busy week",
+        payoffLabel: gapReal ? `Up to ${pts(-gap)} on that week's work` : "Calmer busy week",
         evidence: [
           ev("busy-weeks", "Hours due that week", r0(w.hours), "hours"),
           ...(w.exams > 0 ? [ev("busy-weeks", "Exams that week", w.exams, "exams")] : []),
@@ -525,7 +525,7 @@ export function monthRecipes(i: PlanInputs, s: Signals): Candidate[] {
             : `The exam is ${fmtDay(p.examDate)}.`,
         focus: `start preparing for ${p.exam}`,
         payoffPoints: ((ehReal ? -eh!.gap : PLAN_FLAT_PAYOFF.noHistory) * share) / 100,
-        payoffLabel: ehReal ? `Up to ${pts(-eh!.gap)} on the exam` : "A calmer lead-up",
+        payoffLabel: ehReal ? `Up to ${pts(-eh!.gap)} on the exam` : "Calmer lead-up",
         evidence: [
           ev("exam-prep", "Days to prepare", p.leadDays, "days"),
           ...(eh && eh.gap <= -PLAN_EXAM_GAP

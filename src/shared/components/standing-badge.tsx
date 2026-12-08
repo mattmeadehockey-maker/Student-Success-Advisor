@@ -4,9 +4,9 @@ import { cn } from "@/shared/lib/utils";
 
 /** Plain-language meaning of each badge, shown on hover. */
 export const STANDING_NOTE: Record<CourseStanding, string> = {
-  "on-track": "Reaching your target needs no more than your current average.",
-  watch: "Reaching your target takes up to 3 points above your current average.",
-  "at-risk": "Reaching your target takes more than 3 points above your current average, or isn't possible.",
+  "on-track": "Reaching your goal needs no more than your current average.",
+  watch: "Reaching your goal takes up to 3 points above your current average.",
+  "at-risk": "Reaching your goal takes more than 3 points above your current average, or isn't possible.",
   "no-data": "Nothing is graded yet, so there's nothing to compare with.",
 };
 

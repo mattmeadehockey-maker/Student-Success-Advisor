@@ -151,7 +151,7 @@ export function CareerGpaBox({ career, scaleMax, sample }: { career: Career; sca
       {points.filter((p) => p.term !== null).length >= 2 ? (
         <CareerGpaChart points={points} scaleMax={scaleMax} />
       ) : (
-        <p className="text-muted-foreground">A trend needs at least two semesters with a GPA.</p>
+        <p className="text-muted-foreground">Needs at least two semesters with a GPA.</p>
       )}
     </StatBox>
   );

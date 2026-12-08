@@ -149,7 +149,7 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
         </div>
         <div className="space-y-0.5">
           <Label htmlFor={`target-${course.id}`} className="text-xs text-muted-foreground">
-            Target
+            Goal
           </Label>
           <select
             id={`target-${course.id}`}
@@ -181,7 +181,7 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
             defaultValue={course.passingPercent ?? ""}
             placeholder={isPass ? String(defaultPassing) : "Pass / Fail only"}
             disabled={!isPass}
-            title={isPass ? "Lowest percent that still counts as passing" : "Only used when the target is Pass / Fail"}
+            title={isPass ? "Lowest percent that still counts as passing" : "Only used when the goal is Pass / Fail"}
           />
         </div>
         <div className="space-y-0.5">

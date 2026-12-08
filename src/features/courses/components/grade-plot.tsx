@@ -106,7 +106,7 @@ export function GradePlot({
           strokeDasharray="4 3"
           strokeWidth={1}
           label={{
-            value: `Target ${targetLabel ?? `${targetPercent}%`}`,
+            value: `Goal ${targetLabel ?? `${targetPercent}%`}`,
             position: "insideTopLeft",
             fontSize: 10,
             fill: "var(--muted-foreground)",

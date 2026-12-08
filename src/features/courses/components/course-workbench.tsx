@@ -9,6 +9,8 @@
  * recomputes instantly. Score/status edits are also saved via server action.
  */
 
+import { GradeLetter, withGradeLetters } from "@/shared/components/grade-letter";
+import { InfoTitle } from "@/shared/components/info-button";
 import { useMemo, useState, useTransition } from "react";
 import { buildWhatIf, neededOn } from "@/features/courses/lib/what-if";
 import { GradeChart } from "@/features/courses/components/grade-chart";
@@ -53,6 +55,7 @@ import { DEFAULT_GRADE_SCALE } from "@/shared/config";
 const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missing", "excused"];
 
 const selectClass = nativeSelectClass;
+const panelClass = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
 
 const COURSE_MENU = [
   { value: "plan", label: "Outlook" },
@@ -236,35 +239,32 @@ export function CourseWorkbench({
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      {/* The course menu runs down the left; the chosen page is on the right. */}
-      <Tabs
-        value={tab}
-        onValueChange={(v) => setTab(String(v))}
-        orientation="vertical"
-        className="min-h-0 flex-1 gap-6 max-md:flex-col max-md:gap-3"
-      >
+      {/* The course menu runs across the top; the chosen page is below it. */}
+      <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="min-h-0 flex-1 gap-5">
         <TabsList
           aria-label="Course menu"
-          className="w-44 shrink-0 items-stretch justify-start gap-0.5 border-r p-0 pr-3 max-md:w-full max-md:border-r-0 max-md:pr-0"
+          className="h-auto w-fit justify-start gap-0.5 rounded-lg border bg-card p-0.5"
         >
           {COURSE_MENU.map(({ value, label }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-none justify-start rounded-sm px-2 py-1.5 text-sm font-normal text-primary hover:bg-accent hover:text-primary data-active:font-bold data-active:text-foreground data-active:hover:text-foreground group-data-[variant=line]/tabs-list:data-active:after:opacity-0"
+              className="h-auto flex-none rounded-md px-4 py-1.5 text-sm font-normal text-muted-foreground hover:text-foreground data-active:bg-muted data-active:font-medium data-active:text-foreground"
             >
               {value === "assignments" ? `${label} (${assignments.length})` : label}
             </TabsTrigger>
           ))}
         </TabsList>
 
-        {/* Summary & plan: where you stand, then what you can still change ------- */}
-        <TabsContent value="plan" className="flex flex-col gap-3">
+        {/* Outlook: where you stand, your goal and what-ifs, the scores you can still change, then the path ------- */}
+        <TabsContent value="plan" className="flex max-w-4xl flex-col gap-4">
           <div className={cn("shrink-0 border-l-2 pl-3", TONE_BORDER[summary.tone])}>
             <p className="font-heading text-[17px] leading-snug font-semibold" title={summary.detail ?? undefined}>
-              {summary.headline}
+              {withGradeLetters(summary.headline)}
             </p>
-            {summary.detail && <p className="text-[13px] leading-snug text-muted-foreground">{summary.detail}</p>}
+            {summary.detail && (
+              <p className="text-[13px] leading-snug text-muted-foreground">{withGradeLetters(summary.detail)}</p>
+            )}
             {canvasCurrentScore !== null &&
               current.percent !== null &&
               Math.abs(current.percent - canvasCurrentScore) > 1 && (
@@ -272,167 +272,156 @@ export function CourseWorkbench({
               )}
           </div>
 
-          <div className="grid flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3">
-            <div className="flex flex-col gap-3">
-              <Card size="sm" className="shrink-0">
-                <CardHeader>
-                  <CardTitle>Projected final</CardTitle>
-                  <CardDescription className="text-xs">
-                    Your grade if every remaining item scores what its slider says. Sliders start at your usual score on
-                    that kind of work. Your saved target is in Settings.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-sm">
-                      <span className="text-muted-foreground">Target</span>
-                      <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
-                        {scale.map((s) => (
-                          <option key={s.letter} value={s.letter}>
-                            {s.letter}
-                          </option>
-                        ))}
-                        <option value={PASS_TARGET}>Pass / Fail</option>
-                      </select>
-                    </label>
-                    <span className="text-sm text-muted-foreground">
-                      Projected final{" "}
-                      <span className="figure text-lg text-foreground">{formatPercent(whatIfFinal.percent)}</span>{" "}
-                      <span className="text-sm font-medium">{whatIfFinal.letter}</span>
-                    </span>
-                  </div>
-                  {remaining.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
-                        Your usual
-                      </Button>
-                      {required.status === "achievable" && required.requiredPercent !== null && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
-                        >
-                          What I need ({Math.ceil(required.requiredPercent)}% each)
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
-                        Best case
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <details className="group rounded-[var(--radius-panel)] border bg-card shadow-[var(--shadow-box)]">
-                <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                  Show grade history and path to {goal}
-                </summary>
-                <div className="px-2 pb-3">
-                  <Card size="sm" className="flex-1 border-0 shadow-none">
-                    <CardHeader>
-                      <CardTitle>Path to {goal}</CardTitle>
-                      <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
-                        <Key line="solid" color={color} label="Your grade" />
-                        {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
-                        <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                      <GradeChart
-                        points={history}
-                        color={color}
-                        targetPercent={targetPercent}
-                        targetLabel={target}
-                        timeZone={timeZone}
-                        height={260}
-                        showAxes
-                        forecast={forecast}
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
-              </details>
+          <section className={panelClass} aria-label="Goal and what-ifs">
+            <InfoTitle
+              label="About the projected final"
+              className="label-caps"
+              note={
+                <>
+                  Your grade if every remaining item scores what its slider says. Sliders start at your typical score on
+                  that kind of work.
+                </>
+              }
+            >
+              Projected final
+            </InfoTitle>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Goal</span>
+                <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
+                  {scale.map((s) => (
+                    <option key={s.letter} value={s.letter}>
+                      {s.letter}
+                    </option>
+                  ))}
+                  <option value={PASS_TARGET}>Pass / Fail</option>
+                </select>
+              </label>
+              <p className="flex items-baseline gap-2">
+                <span className="figure text-3xl tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
+                <GradeLetter grade={whatIfFinal.letter} className="text-base" />
+              </p>
             </div>
-
-            <Card size="sm" className="min-h-0">
-              <CardHeader>
-                <CardTitle>What you can still change</CardTitle>
-                <CardDescription className="text-xs">
-                  {upcoming.length === 0
-                    ? "Nothing left to score."
-                    : plan.status === "needs-focus" && plan.focusCategoryName
-                      ? `Biggest effect first. Starts at the plan: your usual averages, with ${plan.focusCategoryName} raised to reach ${goal}.`
-                      : 'Biggest effect on your grade first. The tick marks your usual score; "needs" is what that item must score to reach your target with the others as set.'}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col">
-                {upcoming.length > 0 && (
-                  <ScrollArea
-                    label="Upcoming work and scores to try"
-
-                    innerClassName="overflow-x-hidden"
+            {remaining.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
+                  Typical
+                </Button>
+                {required.status === "achievable" && required.requiredPercent !== null && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
                   >
-                    <ul className="divide-y px-2">
-                      {upcoming.map((item) => {
-                        const title = itemTitle(item.id);
-                        const pct = pctFor(item.id);
-                        const lever = leverList.find((l) => l.itemId === item.id);
-                        return (
-                          <li
-                            key={item.id}
-                            className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_7rem] items-center gap-3 py-1.5"
-                            title={
-                              lever ? `Each +10% on it adds ${lever.perTenPercent.toFixed(1)} to your grade` : undefined
-                            }
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate text-sm font-medium" title={title}>
-                                {title}
-                              </div>
-                              <div className="truncate text-xs text-muted-foreground">
-                                {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
-                              </div>
-                            </div>
-                            <div className="relative">
-                              <Slider
-                                value={[pct]}
-                                min={0}
-                                max={100}
-                                step={1}
-                                aria-label={`Score to try for ${title}`}
-                                onValueChange={(v) =>
-                                  setWhatIfPct((s) => ({
-                                    ...s,
-                                    [item.id]: Array.isArray(v) ? v[0] : (v as number),
-                                  }))
-                                }
-                              />
-                              <span
-                                aria-hidden
-                                title={`Your usual: ${usualPct(item.id)}%`}
-                                className="pointer-events-none absolute top-1/2 h-3 w-px -translate-y-[170%] bg-foreground/50"
-                                style={{ left: `${usualPct(item.id)}%` }}
-                              />
-                            </div>
-                            <span className="text-right text-sm tabular-nums">
-                              {pct}%
-                              <span className="block text-xs text-muted-foreground">
-                                {(neededById[item.id] ?? Infinity) > 100
-                                  ? "out of reach"
-                                  : neededById[item.id] === 0
-                                    ? "goal is safe"
-                                    : `needs ${Math.ceil(neededById[item.id]!)}%`}
-                              </span>
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </ScrollArea>
+                    Goal pace
+                    <span className="ml-1.5 tabular-nums text-muted-foreground">
+                      {Math.ceil(required.requiredPercent)}%
+                    </span>
+                  </Button>
                 )}
-              </CardContent>
-            </Card>
-          </div>
+                <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
+                  Perfect
+                </Button>
+              </div>
+            )}
+          </section>
+
+          <section className={panelClass} aria-label="What you can still change">
+            <InfoTitle
+              label="About these scores"
+              className="label-caps"
+              note={
+                <>
+                  Biggest effect first. The tick marks your typical score; &ldquo;needs&rdquo; is what that item must
+                  score to reach your goal with the others as set.
+                  {plan.status === "needs-focus" && plan.focusCategoryName
+                    ? ` Sliders start at the plan, with ${plan.focusCategoryName} raised.`
+                    : ""}
+                </>
+              }
+            >
+              What you can still change
+            </InfoTitle>
+            {upcoming.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">Nothing left to score.</p>
+            ) : (
+              <ul className="mt-2 divide-y">
+                {upcoming.map((item) => {
+                  const title = itemTitle(item.id);
+                  const pct = pctFor(item.id);
+                  const lever = leverList.find((l) => l.itemId === item.id);
+                  return (
+                    <li
+                      key={item.id}
+                      className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-x-4 gap-y-2 py-3 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_6rem]"
+                      title={lever ? `Each +10% on it adds ${lever.perTenPercent.toFixed(1)} to your grade` : undefined}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium" title={title}>
+                          {title}
+                        </div>
+                        <div className="line-clamp-2 text-xs text-muted-foreground">
+                          {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
+                        </div>
+                      </div>
+                      <div className="relative order-3 col-span-2 md:order-none md:col-span-1">
+                        <Slider
+                          value={[pct]}
+                          min={0}
+                          max={100}
+                          step={1}
+                          aria-label={`Score to try for ${title}`}
+                          onValueChange={(v) =>
+                            setWhatIfPct((s) => ({
+                              ...s,
+                              [item.id]: Array.isArray(v) ? v[0] : (v as number),
+                            }))
+                          }
+                        />
+                        <span
+                          aria-hidden
+                          title={`Your typical: ${usualPct(item.id)}%`}
+                          className="pointer-events-none absolute top-1/2 h-3 w-px -translate-y-[170%] bg-foreground/50"
+                          style={{ left: `${usualPct(item.id)}%` }}
+                        />
+                      </div>
+                      <span className="text-right text-sm tabular-nums">
+                        {pct}%
+                        <span className="block text-xs text-muted-foreground">
+                          {(neededById[item.id] ?? Infinity) > 100
+                            ? "out of reach"
+                            : neededById[item.id] === 0
+                              ? "goal is safe"
+                              : `needs ${Math.ceil(neededById[item.id]!)}%`}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className={panelClass} aria-label={`Path to ${goal}`}>
+            <h2 className="label-caps">Path to {goal}</h2>
+            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+              <Key line="solid" color={color} label="Your grade" />
+              {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
+              <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
+            </p>
+            <div className="mt-3">
+              <GradeChart
+                points={history}
+                color={color}
+                targetPercent={targetPercent}
+                targetLabel={target}
+                timeZone={timeZone}
+                height={260}
+                showAxes
+                forecast={forecast}
+              />
+            </div>
+          </section>
         </TabsContent>
 
         {/* Grade breakdown: the syllabus's categories and weights, and how far along each is */}

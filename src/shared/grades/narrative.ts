@@ -1,5 +1,5 @@
 /**
- * Plain-language summary of a course's path to its target grade.
+ * Plain-language summary of a course's path to its goal grade.
  * Pure: takes the engine's results, returns strings. No formatting of dates or
  * names beyond what is passed in.
  */

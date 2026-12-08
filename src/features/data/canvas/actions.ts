@@ -180,7 +180,7 @@ export async function saveCanvasConnection(
     return {
       ok: false,
       saved: false,
-      message: "A token also needs your Canvas address (like https://school.instructure.com).",
+      message: "Your token also needs your Canvas address (like https://school.instructure.com).",
     };
   }
   // A token needs the site to talk to; a feed alone names its own site.

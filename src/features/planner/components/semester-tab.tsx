@@ -18,14 +18,14 @@ export async function SemesterTab() {
 
       <section id="recommendations" aria-labelledby="recommendations-title" className={`${panel} scroll-mt-16`}>
         <h2 id="recommendations-title" className="label-caps mb-3">
-          Do these first
+          Consider this
         </h2>
         <RecommendationList
           cards={plan.plan.semester.slice(0, 3)}
           marks={plan.marks}
           courses={plan.courses}
           today={plan.today}
-          empty="Nothing to recommend for the semester yet. It needs a few graded items and a letter target."
+          empty="Nothing to recommend for the semester yet. It needs a few graded items and a letter goal."
         />
       </section>
 

@@ -21,7 +21,7 @@ export async function MonthTab() {
       <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section id="recommendations" aria-labelledby="recommendations-title" className="scroll-mt-16 space-y-1.5">
           <h3 id="recommendations-title" className="text-sm font-bold">
-            Do these first
+            Consider this
           </h3>
           <RecommendationList
             cards={plan.plan.month}

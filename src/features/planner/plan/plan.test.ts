@@ -61,7 +61,7 @@ describe("priorityReasons", () => {
     expect(priorityReasons(base, NOW, NY)).toEqual([
       "Due tomorrow",
       "10% of final grade",
-      "2.0 pts below target",
+      "2.0 pts below goal",
       "~3h of work",
     ]);
   });
@@ -70,7 +70,7 @@ describe("priorityReasons", () => {
     expect(priorityReasons({ ...base, shareOfFinal: 0.4, currentPercent: 90, estimatedHours: 0.5 }, NOW, NY)).toEqual([
       "Due tomorrow",
       "<1% of final grade",
-      "3.0 pts above target",
+      "3.0 pts above goal",
     ]);
     expect(priorityReasons({ ...base, currentPercent: null, dueAt: null, shareOfFinal: 0 }, NOW, NY)).toEqual([
       "no grades yet",

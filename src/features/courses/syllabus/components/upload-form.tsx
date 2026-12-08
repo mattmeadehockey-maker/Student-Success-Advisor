@@ -80,7 +80,7 @@ export function UploadForm({
           className={cn(nativeSelectClass, "min-w-0 flex-1")}
         >
           <option value="">
-            {semesterId ? "A new course in this semester" : "A new course (made from this syllabus)"}
+            {semesterId ? "New course in this semester" : "New course (made from this syllabus)"}
           </option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>

@@ -183,8 +183,7 @@ export function focusRanking(
     let gain: number | null = null;
     let loss: number | null = null;
     // A finished course's final grade is on the transcript: no letter up or down is left to win or lose.
-    const counted =
-      !passFail && !course.final && base.gpa !== null && !base.skipped.some((s) => s.id === course.id);
+    const counted = !passFail && !course.final && base.gpa !== null && !base.skipped.some((s) => s.id === course.id);
     const withLetter = (letter: string) =>
       computeGpa(
         gpaCourses.map((g) => (g.id === course.id ? { ...g, letter } : g)),
@@ -375,7 +374,7 @@ export type GpaPath =
  */
 export function gpaPath(base: CumulativeBase, target: number, remainingCredits: number, top: number): GpaPath {
   if (!Number.isFinite(target) || target < 0 || target > top)
-    return { status: "invalid", message: `Enter a target between 0 and ${top.toFixed(2)}.` };
+    return { status: "invalid", message: `Enter a goal between 0 and ${top.toFixed(2)}.` };
   if (!Number.isInteger(remainingCredits) || remainingCredits < 1 || remainingCredits > 200)
     return { status: "invalid", message: "Enter the credits you still plan to take, from 1 to 200." };
 

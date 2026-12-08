@@ -77,7 +77,7 @@ export function priorityScore(
   return { score, factors, daysUntilDue };
 }
 
-/** Human-readable reasons, e.g. ["Due Thu", "12% of final grade", "2.0 pts below target"]. */
+/** Human-readable reasons, e.g. ["Due Thu", "12% of final grade", "2.0 pts below goal"]. */
 export function priorityReasons(input: PriorityInput, now: Date, timeZone: string): string[] {
   const reasons: string[] = [];
   if (input.dueAt) reasons.push(dueLabel(input.dueAt, now, timeZone));
@@ -90,9 +90,9 @@ export function priorityReasons(input: PriorityInput, now: Date, timeZone: strin
     reasons.push("no grades yet");
   } else {
     const gap = input.targetPercent - input.currentPercent;
-    if (gap > 0.05) reasons.push(`${gap.toFixed(1)} pts below target`);
-    else if (gap < -0.05) reasons.push(`${(-gap).toFixed(1)} pts above target`);
-    else reasons.push("right at target");
+    if (gap > 0.05) reasons.push(`${gap.toFixed(1)} pts below goal`);
+    else if (gap < -0.05) reasons.push(`${(-gap).toFixed(1)} pts above goal`);
+    else reasons.push("right at goal");
   }
 
   if (input.estimatedHours && input.estimatedHours >= 1) {

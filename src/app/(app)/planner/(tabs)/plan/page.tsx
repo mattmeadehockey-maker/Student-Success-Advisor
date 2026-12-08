@@ -83,8 +83,8 @@ async function SemesterFocus({
         <section id="gpa-goal" aria-labelledby="gpa-goal-title" className="ui-box">
           <SectionHeader
             id="gpa-goal-title"
-            title="Path to your GPA target"
-            description="The GPA you would need to average over your remaining credits to reach a target cumulative GPA."
+            title="Path to your GPA goal"
+            description="The GPA you would need to average over your remaining credits to reach a cumulative GPA goal."
           />
           <div className="text-sm">
             <GpaPath base={ctx.cumulative} top={top} />

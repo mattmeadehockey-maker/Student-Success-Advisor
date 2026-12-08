@@ -1,6 +1,7 @@
 import type { StatisticsContext } from "@/shared/data/statistics";
 import { byKindFor, timingFor } from "@/shared/data/cached-stats";
 import { confidenceText } from "@/shared/stats/confidence";
+import { InfoTitle } from "@/shared/components/info-button";
 
 const panel = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
 
@@ -35,14 +36,22 @@ export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
   return (
     <div className="space-y-4">
       <section aria-labelledby="habit-timing" className={panel}>
-        <h2 id="habit-timing" className="label-caps">
+        <InfoTitle
+          id="habit-timing"
+          label="About these bars"
+          className="label-caps"
+          note={
+            <>
+              Each bar is your average score on graded work in that group. The number in brackets is how many graded
+              items it rests on.
+            </>
+          }
+        >
           Score by when you hand work in
-        </h2>
+        </InfoTitle>
         {timing.takeaway && <p className="mt-2 text-lg font-light">{timing.takeaway}</p>}
         {timing.sample === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Needs graded work with a deadline and a submission time, which comes from Canvas.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Needs graded work with submission times.</p>
         ) : (
           <Bars rows={timing.buckets.map((b) => ({ label: b.label, avg: b.avg, count: b.count }))} />
         )}
@@ -50,9 +59,19 @@ export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
       </section>
 
       <section aria-labelledby="habit-kind" className={panel}>
-        <h2 id="habit-kind" className="label-caps">
+        <InfoTitle
+          id="habit-kind"
+          label="About these bars"
+          className="label-caps"
+          note={
+            <>
+              Each bar is your average score on that kind of graded work. The number in brackets is how many graded
+              items it rests on.
+            </>
+          }
+        >
           Score by kind of work
-        </h2>
+        </InfoTitle>
         {kinds.takeaway && <p className="mt-2 text-lg font-light">{kinds.takeaway}</p>}
         {kinds.rows.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">Needs a few graded items first.</p>
@@ -61,15 +80,6 @@ export function HabitsTab({ ctx }: { ctx: StatisticsContext }) {
         )}
         <p className="mt-4 text-xs text-muted-foreground">{confidenceText(kinds.sample)}</p>
       </section>
-
-      <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 text-sm shadow-[var(--shadow-box)]">
-        <summary className="cursor-pointer font-medium">How these are measured</summary>
-        <p className="mt-3 text-muted-foreground">
-          Each bar is your average score on graded work in that group; the number in brackets is how many graded items
-          it rests on. Under 5 graded items we do not draw conclusions, and groups with little data are labeled
-          &ldquo;Limited data&rdquo;.
-        </p>
-      </details>
     </div>
   );
 }

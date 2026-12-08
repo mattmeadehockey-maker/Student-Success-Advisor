@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
+import { InfoTitle } from "@/shared/components/info-button";
 import { courseHref } from "@/features/planner/data/personal";
 import type { StripDay } from "@/features/planner/data/today";
 import { BUSY_WEEK_HOURS } from "@/shared/config";
@@ -27,20 +28,26 @@ export function WeekHours({ days, capHours }: { days: StripDay[]; capHours: numb
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="week-hours-title" className="label-caps">
-            Study time planned this week
-          </h2>
+          <InfoTitle
+            id="week-hours-title"
+            label="About study time planned"
+            className="label-caps"
+            note={
+              <>
+                Each bar is the study time scheduled that day; the dashed line is your daily limit (change it in
+                Settings → Plan preferences).
+              </>
+            }
+          >
+            Study time planned
+          </InfoTitle>
           <p className="figure text-4xl tabular-nums">
             {round1(plannedTotal)} h
             <span className={cn("ml-3 text-sm font-normal", busy ? "text-amber-700" : "text-muted-foreground")}>
-              {round1(total)} h of work due{busy ? ` · busy week (${BUSY_WEEK_HOURS} h or more)` : ""}
+              {round1(total)} h due{busy ? " · busy week" : ""}
             </span>
           </p>
         </div>
-        <p className="max-w-xs text-xs text-muted-foreground">
-          Each bar is the study time the plan has scheduled that day. The dashed line is your daily limit of{" "}
-          {round1(capHours)} h (change it in Settings → Plan preferences).
-        </p>
       </div>
 
       <div
@@ -54,6 +61,12 @@ export function WeekHours({ days, capHours }: { days: StripDay[]; capHours: numb
           style={{ bottom: `${capPercent}%` }}
           aria-hidden
         />
+        <span
+          className="absolute right-0 rounded bg-card px-1 text-[10px] text-muted-foreground"
+          style={{ bottom: `calc(${capPercent}% + 2px)` }}
+        >
+          Limit {round1(capHours)} h
+        </span>
         <div className="absolute inset-0 grid grid-cols-7 items-end gap-1.5 sm:gap-3">
           {days.map((d) => (
             <div
@@ -77,11 +90,7 @@ export function WeekHours({ days, capHours }: { days: StripDay[]; capHours: numb
           ))}
         </div>
       </div>
-      {plannedTotal === 0 && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          No study time is scheduled this week yet. Use Refresh above to rebuild the plan from your latest dates.
-        </p>
-      )}
+      {plannedTotal === 0 && <p className="mt-3 text-sm text-muted-foreground">Nothing scheduled yet.</p>}
       <div className="mt-2 grid grid-cols-7 gap-1.5 text-center text-[10px] sm:gap-3 sm:text-xs">
         {days.map((d) => (
           <div key={d.ymd} className={cn(d.isToday && "font-medium text-primary")}>
@@ -107,12 +116,21 @@ export function HourEstimates({ days }: { days: StripDay[] }) {
   if (rows.length === 0) return null;
   return (
     <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 shadow-[var(--shadow-box)]">
-      <summary className="cursor-pointer text-sm font-medium">Where these hour estimates come from</summary>
-      <p className="mt-3 text-sm text-muted-foreground">
-        If you have not set hours for an assignment, we use a typical amount for its kind: about 5 h for an exam, 8 h
-        for a final, 6 h for a paper or project, 4 h for other big work and 1 h for small work. Type your own number to
-        replace it; clear the box to go back.
-      </p>
+      <summary className="cursor-pointer text-sm font-medium">Hour estimates</summary>
+      <InfoTitle
+        as="p"
+        wrapperClassName="mt-3"
+        label="About hour estimates"
+        className="text-sm text-muted-foreground"
+        note={
+          <>
+            Without your own number we use a typical amount: about 5 h for an exam, 8 h for a final, 6 h for a paper or
+            project, 4 h for other big work and 1 h for small work. Clear the box to go back.
+          </>
+        }
+      >
+        Type your own hours to replace a typical one.
+      </InfoTitle>
       <table className="mt-3 w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
@@ -134,9 +152,7 @@ export function HourEstimates({ days }: { days: StripDay[] }) {
                 </span>
               </td>
               <td className="py-1.5 text-muted-foreground">{day}</td>
-              <td className="py-1.5 text-muted-foreground">
-                {item.hoursSource === "yours" ? "Your estimate" : "Typical for this kind of work"}
-              </td>
+              <td className="py-1.5 text-muted-foreground">{item.hoursSource === "yours" ? "Yours" : "Typical"}</td>
               <td className="py-1.5 text-right">
                 <HoursInput
                   assignmentId={item.id}
@@ -175,18 +191,24 @@ export function SemesterHours({ timeline }: { timeline: TimelineView }) {
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="semester-hours-title" className="label-caps">
-            Hours of work due, week by week
-          </h2>
+          <InfoTitle
+            id="semester-hours-title"
+            label="About work due by week"
+            className="label-caps"
+            note={
+              <>
+                Estimated hours of work due each week. Weeks with {BUSY_WEEK_HOURS} h or more, or two exams, count as
+                busy.
+              </>
+            }
+          >
+            Work due by week
+          </InfoTitle>
           <p className="figure text-4xl tabular-nums">
             {busyCount} busy {busyCount === 1 ? "week" : "weeks"}
             <span className="ml-3 text-sm font-normal text-muted-foreground">in the next {weeks.length}</span>
           </p>
         </div>
-        <p className="max-w-xs text-xs text-muted-foreground">
-          A week is busy at {BUSY_WEEK_HOURS} h or more of estimated work, or two exams. The dashed line is{" "}
-          {BUSY_WEEK_HOURS} h.
-        </p>
       </div>
       <div className="relative mt-6" style={{ height: CHART_HEIGHT }} role="img" aria-label="Hours due per week">
         <div
@@ -194,6 +216,12 @@ export function SemesterHours({ timeline }: { timeline: TimelineView }) {
           style={{ bottom: `${(BUSY_WEEK_HOURS / top) * 100}%` }}
           aria-hidden
         />
+        <span
+          className="absolute right-0 rounded bg-card px-1 text-[10px] text-muted-foreground"
+          style={{ bottom: `calc(${(BUSY_WEEK_HOURS / top) * 100}% + 2px)` }}
+        >
+          Busy {BUSY_WEEK_HOURS} h
+        </span>
         <div className="absolute inset-0 flex items-end gap-1.5">
           {weeks.map((w) => {
             const l = timeline.weeks[w];

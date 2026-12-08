@@ -82,7 +82,7 @@ export function parseFeedLink(raw: string): { ok: true; url: string } | { ok: fa
 export function checkCanvasToken(raw: string): { ok: true; token: string } | { ok: false; message: string } {
   const token = raw.trim().replace(/^["']+|["']+$/g, "");
   if (!token) return { ok: false, message: "Paste the token." };
-  if (/\s/.test(token)) return { ok: false, message: "A token has no spaces. Copy it again from Canvas." };
+  if (/\s/.test(token)) return { ok: false, message: "Tokens have no spaces. Copy it again from Canvas." };
   if (token.length < 10 || token.length > 400) return { ok: false, message: "That doesn't look like a Canvas token." };
   return { ok: true, token };
 }

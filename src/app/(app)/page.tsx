@@ -16,7 +16,7 @@ import { TodayOverview, TodayOverviewSkeleton } from "@/features/home/components
 export const metadata: Metadata = { title: "Today" };
 
 /**
- * Home: the semester at a glance on one screen: four numbers, the courses, what is coming up, and the findings. The semester comes from the shared choice in the top bar.
+ * Today: one big ring for how much of the semester is earned, then three plain figures. The semester comes from the shared choice in the top bar.
  */
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (

@@ -33,7 +33,7 @@ export function GapBar({
       <div
         className="relative h-2 rounded-sm bg-muted"
         role="img"
-        aria-label={`You are at ${formatPercent(current)}; target ${targetLabel ?? `${target}%`}${
+        aria-label={`You are at ${formatPercent(current)}; goal ${targetLabel ?? `${target}%`}${
           needed !== null ? `; you need ${Math.ceil(needed - 1e-9)}% on what's left` : ""
         }`}
       >
@@ -58,7 +58,7 @@ export function GapBar({
             Need <span className="text-foreground">{beyond ? ">100%" : `${Math.ceil(needed - 1e-9)}%`}</span>
           </span>
         )}
-        <span>Target {targetLabel ?? `${target}%`}</span>
+        <span>Goal {targetLabel ?? `${target}%`}</span>
       </div>
     </div>
   );

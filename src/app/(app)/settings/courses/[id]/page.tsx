@@ -15,7 +15,7 @@ export default function CourseSettingsPage({ params }: PageProps<"/settings/cour
   return (
     <SettingsScreen
       title="Course settings"
-      description="A letter target, or Pass / Fail and the lowest percent that passes. Open Grade scale to enter the cutoffs your syllabus uses. The semester start turns dates like “Week 7” into real dates."
+      description="Pick a letter target, or Pass / Fail and the lowest percent that passes. Open Grade scale to enter the cutoffs your syllabus uses. The semester start turns dates like “Week 7” into real dates."
     >
       <Suspense fallback={<Loading label="the course" />}>
         <CourseSettings params={params} />

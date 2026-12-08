@@ -33,7 +33,7 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="gpa-target" className="label-caps">
-            Target cumulative GPA
+            Cumulative GPA goal
           </label>
           <Input
             id="gpa-target"
@@ -64,19 +64,19 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
         {path?.status === "invalid" && <p className="text-destructive">{path.message}</p>}
         {path?.status === "reachable" && (
           <p className="text-base">
-            You would need to average <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across
-            those credits. Straight {top.toFixed(2)}s would take you to {path.best.toFixed(2)}.
+            You would need to average <strong className="figure text-lg">{path.needed.toFixed(2)}</strong> across those
+            credits. Straight {top.toFixed(2)}s would take you to {path.best.toFixed(2)}.
           </p>
         )}
         {path?.status === "secure" && (
           <p className="text-base">
-            You would reach that target with <strong>any</strong> grades in those credits. Even a 0.00 leaves you at or
+            You would reach that goal with <strong>any</strong> grades in those credits. Even a 0.00 leaves you at or
             above it.
           </p>
         )}
         {path?.status === "out-of-reach" && (
           <p className="text-base">
-            That target is out of reach over those credits: it needs an average of {path.needed.toFixed(2)}, and the most
+            That goal is out of reach over those credits: it needs an average of {path.needed.toFixed(2)}, and the most
             you can earn is {top.toFixed(2)}, which gets you to <strong>{path.best.toFixed(2)}</strong>.
           </p>
         )}

@@ -42,7 +42,7 @@ export async function SyllabusSection({
         <CardHeader>
           <CardTitle>Uploaded syllabi</CardTitle>
           <CardDescription className="text-xs">
-            Open one to see what Gemini read from it. A course&apos;s own page also links to its syllabus.
+            Open one to see what Gemini read from it. Each course page also links to its syllabus.
           </CardDescription>
         </CardHeader>
         <CardContent>

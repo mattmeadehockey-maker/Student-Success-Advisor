@@ -55,7 +55,6 @@ async function ProgressBody({
           </Link>
         ))}
       </nav>
-      <p className="text-sm text-muted-foreground">{PROGRESS_TABS.find((t) => t.id === tab)?.blurb}</p>
 
       {tab === "gpa" ? (
         <GpaTab ctx={ctx} />
@@ -71,7 +70,6 @@ async function ProgressBody({
         <Link href="/planner/insights" className="font-medium text-primary hover:underline">
           All findings →
         </Link>
-        <span className="ml-2 text-muted-foreground">The full ranked list, with the chart behind each one.</span>
       </p>
     </div>
   );
