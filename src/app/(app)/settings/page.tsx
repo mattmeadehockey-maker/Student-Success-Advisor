@@ -85,6 +85,11 @@ async function SettingsList() {
           description="Letter cutoffs, GPA points, honors cutoffs and credits to graduate."
           value={gradeScaleIsDefault ? "Standard defaults" : "Custom"}
         />
+        <SettingsRow
+          href="/feedback"
+          title="Feedback & ideas"
+          description="Tell the owner what to fix or build, and vote on ideas from other students."
+        />
       </Group>
 
       {bundles.length === 0 && (

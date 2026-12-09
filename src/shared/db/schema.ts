@@ -1019,3 +1019,66 @@ export const libraryDocs = sqliteTable("library_docs", {
   sourceUrl: text("source_url"),
   createdAt: createdAt(),
 });
+
+/**
+ * One row per day (UTC) of site-wide counts for the Admin scoreboard: how many accounts, new sign-ups, students who used
+ * something, AI calls and failures, server errors. Counts only; nobody is named. Kept 13 months.
+ */
+export const dailyStats = sqliteTable("daily_stats", {
+  day: text("day").primaryKey(),
+  accounts: integer("accounts").notNull().default(0),
+  signups: integer("signups").notNull().default(0),
+  active: integer("active").notNull().default(0),
+  aiCalls: integer("ai_calls").notNull().default(0),
+  aiFailures: integer("ai_failures").notNull().default(0),
+  errors: integer("errors").notNull().default(0),
+});
+
+export const FEEDBACK_KINDS = ["feedback", "idea", "pulse", "leaving"] as const;
+
+/**
+ * What students tell us: free feedback, feature ideas others can vote on, the one-question pulse (rating only; a null
+ * rating means "not now"), and why someone left. "leaving" rows have no student (the account is being deleted).
+ * Admin shows them without names.
+ */
+export const feedbackItems = sqliteTable(
+  "feedback_items",
+  {
+    id: id(),
+    studentId: text("student_id").references(() => students.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: FEEDBACK_KINDS }).notNull(),
+    message: text("message"),
+    rating: integer("rating"),
+    status: text("status", { enum: ["new", "done"] })
+      .notNull()
+      .default("new"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("feedback_kind_idx").on(t.kind, t.createdAt)],
+);
+
+export const ideaVotes = sqliteTable(
+  "idea_votes",
+  {
+    ideaId: text("idea_id")
+      .notNull()
+      .references(() => feedbackItems.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.ideaId, t.studentId] })],
+);
+
+/** What the site costs to run: one row per bill (month "YYYY-MM", what it was for, amount in cents). Typed in by the owner. */
+export const costEntries = sqliteTable(
+  "cost_entries",
+  {
+    id: id(),
+    month: text("month").notNull(),
+    label: text("label").notNull(),
+    cents: integer("cents").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("cost_month_idx").on(t.month)],
+);

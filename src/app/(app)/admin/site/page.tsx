@@ -22,6 +22,7 @@ import {
   SignupModeForm,
   TestEmailButton,
 } from "@/features/admin/admin-forms";
+import { ProviderCards } from "@/features/admin/provider-cards";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export default function AdminSitePage() {
@@ -191,6 +192,8 @@ async function Site() {
           </div>
         </CardContent>
       </Card>
+
+      <ProviderCards />
 
       <Card size="sm" className="lg:col-span-2">
         <CardHeader>

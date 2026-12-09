@@ -68,6 +68,11 @@ export default function PrivacyPage() {
               Gemini with your key to write the answer. The search happens on this server and the search index is
               deleted with your account.
             </li>
+            <li>
+              Feedback, ideas and one-question surveys you send are shown to the site owner without your name, and are
+              deleted with your account. The optional &quot;why are you leaving&quot; note is kept with no link to you.
+              The site also keeps day-level counts (how many students used it, how many errors), never who or what.
+            </li>
           </ul>
         </section>
 

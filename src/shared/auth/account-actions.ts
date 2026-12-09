@@ -13,6 +13,7 @@ import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
 import { deleteAccountAndData, deleteSessionsFor, findAccountById, setPassword, setStudentName } from "./accounts";
+import { addLeavingNote } from "@/shared/feedback/feedback";
 import { hashPassword, verifyPassword } from "./password";
 import { currentSession, currentSessionToken, endSession } from "./session";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
@@ -71,6 +72,7 @@ export async function deleteMyAccount(_prev: ActionResult | null, formData: Form
   const who = await accountWithPassword(text(formData, "currentPassword"));
   if (!who.ok) return { ok: false, message: who.message };
 
+  addLeavingNote(db, text(formData, "leaving"));
   const studentId = deleteAccountAndData(db, who.id);
   if (studentId) {
     await deleteStudentUploads(studentId);

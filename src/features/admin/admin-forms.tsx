@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { AdminResult } from "@/shared/auth/admin-actions";
 import {
+  adminAddCost,
   adminAddLibraryDoc,
   adminBackupNow,
   adminCreateInvite,
@@ -13,7 +14,11 @@ import {
   adminMarkVerified,
   adminOneTimePassword,
   adminResendVerification,
+  adminRemoveCost,
+  adminRestartSite,
   adminRevokeInvite,
+  adminSaveConnection,
+  adminSetFeedbackDone,
   adminSendReset,
   adminSendTestEmail,
   adminSetAdmin,
@@ -302,6 +307,128 @@ export function DeleteLibraryDocButton({ docId, title }: { docId: string; title:
         {pending ? "Removing…" : "Remove"}
       </Button>
       <Result state={state} />
+    </form>
+  );
+}
+
+export function ConnectionForm({
+  provider,
+  saved,
+  app,
+  tokenHelp,
+}: {
+  provider: "fly" | "resend";
+  saved: boolean;
+  app?: string;
+  tokenHelp: string;
+}) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSaveConnection, null);
+  return (
+    <form action={run} className="space-y-2">
+      <input type="hidden" name="provider" value={provider} />
+      {provider === "fly" && (
+        <label className="block space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Fly app name</span>
+          <Input name="app" defaultValue={app} maxLength={60} />
+        </label>
+      )}
+      <label className="block space-y-1 text-sm">
+        <span className="text-xs text-muted-foreground">
+          {saved ? "Replace the saved key (it can't be shown again)" : "Key"}: {tokenHelp}
+        </span>
+        <Input
+          name="token"
+          type="password"
+          autoComplete="off"
+          placeholder={saved ? "Saved ••••••••" : "Paste the key"}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        {saved && (
+          <Button type="submit" name="remove" value="1" size="sm" variant="outline" disabled={pending}>
+            Remove saved key
+          </Button>
+        )}
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function RestartSiteButton() {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(() => adminRestartSite(), null);
+  return (
+    <form
+      action={run}
+      onSubmit={(e) => {
+        if (!window.confirm("Restart the site now? Everyone is disconnected for about half a minute."))
+          e.preventDefault();
+      }}
+      className="space-y-2"
+    >
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? "Restarting…" : "Restart the site"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function DoneButton({ id, done }: { id: string; done: boolean }) {
+  const [, run, pending] = useActionState<AdminResult, FormData>(adminSetFeedbackDone, null);
+  return (
+    <form action={run}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="done" value={done ? "0" : "1"} />
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {done ? "Reopen" : "Mark done"}
+      </Button>
+    </form>
+  );
+}
+
+export function AddCostForm({ labels, month }: { labels: readonly string[]; month: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminAddCost, null);
+  return (
+    <form action={run} className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Month</span>
+          <Input name="month" type="month" defaultValue={month} required />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">What for</span>
+          <Input name="label" list="cost-labels" defaultValue={labels[0]} maxLength={60} required />
+          <datalist id="cost-labels">
+            {labels.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Amount in dollars</span>
+          <Input name="amount" inputMode="decimal" placeholder="5.00" required />
+        </label>
+      </div>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Adding…" : "Add bill"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function RemoveCostButton({ id }: { id: string }) {
+  const [, run, pending] = useActionState<AdminResult, FormData>(adminRemoveCost, null);
+  return (
+    <form action={run}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" size="sm" variant="ghost" disabled={pending}>
+        Remove
+      </Button>
     </form>
   );
 }

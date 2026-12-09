@@ -7,6 +7,9 @@ import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { isDemoActive } from "@/shared/data/demo";
+import { pulseDue } from "@/shared/feedback/feedback";
+import { db } from "@/shared/db/client";
+import { PulseCard } from "@/features/feedback/components";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
 import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
@@ -57,8 +60,10 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
     );
   }
 
+  const askPulse = !demo && pulseDue(db, student.id);
   return (
     <>
+      {askPulse && <PulseCard />}
       {setup && (
         <div className="mx-auto mb-4 w-full max-w-3xl">
           <SetupChecklist {...setup} />

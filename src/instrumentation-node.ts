@@ -38,6 +38,8 @@ function startAlertChecks() {
         import("@/shared/email/send"),
         import("@/shared/email/config"),
       ]);
+      const { rollUp } = await import("@/shared/health/daily");
+      rollUp(db);
       await sendUrgentAlerts(db, healthTiles(healthSummary(db), readServerFacts()), sendEmail, emailConfig().appUrl);
     } catch {
       // Shows up on the Admin page as a site error.

@@ -27,6 +27,18 @@ import { testEmailMessage } from "@/shared/email/templates";
 import { pdfText } from "@/shared/knowledge/pdf-text";
 import { addLibraryDoc, deleteLibraryDoc } from "@/shared/knowledge/library";
 import { LIBRARY_KINDS } from "@/shared/db/schema";
+import { flyRestart } from "@/shared/connections/providers";
+import {
+  connectionToken,
+  flyAppName,
+  PROVIDERS,
+  removeConnection,
+  saveConnection,
+  setFlyAppName,
+} from "@/shared/connections/store";
+import { getSecretKey } from "@/shared/secrets/key";
+import { setDone } from "@/shared/feedback/feedback";
+import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
 import { isSignupPolicy, setSignupPolicy } from "./site-settings";
 
@@ -250,4 +262,67 @@ export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormDa
   if (!deleteLibraryDoc(db, text(formData, "docId"))) return { ok: false, message: "That document is already gone." };
   log(admin, "removed a library document", title);
   return done(`Removed "${title}".`);
+}
+
+/** Saves, replaces or removes the key for Fly or Resend (and the Fly app name). The key is never shown again. */
+export async function adminSaveConnection(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const provider = PROVIDERS.find((p) => p === text(formData, "provider"));
+  if (!provider) return { ok: false, message: "Unknown service." };
+  if (text(formData, "remove")) {
+    removeConnection(db, provider);
+    log(admin, "removed a saved key", provider);
+    return done(`Removed the saved ${provider === "fly" ? "Fly" : "Resend"} key.`);
+  }
+  const token = text(formData, "token").trim();
+  const app = text(formData, "app").trim();
+  if (provider === "fly" && app) {
+    if (!/^[a-z0-9-]{1,60}$/i.test(app)) return { ok: false, message: "That doesn't look like a Fly app name." };
+    setFlyAppName(db, app);
+  }
+  if (!token)
+    return provider === "fly" && app ? done("Saved the app name.") : { ok: false, message: "Paste a key first." };
+  if (token.length < 10 || token.length > 2000) return { ok: false, message: "That doesn't look like a key." };
+  saveConnection(db, provider, token, getSecretKey());
+  log(admin, "saved a key", provider);
+  return done(`Saved. The ${provider === "fly" ? "Fly" : "Resend"} key is stored encrypted and won't be shown again.`);
+}
+
+/** Restarts the site's server on Fly (about half a minute offline). */
+export async function adminRestartSite(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const token = connectionToken(db, "fly", getSecretKey());
+  if (!token) return { ok: false, message: "Save a Fly key first." };
+  const result = await flyRestart(token, flyAppName(db));
+  if (result.ok) log(admin, "restarted the site", flyAppName(db));
+  return result.ok ? done(result.message) : result;
+}
+
+/** Marks a feedback note or idea done (or open again). */
+export async function adminSetFeedbackDone(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const done_ = text(formData, "done") === "1";
+  setDone(db, text(formData, "id"), done_);
+  log(admin, done_ ? "marked feedback done" : "reopened feedback");
+  return done(done_ ? "Marked done." : "Reopened.");
+}
+
+/** Records one bill (Fly, Resend, domain...) for a month. */
+export async function adminAddCost(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const r = addCost(db, {
+    month: text(formData, "month"),
+    label: text(formData, "label"),
+    amount: text(formData, "amount"),
+  });
+  if (!r.ok) return r;
+  log(admin, "added a cost", text(formData, "label"));
+  return done("Added.");
+}
+
+export async function adminRemoveCost(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  removeCost(db, text(formData, "id"));
+  log(admin, "removed a cost");
+  return done("Removed.");
 }
