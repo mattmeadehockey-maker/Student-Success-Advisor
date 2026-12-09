@@ -58,7 +58,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}>
             <ChatLauncher />
           </Suspense>
-          <MobileFab />
+          <Suspense fallback={null}>
+            <MobileFab />
+          </Suspense>
           <Suspense fallback={null}>
             <DismissedSync />
           </Suspense>
