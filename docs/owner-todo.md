@@ -171,6 +171,6 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] After your next real Canvas sync that brings in a new score, open Notifications: you should see one line per course like "Quiz 4 posted: 88%. COMM 1000 moved from 91.2% to 91.6% (A-)." It stays for 14 days. A course synced for the first time makes no alert, and it is part of the Grades switch in Settings → Account. Tested with a fake Canvas; not seen with a real one.
 
-## Exam heads-up (N5)
+## Exam heads-up (N5, live v61)
 
 - [ ] When a real exam is within 7 days, Notifications shows it with the score it needs, like "To reach your B+ goal you need about 78% on it." (no goal: "To hold your B- ..."; out of reach: a kind line that says so). It assumes your other coming work goes at your current pace, so it is a guide, not a promise. Checked on a copy of the demo data; no change to do.
