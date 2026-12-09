@@ -8,7 +8,7 @@ import type { HealthKind, KindSummary } from "./log";
 export type Level = "good" | "warn" | "bad";
 
 export interface Tile {
-  key: "errors" | "backups" | "disk" | "email" | "sync" | "ai" | "signin";
+  key: "errors" | "backups" | "disk" | "email" | "sync" | "ai" | "signin" | "canvas";
   label: string;
   level: Level;
   /** What is happening, in a few words. */
@@ -28,6 +28,8 @@ export interface ServerFacts {
   production: boolean;
   /** Off-site backup: null when not set up, else how the last push went (day as "YYYY-MM-DD"). */
   offsite?: { lastOkDay: string | null; failure: string | null } | null;
+  /** The latest nightly comparison of our grades with Canvas's own, or null when none has run. */
+  canvasCompare?: { compared: number; differs: number } | null;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -99,6 +101,25 @@ export function healthTiles(summaries: KindSummary[], facts: ServerFacts, now: D
     }
   }
   tiles.push(backups);
+
+  // Our grades against Canvas's own (fresh scores only)
+  const cc = facts.canvasCompare;
+  if (cc && cc.compared > 0) {
+    const share = cc.differs / cc.compared;
+    tiles.push({
+      key: "canvas",
+      label: "Grades vs Canvas",
+      level: cc.differs === 0 ? "good" : cc.differs >= 2 && share >= 0.25 ? "bad" : "warn",
+      headline:
+        cc.differs === 0
+          ? `All ${plural(cc.compared, "course")} match Canvas`
+          : `${cc.differs} of ${plural(cc.compared, "course")} differ from Canvas`,
+      hint:
+        cc.differs === 0
+          ? ""
+          : "Our grade maths or syllabus reading may be off for some courses (counts only; no names are kept). Tell whoever builds the site; students see an amber note on those courses.",
+    });
+  }
 
   // Disk
   if (facts.diskFree !== null) {

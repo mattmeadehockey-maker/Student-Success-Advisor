@@ -323,6 +323,13 @@
       "when": 1798800000000,
       "tag": "0046_answer_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798900000000,
+      "tag": "0047_canvas_compare",
+      "breakpoints": true
     }
   ]
 }

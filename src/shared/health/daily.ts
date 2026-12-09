@@ -7,6 +7,7 @@
 import { and, desc, eq, gte, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, dailyStats, healthEvents, usageEvents } from "@/shared/db/schema";
+import { compareWithCanvas, type CanvasCompare } from "./canvas-compare";
 
 const DAY = 86_400_000;
 /** Scoreboard days are kept this long (13 months). */
@@ -23,6 +24,8 @@ export interface DailyRow {
   aiCalls: number;
   aiFailures: number;
   errors: number;
+  canvasCompared: number;
+  canvasDiffers: number;
 }
 
 /** Recomputes every day from the first account (or 13 months back) to today. Cheap: a handful of grouped queries. */
@@ -88,6 +91,13 @@ export function rollUp(db: Db, now: Date = new Date()): void {
       .all()
       .map((r) => [r.day, r]),
   );
+  // Tonight's Canvas comparison; earlier days keep the count they were given then (it can't be rebuilt later).
+  let canvasNow: CanvasCompare = { compared: 0, differs: 0 };
+  try {
+    canvasNow = compareWithCanvas(db, now);
+  } catch {
+    // Leave today's count at 0 rather than lose the rest of the roll-up.
+  }
   let total = before;
   const rows: DailyRow[] = [];
   for (let t = Date.parse(`${start}T00:00:00Z`); ymd(new Date(t)) <= today; t += DAY) {
@@ -104,12 +114,26 @@ export function rollUp(db: Db, now: Date = new Date()): void {
       aiCalls: live ? (aiCalls.get(d) ?? 0) : (old?.aiCalls ?? 0),
       aiFailures: live ? (aiFails.get(d) ?? 0) : (old?.aiFailures ?? 0),
       errors: live ? (errs.get(d) ?? 0) : (old?.errors ?? 0),
+      canvasCompared: d === today ? canvasNow.compared : (old?.canvasCompared ?? 0),
+      canvasDiffers: d === today ? canvasNow.differs : (old?.canvasDiffers ?? 0),
     });
   }
   db.transaction((tx) => {
     for (const r of rows) tx.insert(dailyStats).values(r).onConflictDoUpdate({ target: dailyStats.day, set: r }).run();
     tx.delete(dailyStats).where(lt(dailyStats.day, earliestAllowed)).run();
   });
+}
+
+/** The most recent day that compared any courses with Canvas, or null when none has. */
+export function latestCanvasCompare(db: Db): (CanvasCompare & { day: string }) | null {
+  const row = db
+    .select()
+    .from(dailyStats)
+    .where(sql`${dailyStats.canvasCompared} > 0`)
+    .orderBy(desc(dailyStats.day))
+    .limit(1)
+    .get();
+  return row ? { day: row.day, compared: row.canvasCompared, differs: row.canvasDiffers } : null;
 }
 
 /** The newest `days` rows, oldest first. */

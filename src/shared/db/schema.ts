@@ -1135,6 +1135,9 @@ export const dailyStats = sqliteTable("daily_stats", {
   aiCalls: integer("ai_calls").notNull().default(0),
   aiFailures: integer("ai_failures").notNull().default(0),
   errors: integer("errors").notNull().default(0),
+  /** Courses with a fresh Canvas score that night, and how many of them our grade differs from. Counts only. */
+  canvasCompared: integer("canvas_compared").notNull().default(0),
+  canvasDiffers: integer("canvas_differs").notNull().default(0),
 });
 
 export const FEEDBACK_KINDS = ["feedback", "idea", "pulse", "leaving"] as const;

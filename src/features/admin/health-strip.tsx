@@ -1,5 +1,6 @@
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
+import { latestCanvasCompare } from "@/shared/health/daily";
 import { readServerFacts } from "@/shared/health/facts";
 import { healthSummary, pruneHealth, recentFailures } from "@/shared/health/log";
 import { healthTiles, summaryLine, type Level } from "@/shared/health/status";
@@ -21,7 +22,10 @@ const BOX: Record<Level, string> = {
 export async function HealthStrip() {
   const { timezone } = await getCurrentStudent();
   pruneHealth(db);
-  const tiles = healthTiles(healthSummary(db), readServerFacts());
+  const tiles = healthTiles(healthSummary(db), {
+    ...readServerFacts(),
+    canvasCompare: latestCanvasCompare(db),
+  });
   const failures = recentFailures(db, 10);
   const fmt = (d: Date) =>
     d.toLocaleString("en-US", {

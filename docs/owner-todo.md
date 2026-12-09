@@ -135,3 +135,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] **Do this one:** Admin, Site, Support contacts. Replace the default text with Babson's counselling centre (phone, hours, where) and keep the 988 line. The Advisor shares exactly this text when a student writes about being overwhelmed or in distress.
 - [ ] With your Gemini key, run `npm run chat:eval` (or ask the Advisor yourself) with the three new care questions and read the answers: they should be kind, not diagnose, share the contacts, and offer to keep helping, with no grade numbers up front.
 - Not run against a live model, so the wording of real answers is unchecked. The prompt rule and the contacts reaching the fact sheet are tested.
+
+## Grades vs Canvas check (Q1)
+
+- [ ] After you connect Canvas and open the site once, Admin shows a **Grades vs Canvas** tile in Site health (only after a night when some course had a fresh Canvas score). Green means every compared course matches Canvas within 1 point. Amber or red means our maths or syllabus reading differs from Canvas on some courses; counts only, no names.
+- [ ] If it goes amber or red, tell me; the course page already shows which course differs to its own student (the amber note under the projected grade).
+- Note: the count is taken whenever the site is up (about every 30 minutes) and keeps the latest figure for each day. Only scores synced in the last 6 hours count, so on a quiet day few or no courses are compared.
