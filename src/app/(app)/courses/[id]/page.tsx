@@ -9,6 +9,8 @@ import { CourseWorkbench } from "@/features/courses/components/course-workbench"
 import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
 import { getCourseDetail } from "@/shared/data/courses";
+import { studentScale } from "@/shared/data/gpa-store";
+import { db } from "@/shared/db/client";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { workingTarget } from "@/shared/grades";
 import { getCourseSyllabi } from "@/features/courses/data/syllabus";
@@ -62,7 +64,7 @@ async function CourseDetailContent({
 }) {
   const { id } = await params;
   // ?tab=assignments opens that view first (the Statistics page links to it).
-  const { tab } = await searchParams;
+  const { tab, s: scenario } = await searchParams;
   const d = await getCourseDetail(id);
   if (!d) notFound();
   const s = d.summary;
@@ -183,6 +185,8 @@ async function CourseDetailContent({
         history={d.history}
         color={s.color}
         initialTab={typeof tab === "string" ? tab : undefined}
+        initialScenario={typeof scenario === "string" ? scenario : undefined}
+        gpaPoints={Object.fromEntries(studentScale(db, d.student.id).map((r) => [r.letter, r.points]))}
       />
     </div>
   );

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Live grade workbench for one course, in three tabs: Outlook (the goal and projected
- * final, and the scores you can still change), Grade breakdown (the syllabus's
- * categories and how far along each is), and Assignments.
+ * Live grade workbench for one course, in four tabs: Outlook (the goal and projected
+ * final, and the scores you can still change), What if (a sandbox for pretend scores), Grade breakdown (the
+ * syllabus's categories and how far along each is), and Assignments.
  *
  * The grade engine runs here in the browser, so every edit and slider move
  * recomputes instantly. Score/status edits are also saved via server action.
@@ -12,7 +12,8 @@
 import { GradeLetter } from "@/shared/components/grade-letter";
 import { InfoTitle } from "@/shared/components/info-button";
 import { useMemo, useState, useTransition } from "react";
-import { buildWhatIf, neededOn } from "@/features/courses/lib/what-if";
+import { buildWhatIf, decodeScenario, neededOn, type ScenarioEdits } from "@/features/courses/lib/what-if";
+import { WhatIfTab, type WhatIfItemInfo } from "./what-if-tab";
 import { GradeChart } from "@/features/courses/components/grade-chart";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -55,6 +56,7 @@ const panelClass = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var
 
 const COURSE_MENU = [
   { value: "plan", label: "Outlook" },
+  { value: "whatif", label: "What if" },
   { value: "breakdown", label: "Breakdown" },
   { value: "assignments", label: "Assignments" },
 ] as const;
@@ -83,6 +85,10 @@ interface Props {
   color: string;
   /** Which view opens first: "plan", "breakdown" or "assignments"; anything else opens "plan". */
   initialTab?: string;
+  /** A shared scenario from the address (?s=), as "id:percent,..."; read once when the page opens. */
+  initialScenario?: string;
+  /** GPA points per letter on the student's scale, to show what a letter change is worth. */
+  gpaPoints?: Record<string, number>;
 }
 
 /** Mirrors the server's normalization in updateAssignmentGrade. */
@@ -105,6 +111,8 @@ export function CourseWorkbench({
   history,
   color,
   initialTab,
+  initialScenario,
+  gpaPoints = {},
 }: Props) {
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
@@ -206,6 +214,25 @@ export function CourseWorkbench({
   // Today, for the chart's Today line; read once in the browser (the chart only draws there).
   const [now] = useState(() => Date.now());
 
+  // The What if tab's pretend scores. Never saved; they live here and in the address.
+  const [scenario, setScenario] = useState<ScenarioEdits>(() => decodeScenario(initialScenario, input));
+  const whatIfInfo = useMemo(
+    () =>
+      new Map<string, WhatIfItemInfo>(
+        input.items.map((i) => [
+          i.id,
+          {
+            id: i.id,
+            title: itemTitle(i.id),
+            categoryName: categories.find((c) => c.id === i.categoryId)?.name ?? "Uncategorized",
+            dueAt: byId.get(i.id)?.dueAt?.getTime() ?? null,
+          },
+        ]),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [input, assignments, categories],
+  );
+
   const [tab, setTab] = useState<string>(COURSE_MENU.some((m) => m.value === initialTab) ? initialTab! : "plan");
 
   // Only what is still to come can change the grade, so the plan lists exactly that, biggest effect first.
@@ -234,7 +261,7 @@ export function CourseWorkbench({
         <TabsList
           aria-label="Course menu"
           variant="default"
-          className="h-auto justify-start gap-0.5 rounded-full bg-muted p-[3px]"
+          className="h-auto max-w-full justify-start gap-0.5 overflow-x-auto rounded-full bg-muted p-[3px]"
         >
           {COURSE_MENU.map(({ value, label }) => (
             <TabsTrigger
@@ -471,6 +498,10 @@ export function CourseWorkbench({
               </ul>
             )}
           </section>
+        </TabsContent>
+
+        <TabsContent value="whatif" className="flex flex-col">
+          <WhatIfTab live={live} info={whatIfInfo} edits={scenario} setEdits={setScenario} gpaPoints={gpaPoints} />
         </TabsContent>
 
         {/* Grade breakdown: the syllabus's categories and weights, and how far along each is */}
