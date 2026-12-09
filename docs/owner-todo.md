@@ -107,7 +107,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Copy the address after changing a score and open it in a private window: the same scenario should come back (it needs you signed in, since it is your course).
 - [ ] Not in this version, as agreed: pretend assignments, drop rules marked on rows, saved scenarios, and "talk this through" with the Advisor. Also not modeled: a syllabus rule like "final replaces your lowest midterm" (the course page already warns about those).
 
-## Outside uptime monitor (G3)
+## Outside uptime monitor (G3, live v51)
 
 - [ ] **Do this one soon:** follow section 7a of `docs/running-the-site.md`. Make a free UptimeRobot or Better Stack account, watch `https://studentsuccessadvisor.com/healthz`, alert your email (and a text address if you want), fire after 2 failed checks, then test it once with a bad URL.
 - [ ] Paste the monitor page link into Admin, Site, External monitor.
