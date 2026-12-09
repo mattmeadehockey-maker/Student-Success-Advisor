@@ -12,6 +12,10 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { studentScale } from "@/shared/data/gpa-store";
+import { applyBabsonPreset } from "@/shared/settings/preset-actions";
+import { babsonPlan } from "@/shared/settings/preset";
+import { BABSON_PRESET } from "@/shared/gpa/presets";
+import { Button } from "@/shared/ui/button";
 import { loadHistory } from "@/features/data/transcript/history";
 
 export const metadata: Metadata = { title: "Grades & GPA" };
@@ -34,9 +38,48 @@ async function GradingDetails() {
   const rows = studentScale(db, student.id);
   const isDefault = JSON.stringify(rows) === JSON.stringify(DEFAULT_SCALE_ROWS);
   const hasTranscript = loadHistory(db, student.id, rows) !== null;
+  const plan = babsonPlan(db, student.id);
 
   return (
     <>
+      {plan && (
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Babson preset</CardTitle>
+            <CardDescription className="text-xs">
+              At Babson? Fill in the honors lines, the Dean&apos;s list and the 128 credits to graduate in one step.
+              Your own lines stay; anything it would replace is marked below before you apply.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {plan.upToDate ? (
+              <p className="text-sm text-muted-foreground">The Babson settings are already in place.</p>
+            ) : (
+              <form action={applyBabsonPreset} className="space-y-3">
+                <ul className="divide-y rounded-md border text-sm">
+                  {plan.changes.map((c) => (
+                    <li key={c.what} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <span>{c.what}</span>
+                      <span className="text-muted-foreground">
+                        {c.from} → <span className="font-medium text-foreground">{c.to}</span>
+                        {c.overwrites && (
+                          <span className="ml-2 text-amber-700 dark:text-amber-300">replaces yours</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Button type="submit">Apply Babson preset</Button>
+              </form>
+            )}
+            {BABSON_PRESET.notes.map((n) => (
+              <p key={n} className="text-xs text-muted-foreground">
+                {n}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       <Card size="sm">
         <CardHeader>
           <CardTitle>Letters</CardTitle>
