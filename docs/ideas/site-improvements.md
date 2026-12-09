@@ -904,6 +904,72 @@ Verify: npm test.
 Follow the shared rules in docs/ideas/site-improvements.md.
 ```
 
+<a id="q11"></a>
+
+### Q11. A "What if" tab on every course · M · high · $0
+
+The Outlook tab already has sliders, but only for work still to come, and they start at the student's usual score.
+Students also ask other questions: what if that exam gets regraded, what if I skip the next quiz, what if the
+professor adds an extra-credit assignment, or what do I need on the final for a B+. A fourth tab, a sandbox, answers
+all of them without touching the real grade. It is a good fit for growth too: "what do I need on the final" is the
+question students search for, and a shareable answer is easy to show a friend.
+
+**What already exists to build on**
+
+- `src/features/courses/lib/what-if.ts` (`buildWhatIf`, `neededOn`) and `whatIf(live, overrides)` in the grade
+  engine. These handle drops, weights and extra credit the same way the real grade does.
+- `ScoreOverrides` in `src/shared/grades/types.ts`. A scenario is just a set of overrides.
+- `COURSE_MENU` and the `?tab=` deep link in `course-workbench.tsx` and `courses/[id]/page.tsx`. Adding a tab is one
+  menu entry.
+- `src/features/progress/components/letter-what-if.tsx` already does what-ifs for the GPA, so the look can match.
+
+**What the tab could hold** (pick 3 to 4 for the first version)
+
+1. **Change any score.** Graded items included, for a regrade or a late fix. Tap a score and type a new one, or mark
+   it excused or zero. Changed rows show the real score crossed out next to the new one.
+2. **"What do I need on…"** Pick an item (usually the final), pick a target letter, and see the score needed. If it
+   can't be done, say so plainly, and say what the best possible letter is. `neededOn` already does the maths.
+3. **Add a pretend assignment.** Name, category, points. Covers extra credit, a surprise quiz, or a syllabus item
+   Canvas hasn't posted yet. It only lives in the scenario.
+4. **Quick presets.** "Everything left at my usual", "Everything left at 100%", "Everything left at 70%", "Skip one
+   (score 0)". One tap fills every row.
+5. **Before and after.** The real grade and the what-if grade side by side, with the letter change and the
+   difference in GPA points, so a student sees what one exam is worth to their GPA.
+6. **Drop rules shown.** When a drop-lowest rule decides which score counts, mark the dropped row, so it's clear why
+   a bad score didn't hurt.
+7. **Save and name scenarios** (later). "Best case" and "Worst case", kept per course. Needs a small table, which
+   becomes migration 0047 or later, scoped by `student_id`. Start without saving: keep the scenario in the URL
+   (`?tab=whatif&s=...`) so it survives a reload and can be shared.
+8. **Ask the Advisor** (later). A "Talk this through" button sends the scenario to the chat, so the Advisor can
+   explain it. The chat tools in `src/features/chat/lib/tools.ts` already run what-ifs.
+
+**Design choices to settle**
+
+- Merge or split. Either a new "What if" tab with the Outlook sliders moved into it (Outlook keeps the projection and
+  the cushion), or a fourth tab beside them. The first keeps the course page to 3 tabs; the second is quicker.
+- Make it obvious this is pretend: a tinted panel, a "What if" label on every figure, and a "Reset to real grades"
+  button.
+- Nothing in the sandbox is ever written to grades. Only saved scenarios (item 7) touch the database.
+
+```text
+Task: add a "What if" tab to the course page: a sandbox where the student can change any score (graded or not),
+see the grade needed on one item for a target letter, and apply quick presets, without changing real grades.
+Files: src/features/courses/components/course-workbench.tsx (COURSE_MENU, a new tab panel; split it into
+src/features/courses/components/what-if-tab.tsx), src/features/courses/lib/what-if.ts (add pure helpers for
+"score needed for letter X on item Y", presets, and graded overrides), what-if.test.ts.
+Reuse: whatIf(live, overrides) and ScoreOverrides from src/shared/grades, neededOn, buildWhatIf, the letter scale
+from the course, GradeLetter, the slider and figure styles from the Outlook tab, letter-what-if.tsx for the look.
+State: keep the scenario in React state and mirror it to the URL (?tab=whatif&s=...). No database writes.
+Done when: the tab opens from ?tab=whatif; editing a graded score moves the what-if grade and shows the real score
+beside it; "What do I need on [item] for [letter]" gives a number, or says it can't be done and names the best letter;
+presets fill every row; "Reset" returns to real grades; drops and extra credit agree with the real grade when no
+overrides are set.
+Verify: npm test (new cases: a graded override, the needed score including a drop rule, impossible targets, extra
+credit), npm run typecheck and lint, then a browser check on a copy of data/demo.db with CHEM 201 at phone and
+desktop widths.
+Follow the shared rules in docs/ideas/site-improvements.md.
+```
+
 ---
 
 # Appendix
@@ -1210,8 +1276,8 @@ line plus the shared rules.
 
 ---
 
-**Count:** 155 ideas: 40 in the main list and 115 in the appendix. That is the first list's 148 plus 7 new ones:
-I11, N15, D9, P7, N16, E9 and X6.
+**Count:** 156 ideas: 41 in the main list and 115 in the appendix. That is the first list's 148 plus 8 new ones:
+I11, N15, D9, P7, N16, E9, X6 and Q11.
 
 **Summary**
 
