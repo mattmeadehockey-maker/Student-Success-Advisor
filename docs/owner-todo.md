@@ -151,3 +151,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - Design note: the app already graded a Canvas course from Canvas's assignment groups until a syllabus is confirmed, and replaced them when one is. So no maths or data changed; this step only labels it.
 - [ ] After you connect Canvas with a course that has no syllabus, check the Gradebook card shows a small "From Canvas" tag and the course page says "From Canvas: upload the syllabus to confirm the weights and rules." Both disappear once the syllabus is imported.
+
+## Empty pages (I8, live v58)
+
+- Nothing for you to do. A new account with no courses now sees one sentence and one link on Home, Calendar, Gradebook, GPA and Notifications, and the link matches the setup checklist (connect your course site first, then a syllabus).
