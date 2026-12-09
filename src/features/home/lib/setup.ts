@@ -37,7 +37,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
       title: "Upload your first syllabus",
       detail: f.geminiKeySet
         ? "Gemini reads the grading breakdown and dates; you check them before they’re saved."
-        : "First add your free Gemini key (no card needed), then upload: Gemini reads the grading breakdown and dates and you check them before they’re saved.",
+        : "First add your free Gemini key (a minute, no card, we walk you through it), then upload: Gemini reads the grading breakdown and dates and you check them before they’re saved.",
       href: f.geminiKeySet ? "/settings/uploads" : "/settings/ai",
       done: f.syllabusCount > 0,
     },

@@ -32,7 +32,7 @@ const fail = (message: string, status: number) =>
 
 function chatError(error: unknown): string {
   if (error instanceof GeminiApiError && error.status === 400)
-    return "Gemini couldn't answer that. Try rephrasing it, or check your key in Settings → Links & API connectors.";
+    return "Gemini couldn't answer that. Try rephrasing it, or check your key in Settings → AI key.";
   return describeGeminiError(error, "your answer", "Getting");
 }
 
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     return fail(`Keep questions under ${MAX_QUESTION_LENGTH.toLocaleString()} characters.`, 400);
 
   const gemini = resolveGemini(student.id);
-  if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → Links & API connectors to use chat.", 400);
+  if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → AI key to use chat.", 400);
 
   const history = listChat(db, student.id, HISTORY_FOR_MODEL);
   const scope = scopeFor(student.id, text(body.semesterId), text(body.courseId));

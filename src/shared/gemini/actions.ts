@@ -8,6 +8,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { saveGeminiKey } from "@/shared/integrations/gemini-store";
 import { getSecretKey } from "@/shared/secrets/key";
+import { resolveGemini } from "./config";
 import { checkGeminiKey } from "./key";
 import { verifyGeminiKey } from "./verify";
 
@@ -25,7 +26,17 @@ export async function saveGeminiApiKey(_prev: ActionResult | null, formData: For
   if (!live.ok) return { ok: false, message: live.message };
   saveGeminiKey(db, student.id, getSecretKey(), check.key);
   refreshEverywhere();
-  return { ok: true, message: "Saved. Your key works." };
+  return { ok: true, message: "Key works. The Advisor is ready." };
+}
+
+/** Checks the key already in use with Google, without changing anything, so a student can see it still works. */
+export async function testGeminiApiKey(): Promise<ActionResult> {
+  const student = await getCurrentStudent();
+  const { apiKey } = resolveGemini(student.id);
+  if (!apiKey) return { ok: false, message: "No key yet. Paste one below and save it." };
+  const live = await verifyGeminiKey(apiKey);
+  if (!live.ok) return { ok: false, message: live.message };
+  return { ok: true, message: "Key works. The Advisor is ready." };
 }
 
 export async function removeGeminiApiKey(): Promise<ActionResult> {

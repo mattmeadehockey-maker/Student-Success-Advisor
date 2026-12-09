@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { SettingsScreen } from "@/shared/settings/parts";
 import { GeminiKeyForm } from "@/shared/gemini/gemini-key-form";
 import { geminiStatus } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { buttonVariants } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "AI key" };
@@ -22,21 +24,96 @@ export default function AiKeyPage() {
   );
 }
 
+const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
+const GOOGLE_TERMS_URL = "https://ai.google.dev/gemini-api/terms";
+
+/** A three-step guide ending in the key box: open AI Studio, make a key, paste it and test it. */
 async function KeyCard() {
   const student = await getCurrentStudent();
   const gemini = geminiStatus(student.id);
+  const hasKey = gemini.source !== "none";
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>Gemini key</CardTitle>
-        <CardDescription className="text-xs">
-          Until you add one, the Advisor and the syllabus and transcript uploads stay locked. Getting a key is free and
-          takes about a minute.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <GeminiKeyForm source={gemini.source} model={gemini.model} />
-      </CardContent>
-    </Card>
+    <>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>{hasKey ? "Your Gemini key" : "Get your free Gemini key"}</CardTitle>
+          <CardDescription className="text-xs">
+            {hasKey
+              ? "Use the test button to check that it still works, or paste a new key to replace it."
+              : "Until you add one, the Advisor and the syllabus and transcript uploads stay locked. It's free, needs no card, and takes about a minute."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ol className="space-y-5 text-sm">
+            <Step n={1} title="Open Google AI Studio">
+              <p className="text-muted-foreground">
+                Sign in with a Google account. A personal one is safest; some school accounts have this switched off.
+              </p>
+              <a
+                href={AI_STUDIO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+              >
+                Open AI Studio <ExternalLink aria-hidden />
+              </a>
+            </Step>
+            <Step n={2} title="Create a key and copy it">
+              <p className="text-muted-foreground">
+                Choose <b className="font-medium text-foreground">Create API key</b>. If it asks for a project, pick or
+                create one. Then use the copy button next to the new key.
+              </p>
+            </Step>
+            <Step n={3} title="Paste it here and test it">
+              <GeminiKeyForm source={gemini.source} model={gemini.model} />
+            </Step>
+          </ol>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>What the key is used for</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-xs text-muted-foreground">
+          <p>
+            Google sees what you ask the Advisor, the grade details it needs to answer, and any syllabus or transcript
+            PDF you upload. Nobody else uses your key, and it is never shown again once saved.
+          </p>
+          <p>
+            On Google&apos;s free tier, Google may use what it receives to improve its products, so don&apos;t upload
+            anything you wouldn&apos;t want that.{" "}
+            <a
+              href={GOOGLE_TERMS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium underline underline-offset-4"
+            >
+              Google&apos;s Gemini API terms
+            </a>
+            .
+          </p>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span
+        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+        aria-hidden
+      >
+        {n}
+      </span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <h3 className="font-medium">
+          <span className="sr-only">Step {n}: </span>
+          {title}
+        </h3>
+        {children}
+      </div>
+    </li>
   );
 }

@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { SecretInput } from "@/shared/ui/secret-input";
 import { Label } from "@/shared/ui/label";
 import type { ActionResult } from "@/features/courses/actions";
-import { removeGeminiApiKey, saveGeminiApiKey } from "@/shared/gemini/actions";
+import { removeGeminiApiKey, saveGeminiApiKey, testGeminiApiKey } from "@/shared/gemini/actions";
 import { cn } from "@/shared/lib/utils";
 
 /**
@@ -17,8 +17,9 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(saveGeminiApiKey, null as ActionResult | null);
   const [removing, startRemove] = useTransition();
+  const [testing, startTest] = useTransition();
   const [removed, setRemoved] = useState<ActionResult | null>(null);
-  const busy = pending || removing;
+  const busy = pending || removing || testing;
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,7 +33,7 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
     if (state?.ok) formRef.current?.reset();
   }, [state]);
 
-  const result = pending ? null : (removed ?? state);
+  const result = pending || testing ? null : (removed ?? state);
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-2" aria-busy={busy} autoComplete="off">
@@ -72,6 +73,22 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
           {pending && <Loader2 className="animate-spin" aria-hidden />}
           {pending ? "Checking…" : "Save key"}
         </Button>
+        {source !== "none" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              startTest(async () => {
+                setRemoved(await testGeminiApiKey());
+              })
+            }
+          >
+            {testing && <Loader2 className="animate-spin" aria-hidden />}
+            {testing ? "Testing…" : "Test my key"}
+          </Button>
+        )}
       </div>
       {result && (
         <p
@@ -82,10 +99,7 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Reads your syllabi and transcript, free with no card. Get a key at <b>aistudio.google.com/apikey</b> → Create
-        API key. On Google&apos;s free tier, uploaded PDFs may be used by Google to improve its products, so don&apos;t
-        upload anything you wouldn&apos;t want that. Your key is checked, then stored encrypted on the server and never
-        shown again. Model: {model}.
+        Your key is checked with Google, then stored encrypted on the server and never shown again. Model: {model}.
       </p>
     </form>
   );
