@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentStudent } from "@/shared/data/courses";
+import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { eq } from "drizzle-orm";
 import { students } from "@/shared/db/schema";
@@ -28,17 +28,18 @@ const NOT_FOUND: ChatChange = { ok: false, message: "That chat wasn't found." };
 export async function openConversation(
   conversationId: string,
 ): Promise<{ chat: Conversation; messages: ChatMessage[] } | null> {
-  const student = await getCurrentStudent();
-  const id = chatId.safeParse(conversationId);
-  if (!id.success) return null;
-  const chat = getConversation(db, student.id, id.data);
-  return chat ? { chat, messages: listChat(db, student.id, chat.id) } : null;
+  return withDemoReadsAllowed(async () => {
+    const student = await getCurrentStudent();
+    const id = chatId.safeParse(conversationId);
+    if (!id.success) return null;
+    const chat = getConversation(db, student.id, id.data);
+    return chat ? { chat, messages: listChat(db, student.id, chat.id) } : null;
+  }); // only reads, so the public demo allows it
 }
 
 /** The Pinned, Recent and Archive lists, fresh (after a chat ends or a list changes). */
 export async function getConversationLists(): Promise<ConversationLists> {
-  const student = await getCurrentStudent();
-  return listConversations(db, student.id);
+  return withDemoReadsAllowed(async () => listConversations(db, (await getCurrentStudent()).id)); // only reads
 }
 
 /**
