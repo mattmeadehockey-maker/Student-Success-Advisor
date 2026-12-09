@@ -3,7 +3,9 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { listDaily, rollUp, scoreboard } from "@/shared/health/daily";
+import { FunnelCard } from "@/features/admin/funnel-card";
 import { ScoreboardCharts } from "@/features/admin/scoreboard-charts";
+import { activationFunnel } from "@/shared/usage/funnel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export default function ScoreboardPage() {
@@ -29,6 +31,7 @@ async function Scoreboard() {
   rollUp(db);
   const s = scoreboard(db);
   const points = listDaily(db, 60);
+  const funnel = activationFunnel(db);
   const change = s.signups7 - s.signupsPrev7;
   return (
     <div className="space-y-4">
@@ -68,6 +71,7 @@ async function Scoreboard() {
           </div>
         </CardContent>
       </Card>
+      <FunnelCard funnel={funnel} />
       {points.length >= 2 ? (
         <ScoreboardCharts
           points={points.map((p) => ({ day: p.day, accounts: p.accounts, signups: p.signups, active: p.active }))}
