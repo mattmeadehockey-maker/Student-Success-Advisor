@@ -125,7 +125,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Admin, Feedback shows how many answers got the mark in the last 7 and 30 days. Only the count is kept, never the question.
 - Not checked in a real run: this needs a live Gemini key, so only the checker, the parsing and the on-screen mark were tested.
 
-## More Advisor tools (K3)
+## More Advisor tools (K3, live v53)
 
 - [ ] With your Gemini key, try: "What GPA do I get if I finish ECON in a B?", "Does my lowest quiz get dropped?", "What is due next?", "How high or low could my GPA go?". Each should quote an exact figure that matches the GPA and course pages.
 - Not run against a live model: the four tools are tested directly, not through Gemini choosing them.
