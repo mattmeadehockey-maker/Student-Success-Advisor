@@ -95,7 +95,9 @@ export const students = sqliteTable("students", {
   priorCredits: integer("prior_credits"),
   gradeScale: text("grade_scale", { mode: "json" }).$type<{ letter: string; minPercent: number; points: number }[]>(),
   /** Latin-honors GPA cutoffs the student set (lowest to highest); null means the defaults in shared/gpa/honors.ts. */
-  honorsCutoffs: text("honors_cutoffs", { mode: "json" }).$type<{ label: string; minGpa: number }[]>(),
+  honorsCutoffs: text("honors_cutoffs", { mode: "json" }).$type<
+    { label: string; minGpa: number; scope?: "semester" }[]
+  >(),
   /** Credits needed to graduate, for the GPA path (null when not given). */
   creditsRequired: integer("credits_required"),
   /** Daily study-hours cap for the old study plan (removed 2026-12-08); unused, kept so no live data is lost. */

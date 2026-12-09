@@ -6,7 +6,15 @@
 export interface HonorLevel {
   label: string;
   minGpa: number;
+  /**
+   * What the line is measured against. Absent means the cumulative GPA (honors, scholarships). "semester" lines (a
+   * dean's list) are measured against one semester's GPA and are never honors levels.
+   */
+  scope?: "semester";
 }
+
+/** A GPA line the student keeps: their honors levels plus any of their own (scholarship minimums, dean's list). */
+export type GpaLine = HonorLevel;
 
 /** Lowest to highest. */
 export const DEFAULT_HONORS: readonly HonorLevel[] = [
@@ -31,13 +39,13 @@ export function honorsStatus(gpa: number | null, levels: readonly HonorLevel[]):
   return { earned, next };
 }
 
-export const MAX_HONOR_LEVELS = 6;
+export const MAX_HONOR_LEVELS = 8;
 const MAX_LABEL = 40;
 
 /**
- * Checks the honors levels a student typed: any number from none to six, each with a name and a minimum GPA from 0 to
- * 4.5. Names can't repeat and neither can GPAs. Returned lowest first. `null` input means "use the suggested levels";
- * an empty list means "my school has no honors".
+ * Checks the GPA lines a student typed: any number from none to eight, each with a name, a minimum GPA from 0 to 4.5
+ * and optionally `scope: "semester"`. Names can't repeat, and neither can GPAs within one scope. Returned lowest
+ * first. `null` input means "use the suggested levels"; an empty list means "no lines".
  */
 export function checkHonors(
   input: unknown,
@@ -57,15 +65,26 @@ export function checkHonors(
     const minGpa = typeof r.minGpa === "number" ? r.minGpa : Number.NaN;
     if (!Number.isFinite(minGpa) || minGpa < 0 || minGpa > 4.5)
       return { ok: false, message: `${label}: the minimum GPA must be 0 to 4.5.` };
-    levels.push({ label, minGpa });
+    if (r.scope !== undefined && r.scope !== null && r.scope !== "semester" && r.scope !== "cumulative")
+      return { ok: false, message: `${label}: choose cumulative or semester.` };
+    levels.push(r.scope === "semester" ? { label, minGpa, scope: "semester" } : { label, minGpa });
   }
   levels.sort((a, b) => a.minGpa - b.minGpa);
-  for (let i = 1; i < levels.length; i++)
-    if (levels[i].minGpa === levels[i - 1].minGpa)
-      return { ok: false, message: "Each level needs a different minimum GPA." };
+  const seen = new Set<string>();
+  for (const l of levels) {
+    const key = `${l.scope ?? "cumulative"}:${l.minGpa}`;
+    if (seen.has(key)) return { ok: false, message: "Each line needs a different minimum GPA." };
+    seen.add(key);
+  }
   return { ok: true, levels };
 }
 
-/** The levels to show: the student's own (an empty list means no honors), or the suggested ones when never set. */
+/** Every GPA line to show: the student's own (an empty list means none), or the suggested honors when never set. */
+export const gpaLines = (saved: readonly GpaLine[] | null | undefined): readonly GpaLine[] => saved ?? DEFAULT_HONORS;
+
+/**
+ * The honors levels: the cumulative lines only (a semester line such as a dean's list is not an honors level). The
+ * student's own list, or the suggested ones when never set.
+ */
 export const honorLevels = (saved: readonly HonorLevel[] | null | undefined): readonly HonorLevel[] =>
-  saved ?? DEFAULT_HONORS;
+  saved ? saved.filter((l) => l.scope !== "semester") : DEFAULT_HONORS;

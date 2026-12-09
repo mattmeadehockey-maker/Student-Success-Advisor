@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { GradeLetter } from "@/shared/components/grade-letter";
+import { Sparkline } from "@/shared/components/sparkline";
 import { StandingBadge } from "@/shared/components/standing-badge";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import { officialLine } from "@/shared/lib/course-name";
@@ -11,47 +11,66 @@ import { SemesterList, type SemesterItem } from "./semester-list";
 
 const creditsText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-/** One course as a row: where it stands, its goal and what is next. */
-function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
+const goalWords = (c: SemesterCourseCard) =>
+  c.goalState === "none"
+    ? "No goal yet"
+    : c.goalState === "default"
+      ? `Goal ${c.targetGrade} (default)`
+      : `Goal ${c.targetGrade}`;
+
+/** One course as a card: its grade up front, where that leaves the goal, the trend and what is due next. */
+function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
+  const finished = c.final !== null;
+  const letter = finished ? c.final!.grade : c.current.letter;
   return (
-    <li>
+    <li className="min-w-0">
       <Link
         href={`/courses/${c.id}`}
-        className="group grid grid-cols-[auto_minmax(0,1fr)_7rem] items-center gap-x-4 px-1 py-3 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[auto_minmax(0,1fr)_7rem_6.5rem] md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.3fr)_7rem_6.5rem]"
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card p-5 pl-6 shadow-[var(--shadow-box)] transition-colors hover:border-rule-strong focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} aria-hidden />
-        <div className="min-w-0">
-          <div className="truncate font-medium group-hover:underline">{c.code}</div>
-          <div className="truncate text-xs text-muted-foreground">{officialLine(c)}</div>
-        </div>
-        <div className="hidden min-w-0 truncate text-xs text-muted-foreground md:block">
-          {c.nextDeadline ? (
-            <>
-              Next: <span className="text-foreground">{c.nextDeadline.title}</span> ·{" "}
-              {dueLabel(c.nextDeadline.dueAt, now, timezone)}
-            </>
-          ) : (
-            "Nothing scheduled"
+        <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: c.color }} aria-hidden />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="truncate font-semibold group-hover:underline">{c.code}</div>
+            <div className="truncate text-xs text-muted-foreground">
+              {officialLine(c)}
+              {c.gradedCredits != null && ` · ${creditsText(c.gradedCredits)} cr`}
+            </div>
+          </div>
+          {!finished && (
+            <Sparkline points={c.history} color={c.color} width={88} height={30} label={`Grade trend for ${c.code}`} />
           )}
         </div>
-        <div className="flex flex-col items-end gap-0.5 text-right">
-          {c.final ? (
-            <GradeLetter grade={c.final.grade} className="text-lg" />
+
+        <div className="mt-4 flex items-baseline gap-3">
+          <span className="text-4xl font-semibold tracking-tight">{letter ?? "—"}</span>
+          {finished ? (
+            <span className="text-sm text-muted-foreground">Final grade</span>
           ) : (
-            <>
-              <GradeLetter grade={c.current.letter} className="text-lg" />
-              <div className="text-xs text-muted-foreground tabular-nums">
-                {formatPercent(c.current.percent)} · goal{" "}
-                {c.goalState === "none"
-                  ? "not set"
-                  : c.goalState === "default"
-                    ? `${c.targetGrade} (default)`
-                    : c.targetGrade}
-              </div>
-            </>
+            <span className="figure text-2xl text-muted-foreground">{formatPercent(c.current.percent)}</span>
           )}
         </div>
-        <StandingBadge standing={c.standing} className="hidden w-full justify-center sm:inline-flex" />
+
+        {!finished && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-medium">{goalWords(c)}</span>
+            <StandingBadge standing={c.standing} />
+          </div>
+        )}
+        {!finished && c.goalState !== "none" && <p className="mt-1.5 text-xs text-muted-foreground">{c.path.short}</p>}
+
+        <div className="mt-auto pt-4">
+          <div className="border-t pt-3 text-xs text-muted-foreground">
+            {c.nextDeadline ? (
+              <>
+                Next · <span className="text-foreground">{c.nextDeadline.title}</span> ·{" "}
+                {dueLabel(c.nextDeadline.dueAt, now, timezone)}
+              </>
+            ) : (
+              "Nothing due"
+            )}
+          </div>
+        </div>
       </Link>
     </li>
   );
@@ -63,9 +82,9 @@ export async function CoursesTab() {
   const now = new Date();
 
   const gridFor = (cards: SemesterCourseCard[]) => (
-    <ul className="divide-y rounded-[var(--radius-panel)] border bg-card px-5 shadow-[var(--shadow-box)]">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((c) => (
-        <CourseRow key={c.id} c={c} now={now} timezone={student.timezone} />
+        <CourseCard key={c.id} c={c} now={now} timezone={student.timezone} />
       ))}
     </ul>
   );

@@ -14,6 +14,7 @@ interface Row {
   key: number;
   label: string;
   minGpa: string;
+  scope: "cumulative" | "semester";
 }
 
 const MODES: { id: Mode; label: string }[] = [
@@ -24,7 +25,7 @@ const MODES: { id: Mode; label: string }[] = [
 
 let nextKey = 0;
 const toRows = (levels: readonly HonorLevel[]): Row[] =>
-  levels.map((l) => ({ key: nextKey++, label: l.label, minGpa: String(l.minGpa) }));
+  levels.map((l) => ({ key: nextKey++, label: l.label, minGpa: String(l.minGpa), scope: l.scope ?? "cumulative" }));
 
 /**
  * Honors levels: use the suggested Latin-honors ones, type your school's own (any names, up to six), or none. They
@@ -45,7 +46,11 @@ export function HonorsForm({ honors }: { honors: readonly HonorLevel[] | null })
         ? null
         : mode === "none"
           ? []
-          : rows.map((r) => ({ label: r.label, minGpa: r.minGpa.trim() === "" ? Number.NaN : Number(r.minGpa) }));
+          : rows.map((r) => ({
+              label: r.label,
+              minGpa: r.minGpa.trim() === "" ? Number.NaN : Number(r.minGpa),
+              ...(r.scope === "semester" ? { scope: "semester" } : {}),
+            }));
     const fd = new FormData();
     // NaN isn't JSON; send it as null so the server rejects it with a message.
     fd.set(
@@ -112,6 +117,20 @@ export function HonorsForm({ honors }: { honors: readonly HonorLevel[] | null })
                   className="w-32"
                 />
               </div>
+              <div className="space-y-1">
+                <Label htmlFor={`honor-scope-${r.key}`} className="text-xs">
+                  Measured against
+                </Label>
+                <select
+                  id={`honor-scope-${r.key}`}
+                  value={r.scope}
+                  onChange={(e) => setRow(r.key, { scope: e.target.value as Row["scope"] })}
+                  className="h-9 rounded-md border bg-card px-2 text-sm"
+                >
+                  <option value="cumulative">Cumulative GPA</option>
+                  <option value="semester">Each semester&apos;s GPA</option>
+                </select>
+              </div>
               <Button
                 type="button"
                 variant="ghost"
@@ -129,9 +148,9 @@ export function HonorsForm({ honors }: { honors: readonly HonorLevel[] | null })
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setRows((rs) => [...rs, { key: nextKey++, label: "", minGpa: "" }])}
+                onClick={() => setRows((rs) => [...rs, { key: nextKey++, label: "", minGpa: "", scope: "cumulative" }])}
               >
-                <Plus aria-hidden /> Add a level
+                <Plus aria-hidden /> Add a line
               </Button>
             )}
             <Button type="button" variant="ghost" size="sm" onClick={() => setRows(toRows(DEFAULT_HONORS))}>

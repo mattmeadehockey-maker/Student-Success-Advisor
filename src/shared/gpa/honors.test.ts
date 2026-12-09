@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkHonors, DEFAULT_HONORS, honorLevels, honorsStatus } from "./honors";
+import { checkHonors, DEFAULT_HONORS, gpaLines, honorLevels, honorsStatus } from "./honors";
 
 describe("honorsStatus", () => {
   it("finds the level reached and the next one", () => {
@@ -53,12 +53,32 @@ describe("checkHonors", () => {
         { label: "B", minGpa: 3 },
       ]).ok,
     ).toBe(false);
-    expect(checkHonors(Array.from({ length: 7 }, (_, i) => ({ label: `L${i}`, minGpa: 3 + i / 10 }))).ok).toBe(false);
+    expect(checkHonors(Array.from({ length: 9 }, (_, i) => ({ label: `L${i}`, minGpa: 3 + i / 10 }))).ok).toBe(false);
     expect(checkHonors("x").ok).toBe(false);
   });
   it("uses saved levels, the suggested ones when never set, and none when saved empty", () => {
     expect(honorLevels(null)).toBe(DEFAULT_HONORS);
     expect(honorLevels([{ label: "X", minGpa: 3 }])).toHaveLength(1);
     expect(honorLevels([])).toEqual([]);
+  });
+});
+
+describe("semester GPA lines", () => {
+  const lines = [
+    { label: "Cum laude", minGpa: 3.5 },
+    { label: "Dean's list", minGpa: 3.5, scope: "semester" as const },
+  ];
+  it("lets a semester line share a GPA with a cumulative one, and keeps its scope", () => {
+    expect(checkHonors(lines)).toEqual({ ok: true, levels: lines });
+    expect(checkHonors([{ label: "X", minGpa: 3, scope: "cumulative" }])).toEqual({
+      ok: true,
+      levels: [{ label: "X", minGpa: 3 }],
+    });
+    expect(checkHonors([{ label: "X", minGpa: 3, scope: "weekly" }]).ok).toBe(false);
+  });
+  it("leaves semester lines out of the honors levels but not out of the GPA lines", () => {
+    expect(honorLevels(lines)).toEqual([lines[0]]);
+    expect(gpaLines(lines)).toEqual(lines);
+    expect(gpaLines(null)).toBe(DEFAULT_HONORS);
   });
 });

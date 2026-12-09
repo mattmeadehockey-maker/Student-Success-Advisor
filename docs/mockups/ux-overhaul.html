@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UX overhaul mockups</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+  :root {
+    --background: #f5f5f7; --foreground: #1d1d1f; --card: #fff; --primary: #7d6035; --accent: #f1eadb;
+    --muted: #efeff3; --muted-foreground: #6e6e73; --border: #e4e4e9; --rule-strong: #d2d2d8;
+    --radius-panel: 1.125rem; --shadow-box: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .04);
+    --good: #037a3b; --good-bg: #e8f5ed; --warn: #b06100; --warn-bg: #fdf3e4; --bad: #c4553f;
+    --c1: #a0453a; --c2: #3f78c0; --c3: #2b8a5a; --c4: #7c6bc0; --c5: #c9674d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--background); color: var(--foreground); font-size: 14px; line-height: 1.45; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .top { position: sticky; top: 0; z-index: 10; background: rgb(245 245 247 / .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 12px 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .top h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 600; }
+  .track { display: inline-flex; background: var(--muted); border-radius: 999px; padding: 3px; gap: 2px; }
+  .track button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted-foreground); }
+  .track button[aria-pressed="true"] { background: #fff; color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / .08); font-weight: 500; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px; }
+  section.screen { display: none; }
+  section.screen.on { display: block; }
+  .variant { display: none; }
+  .variant.on { display: block; }
+  .vhead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 16px; gap: 16px; flex-wrap: wrap; }
+  .vhead h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+  .vhead p { margin: 4px 0 0; color: var(--muted-foreground); max-width: 720px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-panel); box-shadow: var(--shadow-box); padding: 24px; }
+  .caps { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 500; }
+  .muted { color: var(--muted-foreground); }
+  .figure { font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
+  .good { color: var(--good); } .warn { color: var(--warn); }
+  .pill-good { background: var(--good-bg); color: var(--good); } .pill-warn { background: var(--warn-bg); color: var(--warn); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .grid { display: grid; gap: 16px; }
+  .note { font-size: 12px; color: var(--muted-foreground); margin-top: 28px; border-top: 1px dashed var(--rule-strong); padding-top: 12px; }
+  .info { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--rule-strong); font-size: 12px; color: var(--muted-foreground); position: relative; cursor: help; }
+  .info .tip { display: none; position: absolute; bottom: 130%; right: -8px; width: 240px; background: #1d1d1f; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 12px; z-index: 5; text-align: left; }
+  .info:hover .tip { display: block; }
+  .btn { border: 1px solid var(--border); background: #fff; border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .phone { width: 375px; border: 10px solid #1d1d1f; border-radius: 36px; background: var(--background); overflow: hidden; height: 720px; overflow-y: auto; }
+  .phone-inner { padding: 16px 14px; }
+  /* Advisor */
+  .composer { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--rule-strong); border-radius: 16px; padding: 12px 12px 12px 18px; box-shadow: var(--shadow-box); }
+  .composer input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 15px; background: transparent; }
+  .send { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--primary); color: #fff; }
+  .chatrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; }
+  .chatrow:hover { background: var(--muted); }
+  .chatrow .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .habit { border: 1px solid #e8dcc3; background: linear-gradient(180deg, #fbf7ef, #fff); border-radius: 16px; padding: 16px 18px; }
+  /* Courses */
+  .ccard { background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-box); padding: 18px; position: relative; overflow: hidden; }
+  .ccard .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .letter { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 8px; background: var(--muted); font-weight: 600; }
+  /* GPA */
+  .scale { position: relative; height: 96px; margin: 24px 6px 8px; }
+  .scale .axis { position: absolute; left: 0; right: 0; top: 34px; height: 6px; border-radius: 6px; background: var(--muted); }
+  .scale .band { position: absolute; top: 34px; height: 6px; border-radius: 6px; background: #d9c9a8; }
+  .scale .mk { position: absolute; top: 24px; transform: translateX(-50%); text-align: center; font-size: 11px; }
+  .scale .mk i { display: block; width: 2px; height: 26px; margin: 0 auto; background: var(--foreground); }
+  .scale .line { position: absolute; top: 14px; height: 46px; border-left: 1.5px dashed var(--rule-strong); }
+  .scale .line span { position: absolute; top: -16px; left: 4px; white-space: nowrap; font-size: 11px; color: var(--muted-foreground); }
+  .wi { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: #fff; min-width: 150px; }
+  .seg { display: inline-flex; gap: 2px; background: var(--muted); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: transparent; padding: 3px 7px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground); }
+  .seg button.on { background: #fff; color: var(--foreground); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+  /* Assignments */
+  .arow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; border-top: 1px solid var(--border); align-items: center; cursor: pointer; }
+  .arow:first-child { border-top: 0; }
+  .arow .meta { grid-column: 2; font-size: 12px; color: var(--muted-foreground); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .arow .sc { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-variant-numeric: tabular-nums; }
+  .arow .ic { grid-row: 1 / span 2; width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; }
+  .edit { grid-column: 1 / -1; display: none; gap: 10px; align-items: center; padding-top: 10px; flex-wrap: wrap; }
+  .arow.open .edit { display: flex; }
+  .edit input, .edit select { font: inherit; border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 8px; }
+  .catgroup summary { list-style: none; display: flex; justify-content: space-between; padding: 12px 14px; cursor: pointer; font-weight: 500; }
+  .catgroup summary::-webkit-details-marker { display: none; }
+  .catgroup { border-top: 1px solid var(--border); }
+  .catgroup:first-child { border-top: 0; }
+  @media (max-width: 760px) { main { padding: 16px; } .top { padding: 10px 14px; } .panel[style*="260px 1fr"] { grid-template-columns: 1fr !important; } .phone { width: 100%; max-width: 375px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>UX overhaul mockups</h1>
+  <div class="track" id="screens">
+    <button data-s="advisor" aria-pressed="true">Advisor</button>
+    <button data-s="courses">Courses</button>
+    <button data-s="gpa">GPA</button>
+    <button data-s="outlook">Outlook + chart</button>
+    <button data-s="assign">Assignments</button>
+  </div>
+  <div class="track" id="variants">
+    <button data-v="a" aria-pressed="true">Version A</button>
+    <button data-v="b">Version B</button>
+  </div>
+  <span class="muted" style="font-size:12px">Demo data. Hover the ⓘ icons; tap assignments and GPA letters.</span>
+</div>
+
+<main>
+<!-- ============================ ADVISOR ============================ -->
+<section class="screen on" id="s-advisor">
+  <div class="variant on" data-v="a">
+    <div class="vhead"><div><h2>A · Centered "search" home</h2><p>Every visit lands here. A different greeting line each time, one question to try, one habit, then your chats.</p></div></div>
+    <div style="max-width:720px;margin:24px auto 0">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:30px;font-weight:600;letter-spacing:-.02em">Hi Matthew,</div>
+        <div class="muted" style="font-size:18px;margin-top:4px" data-greet>what's on your mind before Friday's exam?</div>
+      </div>
+      <div class="composer">
+        <input placeholder="Ask anything about your courses…" />
+        <span class="info">i<span class="tip">Ask about your grades, deadlines, GPA or what you need on the next exam.</span></span>
+        <button class="send">↑</button>
+      </div>
+      <div style="text-align:center;margin-top:14px"><span class="chip">✦ What do I need on Exam 3 to keep an A in CHEM 201?</span></div>
+
+      <div class="habit" style="margin-top:28px">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="caps" style="color:var(--primary)">Today's habit · from your data</div>
+            <div style="font-weight:600;font-size:16px;margin-top:6px">Hand work in two days early</div>
+            <div class="muted" style="margin-top:4px">Your scores average <b style="color:var(--foreground)">6 points higher</b> on work turned in 2+ days before it's due (41 assignments).</div>
+          </div>
+          <button class="btn" onclick="this.textContent='Saved to Journal ✓';this.disabled=true">Save to Journal</button>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:28px">
+        <div>
+          <div class="caps" style="margin-bottom:6px">📌 Pinned · 2 of 3</div>
+          <div class="chatrow"><span class="t">Can I still get an A in FIN 3500?</span><span class="muted" style="font-size:12px">Dec 2</span><span class="muted">⋯</span></div>
+          <div class="chatrow"><span class="t">Plan for finals week</span><span class="muted" style="font-size:12px">Nov 28</span><span class="muted">⋯</span></div>
+        </div>
+        <div>
+          <div class="caps" style="margin-bottom:6px">Recent</div>
+          <div class="chatrow"><span class="t">What dropped my CHEM grade last week?</span><span class="muted" style="font-size:12px">2h ago</span><span class="muted">⋯</span></div>
+          <div class="chatrow"><span class="t">How many credits do I have left?</span><span class="muted" style="font-size:12px">9h ago</span><span class="muted">⋯</span></div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12px;text-align:center;margin-top:14px">Your recent chats appear here. Chats are archived after 1 day; pin up to 3 to keep them here. · <a href="#" style="color:var(--primary)">Archive (14)</a></div>
+    </div>
+
+    <div class="note">Inside a chat (same in both versions):</div>
+    <div class="panel" style="max-width:720px;margin:12px auto 0;padding:0;overflow:hidden">
+      <div class="row" style="padding:10px 14px;border-bottom:1px solid var(--border);background:#fff;position:sticky;top:0">
+        <button class="btn ghost">← All chats</button>
+        <span style="flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">What dropped my CHEM grade last week?</span>
+        <button class="btn ghost" title="Pin">📌</button>
+        <button class="btn primary">+ New chat</button>
+      </div>
+      <div style="padding:18px;height:120px" class="muted">…messages… (header and composer stay put while you scroll)</div>
+      <div style="padding:12px;border-top:1px solid var(--border)"><div class="composer" style="box-shadow:none"><input placeholder="Follow up…" /><button class="send">↑</button></div></div>
+    </div>
+  </div>
+
+  <div class="variant" data-v="b">
+    <div class="vhead"><div><h2>B · Chats in a side column</h2><p>Your chats live in a slim left column (like a mail app). The main area is the greeting, the question box, and the habit. On a phone, the chat list becomes a "Chats" button at the top.</p></div></div>
+    <div class="panel" style="padding:0;display:grid;grid-template-columns:260px 1fr;min-height:520px;overflow:hidden">
+      <aside style="border-right:1px solid var(--border);padding:16px 10px;background:#fafafb">
+        <button class="btn primary" style="width:100%;margin-bottom:14px">+ New chat</button>
+        <div class="caps" style="padding:0 12px 4px">Pinned</div>
+        <div class="chatrow"><span class="t">Can I still get an A in FIN 3500?</span></div>
+        <div class="chatrow"><span class="t">Plan for finals week</span></div>
+        <div class="caps" style="padding:14px 12px 4px">Recent</div>
+        <div class="chatrow"><span class="t">What dropped my CHEM grade?</span><span class="muted" style="font-size:11px">2h</span></div>
+        <div class="chatrow"><span class="t">Credits left to graduate</span><span class="muted" style="font-size:11px">9h</span></div>
+        <div class="muted" style="font-size:11px;padding:10px 12px;line-height:1.4">Recent chats appear here and are archived after 1 day. Pin up to 3 to keep them.</div>
+        <a href="#" style="color:var(--primary);font-size:12px;padding:0 12px">Archive (14) →</a>
+      </aside>
+      <div style="padding:56px 48px;display:flex;flex-direction:column;justify-content:center">
+        <div style="font-size:30px;font-weight:600;letter-spacing:-.02em">Hi Matthew,</div>
+        <div class="muted" style="font-size:18px;margin:4px 0 22px">anything you want to figure out today?</div>
+        <div class="composer"><input placeholder="Ask anything about your courses…" /><span class="info">i<span class="tip">Ask about your grades, deadlines, GPA or what you need on the next exam.</span></span><button class="send">↑</button></div>
+        <div style="margin-top:12px"><span class="chip">✦ Which course could move my GPA most this week?</span></div>
+        <div class="row" style="margin-top:36px;border-top:1px solid var(--border);padding-top:18px;align-items:flex-start">
+          <div style="font-size:22px">🌱</div>
+          <div style="flex:1">
+            <div style="font-weight:600">Test yourself instead of rereading</div>
+            <div class="muted">Practice recall beats rereading notes for exam scores. Try closing the book and writing what you remember for 10 minutes.</div>
+          </div>
+          <button class="btn" onclick="this.textContent='Saved ✓';this.disabled=true">Save to Journal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ COURSES ============================ -->
+<section class="screen" id="s-courses">
+  <div class="variant on" data-v="a">
+    <div class="vhead"><div><h2>A · Grade-first cards</h2><p>Big letter and percent, where you stand against your goal, a small trend line, and what's due next.</p></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><div><span style="font-weight:600;font-size:16px">Fall 2026</span> <span class="muted">· 5 courses · 15 credits · Semester GPA 3.67</span></div><span class="muted">⌄</span></div>
+    <div class="grid" id="coursesA" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+  </div>
+  <div class="variant" data-v="b">
+    <div class="vhead"><div><h2>B · Progress-to-goal cards</h2><p>Each card is one bar: where you are, where your goal's cutoff sits, and the letters on either side. No chart.</p></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><div><span style="font-weight:600;font-size:16px">Fall 2026</span> <span class="muted">· 5 courses · 15 credits · Semester GPA 3.67</span></div><span class="muted">⌄</span></div>
+    <div class="grid" id="coursesB" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))"></div>
+  </div>
+</section>
+
+<!-- ============================ GPA ============================ -->
+<section class="screen" id="s-gpa">
+  <div class="variant on" data-v="a">
+    <div class="vhead"><div><h2>A · Verdict → one scale → your lines → what-if</h2><p>One sentence first. Then a single scale with Now, Likely, your goals, honors and your own GPA lines all on it. Tap letters below to try outcomes.</p></div></div>
+    <div class="panel">
+      <div style="font-size:22px;line-height:1.35;max-width:860px;letter-spacing:-.01em">You're on pace for a <b data-sem>3.67</b> this semester, taking your cumulative GPA to <b data-cum>3.60</b>. <span style="color:var(--c1)">CHEM 201</span> is the one to watch: it's 1.2% above an A−.</div>
+      <div class="scale" id="scaleA"></div>
+      <div class="row muted" style="justify-content:space-between;font-size:12px;margin:0 6px"><span>3.30</span><span>3.50</span><span>3.70</span><span>3.90</span></div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:16px">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><div class="caps">Your GPA lines</div><button class="btn ghost" style="color:var(--primary)">+ Add a line</button></div>
+        <div id="linesA" style="margin-top:8px"></div>
+      </div>
+      <div class="panel">
+        <div class="caps">Credits toward graduation</div>
+        <div class="figure" style="font-size:40px;margin-top:6px">60 <span class="muted" style="font-size:18px">/ 128</span></div>
+        <div style="height:8px;background:var(--muted);border-radius:8px;margin:10px 0"><div style="width:47%;height:100%;background:var(--primary);border-radius:8px"></div><div style="width:12%;margin-left:47%;margin-top:-8px;height:8px;background:#d9c9a8;border-radius:8px"></div></div>
+        <div class="muted" style="font-size:12px">60 earned · 15 in progress · 53 to go</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><div class="caps">Try different letters</div><div class="muted" style="font-size:12px;margin-top:2px">Tap a letter. Nothing is saved.</div></div>
+        <div class="row"><div><span class="muted" style="font-size:12px">Semester</span> <b class="figure" style="font-size:22px" data-sem>3.67</b></div><div><span class="muted" style="font-size:12px">Cumulative</span> <b class="figure" style="font-size:22px" data-cum>3.60</b></div><button class="btn" data-reset>Reset</button></div></div>
+      <div class="row" id="whatifA" style="margin-top:14px;flex-wrap:wrap;align-items:stretch"></div>
+    </div>
+  </div>
+
+  <div class="variant" data-v="b">
+    <div class="vhead"><div><h2>B · Headline number with a checklist</h2><p>The likely finish is the hero; your lines are a pass/fail checklist next to it. The what-if is a table with letter switches.</p></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="panel">
+        <div class="caps">Likely cumulative GPA after this semester</div>
+        <div class="figure" style="font-size:64px;line-height:1.1;margin-top:6px" data-cum>3.60</div>
+        <div class="muted">Now 3.58 · Semester on pace for <b data-sem style="color:var(--foreground)">3.67</b> · Range 3.56 – 3.63</div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">Up from 3.58. <span style="color:var(--c1)">CHEM 201</span> is the swing course: an A adds +0.02, a B+ costs −0.02.</div>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><div class="caps">Your GPA lines</div><button class="btn ghost" style="color:var(--primary)">+ Add</button></div>
+        <div id="linesB" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;padding:0;overflow:hidden">
+      <div class="row" style="justify-content:space-between;padding:16px 20px"><div class="caps">What if I finish with…</div><button class="btn" data-reset>Reset</button></div>
+      <div id="whatifB"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ OUTLOOK ============================ -->
+<section class="screen" id="s-outlook">
+  <div class="variant on" data-v="a">
+    <div class="vhead"><div><h2>A · Headline summary + clean line chart</h2><p>No floating bar. One sentence with the numbers, the goal picker inline. Chart: round ticks, letter cutoffs on the right, weekly dates, soft fill.</p></div></div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:16px">
+        <div>
+          <div class="caps">Outlook · CHEM 201</div>
+          <div style="font-size:24px;letter-spacing:-.01em;margin-top:6px">On pace for <b>A</b> · <span class="figure" style="font-size:28px">94.3%</span> · <span class="good">0.3 pts of cushion</span></div>
+          <div class="muted" style="margin-top:4px">Based on your usual scores on the 4 assignments left (31% of the grade).</div>
+        </div>
+        <label class="row muted">Goal <select class="btn"><option>A</option><option>A−</option><option>B+</option></select></label>
+      </div>
+      <div class="caps" style="margin-top:26px">Path to A</div>
+      <div class="row muted" style="font-size:12px;gap:16px;margin:6px 0 4px"><span><svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="#a0453a" stroke-width="2.5"/></svg> Your grade</span><span><svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="#a0453a" stroke-width="2" stroke-dasharray="3 3"/></svg> At your pace</span></div>
+      <div id="chartA"></div>
+    </div>
+    <div class="panel" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div class="caps">What you can still change</div><div class="row"><button class="btn">Typical</button><button class="btn">Goal pace 93%</button><button class="btn">Perfect</button></div></div><div class="muted" style="margin-top:10px">…sliders for each remaining assignment…</div></div>
+  </div>
+  <div class="variant" data-v="b">
+    <div class="vhead"><div><h2>B · Three numbers + letter-zone chart</h2><p>Summary as three figures. Chart background is banded by letter (A zone, A− zone…) so you see which letter you're in at a glance.</p></div></div>
+    <div class="panel">
+      <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:0">
+        <div style="padding-right:20px"><div class="caps">Projected</div><div class="figure" style="font-size:40px">94.3% <span class="letter" style="font-size:16px;vertical-align:middle">A</span></div></div>
+        <div style="padding:0 20px;border-left:1px solid var(--border)"><div class="caps">Cushion over A</div><div class="figure good" style="font-size:40px">+0.3</div><div class="muted" style="font-size:12px">points of course grade</div></div>
+        <div style="padding-left:20px;border-left:1px solid var(--border)"><div class="caps">Goal</div><select class="btn" style="font-size:18px;margin-top:8px"><option>A</option><option>A−</option></select><div class="muted" style="font-size:12px;margin-top:4px">Need 93% avg on what's left</div></div>
+      </div>
+      <div id="chartB" style="margin-top:22px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ASSIGNMENTS ============================ -->
+<section class="screen" id="s-assign">
+  <div class="variant on" data-v="a">
+    <div class="vhead"><div><h2>A · One list, filter chips, tap to edit</h2><p>Same layout on desktop and phone. Category is a small tag, status an icon. Tap a row to change its score or status.</p></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(395px,1fr));align-items:start">
+      <div class="panel" style="padding:0;overflow:hidden">
+        <div class="row" style="padding:14px;gap:6px"><span class="chip" style="background:var(--foreground);color:#fff;border-color:var(--foreground)">Upcoming 4</span><span class="chip">Graded 23</span><span class="chip">All 27</span></div>
+        <div class="listA"></div>
+      </div>
+      <div class="phone"><div class="phone-inner"><div style="font-weight:600;font-size:17px;margin-bottom:10px">CHEM 201</div><div class="row" style="gap:6px;margin-bottom:10px"><span class="chip" style="background:var(--foreground);color:#fff;border-color:var(--foreground)">Upcoming</span><span class="chip">Graded</span><span class="chip">All</span></div><div class="panel listA" style="padding:0;overflow:hidden"></div></div></div>
+    </div>
+  </div>
+  <div class="variant" data-v="b">
+    <div class="vhead"><div><h2>B · Grouped by category</h2><p>Assignments sit under their syllabus category with its weight and average. Groups fold away; upcoming work is pinned at the top.</p></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(395px,1fr));align-items:start">
+      <div class="panel" style="padding:0;overflow:hidden" id="groupsB"></div>
+      <div class="phone"><div class="phone-inner"><div style="font-weight:600;font-size:17px;margin-bottom:10px">CHEM 201</div><div class="panel" style="padding:0;overflow:hidden" id="groupsBphone"></div></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+let screen = "advisor", variant = "a";
+function show() {
+  $$("section.screen").forEach(s => s.classList.toggle("on", s.id === "s-" + screen));
+  $$(".variant").forEach(v => v.classList.toggle("on", v.dataset.v === variant));
+  $$("#screens button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === screen));
+  $$("#variants button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === variant));
+}
+$$("#screens button").forEach(b => b.onclick = () => { screen = b.dataset.s; show(); });
+$$("#variants button").forEach(b => b.onclick = () => { variant = b.dataset.v; show(); });
+
+/* ---------- data ---------- */
+const SCALE = [["A",94,4],["A−",90,3.67],["B+",87,3.33],["B",84,3],["B−",80,2.67],["C+",77,2.33],["C",74,2]];
+const letterOf = p => (SCALE.find(s => p >= s[1]) || ["D",0,1])[0];
+const ptsOf = l => (SCALE.find(s => s[0] === l) || [0,0,1])[2];
+const courses = [
+  { code: "CHEM 201", name: "Organic Chemistry I", cr: 4, pct: 91.2, goal: "A", color: "var(--c1)", next: "Exam 3 · Fri Dec 11", spark: [100,96.7,97.1,97.9,95.4,95.6,94.9,95.3,94.5,91.2] },
+  { code: "FIN 3500", name: "Investments", cr: 3, pct: 88.0, goal: "B+", color: "var(--c2)", next: "Case 4 · Mon Dec 14", spark: [84,86,85,87,88,87.5,88] },
+  { code: "MKT 2100", name: "Consumer Behavior", cr: 3, pct: 95.1, goal: "A", color: "var(--c3)", next: "Nothing scheduled", spark: [92,93,95,94,96,95.1] },
+  { code: "AQM 2000", name: "Predictive Business Analytics", cr: 3, pct: 92.4, goal: "A", color: "var(--c4)", next: "Project 2 · Wed Dec 16", spark: [90,91,94,93,92,92.4] },
+  { code: "HIS 1100", name: "World History", cr: 2, pct: 89, goal: "Pass", color: "var(--c5)", next: "Essay · Thu Dec 10", spark: [86,88,90,89], pass: true },
+];
+const PRIOR = { gpa: 3.58, cr: 60 };
+
+function spark(vals, color, w = 120, h = 36) {
+  const lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+  const pts = vals.map((v, i) => [i / (vals.length - 1) * w, h - (v - lo) / (hi - lo) * h]);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p.join(",")).join(" ")}"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="3" fill="${color}"/></svg>`;
+}
+function status(c) {
+  if (c.pass) return `<span class="tag pill-good">Passing</span>`;
+  const cut = SCALE.find(s => s[0] === c.goal)[1], d = c.pct - cut;
+  return d >= 0 ? `<span class="tag pill-good">Goal ${c.goal} · on track</span>` : `<span class="tag pill-warn">Goal ${c.goal} · ${(-d).toFixed(1)} short</span>`;
+}
+$("#coursesA").innerHTML = courses.map(c => `
+  <div class="ccard"><div class="bar" style="background:${c.color}"></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div style="min-width:0"><div style="font-weight:600">${c.code}</div><div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name} · ${c.cr} cr</div></div>
+      ${spark(c.spark, c.color, 90, 30)}
+    </div>
+    <div class="row" style="margin:14px 0 10px;align-items:baseline"><span style="font-size:34px;font-weight:600;letter-spacing:-.02em">${c.pass ? "P" : letterOf(c.pct)}</span><span class="figure muted" style="font-size:22px">${c.pct.toFixed(1)}%</span></div>
+    ${status(c)}
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:12px" class="muted">Next · <span style="color:var(--foreground)">${c.next}</span></div>
+  </div>`).join("");
+$("#coursesB").innerHTML = courses.map(c => {
+  const lo = 80, hi = 100, pos = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  const goalCut = c.pass ? 70 : SCALE.find(s => s[0] === c.goal)[1];
+  const ticks = SCALE.filter(s => s[1] >= lo && s[1] <= hi).map(s => `<div style="position:absolute;left:${pos(s[1])}%;top:-2px;height:14px;border-left:1px solid #fff"></div><div class="muted" style="position:absolute;left:${pos(s[1])}%;top:16px;font-size:10px;transform:translateX(-50%)">${s[0]}</div>`).join("");
+  return `<div class="ccard" style="padding:16px 18px 24px"><div class="row" style="justify-content:space-between"><div class="row"><span style="width:10px;height:10px;border-radius:99px;background:${c.color}"></span><b>${c.code}</b><span class="muted" style="font-size:12px">${c.cr} cr</span></div><div class="row"><span class="letter">${c.pass ? "P" : letterOf(c.pct)}</span><span class="figure" style="font-size:20px">${c.pct.toFixed(1)}%</span></div></div>
+  <div style="position:relative;height:10px;background:var(--muted);border-radius:10px;margin:18px 0 22px">
+    <div style="position:absolute;left:0;width:${pos(c.pct)}%;top:0;bottom:0;border-radius:10px;background:${c.color};opacity:.85"></div>${ticks}
+    ${c.pass ? "" : `<div style="position:absolute;left:${pos(goalCut)}%;top:-6px;height:22px;border-left:2px dashed var(--foreground)"></div>`}
+  </div>
+  <div class="row" style="justify-content:space-between;font-size:12px">${status(c)}<span class="muted">${c.next}</span></div></div>`;
+}).join("");
+
+/* ---------- GPA ---------- */
+let picks = {};
+const likely = () => Object.fromEntries(courses.filter(c => !c.pass).map(c => [c.code, letterOf(c.pct)]));
+function calc(p) {
+  let q = 0, cr = 0;
+  courses.filter(c => !c.pass).forEach(c => { q += ptsOf(p[c.code]) * c.cr; cr += c.cr; });
+  return { sem: q / cr, cum: (PRIOR.gpa * PRIOR.cr + q) / (PRIOR.cr + cr) };
+}
+const lines = [
+  { label: "Merit scholarship", min: 3.3, scope: "Cumulative" },
+  { label: "Dean's list", min: 3.5, scope: "Semester" },
+  { label: "Cum laude", min: 3.5, scope: "Cumulative" },
+  { label: "Magna cum laude", min: 3.75, scope: "Cumulative" },
+];
+function renderGpa() {
+  const r = calc(picks);
+  $$("[data-sem]").forEach(e => e.textContent = r.sem.toFixed(2));
+  $$("[data-cum]").forEach(e => e.textContent = r.cum.toFixed(2));
+  const lo = 3.3, hi = 3.9, x = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
+  const tick = (v, color, w = 2) => `<div style="position:absolute;left:${x(v)};top:30px;height:24px;width:${w}px;transform:translateX(-50%);background:${color};border-radius:2px"></div>`;
+  const lab = (v, text, top, side, style = "") => `<div style="position:absolute;left:${x(v)};top:${top}px;font-size:11px;white-space:nowrap;transform:translateX(${side === "l" ? "calc(-100% - 4px)" : "4px"});${style}">${text}</div>`;
+  $("#scaleA").innerHTML = `<div class="axis" style="top:39px"></div><div class="band" style="top:39px;left:${x(3.56)};width:calc(${x(3.63)} - ${x(3.56)})"></div>
+    ${lines.filter(l => l.scope === "Cumulative").map(l => `<div class="line" style="left:${x(l.min)};top:14px;height:44px"><span style="top:-14px">${l.label} ${l.min.toFixed(2)}</span></div>`).join("")}
+    ${tick(3.58, "var(--muted-foreground)")}${tick(3.62, "#b9a57f")}${tick(r.cum, "var(--primary)", 3)}
+    ${lab(3.58, "Now 3.58", 58, "l", "color:var(--muted-foreground)")}
+    ${lab(r.cum, "Likely " + r.cum.toFixed(2), 58, "r", "color:var(--primary);font-weight:600")}
+    ${lab(3.62, "If you hit your goals 3.62", 74, "r", "color:var(--muted-foreground)")}
+    ${lab(3.56, "Range 3.56–3.63", 74, "l", "color:var(--muted-foreground)")}`;
+  const lineHtml = (b) => lines.map(l => {
+    const v = l.scope === "Semester" ? r.sem : r.cum, d = v - l.min;
+    const st = d >= 0.1 ? ["Safe", "pill-good"] : d >= 0 ? ["Close", "pill-warn"] : d > -0.15 ? ["At risk", "pill-warn"] : ["Out of reach", ""];
+    return `<div class="row" style="padding:10px 0;border-top:1px solid var(--border)"><span style="flex:1">${b ? (d >= 0 ? "✅ " : "⬜ ") : ""}<b style="font-weight:500">${l.label}</b> <span class="muted" style="font-size:12px">${l.scope.toLowerCase()} ≥ ${l.min.toFixed(2)}</span></span><span class="muted" style="font-size:12px;font-variant-numeric:tabular-nums">${d >= 0 ? "+" : ""}${d.toFixed(2)}</span><span class="tag ${st[1]}">${st[0]}</span></div>`;
+  }).join("");
+  $("#linesA").innerHTML = lineHtml(false);
+  $("#linesB").innerHTML = lineHtml(true);
+  const letters = ["A", "A−", "B+", "B", "B−"];
+  $("#whatifA").innerHTML = courses.filter(c => !c.pass).map(c => `<div class="wi" style="border-top:3px solid ${c.color}"><div class="row" style="justify-content:space-between"><b>${c.code}</b><span class="muted" style="font-size:12px">${c.cr} cr</span></div><div class="seg">${letters.map(l => `<button class="${picks[c.code] === l ? "on" : ""}" data-c="${c.code}" data-l="${l}">${l}</button>`).join("")}</div><div class="muted" style="font-size:11px">Likely ${letterOf(c.pct)} · ${c.pct.toFixed(1)}%</div></div>`).join("");
+  $("#whatifB").innerHTML = courses.filter(c => !c.pass).map(c => { const delta = calc({ ...picks, [c.code]: letterOf(c.pct) }); return `<div class="row" style="padding:12px 20px;border-top:1px solid var(--border);flex-wrap:wrap"><span style="width:10px;height:10px;border-radius:99px;background:${c.color}"></span><b style="width:90px">${c.code}</b><span class="muted" style="width:150px;font-size:12px">now ${c.pct.toFixed(1)}% · ${c.cr} cr</span><div class="seg" style="flex:none">${letters.map(l => `<button class="${picks[c.code] === l ? "on" : ""}" data-c="${c.code}" data-l="${l}">${l}</button>`).join("")}</div></div>`; }).join("");
+  $$("[data-c]").forEach(b => b.onclick = () => { picks[b.dataset.c] = b.dataset.l; renderGpa(); });
+}
+picks = likely();
+$$("[data-reset]").forEach(b => b.onclick = () => { picks = likely(); renderGpa(); });
+renderGpa();
+
+/* ---------- chart ---------- */
+const hist = [["2026-08-30",100],["2026-09-12",96.7],["2026-09-20",97.1],["2026-09-24",97.3],["2026-10-02",97.9],["2026-10-07",95.4],["2026-10-16",95.6],["2026-10-21",94.9],["2026-11-03",95.3],["2026-11-10",94.5],["2026-11-18",94.6],["2026-12-05",94.7]];
+const pace = [["2026-12-05",94.7],["2026-12-16",94.3]];
+function chart(el, zones) {
+  const W = Math.max(320, $("#chart" + el).clientWidth || 1060), H = W < 600 ? 240 : 300, L = 46, R = W < 600 ? 52 : 70, T = 14, B = 34;
+  const step = W < 600 ? 28 : 14;
+  const t = d => +new Date(d), t0 = t("2026-08-30"), t1 = t("2026-12-16");
+  const yLo = 88, yHi = 101;
+  const X = d => L + (t(d) - t0) / (t1 - t0) * (W - L - R), Y = v => T + (yHi - v) / (yHi - yLo) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%;font-family:Inter,system-ui,sans-serif;font-size:11px">
+    <defs><linearGradient id="fill${el}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a0453a" stop-opacity=".18"/><stop offset="1" stop-color="#a0453a" stop-opacity="0"/></linearGradient></defs>`;
+  if (zones) {
+    const zs = [["A",94,yHi,"#eef6f0"],["A−",90,94,"#f7f4ec"],["B+",yLo,90,"#fbf1ea"]];
+    zs.forEach(z => { s += `<rect x="${L}" y="${Y(z[2])}" width="${W - L - R}" height="${Y(z[1]) - Y(z[2])}" fill="${z[3]}"/><text x="${W - R + 10}" y="${(Y(z[1]) + Y(z[2])) / 2 + 4}" fill="#6e6e73" font-weight="600">${z[0]} zone</text>`; });
+  }
+  for (let v = 88; v <= 100; v += 2) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#efeff3"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" fill="#6e6e73">${v}%</text>`;
+  if (!zones) [["A",94],["A−",90]].forEach(([l, v]) => s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${l === "A" ? "#7d6035" : "#d2d2d8"}" stroke-dasharray="4 4"/><text x="${W - R + 8}" y="${Y(v) + 4}" fill="${l === "A" ? "#7d6035" : "#6e6e73"}" font-weight="600">${l} · ${v}%</text>`);
+  for (let d = new Date("2026-08-31"); d <= new Date("2026-12-16"); d.setDate(d.getDate() + step)) {
+    const iso = d.toISOString().slice(0, 10);
+    s += `<line x1="${X(iso)}" x2="${X(iso)}" y1="${H - B}" y2="${H - B + 4}" stroke="#d2d2d8"/><text x="${X(iso)}" y="${H - B + 18}" text-anchor="middle" fill="#6e6e73">${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</text>`;
+  }
+  s += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#d2d2d8"/>`;
+  s += `<text transform="translate(12 ${(H - B) / 2}) rotate(-90)" text-anchor="middle" fill="#6e6e73">Course grade</text>`;
+  const pts = hist.map(([d, v]) => [X(d), Y(v)]);
+  const path = pts.map((p, i) => (i ? "L" : "M") + p.join(",")).join(" ");
+  if (!zones) s += `<path d="${path} L${pts.at(-1)[0]},${H - B} L${pts[0][0]},${H - B} Z" fill="url(#fill${el})"/>`;
+  s += `<path d="${path}" fill="none" stroke="#a0453a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="#a0453a" stroke-width="1.5"/>`);
+  s += `<line x1="${X(pace[0][0])}" y1="${Y(pace[0][1])}" x2="${X(pace[1][0])}" y2="${Y(pace[1][1])}" stroke="#a0453a" stroke-width="2" stroke-dasharray="3 4"/>`;
+  s += `<circle cx="${X(pace[1][0])}" cy="${Y(pace[1][1])}" r="4.5" fill="#a0453a"/><text x="${X(pace[1][0]) - 8}" y="${Y(pace[1][1]) - 10}" text-anchor="end" font-weight="600" fill="#1d1d1f">94.3% at your pace</text>`;
+  s += `<line x1="${X("2026-12-09")}" x2="${X("2026-12-09")}" y1="${T}" y2="${H - B}" stroke="#1d1d1f" stroke-opacity=".25"/><text x="${X("2026-12-09")}" y="${T + 10}" text-anchor="middle" fill="#6e6e73" font-size="10">Today</text>`;
+  return s + "</svg>";
+}
+function drawCharts() { $("#chartA").innerHTML = chart("A", false); $("#chartB").innerHTML = chart("B", true); }
+addEventListener("resize", drawCharts);
+$$("#screens button, #variants button").forEach(b => b.addEventListener("click", drawCharts));
+drawCharts();
+
+/* ---------- assignments ---------- */
+const work = [
+  ["Exam 3", "Exams", "Fri Dec 11", null, 100, "upcoming"], ["Problem Set 10", "Homework", "Thu Dec 10", null, 20, "upcoming"],
+  ["Lab 9 report", "Labs", "Mon Dec 14", null, 25, "upcoming"], ["Final exam", "Exams", "Wed Dec 16", null, 150, "upcoming"],
+  ["Lab 8 report", "Labs", "Dec 5", 23, 25, "graded"], ["Quiz 6", "Quizzes", "Dec 3", 9, 10, "graded", "Dropped"],
+  ["Problem Set 9", "Homework", "Dec 1", 19, 20, "graded"], ["Exam 2", "Exams", "Nov 10", 86, 100, "graded"],
+  ["Bonus problem", "Homework", "Nov 7", 5, 5, "graded", "Extra credit"],
+];
+const icon = w => w[5] === "graded" ? `<span class="ic" style="background:var(--good-bg);color:var(--good)">✓</span>` : `<span class="ic" style="border:1.5px solid var(--rule-strong)"></span>`;
+const rowHtml = w => `<div class="arow" onclick="if(!event.target.closest('.edit'))this.classList.toggle('open')">${icon(w)}
+  <div style="font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${w[0]} ${w[6] ? `<span class="tag">${w[6]}</span>` : ""}</div>
+  <div class="sc">${w[3] == null ? `<span class="muted">— / ${w[4]}</span>` : `<b>${w[3]}/${w[4]}</b><div class="muted" style="font-size:12px">${Math.round(w[3] / w[4] * 100)}%</div>`}</div>
+  <div class="meta"><span class="tag">${w[1]}</span><span>Due ${w[2]}</span></div>
+  <div class="edit"><label>Score <input size="4" value="${w[3] ?? ""}" placeholder="—"> / ${w[4]}</label><select><option>${w[5] === "graded" ? "Graded" : "Not started"}</option><option>Handed in</option><option>Missing</option><option>Excused</option></select><button class="btn primary">Save</button></div></div>`;
+$$(".listA").forEach(el => el.innerHTML = work.filter(w => w[5] === "upcoming").map(rowHtml).join("") + `<div class="muted" style="padding:10px 14px;font-size:12px;border-top:1px solid var(--border)">Showing upcoming · tap a row to edit</div>`);
+const cats = [["Exams", 40, "86%"], ["Labs", 25, "92%"], ["Homework", 20, "96%"], ["Quizzes", 15, "90%"]];
+const groups = `<div style="padding:12px 14px;background:#fafafb"><div class="caps" style="margin-bottom:6px">Coming up</div>${work.filter(w => w[5] === "upcoming").slice(0, 2).map(w => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>${w[0]}</span><span class="muted" style="font-size:12px">${w[2]}</span></div>`).join("")}</div>` +
+  cats.map((c, i) => `<details class="catgroup" ${i === 0 ? "open" : ""}><summary><span>${c[0]} <span class="muted" style="font-weight:400;font-size:12px">· ${c[1]}% of grade</span></span><span class="muted">avg ${c[2]} ⌄</span></summary>${work.filter(w => w[1] === c[0]).map(rowHtml).join("")}</details>`).join("");
+$("#groupsB").innerHTML = groups; $("#groupsBphone").innerHTML = groups;
+
+/* greeting rotation demo */
+const greets = ["what's on your mind before Friday's exam?", "what do you want to figure out today?", "where should we start?", "curious how a score changed something?", "what can I check for you?"];
+let gi = 0; setInterval(() => { gi = (gi + 1) % greets.length; $$("[data-greet]").forEach(e => e.textContent = greets[gi]); }, 3500);
+</script>
+</body>
+</html>
