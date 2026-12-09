@@ -2,16 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 import { canonicalRedirect } from "@/shared/lib/canonical-host";
 
-/** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
-const PUBLIC_PATHS = new Set([
-  "/login",
-  "/signup",
-  "/healthz",
-  "/verify",
-  "/forgot-password",
-  "/reset-password",
-  "/privacy",
-]);
+import { signedOutRoute } from "@/shared/lib/signed-out-route";
 
 /**
  * Sends anyone without a session cookie to the sign-in page, and renews the cookie on every visit
@@ -26,8 +17,9 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
 
   if (!token) {
-    if (PUBLIC_PATHS.has(request.nextUrl.pathname)) return NextResponse.next();
-    return NextResponse.redirect(new URL("/login", request.url));
+    const route = signedOutRoute(request.nextUrl.pathname);
+    if (route.kind === "allow") return NextResponse.next();
+    return NextResponse.redirect(new URL(route.to, request.url));
   }
 
   const response = NextResponse.next();

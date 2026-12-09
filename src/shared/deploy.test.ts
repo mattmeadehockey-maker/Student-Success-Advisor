@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { signedOutRoute } from "./lib/signed-out-route";
 
 const root = path.resolve(__dirname, "../..");
 const read = (f: string) => fs.readFileSync(path.join(root, f), "utf8");
@@ -32,7 +33,7 @@ describe("deployment files agree with each other", () => {
 
   it("health-checks a path the sign-in redirect leaves open", () => {
     expect(fly).toContain('path = "/healthz"');
-    expect(read("src/proxy.ts")).toContain('"/healthz"');
+    expect(signedOutRoute("/healthz")).toEqual({ kind: "allow" });
     expect(fs.existsSync(path.join(root, "src/app/healthz/route.ts"))).toBe(true);
   });
 
