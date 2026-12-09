@@ -202,6 +202,16 @@ export function CourseWorkbench({
   const lastDue = remaining.reduce((t, i) => Math.max(t, byId.get(i.id)?.dueAt?.getTime() ?? 0), 0);
   const forecast = lastDue > 0 ? { endT: lastDue, plan: planFinal, pace: pace.percent } : undefined;
 
+  const cushion = whatIfFinal.percent === null ? null : whatIfFinal.percent - targetPercent;
+  const needText =
+    required.status === "locked"
+      ? `${isPassTarget(target) ? "Passing" : target} is locked in.`
+      : required.status === "impossible" || required.requiredPercent === null
+        ? `${isPassTarget(target) ? "Passing" : target} is out of reach now.`
+        : `Needs ${Math.ceil(required.requiredPercent)}% on average across what's left.`;
+  // Today, for the chart's Today line; read once in the browser (the chart only draws there).
+  const [now] = useState(() => Date.now());
+
   const [tab, setTab] = useState<string>(COURSE_MENU.some((m) => m.value === initialTab) ? initialTab! : "plan");
 
   // Only what is still to come can change the grade, so the plan lists exactly that, biggest effect first.
@@ -243,78 +253,96 @@ export function CourseWorkbench({
           ))}
         </TabsList>
 
-        {/* Outlook: the goal and projected final pinned on top, the scores you can still change, then the path ----- */}
+        {/* Outlook: three figures (projected, cushion, goal) over the path chart, then the scores you can still change */}
         <TabsContent value="plan" className="flex max-w-4xl flex-col gap-4">
-          <section
-            aria-label="Goal and projected final"
-            className="sticky -top-4 z-10 -mt-1 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[var(--radius-panel)] border bg-card/95 px-5 py-3.5 shadow-[var(--shadow-box)] backdrop-blur supports-[backdrop-filter]:bg-card/85"
-          >
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Goal</span>
-              <select className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>
-                {scale.map((s) => (
-                  <option key={s.letter} value={s.letter}>
-                    {s.letter}
-                  </option>
-                ))}
-                <option value={PASS_TARGET}>Pass / Fail</option>
-              </select>
-            </label>
-            <div className="flex items-baseline gap-2">
-              <InfoTitle
-                label="About the projected final"
-                className="label-caps"
-                note={
-                  <>
-                    Your grade if every remaining item scores what its slider says. Sliders start at your typical score
-                    on that kind of work.
-                  </>
-                }
-              >
-                Projected
-              </InfoTitle>
-              <span className="figure text-3xl tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
-              <GradeLetter grade={whatIfFinal.letter} className="text-base" />
-              {whatIfFinal.percent !== null && (
-                <span
+          <section className={panelClass} aria-label="Outlook">
+            <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-3 sm:divide-x">
+              <div className="sm:pr-5">
+                <InfoTitle
+                  label="About the projected final"
+                  className="label-caps"
+                  note={
+                    <>
+                      Your final grade if every remaining item scores what its slider below says. Sliders start at your
+                      typical score on that kind of work.
+                    </>
+                  }
+                >
+                  Projected
+                </InfoTitle>
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="figure text-4xl tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
+                  <GradeLetter grade={whatIfFinal.letter} className="text-lg" />
+                </div>
+              </div>
+              <div className="sm:px-5">
+                <h2 className="label-caps">
+                  {cushion !== null && cushion < 0 ? `Short of ${goal}` : `Cushion over ${goal}`}
+                </h2>
+                <div
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-xs font-medium",
-                    whatIfFinal.percent >= targetPercent - 1e-9
-                      ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
-                      : "bg-amber-600/10 text-amber-700 dark:text-amber-400",
+                    "figure mt-1 text-4xl tabular-nums",
+                    cushion === null
+                      ? ""
+                      : cushion >= 0
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-amber-700 dark:text-amber-400",
                   )}
                 >
-                  {whatIfFinal.percent >= targetPercent - 1e-9 ? `reaches ${goal}` : `short of ${goal}`}
-                </span>
-              )}
-            </div>
-            {remaining.length > 0 && (
-              <div className="ml-auto flex flex-wrap gap-1.5">
-                <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
-                  Typical
-                </Button>
-                {required.status === "achievable" && required.requiredPercent !== null && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
-                  >
-                    Goal pace
-                    <span className="ml-1.5 tabular-nums text-muted-foreground">
-                      {Math.ceil(required.requiredPercent)}%
-                    </span>
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
-                  Perfect
-                </Button>
+                  {cushion === null ? "—" : `${cushion >= 0 ? "+" : "−"}${Math.abs(cushion).toFixed(1)}`}
+                </div>
+                <p className="text-xs text-muted-foreground">points of course grade</p>
               </div>
-            )}
+              <div className="sm:pl-5">
+                <label className="label-caps" htmlFor="outlook-goal">
+                  Goal
+                </label>
+                <div className="mt-1.5">
+                  <select
+                    id="outlook-goal"
+                    className={cn(selectClass, "text-base")}
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  >
+                    {scale.map((s) => (
+                      <option key={s.letter} value={s.letter}>
+                        {s.letter}
+                      </option>
+                    ))}
+                    <option value={PASS_TARGET}>Pass / Fail</option>
+                  </select>
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">{needText}</p>
+              </div>
+            </div>
             {canvasCheck && (
-              <div className="basis-full">
+              <div className="mt-3">
                 <CanvasCheckLine check={canvasCheck} day={canvasDay} />
               </div>
             )}
+
+            <div className="mt-6 border-t pt-5">
+              <h2 className="label-caps">Path to {goal}</h2>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+                <Key line="solid" color={color} label="Your grade" />
+                <Key line="dotted" color={color} label="At your pace" />
+                {planFinal !== null && <Key line="dashed" color="var(--foreground)" label={`Plan to reach ${goal}`} />}
+              </p>
+              <div className="mt-3">
+                <GradeChart
+                  points={history}
+                  color={color}
+                  targetPercent={targetPercent}
+                  targetLabel={target}
+                  timeZone={timeZone}
+                  height={300}
+                  showAxes
+                  forecast={forecast}
+                  zones={scale}
+                  now={now}
+                />
+              </div>
+            </div>
           </section>
 
           <section className={panelClass} aria-label="What you can still change">
@@ -334,6 +362,30 @@ export function CourseWorkbench({
               >
                 What you can still change
               </InfoTitle>
+              {remaining.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
+                    Typical
+                  </Button>
+                  {required.status === "achievable" && required.requiredPercent !== null && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAll(() => Math.ceil(required.requiredPercent!))}
+                    >
+                      Goal pace
+                      <span className="ml-1.5 tabular-nums text-muted-foreground">
+                        {Math.ceil(required.requiredPercent)}%
+                      </span>
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" onClick={() => setAll(() => 100)}>
+                    Perfect
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               {upcoming.length > 0 && (
                 <p className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
@@ -424,27 +476,6 @@ export function CourseWorkbench({
                 })}
               </ul>
             )}
-          </section>
-
-          <section className={panelClass} aria-label={`Path to ${goal}`}>
-            <h2 className="label-caps">Path to {goal}</h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-              <Key line="solid" color={color} label="Your grade" />
-              {planFinal !== null && <Key line="dashed" color={color} label={`Plan to reach ${goal}`} />}
-              <Key line="dotted" color="var(--muted-foreground)" label="At your pace" />
-            </p>
-            <div className="mt-3">
-              <GradeChart
-                points={history}
-                color={color}
-                targetPercent={targetPercent}
-                targetLabel={target}
-                timeZone={timeZone}
-                height={260}
-                showAxes
-                forecast={forecast}
-              />
-            </div>
           </section>
         </TabsContent>
 

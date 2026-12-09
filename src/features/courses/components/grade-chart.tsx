@@ -38,6 +38,10 @@ export interface GradeChartProps {
   height?: number | string;
   showAxes?: boolean;
   forecast?: Forecast;
+  /** The course's letter cutoffs: with axes, the background is banded by letter. */
+  zones?: readonly { letter: string; minPercent: number }[];
+  /** Today (ms since epoch): with axes, a Today line. */
+  now?: number;
 }
 
 export function GradeChart({
@@ -49,6 +53,8 @@ export function GradeChart({
   height = 96,
   showAxes = false,
   forecast,
+  zones,
+  now,
 }: GradeChartProps) {
   if (points.length < 2 && !(forecast && points.length === 1)) {
     return (
@@ -74,6 +80,8 @@ export function GradeChart({
         timeZone={timeZone}
         showAxes={showAxes}
         forecast={forecast}
+        zones={zones}
+        now={now}
       />
     </ChartFrame>
   );
