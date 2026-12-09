@@ -76,6 +76,8 @@ npm test            # every *.test.ts under src/
 npm run build       # production build: catches server/client boundary and prerender errors the others miss
 ```
 
+**CI:** GitHub Actions (`.github/workflows/ci.yml`) runs the same four commands on every push and pull request, on Node 24 with `npm ci --ignore-scripts`. It has no secrets and does not deploy. Dependabot (`.github/dependabot.yml`) opens a weekly pull request for npm and Actions updates, with minor and patch updates grouped.
+
 Format only the files you touched: `npx prettier --write --print-width 120 <files>`.
 
 Tests sit next to the code they cover (`grade-chart.tsx` → its tests in the same folder). A folder of closely related modules has one test file named after the folder (`canvas/canvas.test.ts`). Tests never touch `data/app.db`: database tests open a throwaway SQLite file, and statistics tests use the made-up semesters in `src/shared/stats/test-fixtures.ts`. `src/shared/config.test.ts` pins every default in the config, so changing one is always deliberate.

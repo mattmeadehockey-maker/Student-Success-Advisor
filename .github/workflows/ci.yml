@@ -1,0 +1,33 @@
+# Runs on every push and pull request: type check, lint, tests and a production build. It has no secrets and does not
+# deploy; shipping stays a manual step (docs/running-the-site.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Same as the Dockerfile: no package runs an install script; esbuild's setup step is run by hand.
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/esbuild/install.js
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # The build opens a throwaway database under ./data (git-ignored).
+      - run: npm run build
