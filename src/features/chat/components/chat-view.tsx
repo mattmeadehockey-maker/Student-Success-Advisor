@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUpRight, PenSquare, Pin, PinOff } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { InfoNote, InfoToggle } from "@/shared/components/info-button";
@@ -12,7 +12,7 @@ import { titleFromQuestion } from "../lib/title";
 import { nextVisitCookie } from "../lib/visit";
 import { ChatList, type RowActions } from "./chat-lists";
 import { Composer } from "./composer";
-import { AssistantMessage, ChatMark, UserMessage } from "./message";
+import { AssistantMessage, UserMessage } from "./message";
 import { useChat } from "./use-chat";
 
 export interface ChatViewProps {
@@ -31,6 +31,22 @@ export interface ChatViewProps {
 
 const RECENT_NOTE = "Your recent chats appear here. Chats are archived after 1 day; pin up to 3 to keep them here.";
 const ABOUT = "Ask about your grades, deadlines, GPA or what you need on the next exam.";
+const MAX_PINS = 3;
+const PANEL = "w-full rounded-[var(--radius-panel)] border bg-card p-3 shadow-[var(--shadow-box)]";
+
+/** The one suggested question under the Advisor's input. */
+function SuggestionChip({ question, onPick }: { question: string; onPick(q: string): void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(question)}
+      className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-left text-sm text-foreground/85 transition-colors hover:border-primary/30 hover:bg-accent/50"
+    >
+      <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
+      <span className="min-w-0">{question}</span>
+    </button>
+  );
+}
 
 /** The note under the input when there is no Gemini key. */
 export function KeyNote({ className = "text-sm" }: { className?: string }) {
@@ -224,12 +240,22 @@ export function ChatView({
       placeholder={
         keySet ? (large ? "Ask anything about your grades…" : "Ask a follow-up…") : "Add a Gemini key to start chatting"
       }
+      accessory={
+        large && (
+          <InfoToggle
+            label="About the Advisor"
+            open={info}
+            onToggle={() => setInfo((o) => !o)}
+            controls="advisor-about"
+          />
+        )
+      }
     />
   );
 
   const keyNote = !keySet && <KeyNote />;
   const errorNote = listError && (
-    <p role="alert" className="w-full text-sm text-destructive">
+    <p role="alert" className="px-3 text-sm text-destructive">
       {listError}
     </p>
   );
@@ -237,68 +263,93 @@ export function ChatView({
   if (!inChat) {
     if (archiveOpen) {
       return (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-2 pb-10">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 pt-2 pb-10">
           <BackButton onClick={() => setArchiveOpen(false)} />
-          <h2 className="text-2xl font-light tracking-tight">Archive</h2>
-          <p className="text-sm text-muted-foreground">
-            Chats older than a day that aren&apos;t pinned. Open one to carry on, or pin it to keep it on the Advisor
-            page.
-          </p>
-          {errorNote}
-          <ChatList
-            title="Archived chats"
-            chats={lists.archived}
-            empty="Nothing archived yet."
-            actions={actions}
-            now={now}
-          />
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Archive</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Unpinned chats with no message for a day. Open one to carry on, or pin it to keep it on the Advisor page.
+            </p>
+          </div>
+          <div className={PANEL}>
+            {errorNote}
+            <ChatList
+              title="Archived chats"
+              count={String(lists.archived.length)}
+              chats={lists.archived}
+              empty="Nothing archived yet."
+              actions={actions}
+              now={now}
+            />
+          </div>
         </div>
       );
     }
+    const anyChats = lists.pinned.length + lists.recent.length + lists.archived.length > 0;
     return (
       <div className="flex flex-1 flex-col items-center pt-[6vh] pb-10" aria-busy={opening}>
-        <div className="flex w-full max-w-2xl flex-col items-center gap-6">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <ChatMark className="size-11" />
-            <h2 className="text-3xl font-light tracking-tight text-balance sm:text-[2.125rem]">
-              {greeting.hello && <span className="block">{greeting.hello}</span>}
-              {greeting.line}
-            </h2>
-          </div>
-          <div className="flex w-full flex-col gap-3">
-            <div className="flex w-full items-center gap-2">
-              <div className="min-w-0 flex-1">{composer(true)}</div>
-              <InfoToggle
-                label="About the Advisor"
-                open={info}
-                onToggle={() => setInfo((o) => !o)}
-                controls="advisor-about"
-              />
+        <div className="flex w-full max-w-2xl flex-col gap-8">
+          {/* Greeting, the question box and one question to try: the page's one job. */}
+          <div className="flex flex-col gap-4">
+            <div className="text-center">
+              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
+                {greeting.hello ?? greeting.line}
+              </h2>
+              {greeting.hello && <p className="mt-1.5 text-lg text-muted-foreground">{greeting.line}</p>}
             </div>
-            {info && <InfoNote id="advisor-about">{ABOUT}</InfoNote>}
+            {composer(true)}
+            {info && (
+              <InfoNote id="advisor-about" className="text-center">
+                {ABOUT}
+              </InfoNote>
+            )}
             {keyNote}
             {staleNote && <p className="text-center text-xs text-muted-foreground">{staleNote}</p>}
+            {keySet && suggestion && (
+              <div className="flex justify-center">
+                <SuggestionChip question={suggestion} onPick={ask} />
+              </div>
+            )}
           </div>
-          {keySet && suggestion && <Suggestions items={[suggestion]} onPick={ask} />}
+
           {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
-          {errorNote}
-          <ChatList title="Pinned" chats={lists.pinned} actions={actions} now={now} />
-          <ChatList
-            title="Recent"
-            note={RECENT_NOTE}
-            chats={lists.recent}
-            empty="No chats in the last day."
-            actions={actions}
-            now={now}
-          />
-          {lists.archived.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setArchiveOpen(true)}
-              className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Archive ({lists.archived.length})
-            </button>
+
+          {/* The student's chats: Pinned and Recent side by side, the archive note and link once, underneath. */}
+          {anyChats ? (
+            <section aria-label="Your chats" className={PANEL}>
+              {errorNote}
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                <ChatList
+                  title="Pinned"
+                  count={`${lists.pinned.length} of ${MAX_PINS}`}
+                  chats={lists.pinned}
+                  empty="Pin a chat from its ⋯ menu to keep it here."
+                  actions={actions}
+                  now={now}
+                />
+                <ChatList
+                  title="Recent"
+                  chats={lists.recent}
+                  empty="No chats in the last day."
+                  actions={actions}
+                  now={now}
+                />
+              </div>
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
+                <p>{RECENT_NOTE}</p>
+                {lists.archived.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setArchiveOpen(true)}
+                    className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Archive ({lists.archived.length})
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : (
+            <p className="text-center text-xs text-muted-foreground">{RECENT_NOTE}</p>
           )}
         </div>
       </div>
@@ -332,10 +383,9 @@ export function ChatView({
               setTitle(null);
               void reloadLists();
             }}
-            disabled={messages.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
-            <PenSquare className="size-3.5" />
+            <Plus className="size-3.5" aria-hidden />
             New chat
           </button>
         </div>

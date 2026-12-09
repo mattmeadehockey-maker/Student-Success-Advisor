@@ -12,32 +12,36 @@ export interface RowActions {
   onDelete(chat: Conversation): void;
 }
 
-/** A titled list of chats (Pinned, Recent, Archive). Nothing is drawn for an empty list unless `empty` is given. */
+/**
+ * A titled list of chats (Pinned, Recent, Archive): plain rows that tint on hover, each with its time and a menu.
+ * `count` sits after the title ("2 of 3"). An empty list shows `empty`.
+ */
 export function ChatList({
   title,
-  note,
+  count,
   chats,
   empty,
   actions,
   now,
 }: {
   title: string;
-  note?: string;
+  count?: string;
   chats: Conversation[];
   empty?: string;
   actions: RowActions;
   /** The time "5 min ago" is counted from (ms). */
   now: number;
 }) {
-  if (chats.length === 0 && !empty) return null;
   return (
-    <section aria-label={title} className="flex w-full flex-col gap-2">
-      <h3 className="label-caps text-muted-foreground">{title}</h3>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    <section aria-label={title} className="flex min-w-0 flex-col gap-1">
+      <h3 className="label-caps px-3 pb-1 text-muted-foreground">
+        {title}
+        {count && <span className="font-normal"> · {count}</span>}
+      </h3>
       {chats.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
+        <p className="px-3 py-2 text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-2xl border bg-card">
+        <ul className="flex flex-col gap-0.5">
           {chats.map((c) => (
             <ChatRow key={c.id} chat={c} actions={actions} now={now} />
           ))}
@@ -73,7 +77,7 @@ function ChatRow({ chat, actions, now }: { chat: Conversation; actions: RowActio
 
   if (renaming) {
     return (
-      <li ref={box} className="px-4 py-2.5">
+      <li ref={box} className="px-3 py-1.5">
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -108,13 +112,12 @@ function ChatRow({ chat, actions, now }: { chat: Conversation; actions: RowActio
   }
 
   return (
-    <li ref={box} className="relative flex items-center gap-2 pr-2">
+    <li ref={box} className="group/row relative flex items-center rounded-lg hover:bg-muted/70">
       <button
         type="button"
         onClick={() => actions.onOpen(chat)}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl px-4 py-3 text-left hover:bg-accent/40"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-3 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        {chat.pinned && <Pin className="size-3.5 shrink-0 text-primary" aria-label="Pinned" />}
         <span className="min-w-0 flex-1 truncate text-sm">{chat.title}</span>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums" suppressHydrationWarning>
           {timeAgo(chat.lastMessageAt, now)}
@@ -126,7 +129,7 @@ function ChatRow({ chat, actions, now }: { chat: Conversation; actions: RowActio
         aria-expanded={menu}
         aria-haspopup="menu"
         onClick={() => setMenu((m) => !m)}
-        className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
       >
         <MoreHorizontal className="size-4" />
       </button>

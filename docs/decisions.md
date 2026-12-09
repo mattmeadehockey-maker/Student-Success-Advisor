@@ -553,3 +553,8 @@ ignores Pass / Fail rows (it talks about letters).
   share the 1000-entry cap. A habit's text is looked up again on the server from its id when saved. With the journal
   switch on, the Advisor can find saved habits in search.
 - **Gradebook** has two tabs, Courses and GPA. `/gradebook?tab=habits` redirects to GPA; `habits-tab.tsx` is gone.
+- **Empty-state layout (mockup Version A, tidied).** One centered column, top to bottom: "Hi {name}," with the greeting
+  line under it, the composer with the ⓘ button inside it, one suggestion chip, the habit card (bronze tint, "Today's
+  habit · from your data / · study habit"), then one "Your chats" panel with Pinned (n of 3) and Recent side by side
+  and a single footer holding the archive note and "Archive (n)". Pins show by their place in the list, not an icon.
+  Inside a chat the sticky header is "← All chats", the title, the pin and a primary "+ New chat".

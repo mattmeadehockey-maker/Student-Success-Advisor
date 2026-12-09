@@ -22,8 +22,13 @@ export const Composer = forwardRef<
     placeholder?: string;
     maxLength: number;
     large?: boolean;
+    /** Something small inside the bar, before the send button (the Advisor's info button). */
+    accessory?: React.ReactNode;
   }
->(function Composer({ value, onChange, onSend, onStop, streaming, disabled, placeholder, maxLength, large }, ref) {
+>(function Composer(
+  { value, onChange, onSend, onStop, streaming, disabled, placeholder, maxLength, large, accessory },
+  ref,
+) {
   const area = useRef<HTMLTextAreaElement>(null);
   useImperativeHandle(ref, () => ({ focus: () => area.current?.focus() }));
 
@@ -68,6 +73,7 @@ export const Composer = forwardRef<
           large ? "min-h-[3.5rem] text-base" : "text-[15px]"
         }`}
       />
+      {accessory && <div className="flex shrink-0 items-center self-center">{accessory}</div>}
       {streaming ? (
         <button
           type="button"
