@@ -77,7 +77,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       question and answer. Tap the thumb again to take it back.
 - [ ] The question and answer are kept with the rating. The Privacy page should say so (that is idea P5, not built yet).
 
-## Terms of use (X1)
+## Terms of use (X1, live v46)
 
 - [ ] Decide the minimum age. The page says 18 (a placeholder constant `MINIMUM_AGE` at the top of `src/app/terms/page.tsx`). Say if you want 13+ for
       dual-enrolment students; that needs more care in the terms and the privacy notice.
