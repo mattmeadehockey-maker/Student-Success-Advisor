@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 import { NAV_STORAGE_KEY } from "@/shared/app-shell/nav-state";
 import { restoreHiddenScript } from "@/shared/components/hideable-state";
@@ -17,6 +17,14 @@ const APP_NAME = "Student Success Advisor";
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "What to work on today, what's due, and where every grade stands.",
+};
+
+/** The browser's address-bar colour on phones follows the page, light or dark. */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0c" },
+  ],
 };
 
 // Applies the saved menu state before first paint (see NavToggle). A phone always starts with the menu closed.
