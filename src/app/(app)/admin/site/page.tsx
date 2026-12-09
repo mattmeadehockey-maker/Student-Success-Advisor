@@ -4,7 +4,7 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { listAdminEvents, siteCounts, siteInsights } from "@/shared/auth/admin-store";
 import { listInvites } from "@/shared/auth/invites";
-import { currentSignupPolicy, signupPolicyIsStored } from "@/shared/auth/site-settings";
+import { currentSignupPolicy, monitorLink, signupPolicyIsStored } from "@/shared/auth/site-settings";
 import { adminStartDemo, exitDemo } from "@/shared/auth/admin-actions";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { isDemoActive } from "@/shared/data/demo";
@@ -18,6 +18,7 @@ import { USAGE_LABELS } from "@/shared/usage/usage";
 import {
   BackupNowButton,
   CreateInviteForm,
+  MonitorLinkForm,
   RevokeInviteButton,
   SignupModeForm,
   TestEmailButton,
@@ -83,6 +84,7 @@ async function Site() {
   const email = emailConfig();
   const events = listAdminEvents(db, 30);
   const demoOn = await isDemoActive();
+  const monitor = monitorLink(db);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -190,6 +192,32 @@ async function Site() {
             <BackupNowButton />
             <TestEmailButton />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>External monitor</CardTitle>
+          <CardDescription className="text-xs">
+            The site can&apos;t report that it is down, so a free outside service should watch{" "}
+            <code className="break-all">{email.appUrl}/healthz</code> and email you. Setup steps are in the
+            running-the-site guide.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {monitor ? (
+            <a
+              href={monitor}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm font-medium underline underline-offset-4"
+            >
+              Open your monitor
+            </a>
+          ) : (
+            <p className="text-sm text-muted-foreground">No monitor linked yet.</p>
+          )}
+          <MonitorLinkForm saved={monitor} />
         </CardContent>
       </Card>
 

@@ -23,6 +23,7 @@ import {
   adminSendTestEmail,
   adminSetAdmin,
   adminSetDisabled,
+  adminSetMonitorLink,
   adminSetSignupMode,
 } from "@/shared/auth/admin-actions";
 import { nativeSelectClass } from "@/shared/ui/native-select";
@@ -173,6 +174,32 @@ export function SignupModeForm({ mode }: { mode: SignupPolicy }) {
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Saving…" : "Save"}
       </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function MonitorLinkForm({ saved }: { saved: string | null }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSetMonitorLink, null);
+  return (
+    <form action={run} className="space-y-2">
+      <label className="block text-xs text-muted-foreground" htmlFor="monitor-url">
+        Link to your monitor&apos;s page (optional)
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id="monitor-url"
+          name="url"
+          type="url"
+          inputMode="url"
+          placeholder="https://"
+          defaultValue={saved ?? ""}
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </div>
       <Result state={state} />
     </form>
   );

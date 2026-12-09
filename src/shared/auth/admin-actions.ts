@@ -41,7 +41,7 @@ import { getSecretKey } from "@/shared/secrets/key";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
-import { isSignupPolicy, setSignupPolicy } from "./site-settings";
+import { checkMonitorLink, isSignupPolicy, setMonitorLink, setSignupPolicy } from "./site-settings";
 
 export type AdminResult = { ok: boolean; message: string; secret?: string } | null;
 
@@ -161,6 +161,17 @@ export async function adminSetSignupMode(_prev: AdminResult, formData: FormData)
         ? "Sign-ups need an invite code."
         : "Sign-ups are closed.",
   );
+}
+
+/** Saves (or clears) the link to the owner's external uptime monitor, so the Site page can jump to it. */
+export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const checked = checkMonitorLink(text(formData, "url"));
+  if (!checked.ok) return checked;
+  setMonitorLink(db, checked.url);
+  log(admin, checked.url ? "saved the monitor link" : "removed the monitor link");
+  revalidatePath("/admin/site");
+  return done(checked.url ? "Saved." : "Removed.");
 }
 
 /** Makes a backup copy of the database right now (the same kind the daily job makes). */

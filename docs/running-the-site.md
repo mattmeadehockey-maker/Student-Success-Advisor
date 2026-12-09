@@ -103,6 +103,30 @@ fly ssh console -u node -C "npm run admin -- grant <username>"
 - **Claude:** each person uses their own API key, so syllabus reading costs you nothing.
 - **Disk:** `fly ssh console -u node -C "df -h /app/data"`. If it gets full, grow it with `fly volumes extend <volume-id> --size 3`.
 
+## 7a. An outside monitor (so you hear when the site is down)
+
+The site's own alerts run inside the app, so they can't tell you the app is down. A free outside service can. You make the account; nothing in the app signs up for anything.
+
+**What to watch:** `https://studentsuccessadvisor.com/healthz`. It returns `ok` (HTTP 200) when the app can read its database, and 503 when it can't. It says nothing else and is open to anyone, so it is safe to monitor. If the custom domain ever changes, watch the new address; the Admin → Site page shows the current one.
+
+**Which service** (free plans, checked 2026-12-09; look at the current limits before you sign up):
+
+- **UptimeRobot:** checks every 5 minutes, up to 50 monitors, email alerts. Its terms may limit the free plan to personal, non-commercial use, so read them. Fine for a student project that makes no money.
+- **Better Stack (Uptime):** checks every 3 minutes, up to 10 monitors, email and Slack alerts, and one public status page.
+
+Either is enough. Neither free plan checks every minute; 3 to 5 minutes is fine here.
+
+**Steps (either service):**
+
+1. Sign up with your own email.
+2. Add a monitor: type **HTTP(S)** (or "URL"), URL `https://studentsuccessadvisor.com/healthz`, interval as short as the free plan allows.
+3. Set it to alert when the status code isn't 200, or the page doesn't contain `ok` if you want a keyword check. Send alerts to your email. For a text message, use your carrier's email-to-text address (for example `<number>@vtext.com`) as a second alert contact.
+4. Set the alert to fire after 2 failed checks in a row, so a restart during a deploy (about 30 seconds) doesn't wake you.
+5. Paste the monitor's page link into **Admin → Site → External monitor**, so the Admin page can open it for you.
+6. Test it: briefly point the monitor at `https://studentsuccessadvisor.com/healthz-test` (a 404), confirm the alert email arrives, then set it back.
+
+**Also worth doing:** the monitor only sees the app from outside. The Admin → Site health tiles still cover what the monitor can't (backups, email, sync errors).
+
 ## 8. Quick reference
 
 | Need                | Command                                                           |

@@ -106,3 +106,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] After deploy: open a course, tap What if. Change a graded score (a regrade), try a preset, and ask "What do I need on the final" for a letter. Check the real grade on the Outlook tab did not move.
 - [ ] Copy the address after changing a score and open it in a private window: the same scenario should come back (it needs you signed in, since it is your course).
 - [ ] Not in this version, as agreed: pretend assignments, drop rules marked on rows, saved scenarios, and "talk this through" with the Advisor. Also not modeled: a syllabus rule like "final replaces your lowest midterm" (the course page already warns about those).
+
+## Outside uptime monitor (G3)
+
+- [ ] **Do this one soon:** follow section 7a of `docs/running-the-site.md`. Make a free UptimeRobot or Better Stack account, watch `https://studentsuccessadvisor.com/healthz`, alert your email (and a text address if you want), fire after 2 failed checks, then test it once with a bad URL.
+- [ ] Paste the monitor page link into Admin, Site, External monitor.
+- [ ] Until you do, nothing outside the app tells you if the site is down.
