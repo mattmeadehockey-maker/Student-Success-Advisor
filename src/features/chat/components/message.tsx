@@ -1,10 +1,11 @@
 "use client";
 
-import { Calculator, Check, Copy, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { Calculator, Check, Copy, Plus, RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Markdown } from "../lib/markdown";
-import { runChatAction } from "../actions";
+import { rateChatAnswer, runChatAction } from "../actions";
+import { RATING_REASONS, type AnswerRating } from "../lib/rating";
 import { actionLabel, type ChatAction } from "../lib/suggest";
 import { parseReply } from "../lib/prompt";
 
@@ -36,6 +37,68 @@ function ActionButton({ action }: { action: ChatAction }) {
   );
 }
 
+/** Thumbs up and down under an answer; a thumbs-down offers a few quick reasons. Tapping the same thumb again takes it back. */
+function Rate({ messageId, initial }: { messageId: string; initial: AnswerRating | null }) {
+  const [rating, setRating] = useState<AnswerRating | null>(initial);
+  const [reason, setReason] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // The saved rating arrives after the answer finishes streaming.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setRating(initial);
+  }
+  async function save(next: AnswerRating | null, why: string | null = null) {
+    const before = { rating, reason };
+    setRating(next);
+    setReason(why);
+    setNote(null);
+    const result = await rateChatAnswer({ messageId, rating: next, reason: why });
+    if (!result.ok) {
+      setRating(before.rating);
+      setReason(before.reason);
+      setNote(result.message);
+    }
+  }
+  const btn = (kind: AnswerRating, label: string, Icon: typeof ThumbsUp) => (
+    <button
+      type="button"
+      onClick={() => void save(rating === kind ? null : kind)}
+      aria-pressed={rating === kind}
+      aria-label={label}
+      className={`inline-flex items-center rounded-md px-1.5 py-1 hover:bg-muted hover:text-foreground ${rating === kind ? "text-primary" : "text-muted-foreground"}`}
+    >
+      <Icon className="size-3.5" fill={rating === kind ? "currentColor" : "none"} />
+    </button>
+  );
+  return (
+    <>
+      {btn("up", "Good answer", ThumbsUp)}
+      {btn("down", "Bad answer", ThumbsDown)}
+      {rating === "down" && (
+        <span className="ml-1 flex flex-wrap items-center gap-1" role="group" aria-label="What was wrong?">
+          {RATING_REASONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => void save("down", reason === r ? null : r)}
+              aria-pressed={reason === r}
+              className={`rounded-full border px-2 py-0.5 text-xs ${reason === r ? "border-primary/40 bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {r}
+            </button>
+          ))}
+        </span>
+      )}
+      {note && (
+        <span role="status" className="ml-1 text-xs text-destructive">
+          {note}
+        </span>
+      )}
+    </>
+  );
+}
+
 /** The small bronze mark beside each answer. */
 export function ChatMark({ className = "size-7" }: { className?: string }) {
   return (
@@ -59,12 +122,17 @@ export function UserMessage({ content }: { content: string }) {
 }
 
 export function AssistantMessage({
+  id,
+  rating = null,
   content: raw,
   streaming = false,
   error = false,
   onAsk,
   retryQuestion,
 }: {
+  /** The saved message's id, which the thumbs rate. */
+  id: string;
+  rating?: AnswerRating | null;
   content: string;
   streaming?: boolean;
   error?: boolean;
@@ -178,6 +246,7 @@ export function AssistantMessage({
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               {copied ? "Copied" : "Copy"}
             </button>
+            <Rate key={id} messageId={id} initial={rating} />
           </div>
         )}
       </div>

@@ -402,6 +402,8 @@ export function ChatView({
             <UserMessage key={m.id} content={m.content} />
           ) : (
             <AssistantMessage
+              id={m.id}
+              rating={m.rating}
               key={m.id}
               content={m.content}
               streaming={m.id === streamingId}

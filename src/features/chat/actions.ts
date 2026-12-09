@@ -12,6 +12,8 @@ import {
   listChat,
   listConversations,
   pinConversation,
+  rateAnswer,
+  RATING_REASONS,
   renameConversation as saveTitle,
   unpinConversation,
   type ChatChange,
@@ -58,6 +60,21 @@ export async function renameChat(conversationId: string, title: string): Promise
   const id = chatId.safeParse(conversationId);
   if (!id.success || typeof title !== "string") return NOT_FOUND;
   return saveTitle(db, student.id, id.data, title);
+}
+
+const ratingInput = z.object({
+  messageId: z.string().min(1).max(64),
+  rating: z.enum(["up", "down"]).nullable(),
+  reason: z.enum(RATING_REASONS).nullable().optional(),
+});
+
+/** Thumbs up or down on one of the student's saved answers (null takes it back), with an optional reason. */
+export async function rateChatAnswer(input: unknown): Promise<ChatChange> {
+  const student = await getCurrentStudent();
+  const parsed = ratingInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "That rating wasn't understood." };
+  const { messageId, rating, reason } = parsed.data;
+  return rateAnswer(db, student.id, messageId, rating, reason ?? null);
 }
 
 /** Deletes a chat and its messages. */

@@ -70,3 +70,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       commit before anyone deploys. Its migrations are 0042 to 0044; mine is 0045 (renumbered so it is not skipped).
 - [ ] Today's only pre-change backup was overwritten by mistake (the Fly volume snapshots, kept 30 days, still cover it).
       `pre-v42-app-2026-12-09.db` on the server is a copy taken after the new migrations, so it is not a rollback point.
+
+## Rate an Advisor answer (K1)
+
+- [ ] After deploy: ask the Advisor a question, tap thumbs down, pick a reason, then check Admin, Feedback shows it with the
+      question and answer. Tap the thumb again to take it back.
+- [ ] The question and answer are kept with the rating. The Privacy page should say so (that is idea P5, not built yet).

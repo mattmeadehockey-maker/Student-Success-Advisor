@@ -12,6 +12,8 @@ import {
   listChat,
   listConversations,
   pinConversation,
+  rateAnswer,
+  listRatedAnswers,
   renameConversation,
   unpinConversation,
 } from "./data/messages";
@@ -273,5 +275,57 @@ describe("timeAgo", () => {
     expect(timeAgo(now - 3 * HOUR, now)).toBe("3 h ago");
     expect(timeAgo(now - 30 * HOUR, now)).toBe("Yesterday");
     expect(timeAgo(now - 6 * 24 * HOUR, now, "UTC")).toBe("Dec 3");
+  });
+});
+
+describe("rating answers", () => {
+  it("rates, changes and removes a rating on the student's own answer", () => {
+    const { db, a } = setup();
+    const chat = createConversation(db, a, { question: "What is my GPA?" });
+    addChatMessage(db, a, chat, "user", "What is my GPA?");
+    addChatMessage(db, a, chat, "assistant", "3.4");
+    const answer = listChat(db, a, chat).find((m) => m.role === "assistant")!;
+    expect(answer.rating).toBeNull();
+    expect(rateAnswer(db, a, answer.id, "down", "Wrong number").ok).toBe(true);
+    expect(listChat(db, a, chat).find((m) => m.id === answer.id)!.rating).toBe("down");
+    expect(rateAnswer(db, a, answer.id, "up", "Too long").ok).toBe(true); // reason only kept with a thumbs-down
+    expect(listRatedAnswers(db)[0]).toMatchObject({ rating: "up", reason: null });
+    expect(rateAnswer(db, a, answer.id, "down", "made up reason").ok).toBe(true);
+    expect(listRatedAnswers(db)[0].reason).toBeNull();
+    expect(rateAnswer(db, a, answer.id, null).ok).toBe(true);
+    expect(listChat(db, a, chat).find((m) => m.id === answer.id)!.rating).toBeNull();
+    expect(listRatedAnswers(db)).toHaveLength(0);
+  });
+
+  it("refuses another student's answer and the student's own questions", () => {
+    const { db, a, b } = setup();
+    const chat = createConversation(db, a, { question: "Hi" });
+    addChatMessage(db, a, chat, "user", "Hi");
+    addChatMessage(db, a, chat, "assistant", "Hello");
+    const msgs = listChat(db, a, chat);
+    const q = msgs.find((m) => m.role === "user")!;
+    const answer = msgs.find((m) => m.role === "assistant")!;
+    expect(rateAnswer(db, b, answer.id, "down").ok).toBe(false);
+    expect(rateAnswer(db, a, q.id, "up").ok).toBe(false);
+    expect(listRatedAnswers(db)).toHaveLength(0);
+  });
+
+  it("lists rated answers newest first with their question and no student", () => {
+    const { db, a } = setup();
+    const chat = createConversation(db, a, { question: "One" });
+    const at = new Date("2026-12-09T10:00:00Z");
+    for (const q of ["First question", "Second question"]) {
+      addChatMessage(db, a, chat, "user", q, at);
+      addChatMessage(db, a, chat, "assistant", `Answer to ${q}`, at); // same millisecond on purpose
+    }
+    const answers = listChat(db, a, chat).filter((m) => m.role === "assistant");
+    const first = answers.find((m) => m.content.includes("First"))!;
+    const second = answers.find((m) => m.content.includes("Second"))!;
+    rateAnswer(db, a, first.id, "up", null, new Date("2026-12-09T11:00:00Z"));
+    rateAnswer(db, a, second.id, "down", "Too long", new Date("2026-12-09T12:00:00Z"));
+    const list = listRatedAnswers(db);
+    expect(list.map((r) => r.question)).toEqual(["Second question", "First question"]);
+    expect(list[0]).toMatchObject({ rating: "down", reason: "Too long", answer: "Answer to Second question" });
+    expect(Object.keys(list[0])).not.toContain("studentId");
   });
 });

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
+import { listRatedAnswers } from "@/features/chat/data/messages";
 import { inbox, pulseSummary } from "@/shared/feedback/feedback";
 import { DoneButton } from "@/features/admin/admin-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -20,6 +21,8 @@ async function Feedback() {
   await requireAdmin();
   const items = inbox(db);
   const pulse = pulseSummary(db);
+  const rated = listRatedAnswers(db);
+  const ups = rated.filter((r) => r.rating === "up").length;
   return (
     <div className="space-y-4">
       <Card size="sm">
@@ -37,6 +40,33 @@ async function Feedback() {
               <span className="text-2xl font-semibold tabular-nums">{pulse.average?.toFixed(1)}</span> out of 5, from{" "}
               {pulse.total} {pulse.total === 1 ? "answer" : "answers"} (1s to 5s: {pulse.spread.join(", ")}).
             </p>
+          )}
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Advisor answers students rated ({rated.length})</CardTitle>
+          <CardDescription className="text-xs">
+            Thumbs on each answer, newest first, with the question it replied to. No names.
+            {rated.length > 0 && ` ${ups} up, ${rated.length - ups} down.`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {rated.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No ratings yet.</p>
+          ) : (
+            <ul className="divide-y">
+              {rated.map((r) => (
+                <li key={r.id} className="space-y-1 py-2 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    {r.rating === "up" ? "Thumbs up" : "Thumbs down"}
+                    {r.reason && ` · ${r.reason}`} · {r.ratedAt.toLocaleDateString("en-US")}
+                  </p>
+                  {r.question && <p className="font-medium break-words">{r.question}</p>}
+                  <p className="line-clamp-4 break-words whitespace-pre-wrap text-muted-foreground">{r.answer}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>

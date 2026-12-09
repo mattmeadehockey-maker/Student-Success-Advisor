@@ -3,9 +3,10 @@
  * that student's rows. No `server-only` import, so tests run it on an in-memory database.
  */
 
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { chatConversations, chatMessages, courses } from "@/shared/db/schema";
+import { RATING_REASONS, type AnswerRating } from "../lib/rating";
 import { MAX_TITLE_LENGTH, titleFromQuestion } from "../lib/title";
 
 export type ChatRole = "user" | "assistant";
@@ -14,7 +15,11 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
+  /** The student's thumbs on an answer; null when unrated (and always null on their own questions). */
+  rating?: AnswerRating | null;
 }
+
+export { RATING_REASONS, type AnswerRating };
 
 export interface Conversation {
   id: string;
@@ -122,7 +127,12 @@ export function createConversation(
 /** A chat's messages, oldest first; empty when the chat isn't the student's. */
 export function listChat(db: Db, studentId: string, conversationId: string, limit = SHOWN): ChatMessage[] {
   return db
-    .select({ id: chatMessages.id, role: chatMessages.role, content: chatMessages.content })
+    .select({
+      id: chatMessages.id,
+      role: chatMessages.role,
+      content: chatMessages.content,
+      rating: chatMessages.rating,
+    })
     .from(chatMessages)
     .where(and(eq(chatMessages.studentId, studentId), eq(chatMessages.conversationId, conversationId)))
     .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
@@ -206,4 +216,75 @@ export function deleteConversation(db: Db, studentId: string, conversationId: st
     .returning({ id: chatConversations.id })
     .all();
   return done.length ? { ok: true } : NOT_FOUND;
+}
+
+/**
+ * Rates one of the student's saved answers: "up", "down" (with an optional reason from RATING_REASONS), or null to take
+ * the rating back. Refuses a message that isn't theirs or isn't an answer.
+ */
+export function rateAnswer(
+  db: Db,
+  studentId: string,
+  messageId: string,
+  rating: AnswerRating | null,
+  reason?: string | null,
+  now = new Date(),
+): ChatChange {
+  const keep = rating === "down" && reason && (RATING_REASONS as readonly string[]).includes(reason) ? reason : null;
+  const done = db
+    .update(chatMessages)
+    .set({ rating, ratingReason: keep, ratedAt: rating ? now : null })
+    .where(
+      and(eq(chatMessages.id, messageId), eq(chatMessages.studentId, studentId), eq(chatMessages.role, "assistant")),
+    )
+    .returning({ id: chatMessages.id })
+    .all();
+  return done.length ? { ok: true } : { ok: false, message: "That answer wasn't found." };
+}
+
+export interface RatedAnswer {
+  id: string;
+  rating: AnswerRating;
+  reason: string | null;
+  ratedAt: Date;
+  /** The question the answer replied to ("" if it can't be found). */
+  question: string;
+  answer: string;
+}
+
+/** Admin: every rated answer, newest rating first, with the question it replied to. No student is named. */
+export function listRatedAnswers(db: Db, limit = 100): RatedAnswer[] {
+  const rows = db
+    .select()
+    .from(chatMessages)
+    .where(isNotNull(chatMessages.rating))
+    .orderBy(desc(chatMessages.ratedAt), desc(chatMessages.id))
+    .limit(limit)
+    .all();
+  return rows.map((r) => {
+    // The question is the nearest earlier message in the same chat (rowid order, since saves can share a millisecond).
+    const q = r.conversationId
+      ? db
+          .select({ content: chatMessages.content })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.conversationId, r.conversationId),
+              eq(chatMessages.role, "user"),
+              sql`${chatMessages}.rowid < (select rowid from chat_messages where id = ${r.id})`,
+            ),
+          )
+          .orderBy(sql`${chatMessages}.rowid desc`)
+          .limit(1)
+          .get()
+      : undefined;
+    return {
+      id: r.id,
+      rating: r.rating!,
+      reason: r.ratingReason,
+      ratedAt: r.ratedAt ?? r.createdAt,
+      question: q?.content ?? "",
+      answer: r.content,
+    };
+  });
 }

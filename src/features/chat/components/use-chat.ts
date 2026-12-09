@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { openConversation } from "../actions";
 import type { ChatMessage } from "../data/messages";
 import type { ComposerHandle } from "./composer";
 
@@ -66,6 +67,7 @@ export function useChat({
     setStreamingId(answerId);
     requestAnimationFrame(() => onSent?.());
 
+    let failed = false;
     const controller = new AbortController();
     stopRef.current = controller;
     const update = (content: string, error = false) => {
@@ -81,6 +83,7 @@ export function useChat({
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        failed = true;
         if (!live()) return;
         // The question wasn't saved; put it back in the box to send again.
         setMessages((m) => m.filter((x) => x.id !== userMsg.id));
@@ -103,8 +106,10 @@ export function useChat({
         update(answer);
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError"))
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        failed = true;
         update("Couldn't reach the server. Check your connection and try again.", true);
+      }
     } finally {
       if (live()) {
         // A stopped answer with no text at all leaves nothing behind.
@@ -112,6 +117,17 @@ export function useChat({
         setStreamingId(null);
         stopRef.current = null;
         composerRef.current?.focus();
+        // The answer is saved on the server under its own id; fetch it so the thumbs rate the saved answer.
+        const saved = chatRef.current;
+        if (saved && !failed) {
+          void openConversation(saved).then((r) => {
+            const last = r?.messages.at(-1);
+            if (!r || !live() || last?.role !== "assistant") return;
+            setMessages((m) =>
+              m.map((x) => (x.id === answerId ? { ...x, id: last.id, rating: last.rating ?? null } : x)),
+            );
+          });
+        }
       }
       onDone?.();
     }

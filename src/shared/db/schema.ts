@@ -991,6 +991,11 @@ export const chatMessages = sqliteTable(
     conversationId: text("conversation_id").references(() => chatConversations.id, { onDelete: "cascade" }),
     role: text("role", { enum: CHAT_ROLES }).notNull(),
     content: text("content").notNull(),
+    /** The student's thumbs on an answer: "up" or "down"; null when unrated. Only answers are rated. */
+    rating: text("rating", { enum: ["up", "down"] }),
+    /** Why a thumbs-down, one of the short reasons offered; null when none was given. */
+    ratingReason: text("rating_reason"),
+    ratedAt: integer("rated_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [
