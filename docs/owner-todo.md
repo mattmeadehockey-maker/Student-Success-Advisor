@@ -1,0 +1,46 @@
+# Owner to-do: things only you can do so the shipped changes work properly
+
+Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md`). Tick items off by changing `[ ]` to
+`[x]`. "Live" means deployed to Fly; the release number is in brackets.
+
+## Needed before a feature does anything
+
+- [ ] **Off-site backups (G1, live v40): create the bucket and set the secrets.** Nothing is pushed until you do.
+      Steps are in `docs/deploy.md`, section 5 (Cloudflare R2 bucket, an access key limited to it, a long random
+      `BACKUP_KEY`, then `fly secrets set ...` and `fly ssh console -a ssadvisor -u node -C "npm run backup -- --offsite"`).
+  - [ ] Save `BACKUP_KEY` in your password manager. Without it the copies cannot be opened.
+  - [ ] Do one test restore from a downloaded `.bin` file with `npm run offsite-restore` (same section).
+  - [ ] Check the Admin page's Backups tile says "Off-site copy: today".
+- [ ] **CI (G2, merged to master, nothing to deploy): push the repo to GitHub.** This project has no git remote yet, so
+      the workflow in `.github/workflows/ci.yml` has never run on GitHub. After the first push, open the Actions tab and
+      confirm the run is green (typecheck, lint, tests, build). Turn on branch protection if you want it to block merges.
+
+## Check once it has been live a while
+
+- [ ] **Weekly digest (N1, live v38):** turn it on for your own account (Settings, Account, Weekly email) with a
+      confirmed email and a time zone you are in. The job only sends Sunday 6 to 8 pm in the student's time zone, so
+      the first real email arrives the first Sunday evening. Check it landed in the inbox (not spam), reads well, and
+      that Unsubscribe works. If nothing arrives, look at `fly logs -a ssadvisor` and the Admin page's site errors
+      ("weekly digest").
+- [ ] **Public demo (I2, live v37):** open https://studentsuccessadvisor.com/welcome while signed out, press "Try the
+      demo", click around, and try a save to see the "This is the demo" page. The next day, confirm old demo students
+      were cleaned up (Admin shows no growth in accounts from demos, since they have no account).
+  - [ ] After any Next.js upgrade, re-test the demo: its save guard relies on Next keeping one headers object per request.
+- [ ] **Install to phone (M1, live v37):** on an iPhone (Share, Add to Home Screen) and an Android phone (Install app),
+      check the icon, name "SS Advisor", and that it opens full screen with the right colours.
+- [ ] **AI key page (I3, live v37):** paste a real free Gemini key and press the test button; confirm the success and
+      failure wording. Check the three steps still match what Google AI Studio shows today (no screenshots were added)
+      and that the Google terms link opens.
+- [ ] **Where new students stall (D1, live v37):** open Admin, Scoreboard and look at the new card once a few real
+      students have signed up. Tell me if a step's wording or definition is off.
+- [ ] **Babson preset (I6, live v39):** check Settings, Grades & GPA as a Babson student. The app does not check the
+      12-letter-graded-credit minimum for the Dean's list; tell me if you want that built.
+- [ ] **Custom domain (G10, live v37):** confirm links in emails (sign-up confirmation, password reset) open the
+      studentsuccessadvisor.com address, and update any place that still shows ssadvisor.fly.dev (your deck, bio, notes).
+
+## Housekeeping
+
+- [ ] Two unrelated files are untracked in `docs/mockups/` (`quest-mockup-v2.html`, `quest-mockups.html`). Commit or delete
+      them when you are done with them.
+- [ ] `data/demo.db` (the pitch database) had newer database changes applied to it while I tested locally. Nothing in it
+      was changed otherwise; no action needed unless the pitch demo misbehaves.
