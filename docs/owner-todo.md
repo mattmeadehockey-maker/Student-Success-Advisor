@@ -179,3 +179,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] Settings → Privacy → "Share my grades": make a link, open it in a private window, and check it shows only course cards and GPA. A link works for 7 days and can be stopped. A student can have five at once. The page is not indexed by search engines and is never cached.
 - [ ] The link carries your site address, so it only looks right once APP_URL is set (it is on Fly).
+
+## Weeks on track (N15)
+
+- Nothing for you to do. The Journal page shows one quiet line, "Weeks on track: N" (finished weeks in a row where everything due was handed in or graded; empty weeks are skipped; no penalty). It is hidden from Settings → Account. It sits on the Journal page because the Habits tab no longer exists.

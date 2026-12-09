@@ -90,6 +90,8 @@ export const students = sqliteTable("students", {
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
   /** Whether the Advisor may search the student's journal notes (on by default; the student can turn it off). */
   advisorUsesJournal: integer("advisor_uses_journal", { mode: "boolean" }).notNull().default(true),
+  /** Show the quiet "Weeks on track" line on the Journal page (Settings → Account turns it off). */
+  showStreak: integer("show_streak", { mode: "boolean" }).notNull().default(true),
   /** Notification kinds the student turned off (Settings → Account); empty means all are on. */
   notificationsOff: text("notifications_off", { mode: "json" })
     .notNull()
