@@ -4,7 +4,13 @@
  * ones that are no longer true as resolved.
  */
 
-import { BIG_ITEM_SHARE, CANVAS_STALE_DAYS, DEADLINE_ALERT_DAYS, SEMESTER_WEEKS } from "@/shared/config";
+import {
+  BIG_ITEM_SHARE,
+  CANVAS_STALE_DAYS,
+  DEADLINE_ALERT_DAYS,
+  EXAM_HEADSUP_DAYS,
+  SEMESTER_WEEKS,
+} from "@/shared/config";
 
 export type NotificationKind = "transcript" | "deadline" | "grade" | "canvas";
 
@@ -53,6 +59,11 @@ export interface DueInput {
     dueAt: Date;
     exam: boolean;
     share: number | null;
+    /**
+     * For an exam: what it takes on this exam, against `label` (the goal letter, or the current letter when there is
+     * no goal). Null when it can't be worked out (pass/fail, no scores yet and no goal).
+     */
+    needed?: { kind: "safe" | "needs" | "out"; percent: number; label: string; goal: boolean } | null;
   }[];
   /** Courses graded by letter that have a standing today. */
   grades: {
@@ -76,6 +87,16 @@ export function semesterEnd(s: { start: Date | null; lastDue: Date | null }): Da
   return byStart ?? s.lastDue;
 }
 
+/** The sentence about what an exam needs, kind when it is out of reach. */
+export function neededText(n: NonNullable<DueInput["deadlines"][number]["needed"]> | null | undefined): string | null {
+  if (!n) return null;
+  const about = Math.ceil(n.percent);
+  const verb = n.goal ? `To reach your ${n.label} goal` : `To hold your ${n.label}`;
+  if (n.kind === "safe") return n.goal ? `You're on track for your ${n.label} goal.` : `Your ${n.label} looks safe.`;
+  if (n.kind === "needs") return `${verb} you need about ${about}% on it.`;
+  return `${n.goal ? `Your ${n.label} goal` : `Your ${n.label}`} is a stretch from here, so it would take more than 100% on this alone. Do your best; every point still helps.`;
+}
+
 export function dueNotifications(i: DueInput): DueNotification[] {
   const out: DueNotification[] = [];
   const day = (d: Date) =>
@@ -97,14 +118,17 @@ export function dueNotifications(i: DueInput): DueNotification[] {
   }
 
   const soon = i.now.getTime() + DEADLINE_ALERT_DAYS * DAY;
+  const examSoon = i.now.getTime() + EXAM_HEADSUP_DAYS * DAY;
   for (const d of i.deadlines) {
-    if (d.dueAt <= i.now || d.dueAt.getTime() > soon) continue;
+    if (d.dueAt <= i.now || d.dueAt.getTime() > (d.exam ? examSoon : soon)) continue;
     if (!d.exam && (d.share === null || d.share < BIG_ITEM_SHARE)) continue;
+    const worth = d.share !== null && d.share > 0 ? `Worth ${Math.round(d.share)}% of your grade.` : null;
+    const need = d.exam ? neededText(d.needed) : null;
     out.push({
       key: `deadline:${d.id}`,
       kind: "deadline",
       title: `${d.course}: ${d.title} is due ${day(d.dueAt)}`,
-      body: d.share !== null && d.share > 0 ? `Worth ${Math.round(d.share)}% of your grade.` : null,
+      body: [worth, need].filter(Boolean).join(" ") || null,
       href: `/courses/${d.courseId}`,
     });
   }

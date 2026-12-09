@@ -110,3 +110,47 @@ describe("withoutTurnedOff", () => {
     expect(kinds).toEqual(["canvas", "deadline", "grade", "transcript"]);
   });
 });
+
+describe("exam heads-up", () => {
+  const exam = { id: "e", courseId: "c", course: "OIM 2000", title: "Midterm", exam: true, share: 25 };
+  const at = (days: number) => new Date(base.now.getTime() + days * 86_400_000);
+  const body = (needed: NonNullable<DueInput["deadlines"][number]["needed"]>, days = 6) =>
+    dueNotifications({ ...base, deadlines: [{ ...exam, dueAt: at(days), needed }] })[0]?.body;
+
+  it("starts seven days ahead for an exam, and still three days ahead for other work", () => {
+    expect(dueNotifications({ ...base, deadlines: [{ ...exam, dueAt: at(6.5) }] })).toHaveLength(1);
+    expect(dueNotifications({ ...base, deadlines: [{ ...exam, dueAt: at(8) }] })).toEqual([]);
+    const hw = { ...exam, id: "h", exam: false, dueAt: at(5) };
+    expect(dueNotifications({ ...base, deadlines: [hw] })).toEqual([]);
+  });
+
+  it("says what a goal needs, and what holds the current letter when there is no goal", () => {
+    expect(body({ kind: "needs", percent: 77.2, label: "B+", goal: true })).toBe(
+      "Worth 25% of your grade. To reach your B+ goal you need about 78% on it.",
+    );
+    expect(body({ kind: "needs", percent: 61, label: "B-", goal: false })).toBe(
+      "Worth 25% of your grade. To hold your B- you need about 61% on it.",
+    );
+    expect(body({ kind: "safe", percent: 0, label: "A-", goal: true })).toBe(
+      "Worth 25% of your grade. You're on track for your A- goal.",
+    );
+  });
+
+  it("is kind when the goal is out of reach", () => {
+    const text = body({ kind: "out", percent: 120, label: "A", goal: true });
+    expect(text).toContain("Your A goal is a stretch from here");
+    expect(text).toContain("every point still helps");
+  });
+
+  it("leaves a non-exam without the sentence, and goes away once the exam has passed", () => {
+    const hw = {
+      ...exam,
+      id: "h",
+      exam: false,
+      dueAt: at(1),
+      needed: { kind: "safe", percent: 0, label: "A", goal: true },
+    } as const;
+    expect(dueNotifications({ ...base, deadlines: [hw] })[0].body).toBe("Worth 25% of your grade.");
+    expect(dueNotifications({ ...base, deadlines: [{ ...exam, dueAt: at(-1) }] })).toEqual([]);
+  });
+});

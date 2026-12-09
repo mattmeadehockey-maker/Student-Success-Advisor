@@ -11,6 +11,7 @@ import { listSemesters } from "@/shared/semesters/semesters";
 import { kindOfWork } from "@/shared/stats/kind-of-work";
 import { loadFinalGrades } from "@/features/data/transcript/history";
 import { dueNotifications, withoutTurnedOff, type DueInput } from "./due";
+import { examNeed } from "./exam-need";
 import { listNotifications, syncNotifications, type SavedNotification } from "./store";
 
 const ymd = (s: string) => new Date(`${s}T12:00:00Z`);
@@ -48,6 +49,7 @@ export const getNotifications = cache(async (): Promise<SavedNotification[]> => 
       if (!a.dueAt || (a.status !== "upcoming" && a.status !== "missing") || a.isExtraCredit) continue;
       const exam = kindOfCategory.get(a.categoryId ?? "") === "exam" || kindOfWork(a.title) === "exam";
       deadlines.push({
+        needed: exam && !finals.get(b.id) ? examNeed(b, input, a.id) : null,
         id: a.id,
         courseId: b.id,
         course: b.displayName?.trim() || b.code,

@@ -187,5 +187,7 @@ export const CANVAS_RETRY_MS = 15 * 60 * 1000;
 export const SEMESTER_WEEKS = 16;
 /** An exam or big assignment that is not handed in yet is flagged this many days before it is due. */
 export const DEADLINE_ALERT_DAYS = 3;
+/** An exam is flagged this many days ahead, with the score it needs. */
+export const EXAM_HEADSUP_DAYS = 7;
 /** Canvas is flagged as out of date after this many days without a good sync. */
 export const CANVAS_STALE_DAYS = 3;
