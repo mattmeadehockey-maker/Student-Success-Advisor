@@ -6,7 +6,7 @@ import { getCanvasSettings } from "@/features/data/data/canvas";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
 
-/** Settings → Links & API connectors: the course-site calendar link, then its sync status and course links. */
+/** Settings → Canvas & sync: the course-site calendar link, then its sync status and course links. */
 function formatWhen(d: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone,

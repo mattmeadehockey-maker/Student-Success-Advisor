@@ -1,5 +1,5 @@
 /**
- * Checks what the student pastes into Settings → Links & API connectors: the calendar feed link, the Canvas address and
+ * Checks what the student pastes into Settings → Canvas & sync: the calendar feed link, the Canvas address and
  * the access token. Pure. Links are accepted loosely (a page address from inside Canvas, `webcal://`,
  * stray quotes) and normalised; the checks also keep the server from being pointed at itself or at
  * a private network, since it fetches these addresses.

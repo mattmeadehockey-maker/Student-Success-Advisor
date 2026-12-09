@@ -14,13 +14,13 @@ import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { studentScale } from "@/shared/data/gpa-store";
 import { loadHistory } from "@/features/data/transcript/history";
 
-export const metadata: Metadata = { title: "Grade scale & GPA" };
+export const metadata: Metadata = { title: "Grades & GPA" };
 
 export default function GradingSettingsPage() {
   return (
     <SettingsScreen
-      title="Grade scale & GPA"
-      description="The letter cutoffs and GPA points the app uses. The starting values are a common US scale; change any of them to match your school."
+      title="Grades & GPA"
+      description="How letters, GPA points and credits work at your school. It starts on a common US scale; change anything that's different."
     >
       <Suspense fallback={<Loading label="your grade scale" />}>
         <GradingDetails />
@@ -75,10 +75,11 @@ async function GradingDetails() {
       </Card>
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Honors</CardTitle>
+          <CardTitle>Your GPA lines</CardTitle>
           <CardDescription className="text-xs">
-            The GPA each honors level needs at your school. They draw the honors lines and the GPA you still need on
-            Gradebook → GPA. Use the suggested levels, type your school&apos;s own, or choose none.
+            The GPAs that matter to you: Latin honors, a scholarship minimum, Dean&apos;s list, an internship cutoff.
+            Each is measured against your cumulative GPA or each semester&apos;s, and Gradebook → GPA shows how safe you
+            are. Start from the suggested honors, add your own, or remove them all.
           </CardDescription>
         </CardHeader>
         <CardContent>

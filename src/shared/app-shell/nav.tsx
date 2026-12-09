@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronRight,
   GraduationCap,
+  Lightbulb,
   Menu,
   NotebookPen,
   Settings,
@@ -15,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
@@ -43,9 +44,11 @@ function target(href: string, query: URLSearchParams | null): string {
   return own ? `${path}?${own}&${q}` : `${path}?${q}`;
 }
 
+const PHONE = "(max-width: 767px)";
+
 /** On a phone the menu covers the page, so choosing a place closes it. */
 function closeOnPhone() {
-  if (window.matchMedia("(max-width: 767px)").matches) setNav("closed");
+  if (window.matchMedia(PHONE).matches) setNav("closed");
 }
 
 const linkClass =
@@ -113,25 +116,27 @@ export function SidebarLinks({
             </div>
             {item.children && open && (
               <ul id={submenuId} className="mt-0.5 mb-1.5 ml-6 flex flex-col gap-px border-l pl-3">
-                {item.children.map((child) => {
-                  const here = isChildActive(pathname, child);
-                  return (
-                    <li key={child.href}>
-                      <Link
-                        href={target(child.href, query)}
-                        aria-current={here ? "page" : undefined}
-                        onClick={closeOnPhone}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                          here && "bg-muted font-medium text-foreground",
-                        )}
-                      >
-                        {child.color && <CourseDot color={child.color} />}
-                        <span className="truncate">{child.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {item.children
+                  .filter((child) => !child.hidden)
+                  .map((child) => {
+                    const here = isChildActive(pathname, child);
+                    return (
+                      <li key={child.href}>
+                        <Link
+                          href={target(child.href, query)}
+                          aria-current={here ? "page" : undefined}
+                          onClick={closeOnPhone}
+                          className={cn(
+                            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                            here && "bg-muted font-medium text-foreground",
+                          )}
+                        >
+                          {child.color && <CourseDot color={child.color} />}
+                          <span className="truncate">{child.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
               </ul>
             )}
           </div>
@@ -175,7 +180,28 @@ export function Sidebar({
     <>
       <Brand />
       <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} unread={unread} />
+      <FeedbackLink pathname={pathname} />
     </>
+  );
+}
+
+/** At the foot of the menu: tell the owner what to fix or build. */
+function FeedbackLink({ pathname }: { pathname: string | null }) {
+  const here = pathname?.startsWith("/feedback") ?? false;
+  return (
+    <Link
+      href="/feedback"
+      aria-current={here ? "page" : undefined}
+      onClick={closeOnPhone}
+      className={cn(
+        linkClass,
+        "mt-auto flex-none pt-2",
+        here && "bg-accent font-medium text-foreground hover:bg-accent",
+      )}
+    >
+      <Lightbulb className="size-[18px] shrink-0" aria-hidden />
+      Feedback &amp; ideas
+    </Link>
   );
 }
 
@@ -185,6 +211,7 @@ export function SidebarFallback({ courses, isAdmin }: { courses: MenuCourse[]; i
     <>
       <Brand />
       <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={null} />
+      <FeedbackLink pathname={null} />
     </>
   );
 }
@@ -231,8 +258,10 @@ export function Crumb({ courses }: { courses: MenuCourse[] }) {
 
 // ---------------------------------------------------------------------------
 // Show/hide the menu. The state lives on <html data-nav="open|closed"> (CSS in
-// globals.css hides the menu) and in localStorage; a tiny script in the root
-// layout applies the saved state before first paint, so there's no flicker.
+// globals.css hides the menu). On a computer it is also kept in localStorage and a
+// tiny script in the root layout applies it before first paint, so there's no
+// flicker. On a phone the menu covers the page, so it always starts closed and
+// its open/closed state is never saved (it would otherwise close the computer's).
 
 const NAV_EVENT = "nav-toggle";
 
@@ -244,12 +273,51 @@ const subscribe = (onChange: () => void) => {
 
 function setNav(next: "open" | "closed") {
   document.documentElement.dataset.nav = next;
-  try {
-    localStorage.setItem(NAV_STORAGE_KEY, next);
-  } catch {
-    // Private mode etc.: the toggle still works for this visit.
+  if (!window.matchMedia(PHONE).matches) {
+    try {
+      localStorage.setItem(NAV_STORAGE_KEY, next);
+    } catch {
+      // Private mode etc.: the toggle still works for this visit.
+    }
   }
   window.dispatchEvent(new Event(NAV_EVENT));
+}
+
+/**
+ * On a phone, the dimmed page behind the open menu: tapping it or pressing Escape closes the menu. Also puts the
+ * menu right when the window crosses between phone and computer widths.
+ */
+export function NavBackdrop() {
+  const open = useSyncExternalStore(subscribe, isOpen, () => false);
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && phone.matches && isOpen()) setNav("closed");
+    };
+    const onResize = () => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(NAV_STORAGE_KEY);
+      } catch {
+        // Nothing saved.
+      }
+      document.documentElement.dataset.nav = phone.matches || saved === "closed" ? "closed" : "open";
+      window.dispatchEvent(new Event(NAV_EVENT));
+    };
+    window.addEventListener("keydown", onKey);
+    phone.addEventListener("change", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      phone.removeEventListener("change", onResize);
+    };
+  }, []);
+  return (
+    <div
+      aria-hidden
+      onClick={() => setNav("closed")}
+      className={cn("fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px] md:hidden", !open && "hidden")}
+    />
+  );
 }
 
 export function NavToggle() {

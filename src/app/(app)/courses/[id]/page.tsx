@@ -45,10 +45,7 @@ async function SyllabusNote({ courseId }: { courseId: string }) {
         </span>
       </Link>
       {docs.length > 1 && (
-        <Link
-          href="/settings/connections#uploaded"
-          className="shrink-0 underline underline-offset-4 hover:text-foreground"
-        >
+        <Link href="/settings/uploads#uploaded" className="shrink-0 underline underline-offset-4 hover:text-foreground">
           +{docs.length - 1} more
         </Link>
       )}
@@ -102,7 +99,7 @@ async function CourseDetailContent({
         <div className="flex flex-wrap items-center gap-2">
           <SyllabusNote courseId={s.id} />
           <Link
-            href={`/settings/connections?course=${s.id}#upload`}
+            href={`/settings/uploads?course=${s.id}`}
             className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
           >
             <Upload aria-hidden /> Update syllabus

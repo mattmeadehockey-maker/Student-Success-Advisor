@@ -9,18 +9,19 @@ import { NameForm } from "@/shared/settings/name-form";
 import { ProfileForm } from "@/features/home/components/profile-form";
 import { getProfile } from "@/features/home/lib/profile";
 import { db } from "@/shared/db/client";
-import { AccountForms } from "@/shared/settings/account-sections";
+import { PasswordCard } from "@/shared/settings/account-sections";
+import { AppearanceForm } from "@/shared/theme/appearance-form";
 import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { allTimeZones } from "@/shared/lib/timezone";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "You" };
 
 export default function AccountPage() {
   return (
-    <SettingsScreen title="Account" description="You stay signed in on this browser until you sign out.">
+    <SettingsScreen title="You" description="Your name, how you sign in, your time zone and how the site looks.">
       <Suspense fallback={<Loading label="your account" />}>
         <AccountDetails />
       </Suspense>
@@ -39,16 +40,13 @@ async function AccountDetails() {
           role="alert"
           className="rounded-md border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
         >
-          Your password was reset by the person running this app. Choose a new one below.
+          Your password was reset by the person running this site. Choose a new one below.
         </p>
       )}
       <Card size="sm">
         <CardContent className="space-y-4">
+          <p className="text-xs text-muted-foreground">You stay signed in on this browser until you sign out.</p>
           <dl className="divide-y text-sm">
-            <div className="flex items-center justify-between gap-4 py-2">
-              <dt className="text-muted-foreground">Name</dt>
-              <dd className="font-medium">{student.firstName && student.lastName ? student.name : "Not added yet"}</dd>
-            </div>
             <div className="flex items-center justify-between gap-4 py-2">
               <dt className="text-muted-foreground">Username</dt>
               <dd className="font-medium">{account?.username ?? "—"}</dd>
@@ -76,13 +74,36 @@ async function AccountDetails() {
         <CardHeader>
           <CardTitle>Your name</CardTitle>
           <CardDescription className="text-xs">
-            Shown in your Home greeting and to the person running this site.
+            The Advisor greets you by your first name. The person running this site sees it too.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <NameForm firstName={student.firstName} lastName={student.lastName} />
         </CardContent>
       </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Time zone</CardTitle>
+          <CardDescription className="text-xs">
+            Decides what &ldquo;today&rdquo; is and which day each due time lands on.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+          <CardDescription className="text-xs">
+            Saved on this browser. The moon button in the top bar switches it too.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AppearanceForm />
+        </CardContent>
+      </Card>
+      <PasswordCard />
       <Card size="sm">
         <CardHeader>
           <CardTitle>
@@ -97,18 +118,6 @@ async function AccountDetails() {
           <ProfileForm initial={getProfile(db, student.id)} />
         </CardContent>
       </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Time zone</CardTitle>
-          <CardDescription className="text-xs">
-            Decides what &ldquo;today&rdquo; is and which day each due time lands on.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
-        </CardContent>
-      </Card>
-      <AccountForms />
     </>
   );
 }

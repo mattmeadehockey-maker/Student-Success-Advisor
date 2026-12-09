@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Crumb, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
+import { Crumb, NavBackdrop, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
 import { isAdminSession } from "@/shared/auth/admin";
 import { exitDemo } from "@/shared/auth/admin-actions";
@@ -23,6 +23,7 @@ import { ThemeToggle } from "@/shared/theme/theme-toggle";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh">
+      <NavBackdrop />
       <aside
         id="app-nav"
         data-slot="app-nav"
@@ -45,8 +46,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
-        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-4">
-          <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-16">{children}</div>
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+          {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
+          <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
           <AutoSync />
           <Suspense fallback={null}>
             <JournalFab />

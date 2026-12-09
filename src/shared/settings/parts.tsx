@@ -43,9 +43,10 @@ export function SettingsRow({
         {lead}
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{title}</span>
-          {description && <span className="block truncate text-sm text-muted-foreground">{description}</span>}
+          {description && <span className="block text-sm text-muted-foreground sm:truncate">{description}</span>}
+          {value && <span className="mt-0.5 block text-xs font-medium text-foreground/70 sm:hidden">{value}</span>}
         </span>
-        {value && <span className="shrink-0 text-sm text-muted-foreground">{value}</span>}
+        {value && <span className="shrink-0 text-sm text-muted-foreground max-sm:hidden">{value}</span>}
         <ChevronRight
           className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
           aria-hidden

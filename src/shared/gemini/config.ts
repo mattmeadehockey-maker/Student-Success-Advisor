@@ -8,7 +8,7 @@ import { getSecretKey } from "@/shared/secrets/key";
 export type GeminiSource = "settings" | "env" | "none";
 
 /**
- * The Gemini key to use for a student: the one they saved in Settings → Links & API connectors. The first account (the person
+ * The Gemini key to use for a student: the one they saved in Settings → AI key. The first account (the person
  * who set the app up) falls back to GEMINI_API_KEY in `.env.local`; other accounts never use it, so each
  * student's reading counts against their own free-tier quota.
  */

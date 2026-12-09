@@ -10,7 +10,7 @@ const STATUS_LABEL = {
 } as const;
 
 /**
- * Every syllabus the student has uploaded, newest first, each linking to its review page. Lives in Settings → Links & API connectors;
+ * Every syllabus the student has uploaded, newest first, each linking to its review page. Lives in Settings → Uploads;
  * a course's own page links to that course's syllabus.
  */
 export async function SyllabusList() {

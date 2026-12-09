@@ -16,8 +16,8 @@ describe("setupSteps", () => {
   it("sends someone without a Gemini key to add one before uploading", () => {
     const upload = (geminiKeySet: boolean) =>
       setupSteps({ ...none, geminiKeySet }).find((s) => s.key === "syllabus")!.href;
-    expect(upload(false)).toBe("/settings/connections#api");
-    expect(upload(true)).toBe("/settings/connections#upload");
+    expect(upload(false)).toBe("/settings/ai");
+    expect(upload(true)).toBe("/settings/uploads");
   });
 
   it("points at the first step still to do", () => {

@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   description: "What to work on today, what's due, and where every grade stands.",
 };
 
-// Applies the saved menu state before first paint (see NavToggle).
-const restoreNav = `try{var v=localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)});if(v==="closed"||(v===null&&window.innerWidth<768))document.documentElement.dataset.nav="closed"}catch(e){}`;
+// Applies the saved menu state before first paint (see NavToggle). A phone always starts with the menu closed.
+const restoreNav = `try{var v=localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)});if(v==="closed"||window.innerWidth<768)document.documentElement.dataset.nav="closed"}catch(e){}`;
 
 /** The bare page. The app shell (masthead and menu) is in (app)/layout.tsx; sign-in pages have their own. */
 export default function RootLayout({ children }: LayoutProps<"/">) {

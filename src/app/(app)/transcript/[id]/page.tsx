@@ -17,7 +17,7 @@ export default function ReviewTranscriptPage({ params }: PageProps<"/transcript/
       <Breadcrumb
         trail={[
           { label: "Settings", href: "/settings" },
-          { label: "Links & API connectors", href: "/settings/connections#upload" },
+          { label: "Uploads", href: "/settings/uploads" },
           { label: "Review" },
         ]}
       />

@@ -95,7 +95,7 @@ export function DisplayNameForm({
         <Result state={state} />
       </div>
       <p id={`${inputId}-help`} className="text-xs text-muted-foreground">
-        What you call this course. Shown on Courses and across the app.
+        What you call this course everywhere on the site.
       </p>
     </form>
   );

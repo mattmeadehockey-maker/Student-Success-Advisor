@@ -42,10 +42,27 @@ describe("menu", () => {
     ]);
   });
 
+  it("lists the settings pages under their page titles, hiding course settings from the sidebar", () => {
+    const shown = item("settings")
+      .children!.filter((c) => !c.hidden)
+      .map((c) => c.label);
+    expect(shown).toEqual([
+      "Overview",
+      "You",
+      "Canvas & sync",
+      "AI key",
+      "Uploads",
+      "Grades & GPA",
+      "Privacy",
+      "Data & backups",
+    ]);
+  });
+
   it("finds the section and entry for the breadcrumb", () => {
     const found = locate(menu, "/settings/account");
     expect(found?.item.id).toBe("settings");
-    expect(found?.child?.label).toBe("Account");
+    expect(found?.child?.label).toBe("You");
+    expect(locate(menu, "/settings/courses/c1")?.child?.label).toBe("Course settings");
     expect(locate(menu, "/nowhere")).toBeUndefined();
   });
 });

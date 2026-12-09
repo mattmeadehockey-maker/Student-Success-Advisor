@@ -14,6 +14,8 @@ export interface MenuChild {
   color?: string;
   /** Active only on exactly this path (not on pages beneath it). */
   exact?: boolean;
+  /** Named in the breadcrumb but not listed in the sidebar (pages reached from inside another page). */
+  hidden?: boolean;
 }
 
 export interface MenuItem {
@@ -33,12 +35,17 @@ export interface MenuCourse {
   color: string;
 }
 
-/** The settings pages that have their own address, in the order they appear. */
+/** The settings pages that have their own address, in the order they appear. Labels match the pages' titles. */
 export const SETTINGS_PAGES: readonly MenuChild[] = [
   { href: "/settings", label: "Overview", exact: true },
-  { href: "/settings/account", label: "Account" },
-  { href: "/settings/connections", label: "Connections" },
-  { href: "/settings/grading", label: "Grading scale" },
+  { href: "/settings/account", label: "You" },
+  { href: "/settings/canvas", label: "Canvas & sync" },
+  { href: "/settings/ai", label: "AI key" },
+  { href: "/settings/uploads", label: "Uploads" },
+  { href: "/settings/grading", label: "Grades & GPA" },
+  { href: "/settings/privacy", label: "Privacy" },
+  { href: "/settings/data", label: "Data & backups" },
+  { href: "/settings/courses", label: "Course settings", hidden: true },
 ];
 
 /** The menu for a student whose current semester has these courses. */

@@ -13,6 +13,32 @@ function apply(theme: Theme) {
   root.style.colorScheme = theme;
 }
 
+/** Remembers a pick ("system" forgets it, so the page follows the device again) and applies it at once. */
+export function chooseTheme(choice: Theme | "system") {
+  try {
+    if (choice === "system") localStorage.removeItem(THEME_STORAGE_KEY);
+    else localStorage.setItem(THEME_STORAGE_KEY, choice);
+  } catch {
+    // Not remembered, but still switched for this page.
+  }
+  apply(choice === "system" ? (window.matchMedia(DEVICE_DARK).matches ? "dark" : "light") : choice);
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/** What the student picked in this browser, or "system" when they haven't. */
+export function themeChoice(): Theme | "system" {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" || saved === "dark" ? saved : "system";
+  } catch {
+    return "system";
+  }
+}
+
+export function subscribeTheme(onChange: () => void) {
+  return subscribe(onChange);
+}
+
 function current(): Theme {
   let saved: string | null = null;
   try {
@@ -48,15 +74,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      onClick={() => {
-        try {
-          localStorage.setItem(THEME_STORAGE_KEY, next);
-        } catch {
-          // Not remembered, but still switched for this page.
-        }
-        apply(next);
-        window.dispatchEvent(new Event(CHANGED));
-      }}
+      onClick={() => chooseTheme(next)}
       aria-label={next === "dark" ? "Switch to the dark theme" : "Switch to the light theme"}
       title={next === "dark" ? "Dark theme" : "Light theme"}
       className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"

@@ -11,9 +11,7 @@ import { extractSyllabus, SyllabusExtractionError, type ExtractionContext } from
 export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: ExtractionContext) {
   const { apiKey, model } = resolveGemini(studentId);
   if (!apiKey) {
-    throw new SyllabusExtractionError(
-      "Add your free Gemini API key in Settings → Links & API connectors to read syllabi.",
-    );
+    throw new SyllabusExtractionError("Add your free Gemini API key in Settings → AI key to read syllabi.");
   }
   const extraction = await extractSyllabus(pdf, ctx, { client: createGeminiClient(apiKey), model });
   return { extraction, model };

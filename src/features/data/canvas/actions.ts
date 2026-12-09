@@ -123,7 +123,7 @@ const text = (fd: FormData, name: string) => {
 };
 
 /**
- * Settings → Links & API connectors: paste the calendar feed link, the Canvas address and/or an access token. Anything
+ * Settings → Canvas & sync: paste the calendar feed link, the Canvas address and/or an access token. Anything
  * left empty keeps what is saved. Saving connects and syncs right away, so a wrong link shows up at once.
  */
 export interface SaveConnectionResult extends ActionResult {

@@ -196,7 +196,7 @@ export function describeGeminiError(error: unknown, what = "the document", actio
       return `Gemini couldn't process ${what} (it may be encrypted, corrupted or too long), or the key isn't valid.`;
     case 401:
     case 403:
-      return "Google rejected the API key. Paste a new one in Settings → Links & API connectors.";
+      return "Google rejected the API key. Paste a new one in Settings → AI key.";
     case 404:
       return "The Gemini model this app is set to use wasn't found.";
     case 429:

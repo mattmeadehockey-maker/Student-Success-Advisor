@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Choose something to change." />
+      <PageHeader title="Settings" description="Everything you can change, in one place." />
       <Suspense fallback={<Loading label="settings" />}>
         <SettingsList />
       </Suspense>
@@ -58,44 +58,62 @@ async function SettingsList() {
   const gradeScaleIsDefault = JSON.stringify(studentScale(db, student.id)) === JSON.stringify(DEFAULT_SCALE_ROWS);
 
   const siteConnected = canvas.siteHost || canvas.feedSet;
-  const connectionsValue = !gemini.keySet
-    ? "Gemini key needed"
-    : !siteConnected
-      ? "Course site not connected"
-      : "Connected";
 
   return (
     <div className="max-w-3xl space-y-5">
-      <Group title="General">
+      <Group title="You">
         <SettingsRow
           href="/settings/account"
-          title="Account"
-          description="Your name and details about you, your username and email, and signing out."
+          title="You"
+          description="Your name, sign-in, time zone and light or dark."
           value={student.firstName && student.lastName ? account?.username : "Add your name"}
         />
+      </Group>
+      <Group title="Connections">
         <SettingsRow
-          href="/settings/connections"
-          title="Links & API connectors"
-          description="Your course site link, your free Gemini key, and the only place to upload syllabi and your transcript."
-          value={connectionsValue}
+          href="/settings/canvas"
+          title="Canvas & sync"
+          description="Where your due dates and scores come from."
+          value={siteConnected ? "Linked" : "Not linked yet"}
         />
+        <SettingsRow
+          href="/settings/ai"
+          title="AI key"
+          description="Your free Gemini key, for the Advisor and for reading PDFs."
+          value={gemini.keySet ? "Added" : "Needed"}
+        />
+        <SettingsRow
+          href="/settings/uploads"
+          title="Uploads"
+          description="Syllabi for your courses and your latest transcript."
+        />
+      </Group>
+      <Group title="Grades">
         <SettingsRow
           href="/settings/grading"
-          title="Grade scale & GPA"
-          description="Letter cutoffs, GPA points, honors cutoffs and credits to graduate."
-          value={gradeScaleIsDefault ? "Standard defaults" : "Custom"}
+          title="Grades & GPA"
+          description="Letter cutoffs, earlier grades, your GPA lines and credits to graduate."
+          value={gradeScaleIsDefault ? "Standard scale" : "Your own scale"}
+        />
+      </Group>
+      <Group title="Privacy & data">
+        <SettingsRow
+          href="/settings/privacy"
+          title="Privacy"
+          description="What the Advisor can read, what's kept, and deleting your account."
+          value={student.advisorUsesJournal ? "Advisor reads your journal" : "Journal kept private"}
         />
         <SettingsRow
-          href="/feedback"
-          title="Feedback & ideas"
-          description="Tell the owner what to fix or build, and vote on ideas from other students."
+          href="/settings/data"
+          title="Data & backups"
+          description="Checks that your courses and scores add up, and the daily backup."
         />
       </Group>
 
       {bundles.length === 0 && (
         <Group title="Courses">
           <li className="px-4 py-3 text-sm text-muted-foreground">
-            No courses yet. Upload a syllabus or link a Canvas course to add one.
+            No courses yet. Link Canvas or upload a syllabus to add one.
           </li>
         </Group>
       )}

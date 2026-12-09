@@ -4,7 +4,7 @@ import { SyllabusList } from "@/features/courses/syllabus/components/syllabus-li
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getUploadFormData } from "@/features/courses/data/syllabus";
 
-/** Settings → Links & API connectors: upload a syllabus, and the syllabi already uploaded. */
+/** Settings → Uploads: upload a syllabus, and the syllabi already uploaded. */
 export async function SyllabusSection({
   searchParams,
 }: {

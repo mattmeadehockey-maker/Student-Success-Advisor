@@ -4,7 +4,7 @@ import { TranscriptUploadForm } from "@/features/data/transcript/components/uplo
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getTranscriptSettings } from "@/features/data/data/transcript";
 
-/** Settings → Links & API connectors: the transcript summary, the import form and unfinished imports. */
+/** Settings → Uploads: the transcript summary, the import form and unfinished imports. */
 export async function TranscriptSection({
   searchParams,
 }: {

@@ -56,7 +56,7 @@ export function nextLink(header: string | null): string | null {
 
 function describeStatus(status: number, body: string): string {
   if (status === 401)
-    return "Canvas rejected the access token. Paste a new one in Settings → Links & API connectors (it may have expired).";
+    return "Canvas rejected the access token. Paste a new one in Settings → Canvas & sync (it may have expired).";
   if (status === 403 && /rate limit/i.test(body)) return "Canvas's rate limit was hit. Wait a minute and sync again.";
   if (status === 403) return "Canvas refused access to part of your data.";
   if (status === 404) return "Canvas couldn't find that course or page.";
@@ -85,7 +85,7 @@ export function createCanvasClient(opts: CanvasClientOptions) {
       });
     } catch {
       throw new CanvasError(
-        "Couldn't reach Canvas. Check the Canvas address in Settings → Links & API connectors and your connection.",
+        "Couldn't reach Canvas. Check the Canvas address in Settings → Canvas & sync and your connection.",
       );
     }
     if (!res.ok) throw new CanvasError(describeStatus(res.status, await res.text().catch(() => "")), res.status);
@@ -94,7 +94,7 @@ export function createCanvasClient(opts: CanvasClientOptions) {
       data = await res.json();
     } catch {
       throw new CanvasError(
-        "Canvas sent a response that wasn't JSON. Check the Canvas address in Settings → Links & API connectors.",
+        "Canvas sent a response that wasn't JSON. Check the Canvas address in Settings → Canvas & sync.",
       );
     }
     return { data, next: nextLink(res.headers.get("link")) };

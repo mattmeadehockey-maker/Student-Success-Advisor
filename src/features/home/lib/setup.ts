@@ -29,7 +29,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
       title: "Connect your course site",
       detail:
         "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its feed link to bring in every due date.",
-      href: "/settings/connections#links",
+      href: "/settings/canvas",
       done: f.canvasConnected,
     },
     {
@@ -38,7 +38,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
       detail: f.geminiKeySet
         ? "Gemini reads the grading breakdown and dates; you check them before they’re saved."
         : "First add your free Gemini key (no card needed), then upload: Gemini reads the grading breakdown and dates and you check them before they’re saved.",
-      href: f.geminiKeySet ? "/settings/connections#upload" : "/settings/connections#api",
+      href: f.geminiKeySet ? "/settings/uploads" : "/settings/ai",
       done: f.syllabusCount > 0,
     },
   ];

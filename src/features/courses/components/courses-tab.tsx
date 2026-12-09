@@ -107,7 +107,7 @@ export async function CoursesTab() {
       ),
     upload: (
       <p className="text-xs text-muted-foreground">
-        <Link href="/settings/connections#upload" className="font-medium underline underline-offset-4">
+        <Link href="/settings/uploads" className="font-medium underline underline-offset-4">
           Upload a syllabus
         </Link>{" "}
         (choose {semester.name} there) to add a course.

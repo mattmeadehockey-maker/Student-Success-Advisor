@@ -21,11 +21,10 @@ const nextConfig: NextConfig = {
       { source: "/", has: [{ type: "query", key: "month" }], destination: "/calendar", permanent: false },
       { source: "/planner", destination: "/calendar", permanent: false },
       { source: "/planner/calendar", destination: "/calendar", permanent: false },
-      // Syllabi, the transcript, the course site and the API keys now share one Settings page.
-      { source: "/syllabus/new", destination: "/settings/connections#upload", permanent: false },
-      { source: "/settings/syllabi", destination: "/settings/connections#upload", permanent: false },
-      { source: "/settings/transcript", destination: "/settings/connections#upload", permanent: false },
-      { source: "/settings/canvas", destination: "/settings/connections#links", permanent: false },
+      // Syllabi and the transcript are uploaded on Settings → Uploads.
+      { source: "/syllabus/new", destination: "/settings/uploads", permanent: false },
+      { source: "/settings/syllabi", destination: "/settings/uploads", permanent: false },
+      { source: "/settings/transcript", destination: "/settings/uploads", permanent: false },
       // The Plan pages (week, month, semester) and their preferences were removed.
       { source: "/courses", has: [planTab], destination: "/calendar", permanent: false },
       { source: "/plan", destination: "/calendar", permanent: false },
@@ -41,8 +40,8 @@ const nextConfig: NextConfig = {
       { source: "/insights", destination: "/", permanent: false },
       { source: "/insights/:path*", destination: "/", permanent: false },
       { source: "/statistics", destination: "/", permanent: false },
-      // Data is now a section of the Settings page.
-      { source: "/data", destination: "/settings/connections#data", permanent: false },
+      // Data checks are on Settings → Data & backups.
+      { source: "/data", destination: "/settings/data", permanent: false },
     ];
   },
   async headers() {

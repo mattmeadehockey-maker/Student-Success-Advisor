@@ -336,7 +336,7 @@ export async function hideSetupChecklist(): Promise<ActionResult> {
 }
 
 /**
- * Settings → Grade scale & GPA: the student's letter cutoffs and GPA points. A course whose syllabus gave its
+ * Settings → Grades & GPA: the student's letter cutoffs and GPA points. A course whose syllabus gave its
  * own cutoffs keeps them; this scale is used for every other course, so a change can't take away a letter such a
  * course is aiming for.
  */
@@ -369,7 +369,7 @@ export async function saveGradeScale(_prev: ActionResult | null, formData: FormD
 }
 
 /**
- * Settings → Grade scale & GPA: the cumulative GPA from before the courses tracked here, and the graded credits
+ * Settings → Grades & GPA: the cumulative GPA from before the courses tracked here, and the graded credits
  * it is based on. Both empty removes it.
  */
 export async function savePriorGpa(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -385,7 +385,7 @@ export async function savePriorGpa(_prev: ActionResult | null, formData: FormDat
 }
 
 /**
- * Settings → Grade scale & GPA: the honors levels (the student's own list, none, or the suggested ones when the field
+ * Settings → Grades & GPA: the honors levels (the student's own list, none, or the suggested ones when the field
  * is "null").
  */
 export async function saveHonors(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -403,7 +403,7 @@ export async function saveHonors(_prev: ActionResult | null, formData: FormData)
   return { ok: true, message: "Saved" };
 }
 
-/** Settings → Grade scale & GPA: the total credits needed to graduate, graded and pass/fail together. Empty removes it. */
+/** Settings → Grades & GPA: the total credits needed to graduate, graded and pass/fail together. Empty removes it. */
 export async function saveCreditsRequired(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const student = await requireStudent();
   const raw = String(formData.get("creditsRequired") ?? "").trim();

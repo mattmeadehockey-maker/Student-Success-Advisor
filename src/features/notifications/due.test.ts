@@ -35,7 +35,7 @@ describe("transcript reminder", () => {
   it("appears once a semester has ended with no transcript since", () => {
     const r = dueNotifications({ ...base, semesters: [fall] });
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ key: "transcript:f", kind: "transcript", href: "/settings/connections#upload" });
+    expect(r[0]).toMatchObject({ key: "transcript:f", kind: "transcript", href: "/settings/uploads" });
   });
   it("waits while the semester is still running", () => {
     expect(dueNotifications({ ...base, now: D("2026-11-01"), semesters: [fall] })).toEqual([]);

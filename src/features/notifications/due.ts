@@ -77,7 +77,7 @@ export function dueNotifications(i: DueInput): DueNotification[] {
       kind: "transcript",
       title: `${ended.s.name} has wrapped up. Upload your latest transcript.`,
       body: "A fresh transcript keeps your GPA and credits earned right.",
-      href: "/settings/connections#upload",
+      href: "/settings/uploads",
     });
   }
 
@@ -112,16 +112,16 @@ export function dueNotifications(i: DueInput): DueNotification[] {
         key: "canvas:stale",
         kind: "canvas",
         title: "The last Canvas sync failed",
-        body: "Check your Canvas link in Connections.",
-        href: "/settings/connections",
+        body: "Check your Canvas link in Settings → Canvas & sync.",
+        href: "/settings/canvas",
       });
     } else if (age !== null && age >= CANVAS_STALE_DAYS) {
       out.push({
         key: "canvas:stale",
         kind: "canvas",
         title: `Canvas hasn't synced in ${age} days`,
-        body: "Your grades may be out of date. Open Connections to sync now.",
-        href: "/settings/connections",
+        body: "Your grades may be out of date. Open Settings → Canvas & sync to sync now.",
+        href: "/settings/canvas",
       });
     }
   }
