@@ -150,12 +150,19 @@ export async function POST(request: Request) {
       const planned = await callGeminiTools(gemini.apiKey, {
         model: gemini.model,
         system:
-          "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course. Otherwise reply with nothing. Courses: " +
+          "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course (course_status, required_average, what_if), for GPA questions (gpa_what_if for chosen letters, semester_projection for where the GPA could end), for drop-lowest questions (drop_effect), and for what is due soon (next_due). Otherwise reply with nothing. Courses: " +
           brief.courses.map((c) => c.code).join(", "),
         turns: toTurns(history.slice(-4), question),
         tools: TOOLS,
       });
-      for (const c of planned.calls.slice(0, 4)) calculations.push(runTool(c.name, c.args, brief.courses));
+      for (const c of planned.calls.slice(0, 4))
+        calculations.push(
+          runTool(c.name, c.args, brief.courses, {
+            now: brief.now,
+            timeZone: brief.timeZone,
+            scaleRows: brief.scaleRows,
+          }),
+        );
     } catch {
       // Carry on without calculations.
     }

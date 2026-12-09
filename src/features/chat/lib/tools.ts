@@ -3,9 +3,13 @@
  * average and best-possible-grade functions, exposed as Gemini tools. Pure: takes the semester's courses, returns text.
  */
 
+import { gpaRange, projectSemester } from "@/features/progress/lib/gpa-range";
+import { whatIfGpa } from "@/features/progress/lib/gpa-insight";
 import { DEFAULT_GRADE_SCALE } from "@/shared/config";
+import type { GradeScaleRow } from "@/shared/gpa";
 import { currentGrade, highestReachable, remainingItems, requiredAverage, whatIf } from "@/shared/grades";
 import type { GradeScaleEntry } from "@/shared/grades";
+import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import type { StatsCourse } from "@/shared/stats/types";
 
 export interface ToolDeclaration {
@@ -61,7 +65,60 @@ export const TOOLS: ToolDeclaration[] = [
       required: ["course", "scores"],
     },
   },
+  {
+    name: "gpa_what_if",
+    description:
+      "The semester GPA if given courses finish at given letters (courses not mentioned count at their current letter). Use for 'what if I get a B in X' or 'what GPA if I get all As'.",
+    parameters: {
+      type: "object",
+      properties: {
+        letters: {
+          type: "array",
+          description: "Course and the letter it would finish at.",
+          items: {
+            type: "object",
+            properties: { course: COURSE, letter: { type: "string", description: "A letter such as 'B+'." } },
+            required: ["course", "letter"],
+          },
+        },
+      },
+      required: ["letters"],
+    },
+  },
+  {
+    name: "drop_effect",
+    description:
+      "Which items a course's drop-lowest rules drop right now, and how much that raises the current grade. Use for 'does the lowest quiz get dropped' or 'how much do drops help me'.",
+    parameters: { type: "object", properties: { course: COURSE }, required: ["course"] },
+  },
+  {
+    name: "next_due",
+    description:
+      "The next work due, soonest first, across all courses or for one course. Use for 'what is due next' or 'what is due this week'.",
+    parameters: {
+      type: "object",
+      properties: {
+        course: { type: "string", description: "Optional course code or name; leave out for all courses." },
+        count: { type: "number", description: "How many items, 1 to 10 (default 5)." },
+      },
+      required: [],
+    },
+  },
+  {
+    name: "semester_projection",
+    description:
+      "Where this semester's GPA could end: a low, likely and high case, and the GPA if every goal is met. Use for 'what will my GPA be' or 'how high or low could my GPA go'.",
+    parameters: { type: "object", properties: {}, required: [] },
+  },
 ];
+
+/** What the semester-wide tools need besides the courses. */
+export interface ToolContext {
+  now: Date;
+  timeZone: string;
+  /** The student's letter cutoffs and GPA points. */
+  scaleRows: readonly GradeScaleRow[];
+}
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 const pct = (p: number | null | undefined) => (p === null || p === undefined ? "n/a" : `${p.toFixed(1)}%`);
@@ -97,9 +154,98 @@ function targetPercent(
     : `"${t}" is not a letter on this course's scale.`;
 }
 
+const gpa = (n: number | null) => (n === null ? "n/a" : n.toFixed(2));
+
+function gpaWhatIf(args: Record<string, unknown>, courses: readonly StatsCourse[], ctx: ToolContext): string {
+  const picks = new Map<string, string>();
+  const problems: string[] = [];
+  const asked = Array.isArray(args.letters) ? (args.letters as { course?: unknown; letter?: unknown }[]) : [];
+  for (const a of asked) {
+    const c = findCourse(courses, a.course);
+    const letter = String(a.letter ?? "").trim();
+    if (typeof c === "string") problems.push(c);
+    else if (!ctx.scaleRows.some((r) => r.letter.toLowerCase() === letter.toLowerCase()))
+      problems.push(`"${letter}" is not a letter on the GPA scale`);
+    else picks.set(c.id, ctx.scaleRows.find((r) => r.letter.toLowerCase() === letter.toLowerCase())!.letter);
+  }
+  if (picks.size === 0) return `Nothing to calculate${problems.length ? ` (${problems.join("; ")})` : ""}.`;
+  const rows = courses.map((c) => ({
+    credits: c.final?.gradeType === "letter" && c.final.grade ? c.final.credits : (c.gradedCredits ?? 0),
+    letter: picks.get(c.id) ?? (c.final?.gradeType === "letter" ? c.final.grade : currentGrade(c.input).letter),
+  }));
+  const base = whatIfGpa(
+    rows.map((r, i) => ({ ...r, letter: picks.has(courses[i].id) ? currentGrade(courses[i].input).letter : r.letter })),
+    ctx.scaleRows,
+    { credits: 0, qualityPoints: 0 },
+  );
+  const result = whatIfGpa(rows, ctx.scaleRows, { credits: 0, qualityPoints: 0 });
+  const used = courses
+    .filter((c) => picks.has(c.id))
+    .map((c) => `${c.code} at ${picks.get(c.id)}`)
+    .join(", ");
+  return `Semester GPA if ${used} (other courses at their current letters): ${gpa(result.semester)}, against ${gpa(base.semester)} with every course at its current letter. Counts only courses with credits and a letter.${problems.length ? ` Not matched: ${problems.join("; ")}.` : ""}`;
+}
+
+function nextDue(args: Record<string, unknown>, courses: readonly StatsCourse[], ctx: ToolContext): string {
+  let pool = courses;
+  if (args.course !== undefined && String(args.course).trim()) {
+    const c = findCourse(courses, args.course);
+    if (typeof c === "string") return c;
+    pool = [c];
+  }
+  const count = Math.max(1, Math.min(10, Math.round(Number(args.count) || 5)));
+  const due = pool
+    .flatMap((c) =>
+      c.items
+        .filter((i) => i.dueAt && i.dueAt >= ctx.now && i.score === null && i.status !== "excused")
+        .map((i) => ({ course: c, item: i })),
+    )
+    .sort((a, b) => a.item.dueAt!.getTime() - b.item.dueAt!.getTime())
+    .slice(0, count);
+  if (due.length === 0) return "Nothing with a due date is coming up.";
+  return (
+    "Next due: " +
+    due
+      .map(({ course, item }) => `${course.code} ${item.title} (${formatDay(ymdInTz(item.dueAt!, ctx.timeZone))})`)
+      .join("; ") +
+    "."
+  );
+}
+
+function dropEffect(course: StatsCourse): string {
+  const withDrops = currentGrade(course.input);
+  const rules = course.input.categories.filter((c) => c.dropLowest > 0);
+  if (rules.length === 0) return `${course.code}: no category drops any items.`;
+  const without = currentGrade({
+    ...course.input,
+    categories: course.input.categories.map((c) => ({ ...c, dropLowest: 0 })),
+  });
+  const title = (id: string) => course.items.find((i) => i.id === id)?.title ?? "an item";
+  const parts = rules.map((r) => {
+    const dropped = withDrops.categories.find((c) => c.categoryId === r.id)?.droppedItemIds ?? [];
+    return `${r.name} drops its lowest ${r.dropLowest}${dropped.length ? ` (right now: ${dropped.map(title).join(", ")})` : " (nothing is dropped yet)"}`;
+  });
+  const gain = withDrops.percent !== null && without.percent !== null ? withDrops.percent - without.percent : null;
+  return `${course.code}: ${parts.join("; ")}. Current grade ${pct(withDrops.percent)} with the drops, ${pct(without.percent)} without${gain === null ? "" : ` (the drops add ${gain.toFixed(1)} points)`}.`;
+}
+
+function semesterProjection(courses: readonly StatsCourse[], ctx: ToolContext): string {
+  const range = gpaRange(projectSemester(courses, ctx.scaleRows));
+  if (!range) return "No course has credits and a grade yet, so there is no GPA to project.";
+  return `Semester GPA: low ${gpa(range.low)}, likely ${gpa(range.likely)}, high ${gpa(range.high)}${range.goal === null ? "" : `; ${gpa(range.goal)} if every goal is met`}. Likely = remaining work at the usual score for that kind of work; low = at the lowest score so far; high = 100%.`;
+}
+
 /** Runs one tool. Always returns text for the model, never throws. */
-export function runTool(name: string, args: Record<string, unknown>, courses: readonly StatsCourse[]): string {
+export function runTool(
+  name: string,
+  args: Record<string, unknown>,
+  courses: readonly StatsCourse[],
+  ctx: ToolContext = { now: new Date(), timeZone: "UTC", scaleRows: [] },
+): string {
   try {
+    if (name === "gpa_what_if") return gpaWhatIf(args, courses, ctx);
+    if (name === "next_due") return nextDue(args, courses, ctx);
+    if (name === "semester_projection") return semesterProjection(courses, ctx);
     const course = findCourse(courses, args.course);
     if (typeof course === "string") return course;
     const scale = course.input.scale ?? DEFAULT_GRADE_SCALE;
@@ -115,6 +261,8 @@ export function runTool(name: string, args: Record<string, unknown>, courses: re
           : "No letter is reachable.",
       ].join(" ");
     }
+
+    if (name === "drop_effect") return dropEffect(course);
 
     if (name === "required_average") {
       const t = targetPercent(scale, args.target);

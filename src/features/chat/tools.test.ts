@@ -7,8 +7,8 @@ const courses = buildSemester();
 const open = courses.find((c) => remainingItems(c.input).length > 0)!;
 
 describe("chat tools", () => {
-  it("declares the three calculations", () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(["course_status", "required_average", "what_if"]);
+  it("declares the three grade calculations first", () => {
+    expect(TOOLS.slice(0, 3).map((t) => t.name)).toEqual(["course_status", "required_average", "what_if"]);
   });
 
   it("course_status quotes the engine's current grade and best reachable letter", () => {
