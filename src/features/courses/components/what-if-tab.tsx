@@ -6,7 +6,8 @@
  * (?tab=whatif&s=...), so a reload keeps them and a link shares them.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { noteFeatureUse } from "@/shared/usage/actions";
 import { GradeLetter } from "@/shared/components/grade-letter";
 import {
   compareScenario,
@@ -60,6 +61,14 @@ export function WhatIfTab({
   const real = useMemo(() => currentGrade(live), [live]);
   const compare = useMemo(() => compareScenario(live, edits), [live, edits]);
   const changed = Object.keys(edits).length > 0;
+  // The first time a score is moved on this tab counts as one use of the what-if.
+  const counted = useRef(false);
+  useEffect(() => {
+    if (changed && !counted.current) {
+      counted.current = true;
+      void noteFeatureUse("what-if");
+    }
+  }, [changed]);
   const dueOrder = useMemo(
     () =>
       [...open]

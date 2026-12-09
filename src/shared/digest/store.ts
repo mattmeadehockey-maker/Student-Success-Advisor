@@ -32,16 +32,21 @@ export function setDigest(db: Db, studentId: string, enabled: boolean): void {
     .run();
 }
 
-/** Unsubscribes whoever holds this token. True if it matched a row. */
-export function unsubscribeByToken(db: Db, token: string): boolean {
-  if (!/^[0-9a-f]{48}$/.test(token)) return false;
+/** Unsubscribes whoever holds this token. Returns that student's id, or null when the token matched nothing. */
+export function unsubscribeStudent(db: Db, token: string): string | null {
+  if (!/^[0-9a-f]{48}$/.test(token)) return null;
   const row = db
     .update(digestSettings)
     .set({ enabled: false, updatedAt: new Date() })
     .where(eq(digestSettings.token, token))
-    .returning({ id: digestSettings.id })
+    .returning({ studentId: digestSettings.studentId })
     .get();
-  return Boolean(row);
+  return row?.studentId ?? null;
+}
+
+/** Unsubscribes whoever holds this token. True if it matched a row. */
+export function unsubscribeByToken(db: Db, token: string): boolean {
+  return unsubscribeStudent(db, token) !== null;
 }
 
 function loadCourses(db: Db, studentId: string, now: Date): DigestCourse[] {

@@ -4,6 +4,7 @@ import { FEED_FETCHES, FEED_GUESSES, limitedFor, recordHit } from "@/shared/auth
 import { db } from "@/shared/db/client";
 import { feedEvents, studentForToken } from "@/shared/feed/feed";
 import { buildIcs } from "@/shared/feed/ics";
+import { recordUse } from "@/shared/usage/usage";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -28,6 +29,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   recordHit(FEED_FETCHES, found.hash);
 
   const now = new Date();
+  recordUse(db, found.studentId, "calendar-feed");
   return new NextResponse(buildIcs(feedEvents(db, found.studentId, now), now), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

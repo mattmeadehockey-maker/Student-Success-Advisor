@@ -22,6 +22,7 @@ import {
   type ConversationLists,
 } from "./data/messages";
 import { runAction, type RunResult } from "./lib/do";
+import { recordUse } from "@/shared/usage/usage";
 
 const chatId = z.string().min(1).max(64);
 const NOT_FOUND: ChatChange = { ok: false, message: "That chat wasn't found." };
@@ -52,14 +53,18 @@ export async function setChatPinned(conversationId: string, pinned: boolean): Pr
   const student = await getCurrentStudent();
   const id = chatId.safeParse(conversationId);
   if (!id.success) return NOT_FOUND;
-  return pinned ? pinConversation(db, student.id, id.data) : unpinConversation(db, student.id, id.data);
+  const out = pinned ? pinConversation(db, student.id, id.data) : unpinConversation(db, student.id, id.data);
+  if (out.ok) recordUse(db, student.id, "saved-chat");
+  return out;
 }
 
 export async function renameChat(conversationId: string, title: string): Promise<ChatChange> {
   const student = await getCurrentStudent();
   const id = chatId.safeParse(conversationId);
   if (!id.success || typeof title !== "string") return NOT_FOUND;
-  return saveTitle(db, student.id, id.data, title);
+  const out = saveTitle(db, student.id, id.data, title);
+  if (out.ok) recordUse(db, student.id, "saved-chat");
+  return out;
 }
 
 const ratingInput = z.object({

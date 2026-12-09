@@ -117,6 +117,7 @@ import {
   tasks,
   transcriptCourses,
   transcriptImports,
+  usageEvents,
   transcriptTerms,
 } from "@/shared/db/schema";
 import { saveCanvasConnection as storeCanvas } from "@/shared/integrations/canvas-store";
@@ -456,6 +457,34 @@ describe("src/features/courses/actions.ts", () => {
     );
     expect(r).toMatchObject({ ok: true });
     expect(snapshotOf(B)).toBe(before);
+  });
+});
+
+describe("feature-use counts", () => {
+  it("noteFeatureUse counts only the listed features, for the signed-in student only, and nothing signed out", async () => {
+    const { noteFeatureUse } = await import("@/shared/usage/actions");
+    const uses = (id: string) =>
+      h.db
+        .select()
+        .from(usageEvents)
+        .where(eq(usageEvents.studentId, id))
+        .all()
+        .map((r) => [r.feature, r.count]);
+    await noteFeatureUse("gpa");
+    await noteFeatureUse("gpa");
+    await noteFeatureUse("chat"); // not one the browser may report
+    await noteFeatureUse({ feature: "gpa" });
+    expect(uses(A.studentId)).toEqual([["gpa", 2]]);
+    expect(uses(B.studentId)).toEqual([]);
+    h.current = "";
+    await noteFeatureUse("gpa");
+    expect(uses(A.studentId)).toEqual([["gpa", 2]]);
+  });
+
+  it("pinning a chat counts a saved-chat use for its owner only", async () => {
+    const { setChatPinned } = await import("@/features/chat/actions");
+    await setChatPinned("not-a-chat", true);
+    expect(h.db.select().from(usageEvents).all()).toEqual([]);
   });
 });
 

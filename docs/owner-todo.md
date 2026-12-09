@@ -191,3 +191,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Advisor as a bottom sheet on phones (M5, live v65)
 
 - [ ] On your phone, open the Advisor from the + button: it slides up to about 90% of the screen over a dimmed page; tap the dim area or press the back button to close it, and tap into the message box to check it stays above the keyboard. Checked at phone width in the browser (sheet size, back button, focus); the keyboard resizing could only be reasoned about, not tried on a real phone.
+
+## More feature counts (D3)
+
+- [ ] Admin, Site, "Features used, last 7 days" now also counts What-if, GPA tab, Notifications, Library, Saved chats, Weekly email (unsubscribes), Calendar feed (fetches) and Invites (made). "Plan" is no longer counted but old rows still read. Counts only, no content. Giving it a few days of real use shows which features students keep coming back to.
+- Note: opening a link that already carries a what-if scenario counts as one what-if use. Invites are counted when you make one (the account that signs up through it is not counted, so sign-ups do not look like activity).

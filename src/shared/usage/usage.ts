@@ -7,16 +7,49 @@ import { sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { usageEvents } from "@/shared/db/schema";
 
-export const USAGE_FEATURES = ["syllabus", "canvas-sync", "plan", "journal", "transcript", "chat"] as const;
+/** The features that are counted today. */
+export const USAGE_FEATURES = [
+  "syllabus",
+  "canvas-sync",
+  "journal",
+  "transcript",
+  "chat",
+  "what-if",
+  "gpa",
+  "notifications",
+  "library",
+  "saved-chat",
+  "digest",
+  "calendar-feed",
+  "invite",
+] as const;
 export type UsageFeature = (typeof USAGE_FEATURES)[number];
 
-export const USAGE_LABELS: Record<UsageFeature, string> = {
+/** Features that went away but have rows from before ("plan"): still shown for old rows, no longer counted. */
+export const LEGACY_FEATURES = ["plan"] as const;
+/** Every feature name a stored row can carry. */
+export const READABLE_FEATURES = [...USAGE_FEATURES, ...LEGACY_FEATURES] as const;
+export type ReadableFeature = (typeof READABLE_FEATURES)[number];
+
+/** The ones the browser reports itself, once per use (src/shared/usage/use-mark.tsx and actions.ts). */
+export const VIEW_FEATURES = ["what-if", "gpa", "notifications"] as const;
+export type ViewFeature = (typeof VIEW_FEATURES)[number];
+
+export const USAGE_LABELS: Record<ReadableFeature, string> = {
   syllabus: "Syllabus",
   "canvas-sync": "Canvas sync",
-  plan: "Plan",
+  plan: "Plan (removed)",
   journal: "Journal",
   transcript: "Transcript",
   chat: "Chat",
+  "what-if": "What-if",
+  gpa: "GPA tab",
+  notifications: "Notifications",
+  library: "Library",
+  "saved-chat": "Saved chats",
+  digest: "Weekly email",
+  "calendar-feed": "Calendar feed",
+  invite: "Invites",
 };
 
 /** "YYYY-MM-DD" in UTC; the same day boundary for everyone keeps the counts simple. */

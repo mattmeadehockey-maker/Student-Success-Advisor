@@ -34,7 +34,7 @@ describe("recordUse", () => {
     const a = add("ann");
     recordUse(db, a.studentId, "journal", NOW);
     recordUse(db, a.studentId, "journal", NOW);
-    recordUse(db, a.studentId, "plan", NOW);
+    recordUse(db, a.studentId, "what-if", NOW);
     const rows = db.select().from(usageEvents).where(eq(usageEvents.studentId, a.studentId)).all();
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.feature === "journal")?.count).toBe(2);
@@ -104,7 +104,7 @@ describe("listUsers and siteInsights", () => {
       .run();
     db.update(students).set({ timezoneSet: true }).where(eq(students.id, sam.studentId)).run();
     recordUse(db, sam.studentId, "journal", NOW);
-    recordUse(db, sam.studentId, "plan", new Date(NOW.getTime() - 86_400_000));
+    recordUse(db, sam.studentId, "what-if", new Date(NOW.getTime() - 86_400_000));
     return { sam, kim };
   }
 
@@ -146,6 +146,6 @@ describe("listUsers and siteInsights", () => {
     expect(i.schools).toEqual([{ name: "Babson", n: 2 }]);
     expect(i.weeklyUsers).toBe(1);
     expect(i.heardFrom).toEqual([{ name: "friend", n: 1 }]);
-    expect(i.features.map((f) => f.feature).sort()).toEqual(["journal", "plan"]);
+    expect(i.features.map((f) => f.feature).sort()).toEqual(["journal", "what-if"]);
   });
 });

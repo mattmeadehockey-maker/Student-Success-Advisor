@@ -7,7 +7,7 @@ import { openDb, type Db } from "@/shared/db/connection";
 import { accounts, assignments, courses, digestSettings, students } from "@/shared/db/schema";
 import { emailConfig } from "@/shared/email/config";
 import type { EmailMessage } from "@/shared/email/send";
-import { isDigestOn, sendDueDigests, setDigest, unsubscribeByToken } from "./store";
+import { isDigestOn, sendDueDigests, setDigest, unsubscribeByToken, unsubscribeStudent } from "./store";
 
 const NOW = new Date("2026-12-13T23:30:00Z"); // Sunday 6:30 pm in New York
 const cfg = emailConfig({ APP_URL: "https://example.test" });
@@ -117,5 +117,18 @@ describe("weekly digest", () => {
     setDigest(db, id, true);
     db.delete(students).where(eq(students.id, id)).run();
     expect(db.select().from(digestSettings).all()).toHaveLength(0);
+  });
+});
+
+describe("unsubscribeStudent", () => {
+  it("says whose digest was turned off, and nothing for a bad token", () => {
+    const db = openDb(":memory:");
+    const id = db.insert(students).values({ name: "Z" }).returning({ id: students.id }).get().id;
+    setDigest(db, id, true);
+    const token = db.select().from(digestSettings).get()!.token;
+    expect(unsubscribeStudent(db, "nope")).toBeNull();
+    expect(unsubscribeStudent(db, "0".repeat(48))).toBeNull();
+    expect(unsubscribeStudent(db, token)).toBe(id);
+    expect(isDigestOn(db, id)).toBe(false);
   });
 });

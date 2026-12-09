@@ -21,7 +21,13 @@ import {
   transcriptImports,
   usageEvents,
 } from "@/shared/db/schema";
-import { USAGE_FEATURES, usageDay, type UsageFeature } from "@/shared/usage/usage";
+import {
+  READABLE_FEATURES,
+  USAGE_FEATURES,
+  usageDay,
+  type ReadableFeature,
+  type UsageFeature,
+} from "@/shared/usage/usage";
 import { deleteSessionsFor, findAccountByUsername } from "./accounts";
 
 export interface AdminProfile {
@@ -62,7 +68,7 @@ export interface AdminUserRow {
   /** Distinct days in the last 30 on which they used a counted feature. */
   activeDays30: number;
   /** The most recent day ("YYYY-MM-DD", UTC) each feature was used. */
-  lastUsed: Partial<Record<UsageFeature, string>>;
+  lastUsed: Partial<Record<ReadableFeature, string>>;
 }
 
 export interface UserFilter {
@@ -165,12 +171,12 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
     .where(and(inArray(usageEvents.studentId, ids), gte(usageEvents.day, since)))
     .all();
   const activeDays = new Map<string, Set<string>>();
-  const lastUsed = new Map<string, Partial<Record<UsageFeature, string>>>();
+  const lastUsed = new Map<string, Partial<Record<ReadableFeature, string>>>();
   for (const u of usage) {
     (activeDays.get(u.studentId) ?? activeDays.set(u.studentId, new Set()).get(u.studentId)!).add(u.day);
     const mine = lastUsed.get(u.studentId) ?? lastUsed.set(u.studentId, {}).get(u.studentId)!;
-    const feature = u.feature as UsageFeature;
-    if (USAGE_FEATURES.includes(feature) && (mine[feature] ?? "") < u.day) mine[feature] = u.day;
+    const feature = u.feature as ReadableFeature;
+    if (READABLE_FEATURES.includes(feature) && (mine[feature] ?? "") < u.day) mine[feature] = u.day;
   }
 
   const q = (f.search ?? "").trim().toLowerCase();

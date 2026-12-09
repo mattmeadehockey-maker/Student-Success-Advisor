@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { recordUse } from "@/shared/usage/usage";
 import { createDemoStudent, DEMO_COOKIE, deleteDemoStudents } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
@@ -249,6 +250,7 @@ export async function adminCreateInvite(_prev: AdminResult, formData: FormData):
   if (!Number.isInteger(days) || days < 1 || days > MAX_INVITE_DAYS)
     return { ok: false, message: `Days must be a whole number from 1 to ${MAX_INVITE_DAYS}.` };
   const { code, expiresAt } = createInvite(db, { label, days });
+  recordUse(db, (await getCurrentStudent()).id, "invite");
   log(admin, "made invite", label);
   return done(`Invite for ${label}, good until ${expiresAt.toLocaleDateString("en-US")}. Shown only now:`, code);
 }
@@ -300,6 +302,7 @@ export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData)
     }
   }
   const id = addLibraryDoc(db, { title, kind, school, sourceUrl, text: body });
+  recordUse(db, (await getCurrentStudent()).id, "library");
   if (!id)
     return { ok: false, message: "There was no text to save. Choose a PDF, enter a web address or paste some text." };
   log(admin, "added a library document", title);

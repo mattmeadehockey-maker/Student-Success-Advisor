@@ -11,6 +11,7 @@ import { LetterWhatIf, type WhatIfRowCourse } from "@/features/progress/componen
 import { closestEdge, lineStatus, scaleDomain, type Edge } from "@/features/progress/lib/gpa-insight";
 import { gpaRange, projectSemester, type SemesterRange } from "@/features/progress/lib/gpa-range";
 import { creditsLeft } from "@/features/progress/lib/honors-mixes";
+import { UseMark } from "@/shared/usage/use-mark";
 
 const two = (n: number) => n.toFixed(2);
 const credits = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -127,130 +128,133 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
     : [];
 
   return (
-    <div className="space-y-4">
-      <Panel aria-label="Your GPA">
-        {cumNow === null ? (
-          <p className="text-lg">
-            {ctx.courses.length === 0
-              ? "No GPA yet. It shows here once you have a course with a grade."
-              : "No GPA yet. It shows here once a course has a grade and its credits are set."}{" "}
-            <Link
-              href={ctx.courses.length === 0 ? "/settings/uploads" : `/settings/courses/${ctx.courses[0].id}`}
-              className="text-primary hover:underline"
-            >
-              {ctx.courses.length === 0 ? "Upload a syllabus" : "Set credits"}
-            </Link>
-          </p>
-        ) : (
-          <p className="max-w-4xl text-xl leading-snug tracking-tight sm:text-2xl">
-            {sem && semLikely !== null && cumLikely !== null ? (
-              hasEarlier ? (
-                <>
-                  You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> in {semesterName}, taking
-                  your cumulative GPA to <b className="font-semibold">{two(cumLikely)}</b>
-                  {cumNow !== cumLikely ? <> (it&apos;s {two(cumNow)} at today&apos;s grades)</> : null}.
-                </>
+    <>
+      <UseMark feature="gpa" />
+      <div className="space-y-4">
+        <Panel aria-label="Your GPA">
+          {cumNow === null ? (
+            <p className="text-lg">
+              {ctx.courses.length === 0
+                ? "No GPA yet. It shows here once you have a course with a grade."
+                : "No GPA yet. It shows here once a course has a grade and its credits are set."}{" "}
+              <Link
+                href={ctx.courses.length === 0 ? "/settings/uploads" : `/settings/courses/${ctx.courses[0].id}`}
+                className="text-primary hover:underline"
+              >
+                {ctx.courses.length === 0 ? "Upload a syllabus" : "Set credits"}
+              </Link>
+            </p>
+          ) : (
+            <p className="max-w-4xl text-xl leading-snug tracking-tight sm:text-2xl">
+              {sem && semLikely !== null && cumLikely !== null ? (
+                hasEarlier ? (
+                  <>
+                    You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> in {semesterName},
+                    taking your cumulative GPA to <b className="font-semibold">{two(cumLikely)}</b>
+                    {cumNow !== cumLikely ? <> (it&apos;s {two(cumNow)} at today&apos;s grades)</> : null}.
+                  </>
+                ) : (
+                  <>
+                    You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> GPA in {semesterName}.
+                  </>
+                )
               ) : (
                 <>
-                  You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> GPA in {semesterName}.
+                  Your cumulative GPA is <b className="font-semibold">{two(cumNow)}</b>.
                 </>
-              )
-            ) : (
-              <>
-                Your cumulative GPA is <b className="font-semibold">{two(cumNow)}</b>.
-              </>
-            )}{" "}
-            {edge && (
-              <>
-                <span className="font-semibold">{edge.code}</span> is the one to watch: {watchText(edge)}
-              </>
-            )}
-          </p>
-        )}
-        {notCounted.length > 0 && (
-          <p className="mt-2 text-xs text-muted-foreground">Not counted: {notCounted.join(", ")}.</p>
-        )}
-        {cumNow !== null && (
-          <GpaScale
-            f={{
-              ...domain,
-              now: cumNow,
-              likely: cum?.likely ?? null,
-              low: cum?.low ?? null,
-              high: cum?.high ?? null,
-              goal: cum?.goal ?? null,
-            }}
-            lines={lines}
-          />
-        )}
-        {cum && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Likely assumes the work still to come scores like your usual; the range runs from your lowest score so far
-            to 100% on everything left. Goals counts each course at its goal letter.
-          </p>
-        )}
-      </Panel>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Panel aria-labelledby="gpa-lines">
-          <h2 id="gpa-lines" className="label-caps">
-            Your GPA lines
-          </h2>
-          <GpaLines shown={shown} all={lines} />
-        </Panel>
-        <Panel aria-labelledby="gpa-credits">
-          <h2 id="gpa-credits" className="label-caps">
-            Credits toward graduation
-          </h2>
-          <div className="figure mt-2 text-4xl">
-            {credits(earned)}
-            {required !== null && (
-              <span className="ml-2 text-lg font-normal text-muted-foreground">/ {credits(required)}</span>
-            )}
-          </div>
-          {required !== null && required > 0 ? (
-            <>
-              <div
-                className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"
-                role="img"
-                aria-label={`${credits(earned)} of ${credits(required)} credits earned`}
-              >
-                <div
-                  className="h-full bg-primary/80"
-                  style={{ width: `${Math.min(100, (earned / required) * 100)}%` }}
-                />
-                <div
-                  className="h-full bg-primary/30"
-                  style={{ width: `${Math.min(100, ((gpa.latest?.result.credits ?? 0) / required) * 100)}%` }}
-                />
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {credits(earned)} earned · {credits(gpa.latest?.result.credits ?? 0)} in progress
-                {left !== null && ` · ${credits(left)} to go`}
-              </p>
-            </>
-          ) : (
-            <p className="mt-2 text-xs">
-              <Link href="/settings/grading" className="text-primary hover:underline">
-                Set your credits to graduate
-              </Link>
+              )}{" "}
+              {edge && (
+                <>
+                  <span className="font-semibold">{edge.code}</span> is the one to watch: {watchText(edge)}
+                </>
+              )}
+            </p>
+          )}
+          {notCounted.length > 0 && (
+            <p className="mt-2 text-xs text-muted-foreground">Not counted: {notCounted.join(", ")}.</p>
+          )}
+          {cumNow !== null && (
+            <GpaScale
+              f={{
+                ...domain,
+                now: cumNow,
+                likely: cum?.likely ?? null,
+                low: cum?.low ?? null,
+                high: cum?.high ?? null,
+                goal: cum?.goal ?? null,
+              }}
+              lines={lines}
+            />
+          )}
+          {cum && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Likely assumes the work still to come scores like your usual; the range runs from your lowest score so far
+              to 100% on everything left. Goals counts each course at its goal letter.
             </p>
           )}
         </Panel>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <Panel aria-labelledby="gpa-lines">
+            <h2 id="gpa-lines" className="label-caps">
+              Your GPA lines
+            </h2>
+            <GpaLines shown={shown} all={lines} />
+          </Panel>
+          <Panel aria-labelledby="gpa-credits">
+            <h2 id="gpa-credits" className="label-caps">
+              Credits toward graduation
+            </h2>
+            <div className="figure mt-2 text-4xl">
+              {credits(earned)}
+              {required !== null && (
+                <span className="ml-2 text-lg font-normal text-muted-foreground">/ {credits(required)}</span>
+              )}
+            </div>
+            {required !== null && required > 0 ? (
+              <>
+                <div
+                  className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"
+                  role="img"
+                  aria-label={`${credits(earned)} of ${credits(required)} credits earned`}
+                >
+                  <div
+                    className="h-full bg-primary/80"
+                    style={{ width: `${Math.min(100, (earned / required) * 100)}%` }}
+                  />
+                  <div
+                    className="h-full bg-primary/30"
+                    style={{ width: `${Math.min(100, ((gpa.latest?.result.credits ?? 0) / required) * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {credits(earned)} earned · {credits(gpa.latest?.result.credits ?? 0)} in progress
+                  {left !== null && ` · ${credits(left)} to go`}
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-xs">
+                <Link href="/settings/grading" className="text-primary hover:underline">
+                  Set your credits to graduate
+                </Link>
+              </p>
+            )}
+          </Panel>
+        </div>
+
+        {whatIf.length > 0 && (
+          <Panel aria-label="Try different letters">
+            <LetterWhatIf courses={whatIf} letters={letters} rows={rows} before={before} />
+          </Panel>
+        )}
+
+        <p className="max-w-3xl text-xs text-muted-foreground">
+          Credit-weighted; finished courses use their transcript grade, and pass/fail courses never count.{" "}
+          <Link href="/settings/grading" className="underline underline-offset-4">
+            Grades &amp; GPA settings
+          </Link>
+        </p>
       </div>
-
-      {whatIf.length > 0 && (
-        <Panel aria-label="Try different letters">
-          <LetterWhatIf courses={whatIf} letters={letters} rows={rows} before={before} />
-        </Panel>
-      )}
-
-      <p className="max-w-3xl text-xs text-muted-foreground">
-        Credit-weighted; finished courses use their transcript grade, and pass/fail courses never count.{" "}
-        <Link href="/settings/grading" className="underline underline-offset-4">
-          Grades &amp; GPA settings
-        </Link>
-      </p>
-    </div>
+    </>
   );
 }

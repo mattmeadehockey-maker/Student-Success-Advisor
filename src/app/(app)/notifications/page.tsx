@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarClock, FileUp, RefreshCw, TrendingDown, type Luc
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
+import { UseMark } from "@/shared/usage/use-mark";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { cn } from "@/shared/lib/utils";
 import { markAllNotificationsRead, markNotificationRead } from "@/features/notifications/actions";
@@ -21,6 +22,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
 export default function NotificationsPage() {
   return (
     <>
+      <UseMark feature="notifications" />
       <PageHeader title="Notifications" description="Reminders about your transcript, deadlines, grades and Canvas." />
       <Suspense fallback={<Loading label="notifications" />}>
         <NotificationList />
