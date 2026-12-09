@@ -54,7 +54,10 @@ export interface StatsCourse {
   color: string;
   /** Credits counted in GPA, or null when not set. */
   gradedCredits: number | null;
-  targetGrade: string;
+  /** The goal letter or "Pass"; null while the student has not chosen one. */
+  targetGrade: string | null;
+  /** When the goal was chosen; null with a letter means an old default nobody confirmed. */
+  goalSetAt?: Date | null;
   /** The student's own passing line for a Pass / Fail target; null = the scale's lowest passing letter. */
   passingPercent: number | null;
   /** "YYYY-MM-DD". */

@@ -44,7 +44,7 @@ export type GpaPath =
  */
 export function gpaPath(base: CumulativeBase, target: number, remainingCredits: number, top: number): GpaPath {
   if (!Number.isFinite(target) || target < 0 || target > top)
-    return { status: "invalid", message: `Enter a goal between 0 and ${top.toFixed(2)}.` };
+    return { status: "invalid", message: `Enter a GPA target between 0 and ${top.toFixed(2)}.` };
   if (!Number.isInteger(remainingCredits) || remainingCredits < 1 || remainingCredits > 200)
     return { status: "invalid", message: "Enter the credits you still plan to take, from 1 to 200." };
 

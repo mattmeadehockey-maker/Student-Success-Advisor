@@ -26,6 +26,7 @@ export function writeSeed(db: Db, data: SeedData): string {
           termStartDate: data.termStartDate,
           gradingMode: c.gradingMode,
           targetGrade: c.targetGrade,
+          goalSetAt: new Date(),
           color: c.color,
         })
         .returning()

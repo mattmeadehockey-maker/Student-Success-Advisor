@@ -18,6 +18,7 @@ import {
   requiredAverage,
   targetPercentFor,
   UNCATEGORIZED_ID,
+  workingTarget,
   type CourseStanding,
   type GradeScaleEntry,
 } from "@/shared/grades";
@@ -243,8 +244,9 @@ export function computeStanding(courses: readonly StatsCourse[], ctx: ScoredItem
     const input = course.input;
     const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
     const current = currentGrade(input);
-    const passFail = isPassTarget(course.targetGrade);
-    const targetPercent = targetPercentFor(course.targetGrade, scale, course.passingPercent);
+    const goal = workingTarget(course.targetGrade, scale[0]?.letter);
+    const passFail = isPassTarget(goal);
+    const targetPercent = targetPercentFor(goal, scale, course.passingPercent);
     const standing = courseStanding(current.percent, requiredAverage(input, targetPercent));
 
     const progress = progressOf(course);

@@ -106,7 +106,8 @@ export interface CourseSettingsRow {
   code: string;
   name: string;
   color: string;
-  targetGrade: string;
+  /** The goal, or null while the student has not chosen one. */
+  targetGrade: string | null;
   /** The student's own passing line, or null to use the lowest passing letter. */
   passingPercent: number | null;
   /** Credits counted in GPA, or null when not set. */
@@ -120,7 +121,7 @@ export interface CourseSettingsRow {
 
 export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
   const [state, action, pending] = useActionState(updateCourseSettings, null);
-  const [target, setTarget] = useState(course.targetGrade);
+  const [target, setTarget] = useState(course.targetGrade ?? "");
   const isPass = isPassTarget(target);
   const defaultPassing = passingPercentFor(course.letters);
   return (
@@ -156,7 +157,13 @@ export function CourseSettingsForm({ course }: { course: CourseSettingsRow }) {
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             className={selectClass}
+            required
           >
+            {!target && (
+              <option value="" disabled>
+                Choose a goal…
+              </option>
+            )}
             {course.letters.map((l) => (
               <option key={l.letter} value={l.letter}>
                 {l.letter}

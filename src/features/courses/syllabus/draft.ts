@@ -95,7 +95,7 @@ export interface DraftCourse {
   instructor: string;
   term: string;
   termStartDate: string;
-  /** A letter from the scale, or "Pass" for pass/fail. */
+  /** A letter from the scale, or "Pass" for pass/fail. Empty until the student chooses one. */
   targetGrade: string;
   /** Percent that passes, for a "Pass" target; null = the scale's lowest passing letter. */
   passingPercent: number | null;
@@ -125,7 +125,8 @@ export interface ExistingCourse {
   instructor: string | null;
   term: string;
   termStartDate: string;
-  targetGrade: string;
+  /** The course's goal, or null while the student has not chosen one. */
+  targetGrade: string | null;
   passingPercent: number | null;
   gradingMode: GradingMode;
   categories: { id: string; name: string }[];
@@ -291,7 +292,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
           instructor: existing.instructor ?? x.course.instructor ?? "",
           term: existing.term,
           termStartDate,
-          targetGrade: existing.targetGrade,
+          targetGrade: existing.targetGrade ?? "",
           passingPercent: existing.passingPercent,
         }
       : {
@@ -300,7 +301,7 @@ export function buildDraft(extraction: SyllabusExtraction, existing: ExistingCou
           instructor: x.course.instructor?.trim() ?? "",
           term: x.course.term?.trim() ?? "",
           termStartDate,
-          targetGrade: "A",
+          targetGrade: "",
           passingPercent: null,
         },
     gradingMode: x.gradingMode,
@@ -370,7 +371,7 @@ export function checkDraft(draft: SyllabusDraft): DraftIssues {
   }
   if (!isValidYmd(c.termStartDate)) errors.push("Enter the semester start date.");
   if (!isValidTarget(c.targetGrade, draftLetters(draft)))
-    errors.push("Pick a goal grade from the scale, or Pass / Fail.");
+    errors.push("Choose a goal grade for this course (a letter from the scale, or Pass / Fail).");
   if (c.passingPercent !== null && !(c.passingPercent >= 0 && c.passingPercent <= 100))
     errors.push("Passing grade must be a percent from 0 to 100.");
 

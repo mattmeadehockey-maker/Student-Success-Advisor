@@ -37,7 +37,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
   const rangeData: RangeData = {
     gpa: gpa.cumulative.gpa,
     range: rangeNow,
-    goal: sem && rangeNow ? rangeNow.goal : gpa.latest ? gpa.atGoals.gpa : null,
+    goal: sem ? (rangeNow ? rangeNow.goal : null) : gpa.latest ? gpa.atGoals.gpa : null,
     earned: status.earned?.label ?? null,
     next:
       status.next && gpa.cumulative.gpa !== null
@@ -52,10 +52,10 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
         completed={gpa.completed}
         cumulative={gpa.cumulative}
         atGoals={gpa.atGoals}
-        goalGpa={rangeNow ? rangeNow.goal : undefined}
+        range={rangeNow}
+        sem={sem}
         creditsEarned={gpa.creditsEarned}
         creditsRequired={required}
-        capped={sem ? sem.capped : gpa.capped}
       />
       <GpaCard data={rangeData} levels={levels} />
 
@@ -104,7 +104,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
       )}
 
       <details className="rounded-[var(--radius-panel)] border bg-card px-6 py-4 text-sm shadow-[var(--shadow-box)]">
-        <summary className="cursor-pointer font-medium">Try a different goal GPA</summary>
+        <summary className="cursor-pointer font-medium">GPA target calculator</summary>
         <div className="mt-3">
           <GpaPath base={base} top={top} />
         </div>

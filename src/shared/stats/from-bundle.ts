@@ -16,6 +16,7 @@ export function toStatsCourse(bundle: CourseBundle): StatsCourse {
     color: bundle.color,
     gradedCredits: bundle.gradedCredits,
     targetGrade: bundle.targetGrade,
+    goalSetAt: bundle.goalSetAt,
     passingPercent: bundle.passingPercent,
     termStartDate: bundle.termStartDate,
     weights: bundle.categories.map((c) => ({

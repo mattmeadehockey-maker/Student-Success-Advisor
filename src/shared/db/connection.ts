@@ -10,6 +10,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { makeGoalNullable } from "./goal-nullable";
 import * as schema from "./schema";
 
 export type Db = ReturnType<typeof openDb>;
@@ -26,5 +27,7 @@ export function openDb(file: string = defaultDbPath()) {
   sqlite.pragma("foreign_keys = ON");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: path.resolve(/*turbopackIgnore: true*/ process.cwd(), "drizzle") });
+  // Older databases still say a course must have a goal; this lifts that (and does nothing once done).
+  makeGoalNullable(sqlite);
   return db;
 }

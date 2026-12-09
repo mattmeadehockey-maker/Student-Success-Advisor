@@ -89,6 +89,7 @@ export function applySyllabusDraft(
           instructor: c.instructor.trim() || null,
           gradingMode: draft.gradingMode,
           targetGrade: c.targetGrade,
+          goalSetAt: new Date(),
           passingPercent: isPassTarget(c.targetGrade) ? c.passingPercent : null,
         })
         .where(and(eq(courses.id, courseId), eq(courses.studentId, studentId)))
@@ -113,6 +114,7 @@ export function applySyllabusDraft(
           termStartDate: c.termStartDate,
           instructor: c.instructor.trim() || null,
           targetGrade: c.targetGrade,
+          goalSetAt: new Date(),
           passingPercent: isPassTarget(c.targetGrade) ? c.passingPercent : null,
           gradingMode: draft.gradingMode,
           color: nextCourseColor(used.map((u) => u.color)),

@@ -15,7 +15,8 @@ export type GpaSkipReason = "pass-fail" | "no-credits" | "no-grade" | "no-points
 export interface GpaCourse {
   id: string;
   code: string;
-  targetGrade: string;
+  /** The goal letter or "Pass"; null while the student has not chosen one. */
+  targetGrade: string | null;
   gradedCredits: number | null;
   /** The letter the course stands at today, or null before any grade counts. */
   letter: string | null;
@@ -127,7 +128,10 @@ export function gpaSummary(
   // is out of reach counts at the best grade still possible, so this GPA never exceeds what can be reached.
   const capped: { code: string; goal: string; best: string }[] = [];
   const atGoalCourses = (newest?.courses ?? []).map((c) => {
-    if (isPassTarget(c.targetGrade)) return c;
+    // A course with no grade yet stays out, as it is for the GPA tab's goal figure: both screens count the same courses.
+    if (isPassTarget(c.targetGrade) || !c.letter) return c;
+    // No goal chosen: the course is left out of the goal figure, as on the GPA tab.
+    if (!c.targetGrade) return { ...c, letter: null };
     const goalPoints = pointsFor(rows, c.targetGrade);
     const bestPoints = c.bestLetter ? pointsFor(rows, c.bestLetter) : null;
     if (c.bestLetter && goalPoints !== null && bestPoints !== null && bestPoints < goalPoints) {

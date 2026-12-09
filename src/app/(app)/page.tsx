@@ -10,6 +10,8 @@ import { isDemoActive } from "@/shared/data/demo";
 import { pulseDue } from "@/shared/feedback/feedback";
 import { db } from "@/shared/db/client";
 import { PulseCard } from "@/features/feedback/components";
+import { GoalPrompt } from "@/features/courses/components/goal-prompt";
+import { getGoalPrompt } from "@/features/courses/data/goal-prompt";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
 import { getSetupChecklist } from "@/features/home/data/setup";
 import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
@@ -61,9 +63,11 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   }
 
   const askPulse = !demo && pulseDue(db, student.id);
+  const goalsToSet = await getGoalPrompt(student.id);
   return (
     <>
       {askPulse && <PulseCard />}
+      {goalsToSet.length > 0 && <GoalPrompt courses={goalsToSet} />}
       {setup && (
         <div className="mx-auto mb-4 w-full max-w-3xl">
           <SetupChecklist {...setup} />

@@ -38,7 +38,13 @@ const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** One course: its grading rules and every assignment with its score, so old terms and old items are searchable. */
 export function courseText(
-  course: { code: string; name: string; displayName?: string | null; instructor?: string | null; targetGrade: string },
+  course: {
+    code: string;
+    name: string;
+    displayName?: string | null;
+    instructor?: string | null;
+    targetGrade: string | null;
+  },
   semesterName: string | null,
   categories: Pick<GradingCategory, "id" | "name" | "weight" | "dropLowest" | "notes">[],
   items: Pick<Assignment, "title" | "dueAt" | "pointsPossible" | "score" | "status" | "categoryId" | "isExtraCredit">[],
@@ -46,7 +52,7 @@ export function courseText(
 ): string {
   const catName = new Map(categories.map((c) => [c.id, c.name]));
   const lines = [
-    `${courseLabel(course)}: ${course.name}${semesterName ? ` (${semesterName})` : ""}.${course.instructor ? ` Instructor: ${course.instructor}.` : ""} Goal: ${course.targetGrade}.`,
+    `${courseLabel(course)}: ${course.name}${semesterName ? ` (${semesterName})` : ""}.${course.instructor ? ` Instructor: ${course.instructor}.` : ""} Goal: ${course.targetGrade ?? "not chosen yet"}.`,
     "Grading categories:",
     ...categories.map(
       (c) =>

@@ -41,7 +41,12 @@ function CourseRow({ c, now, timezone }: { c: SemesterCourseCard; now: Date; tim
             <>
               <GradeLetter grade={c.current.letter} className="text-lg" />
               <div className="text-xs text-muted-foreground tabular-nums">
-                {formatPercent(c.current.percent)} · goal {c.targetGrade}
+                {formatPercent(c.current.percent)} · goal{" "}
+                {c.goalState === "none"
+                  ? "not set"
+                  : c.goalState === "default"
+                    ? `${c.targetGrade} (default)`
+                    : c.targetGrade}
               </div>
             </>
           )}
@@ -72,7 +77,7 @@ export async function CoursesTab() {
       <>
         {cards.length} {cards.length === 1 ? "course" : "courses"}
         {gpa.credits > 0 && ` · ${creditsText(gpa.credits)} credits`}
-        {gpa.gpa !== null ? ` · GPA ${gpa.gpa.toFixed(2)}` : cards.length > 0 ? " · No GPA yet" : ""}
+        {gpa.gpa !== null ? ` · Semester GPA ${gpa.gpa.toFixed(2)}` : cards.length > 0 ? " · No semester GPA yet" : ""}
       </>
     ),
     content:

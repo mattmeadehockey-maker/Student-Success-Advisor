@@ -57,13 +57,13 @@ export const getNotifications = cache(async (): Promise<SavedNotification[]> => 
         share: itemShareOfFinal(input, a.id),
       });
     }
-    if (isPassTarget(b.targetGrade) || finals.get(b.id)) continue;
+    if (!b.targetGrade || isPassTarget(b.targetGrade) || finals.get(b.id)) continue;
     const s = summarizeCourse(b, now);
     grades.push({
       id: b.id,
       code: s.code,
       letter: s.current.letter,
-      goal: s.targetGrade,
+      goal: b.targetGrade,
       percent: s.current.percent,
       targetPercent: s.targetPercent,
     });

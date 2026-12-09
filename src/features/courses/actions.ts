@@ -217,6 +217,7 @@ export async function updateCourseSettings(_prev: ActionResult | null, formData:
     tx.update(courses)
       .set({
         targetGrade,
+        goalSetAt: new Date(),
         termStartDate,
         passingPercent: isPassTarget(targetGrade) ? passingPercent : null,
         gradedCredits: credits,
@@ -353,7 +354,7 @@ export async function saveGradeScale(_prev: ActionResult | null, formData: FormD
   const letters = new Set(check.rows.map((r) => r.letter));
   const mine = db.query.courses.findMany({ where: eq(courses.studentId, student.id), with: { scale: true } }).sync();
   const stranded = mine.find(
-    (c) => c.scale.length === 0 && !isPassTarget(c.targetGrade) && !letters.has(c.targetGrade),
+    (c) => c.scale.length === 0 && !!c.targetGrade && !isPassTarget(c.targetGrade) && !letters.has(c.targetGrade),
   );
   if (stranded)
     return {
@@ -416,4 +417,37 @@ export async function saveCreditsRequired(_prev: ActionResult | null, formData: 
   db.update(students).set({ creditsRequired }).where(eq(students.id, student.id)).run();
   refreshEverywhere();
   return { ok: true, message: creditsRequired === null ? "Removed" : "Saved" };
+}
+
+const goalsSchema = z.array(z.object({ courseId: z.string().min(1), goal: z.string().min(1).max(8) })).max(60);
+
+/**
+ * Saves the goal letters the student picked on the "Set your goals" prompt. Each one is checked against that course's
+ * scale; Pass makes the course pass/fail. Courses left out of the list keep what they have.
+ */
+export async function setCourseGoals(entries: { courseId: string; goal: string }[]): Promise<ActionResult> {
+  const student = await requireStudent();
+  const parsed = goalsSchema.safeParse(entries);
+  if (!parsed.success) return { ok: false, message: "Those goals couldn't be read." };
+  const fallback = toLetterScale(studentScale(db, student.id));
+  let saved = 0;
+  for (const { courseId, goal } of parsed.data) {
+    if (!ownsCourse(student.id, courseId)) continue;
+    const scale = scaleFor(
+      db.select().from(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, courseId)).all(),
+      fallback,
+    );
+    if (!isValidTarget(goal, scale)) return { ok: false, message: `${goal} isn't on that course's grade scale.` };
+    db.update(courses)
+      .set({
+        targetGrade: goal,
+        goalSetAt: new Date(),
+        ...(isPassTarget(goal) ? { gradedCredits: null } : {}),
+      })
+      .where(and(eq(courses.id, courseId), eq(courses.studentId, student.id)))
+      .run();
+    saved++;
+  }
+  refreshEverywhere();
+  return { ok: true, message: saved === 1 ? "Goal saved" : `${saved} goals saved` };
 }

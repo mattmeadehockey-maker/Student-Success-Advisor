@@ -68,7 +68,7 @@ export function runAction(db: Db, studentId: string, raw: unknown, now: Date = n
     if (!isValidTarget(act.letter, scale))
       return { ok: false, message: `${act.letter} isn't on ${act.course}'s grade scale.` };
     db.update(courses)
-      .set({ targetGrade: act.letter, passingPercent: null })
+      .set({ targetGrade: act.letter, goalSetAt: new Date(), passingPercent: null })
       .where(and(eq(courses.id, course.id), eq(courses.studentId, studentId)))
       .run();
     return { ok: true, message: `Your ${act.course} goal is now ${act.letter}.` };

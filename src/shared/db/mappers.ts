@@ -6,6 +6,7 @@
 import {
   courseStanding,
   currentGrade,
+  goalState,
   highestReachable,
   targetPercentFor,
   paceProjection,
@@ -13,7 +14,9 @@ import {
   projectedFinal,
   realisticPlan,
   requiredAverage,
+  workingTarget,
   type CourseGradeInput,
+  type GoalState,
   type CourseStanding,
   type GradeResult,
   type GradeScaleEntry,
@@ -108,7 +111,10 @@ export interface CourseSummary {
   /** Credits counted in GPA, or null when not set. */
   gradedCredits: number | null;
   gradingMode: Course["gradingMode"];
-  targetGrade: string;
+  /** The goal letter (or "Pass"), or null while the student has not chosen one. */
+  targetGrade: string | null;
+  /** Whether the goal was chosen, is an old unconfirmed default, or is missing. */
+  goalState: GoalState;
   targetPercent: number;
   current: GradeResult;
   projected: GradeResult;
@@ -127,14 +133,15 @@ export interface CourseSummary {
 export function summarizeCourse(course: CourseBundle, now: Date = new Date()): CourseSummary {
   const input = toGradeInput(course);
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
-  const targetPercent = targetPercentFor(course.targetGrade, scale, course.passingPercent);
+  const target = workingTarget(course.targetGrade, scale[0]?.letter);
+  const targetPercent = targetPercentFor(target, scale, course.passingPercent);
   const current = currentGrade(input);
   const required = requiredAverage(input, targetPercent);
   const pace = paceProjection(input);
   const path = pathSummary({
     currentPercent: current.percent,
     currentLetter: current.letter,
-    targetLetter: course.targetGrade,
+    targetLetter: target,
     required,
     pace,
     plan: realisticPlan(input, targetPercent),
@@ -155,6 +162,7 @@ export function summarizeCourse(course: CourseBundle, now: Date = new Date()): C
     gradedCredits: course.gradedCredits,
     gradingMode: course.gradingMode,
     targetGrade: course.targetGrade,
+    goalState: goalState(course.targetGrade, course.goalSetAt),
     targetPercent,
     current,
     projected: projectedFinal(input),

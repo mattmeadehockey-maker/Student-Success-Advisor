@@ -213,8 +213,13 @@ export const courses = sqliteTable(
     canvasCourseId: text("canvas_course_id"),
     /** Credits the course counts for in GPA (whole number); null when not set. Unused for pass/fail courses. */
     gradedCredits: integer("graded_credits"),
-    /** A letter from the course's scale, or "Pass" for pass/fail. */
-    targetGrade: text("target_grade").notNull().default("A"),
+    /** The course's goal: a letter from its scale, or "Pass" for pass/fail. Null = the student hasn't chosen one yet. */
+    targetGrade: text("target_grade"),
+    /**
+     * When the student chose the goal. Null with a letter in `targetGrade` means an old default "A" nobody confirmed
+     * (shown as a "default goal" until they answer the Set-your-goals prompt).
+     */
+    goalSetAt: integer("goal_set_at", { mode: "timestamp_ms" }),
     /** Percent that counts as passing for a "Pass" target; null = the lowest passing letter on the scale. */
     passingPercent: real("passing_percent"),
     gradingMode: text("grading_mode", { enum: GRADING_MODES }).notNull().default("weighted"),

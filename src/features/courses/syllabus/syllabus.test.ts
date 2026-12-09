@@ -202,7 +202,8 @@ describe("buildDraft", () => {
     expect(d.course).toMatchObject({
       code: "BIO 150",
       termStartDate: "2027-01-20",
-      targetGrade: "A",
+      // The student chooses a goal; nothing is assumed for a new course.
+      targetGrade: "",
     });
     expect(d.gradeScale.map((x) => x.letter)).toEqual(["A", "B", "C", "F"]);
     expect(d.useScale).toBe(true);
@@ -292,6 +293,7 @@ describe("checkDraft", () => {
   it("passes a complete draft with warnings for gaps", () => {
     const d = buildDraft(EXTRACTION, null);
     d.keyDates[1].include = false;
+    d.course.targetGrade = "A";
     const { errors, warnings } = checkDraft(d);
     expect(errors).toEqual([]);
     expect(warnings.join(" ")).toContain("1 assignment has no due date");
@@ -313,7 +315,7 @@ describe("checkDraft", () => {
     const { errors } = checkDraft(bad);
     expect(errors).toContain("Enter a course code.");
     expect(errors).toContain("Enter the semester start date.");
-    expect(errors).toContain("Pick a goal grade from the scale, or Pass / Fail.");
+    expect(errors).toContain("Choose a goal grade for this course (a letter from the scale, or Pass / Fail).");
     expect(errors).toContain("Some due times aren't valid (use HH:MM).");
     expect(errors.join(" ")).toContain("Enter points for 1 assignment");
     expect(errors).toContain("Every included key date needs a date.");

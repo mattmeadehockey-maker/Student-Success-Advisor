@@ -36,19 +36,29 @@ export function GpaCard({ data, levels }: { data: RangeData; levels: readonly Ho
         id="gpa-now"
         label="About this bar"
         className="label-caps"
-        note="Your cumulative GPA once this semester ends. The low end assumes the work still to come scores your lowest so far; the high end assumes 100% on all of it; around the middle is your typical scores. Your goal GPA counts each course at its goal grade, or at the best it can still reach."
+        note="Your cumulative GPA once this semester ends. Likely assumes the work still to come scores like your usual; low assumes your lowest score so far; high assumes 100% on all of it. Goals counts each course at its goal grade, or at the best it can still reach."
       >
-        What your GPA could end at
+        Your GPA against the honors lines
       </InfoTitle>
       {range ? (
-        <p className="mt-2 text-sm">
-          Between <span className="tabular-nums">{range.low.toFixed(2)}</span> and{" "}
-          <span className="tabular-nums">{range.high.toFixed(2)}</span> when this semester ends.{" "}
-          <span className="text-muted-foreground">
-            Hitting every goal gives <span className="tabular-nums text-foreground">{range.goal.toFixed(2)}</span>
-            {range.goal === range.high ? " (the most you can reach)" : ""}.
-          </span>
-        </p>
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer text-primary hover:underline">See the range</summary>
+          <p className="mt-2">
+            Low <span className="tabular-nums">{range.low.toFixed(2)}</span> � Likely{" "}
+            <span className="tabular-nums">{range.likely.toFixed(2)}</span> � High{" "}
+            <span className="tabular-nums">{range.high.toFixed(2)}</span>
+            {goal !== null && (
+              <>
+                {" "}
+                � Goals <span className="tabular-nums">{goal.toFixed(2)}</span>
+                {goal === range.high ? " (the most you can reach)" : ""}
+              </>
+            )}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Low assumes the work still to come scores your lowest so far; high assumes 100% on all of it.
+          </p>
+        </details>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
           The range shows for the newest semester while it is being graded.
@@ -67,7 +77,7 @@ export function GpaCard({ data, levels }: { data: RangeData; levels: readonly Ho
           <span
             className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-primary"
             style={{ left: at(goal) }}
-            title={`If every goal is met: ${goal.toFixed(2)}`}
+            title={`If I hit my goals: ${goal.toFixed(2)}`}
           />
         )}
         {gpa !== null && (
@@ -99,13 +109,13 @@ export function GpaCard({ data, levels }: { data: RangeData; levels: readonly Ho
         {range && (
           <li>
             <span className="mr-1.5 inline-block h-1.5 w-4 rounded-full bg-primary/25 align-middle" />
-            Could end between
+            Low to high range
           </li>
         )}
         {goal !== null && (
           <li>
             <span className="mr-1.5 inline-block size-2 rotate-45 bg-primary align-middle" />
-            If every goal is met
+            If I hit my goals
           </li>
         )}
         {levels.map((l) => (

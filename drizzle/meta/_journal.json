@@ -267,6 +267,13 @@
       "when": 1797900000000,
       "tag": "0037_costs",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1798000000000,
+      "tag": "0038_course_goals",
+      "breakpoints": true
     }
   ]
 }

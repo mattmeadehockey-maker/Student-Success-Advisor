@@ -96,7 +96,7 @@ function courseSection(course: StatsCourse, row: StandingRow | undefined, input:
     [
       `Current grade: ${pct(current.percent)}${current.letter ? ` (${current.letter})` : ""}`,
       `credits: ${course.gradedCredits ?? "not set"}`,
-      `goal: ${isPassTarget(course.targetGrade) ? "Pass" : course.targetGrade}`,
+      `goal: ${!course.targetGrade ? "not chosen yet" : isPassTarget(course.targetGrade) ? "Pass" : course.targetGrade}`,
       row ? `status vs goal: ${row.standing}` : null,
     ]
       .filter(Boolean)

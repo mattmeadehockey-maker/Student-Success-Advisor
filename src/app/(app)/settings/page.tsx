@@ -108,7 +108,7 @@ async function SettingsList() {
               lead={<CourseDot color={b.color} />}
               title={b.code}
               description={b.name}
-              value={`${isPassTarget(b.targetGrade) ? "Pass / Fail" : `Target ${b.targetGrade}`} · starts ${formatDay(b.termStartDate, { month: "short", day: "numeric" })}`}
+              value={`${isPassTarget(b.targetGrade) ? "Pass / Fail" : b.targetGrade ? `Goal ${b.targetGrade}` : "No goal yet"} · starts ${formatDay(b.termStartDate, { month: "short", day: "numeric" })}`}
             />
           ))}
         </Group>

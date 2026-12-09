@@ -407,7 +407,7 @@ export function ReviewWorkbench({
                     onChange={(e) => setCourse({ targetGrade: e.target.value })}
                   >
                     {!isValidTarget(draft.course.targetGrade, letters) && (
-                      <option value={draft.course.targetGrade}>{draft.course.targetGrade || "—"}</option>
+                      <option value={draft.course.targetGrade}>{draft.course.targetGrade || "Choose a goal…"}</option>
                     )}
                     {letters.map((l) => (
                       <option key={l.letter} value={l.letter}>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { GpaResult, GpaSkipReason, SemesterGpa } from "@/shared/gpa";
+import type { GpaRange, LeftOutReason, SemesterRange } from "@/features/progress/lib/gpa-range";
 
 const REASON: Record<Exclude<GpaSkipReason, "pass-fail">, string> = {
   "no-credits": "no credits set",
@@ -8,7 +9,7 @@ const REASON: Record<Exclude<GpaSkipReason, "pass-fail">, string> = {
 };
 
 const gpaText = (r: GpaResult | null) => (r && r.gpa !== null ? r.gpa.toFixed(2) : "—");
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
 const credits = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** The courses a semester's GPA leaves out, in plain words: pass/fail ones first, then the ones that can't count yet. */
@@ -61,62 +62,76 @@ function GpaCard({
   );
 }
 
+const LEFT_OUT_WHY: Record<LeftOutReason, string> = {
+  "pass-fail": "pass/fail",
+  "no-credits": "no credits set",
+  "no-grade": "no grade yet",
+  "not-a-letter": "its grade isn't a letter",
+};
+
 /**
- * The GPA section of the Gradebook's GPA tab: this semester's GPA, the cumulative GPA (finished semesters plus this one
- * at today's grades), the cumulative GPA if every course ends at its goal grade, and the credits earned. Each number
- * appears once.
+ * The top of the GPA tab: three figures (Now, Likely finish, If I hit my goals) with a plain line under each, then the
+ * credits earned. The low and high cases live in the bar below, under "See the range". Each number appears once.
  */
 export function GpaCards({
   latest,
   completed,
   cumulative,
   atGoals,
-  goalGpa,
+  range = null,
+  sem = null,
   creditsEarned = null,
   creditsRequired = null,
-  capped = [],
 }: {
   latest: SemesterGpa | null;
   /** The cumulative GPA before the newest semester. */
   completed: GpaResult;
   /** The cumulative GPA with the newest semester at today's letters. */
   cumulative: GpaResult;
-  /** The cumulative GPA if every course in the newest semester ends at its goal grade. */
+  /** The cumulative GPA if every course in the newest semester ends at its goal grade (used when there is no range). */
   atGoals: GpaResult;
+  /** Where the cumulative GPA could finish, while the newest semester is being graded. */
+  range?: GpaRange | null;
+  /** The newest semester's projection: which courses count toward the goal figure, and which are left out. */
+  sem?: SemesterRange | null;
   /** Total credits earned, from the transcript; null without one. */
   creditsEarned?: number | null;
   /** Credits needed to graduate, when set in Settings. */
   creditsRequired?: number | null;
-  /** The goals GPA worked out with the could-finish range, so the two always agree; falls back to `atGoals`. */
-  goalGpa?: number;
-  /** Goals that are out of reach, counted at their best grade in the goals GPA. */
-  capped?: { code: string; goal: string; best: string }[];
 }) {
   const semester = latest?.name ?? "this semester";
   const now = latest?.result ?? null;
-  const notes = now ? leftOut(now) : null;
+  const notes = now && !sem ? leftOut(now) : null;
   const fromTranscript = creditsEarned !== null;
-  // Compare the unrounded GPAs: two figures that both show 3.73 can still differ by a few thousandths.
-  const exact = (r: GpaResult) => (r.credits > 0 ? r.qualityPoints / r.credits : null);
-  const before = exact(completed);
-  const after = goalGpa !== undefined ? goalGpa : exact(atGoals);
-  const change = before !== null && after !== null ? Math.round((after - before) * 1000) / 1000 : null;
   const earned = creditsEarned ?? cumulative.credits;
   // Earned credits the GPA doesn't count: pass/fail, transfer and the like (from finished semesters only).
   const otherCredits = fromTranscript ? earned - completed.credits : 0;
+
+  const goal = range ? range.goal : sem ? null : atGoals.gpa;
+  const counted = sem ? sem.courseCount - sem.leftOut.length - sem.noGoal.length : 0;
+  const goalBelowLikely = range !== null && goal !== null && goal < range.likely - 0.004;
+  const missing = sem
+    ? [
+        ...sem.noGoal.map((c) => `${c} (no goal chosen yet)`),
+        ...sem.leftOut.map((c) => `${c.code} (${LEFT_OUT_WHY[c.reason]})`),
+      ]
+    : [];
 
   return (
     <section aria-label="GPA" className="shrink-0">
       <div className="grid grid-cols-1 divide-y rounded-[var(--radius-panel)] border bg-card shadow-[var(--shadow-box)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         <GpaCard
-          title="Semester GPA"
-          value={gpaText(now)}
+          title="Now"
+          value={gpaText(cumulative)}
           lines={[
-            latest
-              ? now && now.credits > 0
-                ? `${semester} · ${plural(now.counted, "course")} · ${credits(now.credits)} credits`
-                : `${semester} · no course counts yet`
-              : "Add a course to see it",
+            cumulative.credits > 0 ? `Your GPA with ${semester} at today's grades` : "No graded credits yet",
+            gpaText(completed) !== gpaText(cumulative) && completed.gpa !== null
+              ? `${gpaText(completed)} before ${semester}`
+              : null,
+            now && now.credits > 0 ? `${semester} alone: ${gpaText(now)}` : null,
+            !fromTranscript && completed.priorCredits > 0
+              ? `Includes the earlier GPA you entered (${credits(completed.priorCredits)} credits)`
+              : null,
           ]}
         >
           {notes?.passFail && <p className="text-xs text-muted-foreground">{notes.passFail}</p>}
@@ -132,30 +147,31 @@ export function GpaCards({
           )}
         </GpaCard>
         <GpaCard
-          title="Cumulative GPA"
-          value={gpaText(cumulative)}
+          title="Likely finish"
+          value={range ? range.likely.toFixed(2) : "�"}
           lines={[
-            cumulative.credits > 0 ? `Counts ${semester} at today's grades` : "No graded credits yet",
-            // Only worth saying when this semester moves it.
-            gpaText(completed) !== gpaText(cumulative) && completed.gpa !== null
-              ? `${gpaText(completed)} before ${semester}`
-              : null,
-            !fromTranscript && completed.priorCredits > 0
-              ? `Includes the earlier GPA you entered (${credits(completed.priorCredits)} credits)`
-              : null,
+            range
+              ? "Where it ends if the work still to come scores like your usual"
+              : "Shows while a semester is being graded",
           ]}
         />
         <GpaCard
-          title="GPA at your goals"
-          value={goalGpa !== undefined ? goalGpa.toFixed(2) : gpaText(atGoals)}
+          title="If I hit my goals"
+          value={goal !== null ? goal.toFixed(2) : "�"}
           lines={[
-            latest ? "If every goal is met" : null,
-            ...capped.map((c) => `${c.code} can't reach its ${c.goal} goal, so it counts at ${c.best}`),
-            change === null || latest === null
-              ? null
-              : change === 0
-                ? "No change from your cumulative GPA"
-                : `${change > 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(Math.abs(change) >= 0.01 ? 2 : 3)} from ${gpaText(completed)}`,
+            sem
+              ? goal !== null
+                ? `Counts ${counted} of ${sem.courseCount} course${sem.courseCount === 1 ? "" : "s"}, each at its goal grade`
+                : "Choose a goal for each course to see this"
+              : latest
+                ? "If every course ends at its goal grade"
+                : null,
+            goalBelowLikely ? "Lower than Likely: some goals sit below where you're headed" : null,
+            missing.length > 0 ? `Left out: ${missing.join(", ")}` : null,
+            sem && sem.defaultGoals.length > 0
+              ? `Default goal, not chosen by you: ${sem.defaultGoals.join(", ")}`
+              : null,
+            ...(sem?.capped ?? []).map((c) => `${c.code}: goal ${c.goal}, best possible ${c.best}`),
           ]}
         />
         <GpaCard
@@ -164,7 +180,7 @@ export function GpaCards({
           suffix={creditsRequired !== null ? `of ${credits(creditsRequired)}` : undefined}
           lines={[
             otherCredits > 0.001
-              ? `${credits(completed.credits)} count toward GPA · ${credits(otherCredits)} pass/fail and other`
+              ? `${credits(completed.credits)} count toward GPA � ${credits(otherCredits)} pass/fail and other`
               : fromTranscript
                 ? "From your transcript"
                 : "Graded credits so far",
@@ -191,8 +207,7 @@ export function GpaCards({
         </GpaCard>
       </div>
       <p className="mt-2 max-w-3xl text-xs text-muted-foreground">
-        Credit-weighted, at today&apos;s grades; finished courses use their transcript grade, and pass/fail courses
-        never count.{" "}
+        Credit-weighted; finished courses use their transcript grade, and pass/fail courses never count.{" "}
         <Link href="/settings/grading" className="underline underline-offset-4">
           Grade scale &amp; GPA
         </Link>

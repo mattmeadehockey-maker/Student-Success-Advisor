@@ -46,3 +46,4 @@ export {
   type ScoreGoal,
 } from "./insights";
 export { pathSummary, type PathSummary, type PathSummaryInput, type PathTone } from "./narrative";
+export { goalState, goalText, workingTarget, type GoalState } from "./goal";

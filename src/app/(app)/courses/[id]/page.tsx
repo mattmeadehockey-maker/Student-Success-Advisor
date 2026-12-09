@@ -10,6 +10,7 @@ import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
 import { getCourseDetail } from "@/shared/data/courses";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
+import { workingTarget } from "@/shared/grades";
 import { getCourseSyllabi } from "@/features/courses/data/syllabus";
 
 export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
@@ -156,6 +157,13 @@ async function CourseDetailContent({
         </Hideable>
       )}
 
+      {s.goalState !== "chosen" && (
+        <p className="shrink-0 text-xs text-muted-foreground" role="note">
+          {s.goalState === "none"
+            ? "You haven't chosen a goal for this course yet, so the figures below try the top letter. Choose your goal in Course settings."
+            : `${s.targetGrade} is a default goal you haven't confirmed. Confirm your goal in Course settings.`}
+        </p>
+      )}
       <CourseWorkbench
         // The workbench keeps the target in state so you can try others; a changed saved target or scale starts it over.
         key={`${s.targetGrade}|${d.passingPercent ?? ""}|${d.input.scale?.map((e) => e.letter + e.minPercent).join(",")}`}
@@ -163,7 +171,7 @@ async function CourseDetailContent({
         input={d.input}
         assignments={d.assignments}
         categories={d.categories}
-        targetGrade={s.targetGrade}
+        targetGrade={workingTarget(s.targetGrade, d.input.scale?.[0]?.letter)}
         passingPercent={d.passingPercent}
         timeZone={d.student.timezone}
         canvasCheck={d.canvasCheck}

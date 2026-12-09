@@ -33,7 +33,7 @@ export function GpaPath({ base, top }: { base: CumulativeBase; top: number }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="gpa-target" className="label-caps">
-            Cumulative GPA goal
+            Cumulative GPA target
           </label>
           <Input
             id="gpa-target"

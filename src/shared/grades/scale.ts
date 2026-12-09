@@ -36,7 +36,7 @@ export function minPercentFor(letter: string, scale: readonly GradeScaleEntry[] 
 /** The target for a pass/fail course (or one where only passing matters). Every other target is a letter. */
 export const PASS_TARGET = "Pass";
 
-export const isPassTarget = (target: string): boolean => target === PASS_TARGET;
+export const isPassTarget = (target: string | null | undefined): boolean => target === PASS_TARGET;
 
 /**
  * The percent that counts as passing: the student's (or syllabus's) own line when set, else the lowest

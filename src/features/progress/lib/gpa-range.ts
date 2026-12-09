@@ -17,19 +17,35 @@ export interface RangeCourse {
   input: CourseGradeInput;
   /** Credits counted in GPA, or null when not set. */
   gradedCredits: number | null;
-  targetGrade: string;
+  /** The goal letter or "Pass"; null while the student hasn't chosen one. */
+  targetGrade: string | null;
+  /** When the goal was chosen; null with a letter means an old default nobody confirmed. */
+  goalSetAt?: Date | number | null;
   final?: FinalGrade | null;
 }
 
 export type Case = "low" | "likely" | "high";
 
+/** Why a course is not in the GPA figures at all. */
+export type LeftOutReason = "pass-fail" | "no-credits" | "no-grade" | "not-a-letter";
+
 export interface SemesterRange {
-  /** Credits that count, and the credits-times-points total for each case. */
+  /** Credits that count in the low, likely and high cases. */
   credits: number;
-  /** The `goal` total counts every course at its goal grade, or at its best possible grade when the goal is out of reach. */
+  /** Credits behind the goal figure: the same courses, minus any with no usable goal. */
+  goalCredits: number;
+  /** Credits-times-points totals. `goal` counts each course at its goal grade, or at its best possible grade when the goal is out of reach. */
   points: Record<Case | "goal", number>;
   /** Courses whose goal grade is out of reach, counted at the best grade still possible. */
   capped: { code: string; goal: string; best: string }[];
+  /** Courses counted in the goal figure whose goal is an old default the student never confirmed. */
+  defaultGoals: string[];
+  /** Courses in the three cases but not the goal figure, because no goal is set (or it isn't on the scale). */
+  noGoal: string[];
+  /** Courses in none of the figures, and why. */
+  leftOut: { code: string; reason: LeftOutReason }[];
+  /** How many courses were looked at. */
+  courseCount: number;
 }
 
 const CASES: Case[] = ["low", "likely", "high"];
@@ -47,11 +63,28 @@ function lowestGraded(input: CourseGradeInput): number | null {
 }
 
 export function projectSemester(courses: readonly RangeCourse[], rows: readonly GradeScaleRow[]): SemesterRange {
-  const out: SemesterRange = { credits: 0, points: { low: 0, likely: 0, high: 0, goal: 0 }, capped: [] };
+  const out: SemesterRange = {
+    credits: 0,
+    goalCredits: 0,
+    points: { low: 0, likely: 0, high: 0, goal: 0 },
+    capped: [],
+    defaultGoals: [],
+    noGoal: [],
+    leftOut: [],
+    courseCount: courses.length,
+  };
   for (const c of courses) {
-    if (isPassTarget(c.targetGrade)) continue;
+    const name = c.code ?? "A course";
+    const out_ = (reason: LeftOutReason) => out.leftOut.push({ code: name, reason });
+    if (isPassTarget(c.targetGrade)) {
+      out_("pass-fail");
+      continue;
+    }
     const credits = c.final?.gradeType === "letter" && c.final.grade ? c.final.credits : c.gradedCredits;
-    if (!credits) continue;
+    if (!credits) {
+      out_("no-credits");
+      continue;
+    }
 
     const letters: Record<Case, string | null> = { low: null, likely: null, high: null };
     let goalLetter: string | null = null;
@@ -60,10 +93,14 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
       for (const k of CASES) letters[k] = c.final.grade;
       goalLetter = c.final.grade;
     } else if (c.final) {
+      out_(c.final.gradeType === "pass-fail" ? "pass-fail" : "not-a-letter");
       continue;
     } else {
       const current = currentGrade(c.input).percent;
-      if (current === null) continue;
+      if (current === null) {
+        out_("no-grade");
+        continue;
+      }
       const likely = usualScores(buildWhatIf(c.input, current));
       const floor = lowestGraded(c.input);
       const remaining = remainingItems(c.input);
@@ -74,19 +111,28 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
       }
       for (const k of CASES) letters[k] = letterFor(projectFinal(c.input, scores[k]), c.input.scale ?? undefined);
       // The goal can't count above the best this course can still do, so the goal GPA never passes the high case.
-      const goalPts = pointsFor(rows, c.targetGrade);
+      const goalPts = c.targetGrade ? pointsFor(rows, c.targetGrade) : null;
       const highPts = letters.high ? pointsFor(rows, letters.high) : null;
-      if (goalPts !== null && highPts !== null && goalPts > highPts) {
+      if (c.targetGrade && goalPts !== null && highPts !== null && goalPts > highPts) {
         goalLetter = letters.high;
-        cappedEntry = { code: c.code ?? "A course", goal: c.targetGrade, best: letters.high! };
-      } else goalLetter = c.targetGrade;
+        cappedEntry = { code: name, goal: c.targetGrade, best: letters.high! };
+      } else goalLetter = goalPts === null ? null : c.targetGrade;
     }
     const pts = CASES.map((k) => (letters[k] ? pointsFor(rows, letters[k]!) : null));
-    const goalPoints = goalLetter ? pointsFor(rows, goalLetter) : null;
-    if (pts.some((p) => p === null) || goalPoints === null) continue;
-    if (cappedEntry) out.capped.push(cappedEntry);
+    if (pts.some((p) => p === null)) {
+      out_("no-grade");
+      continue;
+    }
     out.credits += credits;
     CASES.forEach((k, idx) => (out.points[k] += pts[idx]! * credits));
+    const goalPoints = goalLetter ? pointsFor(rows, goalLetter) : null;
+    if (goalPoints === null) {
+      out.noGoal.push(name);
+      continue;
+    }
+    if (cappedEntry) out.capped.push(cappedEntry);
+    if (!c.final && !c.goalSetAt) out.defaultGoals.push(name);
+    out.goalCredits += credits;
     out.points.goal += goalPoints * credits;
   }
   return out;
@@ -96,8 +142,8 @@ export interface GpaRange {
   low: number;
   likely: number;
   high: number;
-  /** If every goal is met (a goal that is out of reach counts at the best grade still possible). */
-  goal: number;
+  /** If every goal is met (a goal that is out of reach counts at the best grade still possible); null when no course has a goal. */
+  goal: number | null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -109,6 +155,10 @@ export function gpaRange(
 ): GpaRange | null {
   const credits = semester.credits + (before?.credits ?? 0);
   if (credits <= 0 || semester.credits <= 0) return null;
-  const at = (k: Case | "goal") => round2(((before?.qualityPoints ?? 0) + semester.points[k]) / credits);
-  return { low: at("low"), likely: at("likely"), high: at("high"), goal: at("goal") };
+  const at = (k: Case) => round2(((before?.qualityPoints ?? 0) + semester.points[k]) / credits);
+  // The goal figure only counts courses that have a goal, so its credits can be fewer than the other three.
+  const goalCredits = semester.goalCredits + (before?.credits ?? 0);
+  const goal =
+    semester.goalCredits > 0 ? round2(((before?.qualityPoints ?? 0) + semester.points.goal) / goalCredits) : null;
+  return { low: at("low"), likely: at("likely"), high: at("high"), goal };
 }

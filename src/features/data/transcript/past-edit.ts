@@ -233,7 +233,8 @@ export function trackPastCourse(db: Db, studentId: string, rowId: string): Check
       termStartDate: `${key.key.slice(0, 4)}-${START_MONTH_DAY[season]}`,
       gradedCredits: passFail ? null : Math.round(row.creditsAttempted),
       // The grade it finished with, so a finished course never reads as "below target".
-      targetGrade: passFail ? "Pass" : (row.grade ?? "A"),
+      targetGrade: passFail ? "Pass" : (row.grade ?? null),
+      goalSetAt: new Date(),
       color: nextCourseColor(used.map((u) => u.color)),
     })
     .returning({ id: courses.id })
