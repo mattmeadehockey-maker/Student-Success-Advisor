@@ -84,7 +84,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Read /terms once and change anything that is not how you want to run the site. It is a plain-language summary, not legal
       advice: have a lawyer review it if the site grows past friends and classmates.
 
-## Download my data (P1)
+## Download my data (P1, live v47)
 
 - [ ] After deploy: Settings, Privacy, Download my data. Open the ZIP and look at README.txt, data/accounts.json (no password) and
       uploads/ (your syllabus PDFs). Check nothing in it is something you would not want a student to hold.
