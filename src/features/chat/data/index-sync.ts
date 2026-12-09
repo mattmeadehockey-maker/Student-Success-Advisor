@@ -13,18 +13,18 @@ import { courseLabel } from "@/shared/lib/course-name";
 import { pdfText } from "@/shared/knowledge/pdf-text";
 import { indexSyllabusText, refreshStudentIndex } from "@/shared/knowledge/sources";
 import { dropMissing } from "@/shared/knowledge/store";
-import { HISTORY_FOR_MODEL } from "./messages";
 
 // Files already tried this run (a scanned PDF has no text; don't re-read it on every question).
 const g = globalThis as unknown as { __syllabusTried?: Set<string> };
 const tried = (g.__syllabusTried ??= new Set<string>());
 
-export async function ensureIndex(student: Student): Promise<void> {
+/** `openChat`: the chat being asked in, left out of the search (its messages go to the model directly). */
+export async function ensureIndex(student: Student, openChat?: string | null): Promise<void> {
   try {
     refreshStudentIndex(db, student.id, {
       timeZone: student.timezone,
       journal: student.advisorUsesJournal,
-      recentChat: HISTORY_FOR_MODEL,
+      openChat,
     });
 
     const docs = db

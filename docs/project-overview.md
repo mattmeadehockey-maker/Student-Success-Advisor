@@ -36,14 +36,14 @@ One SQLite file means exactly one machine; never scale out.
 **Code layout** (`src/`):
 
 - `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `healthz`, `privacy`.
-- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA and Habits tabs), `insights` (statistics maths), `planner` (Calendar),
+- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA tab), `habits` (the Advisor's daily habit), `insights` (statistics maths), `planner` (Calendar),
   `journal`, `data`, `admin`.
 - `shared/`: `auth`, `db` (schema, migrations in `drizzle/`, seed), `grades` (grade engine), `gpa`, `stats`,
   `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
 **Navigation** (since 2026-12-08, branch `gradebook`): a left sidebar with Advisor (the grade chat at `/`), Gradebook
-(`/gradebook?tab=courses|gpa|habits`; it expands to each course of the selected semester, whose pages stay at
+(`/gradebook?tab=courses|gpa`; the old `?tab=habits` redirects to GPA; it expands to each course of the selected semester, whose pages stay at
 `/courses/<id>`), Calendar (`/calendar`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA) and
 Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The Plan pages (study plan, semester view) and the
 Insights list were removed; the Advisor chat answers those questions. Old addresses redirect (`next.config.ts`).

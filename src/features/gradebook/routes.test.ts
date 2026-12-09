@@ -7,11 +7,19 @@ const root = path.resolve(__dirname, "../../..");
 const config = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
 
 describe("Gradebook tabs", () => {
-  it("has Courses, GPA and Habits, with Courses as the default", () => {
-    expect(GRADEBOOK_TABS.map((t) => t.id)).toEqual(["courses", "gpa", "habits"]);
+  it("has Courses and GPA, with Courses as the default", () => {
+    expect(GRADEBOOK_TABS.map((t) => t.id)).toEqual(["courses", "gpa"]);
     expect(gradebookTabOf(undefined)).toBe("courses");
     expect(gradebookTabOf("nonsense")).toBe("courses");
-    expect(gradebookTabOf(["habits", "gpa"])).toBe("habits");
+    expect(gradebookTabOf(["gpa", "courses"])).toBe("gpa");
+  });
+
+  it("sends the old Habits tab to GPA (the habit now lives on the Advisor page)", () => {
+    expect(gradebookTabOf("habits")).toBe("gpa");
+    expect(config).toContain(
+      `{ source: "/gradebook", has: [habitsTab], destination: "/gradebook?tab=gpa", permanent: false }`,
+    );
+    expect(fs.existsSync(path.join(root, "src/features/progress/components/habits-tab.tsx"))).toBe(false);
   });
 
   it("has pages for the Gradebook and the Calendar", () => {

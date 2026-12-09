@@ -1,22 +1,36 @@
 "use client";
 
-import { ArrowDown, ArrowUpRight, PenSquare } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, PenSquare, Pin, PinOff } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "../data/messages";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { InfoNote, InfoToggle } from "@/shared/components/info-button";
+import { HabitCard } from "@/features/habits/components/habit-card";
+import type { Habit } from "@/features/habits/lib/habit-bank";
+import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "../actions";
+import type { ConversationLists } from "../data/messages";
+import { titleFromQuestion } from "../lib/title";
+import { nextVisitCookie } from "../lib/visit";
+import { ChatList, type RowActions } from "./chat-lists";
 import { Composer } from "./composer";
 import { AssistantMessage, ChatMark, UserMessage } from "./message";
 import { useChat } from "./use-chat";
 
 export interface ChatViewProps {
-  firstName: string | null;
-  initial: ChatMessage[];
-  suggestions: string[];
+  greeting: { hello: string | null; line: string };
+  /** This visit's suggested question, or null. */
+  suggestion: string | null;
+  habit: Habit | null;
+  lists: ConversationLists;
+  /** The visit counter the server read; the page moves it on once shown. */
+  visit: number;
   semesterId?: string;
   keySet: boolean;
   staleNote: string | null;
   maxLength: number;
 }
+
+const RECENT_NOTE = "Your recent chats appear here. Chats are archived after 1 day; pin up to 3 to keep them here.";
+const ABOUT = "Ask about your grades, deadlines, GPA or what you need on the next exam.";
 
 /** The note under the input when there is no Gemini key. */
 export function KeyNote({ className = "text-sm" }: { className?: string }) {
@@ -31,7 +45,7 @@ export function KeyNote({ className = "text-sm" }: { className?: string }) {
   );
 }
 
-/** The suggested questions on an empty chat. */
+/** Suggested questions as tappable chips (the Advisor page shows one per visit). */
 export function Suggestions({
   items,
   onPick,
@@ -43,7 +57,7 @@ export function Suggestions({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul className={compact ? "flex w-full flex-col gap-2" : "grid w-full gap-2.5 sm:grid-cols-2"}>
+    <ul className="flex w-full flex-col gap-2">
       {items.map((s) => (
         <li key={s}>
           <button
@@ -62,19 +76,84 @@ export function Suggestions({
   );
 }
 
-/** Advisor: one conversation about the student's grades, ChatGPT-style. */
-export function ChatView({ firstName, initial, suggestions, semesterId, keySet, staleNote, maxLength }: ChatViewProps) {
+const allChats = (l: ConversationLists) => [...l.pinned, ...l.recent, ...l.archived];
+
+/**
+ * Advisor. Every visit opens on the empty screen: a greeting, the input, one suggested question, the daily habit and
+ * the Pinned and Recent chats (Archive one tap away). An open chat is screen state only, so leaving the page and
+ * coming back starts on the empty screen again; the chat itself is saved and listed under Recent.
+ */
+export function ChatView({
+  greeting,
+  suggestion,
+  habit,
+  lists: initialLists,
+  visit,
+  semesterId,
+  keySet,
+  staleNote,
+  maxLength,
+}: ChatViewProps) {
+  const [lists, setLists] = useState(initialLists);
+  // The habit stays put for the whole visit (saving it takes it out of the rotation, which would otherwise swap it).
+  const [habitFor, setHabitFor] = useState({ visit, habit });
+  if (habitFor.visit !== visit) setHabitFor({ visit, habit });
+  const shownHabit = habitFor.habit;
+  const [now, setNow] = useState(() => Date.now());
+  const [shownLists, setShownLists] = useState(initialLists);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [info, setInfo] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+  const [title, setTitle] = useState<string | null>(null);
+  const [opening, startOpening] = useTransition();
   const [atBottom, setAtBottom] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
+
+  // New lists from the server (a new visit) replace the ones on screen.
+  if (initialLists !== shownLists) {
+    setShownLists(initialLists);
+    setLists(initialLists);
+  }
+
+  const reloadLists = async () => {
+    setLists(await getConversationLists());
+    setNow(Date.now());
+  };
+
   // The page itself scrolls (the app shell's <main>), and the pinned input bar sits over its bottom edge.
   const scrollToEnd = (behavior: ScrollBehavior = "auto") => {
     const scroller = endRef.current?.closest("main");
     if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior });
     else endRef.current?.scrollIntoView({ block: "end", behavior });
   };
-  const chat = useChat({ initial, semesterId, keySet, onSent: () => scrollToEnd("smooth") });
-  const { messages, draft, setDraft, streamingId, streaming, clearing, composerRef, ask, stop, newChat } = chat;
-  const empty = messages.length === 0;
+  const chat = useChat({
+    semesterId,
+    keySet,
+    onSent: () => scrollToEnd("smooth"),
+    onStarted: (_id, question) => setTitle(titleFromQuestion(question)),
+    onDone: () => void reloadLists(),
+  });
+  const { messages, conversationId, draft, setDraft, streamingId, streaming, composerRef, ask, stop } = chat;
+  const inChat = messages.length > 0 || conversationId !== null;
+  const current = conversationId ? allChats(lists).find((c) => c.id === conversationId) : undefined;
+
+  // Move the visit counter on, so the next visit shows another greeting, question and habit.
+  useEffect(() => {
+    document.cookie = nextVisitCookie(visit);
+  }, [visit]);
+
+  // Leaving the page (the app keeps it mounted but hidden) returns it to the empty screen for the next visit.
+  useLayoutEffect(
+    () => () => {
+      chat.newChat();
+      setArchiveOpen(false);
+      setInfo(false);
+      setTitle(null);
+      setListError(null);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // Whether the end of the thread is on screen (the page itself scrolls).
   useEffect(() => {
@@ -83,19 +162,53 @@ export function ChatView({ firstName, initial, suggestions, semesterId, keySet, 
     const io = new IntersectionObserver(([e]) => setAtBottom(e.isIntersecting), { rootMargin: "0px 0px 120px 0px" });
     io.observe(end);
     return () => io.disconnect();
-  }, [empty]);
-
-  // Open at the newest message, after layout settles (the page streams in), or the scroll lands short.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => scrollToEnd());
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [inChat]);
 
   // Follow the answer as it streams in, unless the student scrolled up to read.
   const last = messages.at(-1);
   useEffect(() => {
     if (streaming && atBottom) scrollToEnd();
   }, [last?.content, streaming, atBottom]);
+
+  const toHome = () => {
+    chat.newChat();
+    setTitle(null);
+    setListError(null);
+    void reloadLists();
+    endRef.current?.closest("main")?.scrollTo({ top: 0 });
+  };
+
+  const actions: RowActions = {
+    onOpen: (c) =>
+      startOpening(async () => {
+        const found = await openConversation(c.id);
+        if (!found) {
+          setListError("That chat wasn't found.");
+          await reloadLists();
+          return;
+        }
+        setArchiveOpen(false);
+        setListError(null);
+        setTitle(found.chat.title);
+        chat.open(found.chat.id, found.messages);
+        requestAnimationFrame(() => scrollToEnd());
+      }),
+    onPin: async (c, pinned) => {
+      const result = await setChatPinned(c.id, pinned);
+      setListError(result.ok ? null : result.message);
+      await reloadLists();
+    },
+    onRename: async (c, name) => {
+      const result = await renameChat(c.id, name);
+      setListError(result.ok ? null : result.message);
+      await reloadLists();
+    },
+    onDelete: async (c) => {
+      const result = await deleteChat(c.id);
+      setListError(result.ok ? null : result.message);
+      await reloadLists();
+    },
+  };
 
   const composer = (large: boolean) => (
     <Composer
@@ -115,44 +228,123 @@ export function ChatView({ firstName, initial, suggestions, semesterId, keySet, 
   );
 
   const keyNote = !keySet && <KeyNote />;
+  const errorNote = listError && (
+    <p role="alert" className="w-full text-sm text-destructive">
+      {listError}
+    </p>
+  );
 
-  if (empty) {
+  if (!inChat) {
+    if (archiveOpen) {
+      return (
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pt-2 pb-10">
+          <BackButton onClick={() => setArchiveOpen(false)} />
+          <h2 className="text-2xl font-light tracking-tight">Archive</h2>
+          <p className="text-sm text-muted-foreground">
+            Chats older than a day that aren&apos;t pinned. Open one to carry on, or pin it to keep it on the Advisor
+            page.
+          </p>
+          {errorNote}
+          <ChatList
+            title="Archived chats"
+            chats={lists.archived}
+            empty="Nothing archived yet."
+            actions={actions}
+            now={now}
+          />
+        </div>
+      );
+    }
     return (
-      <div className="flex flex-1 flex-col items-center justify-center pb-[8vh]">
-        <div className="flex w-full max-w-2xl flex-col items-center gap-8">
+      <div className="flex flex-1 flex-col items-center pt-[6vh] pb-10" aria-busy={opening}>
+        <div className="flex w-full max-w-2xl flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-4 text-center">
             <ChatMark className="size-11" />
             <h2 className="text-3xl font-light tracking-tight text-balance sm:text-[2.125rem]">
-              {firstName ? `Hi ${firstName}, what do you want to know?` : "What do you want to know?"}
+              {greeting.hello && <span className="block">{greeting.hello}</span>}
+              {greeting.line}
             </h2>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Ask about your grades, deadlines, GPA or what you need on the next exam.
-            </p>
           </div>
           <div className="flex w-full flex-col gap-3">
-            {composer(true)}
+            <div className="flex w-full items-center gap-2">
+              <div className="min-w-0 flex-1">{composer(true)}</div>
+              <InfoToggle
+                label="About the Advisor"
+                open={info}
+                onToggle={() => setInfo((o) => !o)}
+                controls="advisor-about"
+              />
+            </div>
+            {info && <InfoNote id="advisor-about">{ABOUT}</InfoNote>}
             {keyNote}
             {staleNote && <p className="text-center text-xs text-muted-foreground">{staleNote}</p>}
           </div>
-          {keySet && <Suggestions items={suggestions} onPick={ask} />}
+          {keySet && suggestion && <Suggestions items={[suggestion]} onPick={ask} />}
+          {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
+          {errorNote}
+          <ChatList title="Pinned" chats={lists.pinned} actions={actions} now={now} />
+          <ChatList
+            title="Recent"
+            note={RECENT_NOTE}
+            chats={lists.recent}
+            empty="No chats in the last day."
+            actions={actions}
+            now={now}
+          />
+          {lists.archived.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setArchiveOpen(true)}
+              className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Archive ({lists.archived.length})
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
+  const pinned = current?.pinned ?? false;
   return (
     <div className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-3xl justify-end">
-        <button
-          type="button"
-          onClick={newChat}
-          disabled={clearing}
-          className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-        >
-          <PenSquare className="size-3.5" />
-          New chat
-        </button>
-      </div>
+      <header className="sticky -top-4 z-10 -mx-6 border-b bg-background/95 px-6 py-2 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
+          <BackButton onClick={toHome} />
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">{title ?? current?.title ?? "New chat"}</p>
+          {conversationId && (
+            <button
+              type="button"
+              onClick={() => current && actions.onPin(current, !pinned)}
+              disabled={!current}
+              aria-pressed={pinned}
+              aria-label={pinned ? "Unpin this chat" : "Pin this chat"}
+              title={pinned ? "Unpin" : "Pin"}
+              className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+            >
+              {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              chat.newChat();
+              setTitle(null);
+              void reloadLists();
+            }}
+            disabled={messages.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+          >
+            <PenSquare className="size-3.5" />
+            New chat
+          </button>
+        </div>
+        {listError && (
+          <p role="alert" className="mx-auto mt-1 w-full max-w-3xl text-xs text-destructive">
+            {listError}
+          </p>
+        )}
+      </header>
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 pt-6 pb-10" aria-live="polite">
         {messages.map((m, i) =>
@@ -193,5 +385,18 @@ export function ChatView({ firstName, initial, suggestions, semesterId, keySet, 
         </div>
       </div>
     </div>
+  );
+}
+
+function BackButton({ onClick }: { onClick(): void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" />
+      All chats
+    </button>
   );
 }

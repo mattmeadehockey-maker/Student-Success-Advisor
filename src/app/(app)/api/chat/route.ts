@@ -1,5 +1,15 @@
 import { chatContext, courseSemester } from "@/features/chat/data/context";
-import { addChatMessage, HISTORY_FOR_MODEL, listChat, MAX_QUESTION_LENGTH } from "@/features/chat/data/messages";
+import {
+  addChatMessage,
+  createConversation,
+  getConversation,
+  HISTORY_FOR_MODEL,
+  listChat,
+  MAX_QUESTION_LENGTH,
+} from "@/features/chat/data/messages";
+import { parseVisit, pickForVisit, VISIT_COOKIE } from "@/features/chat/lib/visit";
+import { isDemoActive } from "@/shared/data/demo";
+import { cookies } from "next/headers";
 import { buildBrief } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
 import { ensureIndex } from "@/features/chat/data/index-sync";
@@ -48,20 +58,27 @@ function scopeFor(studentId: string, semesterId: string | undefined, courseId: s
 }
 
 /**
- * The pop-up chat's opening data: the saved conversation, the suggested questions (that course's, on a course page),
- * whether a key is set, and the stale-grades note. Query: ?courseId=…&semester=… (the semester falls back to the
- * student's saved choice).
+ * The pop-up chat's opening data: one suggested question for this visit (that course's, on a course page), the
+ * student's first name, whether a key is set, and the stale-grades note. The pop-up always starts a fresh chat, so no
+ * old messages come back. Query: ?courseId=…&semester=… (the semester falls back to the student's saved choice).
  */
 export async function GET(request: Request) {
   const student = await getCurrentStudent();
   const params = new URL(request.url).searchParams;
   const chosen = singleSemesterId(await getSemesterChoice(Object.fromEntries(params.entries())));
   const scope = scopeFor(student.id, chosen, text(params.get("courseId")));
-  const { suggestions, staleNote, semesterId } = await chatContext(student, scope.semesterId);
+  const [{ suggestions, staleNote, semesterId }, demo, jar] = await Promise.all([
+    chatContext(student, scope.semesterId),
+    isDemoActive(),
+    cookies(),
+  ]);
+  const visit = parseVisit(jar.get(VISIT_COOKIE)?.value);
+  const list = scope.courseId ? suggestCourseQuestions(suggestions, scope.courseId) : suggestQuestions(suggestions);
   return Response.json(
     {
-      messages: listChat(db, student.id),
-      suggestions: scope.courseId ? suggestCourseQuestions(suggestions, scope.courseId) : suggestQuestions(suggestions),
+      suggestion: pickForVisit(list, visit),
+      visit,
+      firstName: demo ? null : student.firstName,
       keySet: geminiConfigured(student.id),
       staleNote,
       semesterId: semesterId ?? null,
@@ -74,7 +91,8 @@ export async function GET(request: Request) {
 
 /**
  * The Advisor chat: saves the student's question, streams Gemini's answer back as plain text, and saves the answer.
- * Body: { question: string, semesterId?: string, courseId?: string }.
+ * Body: { question: string, conversationId?: string, semesterId?: string, courseId?: string }. With no conversationId
+ * a new chat is started once Gemini begins answering; its id comes back in the X-Conversation-Id header either way.
  */
 export async function POST(request: Request) {
   // Only this site's own pages may post here (the session cookie alone isn't proof the student asked).
@@ -83,7 +101,7 @@ export async function POST(request: Request) {
   if (!origin || !host || new URL(origin).host !== host) return fail("Not allowed.", 403);
 
   const student = await getCurrentStudent();
-  let body: { question?: unknown; semesterId?: unknown; courseId?: unknown };
+  let body: { question?: unknown; semesterId?: unknown; courseId?: unknown; conversationId?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -97,7 +115,11 @@ export async function POST(request: Request) {
   const gemini = resolveGemini(student.id);
   if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → AI key to use chat.", 400);
 
-  const history = listChat(db, student.id, HISTORY_FOR_MODEL);
+  // The model sees only the chat being asked in. A chat that isn't the student's is refused outright.
+  const askedIn = text(body.conversationId);
+  if (askedIn && !getConversation(db, student.id, askedIn))
+    return fail("That chat wasn't found. Start a new one.", 404);
+  const history = askedIn ? listChat(db, student.id, askedIn, HISTORY_FOR_MODEL) : [];
   const scope = scopeFor(student.id, text(body.semesterId), text(body.courseId));
   const { brief } = await chatContext(student, scope.semesterId);
   brief.focusCourseId = scope.courseId ?? null;
@@ -105,7 +127,7 @@ export async function POST(request: Request) {
   request.signal.addEventListener("abort", () => stop.abort());
   // Passages that may help: the student's syllabi, notes, to-dos, older courses and chats, and the school library.
   // A short follow-up ("what about the final?") is searched together with the question before it.
-  await ensureIndex(student);
+  await ensureIndex(student, askedIn);
   const lastAsked = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
   const searchText = question.split(/\s+/).length < 8 ? `${question} ${lastAsked}` : question;
   const hits = search(db, student.id, searchText, { courseId: scope.courseId, limit: 8 });
@@ -164,13 +186,14 @@ export async function POST(request: Request) {
     return fail(chatError(error), 502);
   }
   // Saved only once Gemini has started answering, so a failed try can simply be sent again.
-  addChatMessage(db, student.id, "user", question);
+  const conversationId = askedIn ?? createConversation(db, student.id, { question, courseId: scope.courseId ?? null });
+  addChatMessage(db, student.id, conversationId, "user", question);
   recordUse(db, student.id, "chat");
 
   let answer = "";
   const save = () => {
     const text = answer.trim();
-    if (text) addChatMessage(db, student.id, "assistant", text);
+    if (text) addChatMessage(db, student.id, conversationId, "assistant", text);
   };
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -222,6 +245,7 @@ export async function POST(request: Request) {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
+      "X-Conversation-Id": conversationId,
     },
   });
 }

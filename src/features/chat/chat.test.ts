@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { openDb } from "@/shared/db/connection";
-import { students } from "@/shared/db/schema";
 import { parseStreamChunk, splitSseEvents } from "@/shared/gemini/client";
 import { DEFAULT_HONORS, DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { currentGrade, remainingItems, requiredAverage } from "@/shared/grades";
 import { buildSemester, FIXTURE_START, FIXTURE_TIME_ZONE, at } from "@/shared/stats/test-fixtures";
-import { addChatMessage, clearChat, listChat } from "./data/messages";
 import { buildBrief, lettersNeeded, type BriefInput } from "./lib/brief";
 import { parseBlocks } from "./lib/markdown";
 import { chatSystemPrompt, parseReply } from "./lib/prompt";
@@ -211,21 +208,5 @@ describe("parseBlocks", () => {
   });
   it("drops heading marks and never produces HTML", () => {
     expect(parseBlocks("## Title\n<b>x</b>")).toEqual([{ kind: "p", text: "Title <b>x</b>" }]);
-  });
-});
-
-describe("chat messages", () => {
-  it("keeps one thread per student, oldest first, and clears it", () => {
-    const db = openDb(":memory:");
-    const a = db.insert(students).values({ name: "A" }).returning().get().id;
-    const b = db.insert(students).values({ name: "B" }).returning().get().id;
-    addChatMessage(db, a, "user", "q1", new Date(1000));
-    addChatMessage(db, a, "assistant", "a1", new Date(2000));
-    addChatMessage(db, b, "user", "other", new Date(1500));
-    expect(listChat(db, a).map((m) => m.content)).toEqual(["q1", "a1"]);
-    expect(listChat(db, a, 1).map((m) => m.content)).toEqual(["a1"]);
-    clearChat(db, a);
-    expect(listChat(db, a)).toEqual([]);
-    expect(listChat(db, b)).toHaveLength(1);
   });
 });

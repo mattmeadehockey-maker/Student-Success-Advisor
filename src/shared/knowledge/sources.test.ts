@@ -2,13 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createAccount } from "@/shared/auth/accounts";
 import { openDb } from "@/shared/db/connection";
-import { assignments, chatMessages, courses, gradingCategories, journalEntries, tasks } from "@/shared/db/schema";
+import { assignments, courses, gradingCategories, journalEntries, tasks } from "@/shared/db/schema";
+import { addChatMessage, createConversation } from "@/features/chat/data/messages";
+import { saveHabitEntry } from "@/features/journal/lib/journal";
 import { refreshStudentIndex, indexSyllabusText } from "./sources";
 import { search } from "./store";
 
 vi.mock("server-only", () => ({}));
 
-const OPTS = { timeZone: "America/New_York", journal: true, recentChat: 2 };
+const OPTS = { timeZone: "America/New_York", journal: true };
 
 function setup() {
   const db = openDb(":memory:");
@@ -76,22 +78,35 @@ describe("refreshStudentIndex", () => {
     expect(search(db, a, "spectroscopy")).toEqual([]);
   });
 
-  it("indexes only chat older than the recent window, and never leaks to another student", () => {
+  it("indexes earlier chats with their titles, leaves out the open chat, and never leaks to another student", () => {
     const { db, a, b } = setup();
     const at = (i: number) => new Date(2026, 10, 1, 10, i);
-    db.insert(chatMessages)
-      .values([
-        { studentId: a, role: "user", content: "How do I study for orgo?", createdAt: at(1) },
-        { studentId: a, role: "assistant", content: "Do practice mechanisms daily.", createdAt: at(2) },
-        { studentId: a, role: "user", content: "newest question", createdAt: at(3) },
-        { studentId: a, role: "assistant", content: "newest answer", createdAt: at(4) },
-      ])
-      .run();
-    refreshStudentIndex(db, a, OPTS);
-    expect(search(db, a, "practice mechanisms")[0].kind).toBe("chat");
+    const older = createConversation(db, a, { question: "How do I study for orgo?", at: at(1) });
+    addChatMessage(db, a, older, "user", "How do I study for orgo?", at(1));
+    addChatMessage(db, a, older, "assistant", "Do practice mechanisms daily.", at(2));
+    const open = createConversation(db, a, { question: "newest question", at: at(3) });
+    addChatMessage(db, a, open, "user", "newest question", at(3));
+    addChatMessage(db, a, open, "assistant", "newest answer", at(4));
+    refreshStudentIndex(db, a, { ...OPTS, openChat: open });
+    const hit = search(db, a, "practice mechanisms")[0];
+    expect(hit.kind).toBe("chat");
+    expect(hit.title).toBe("Earlier chat, 2026-11-01 (How do I study for orgo?)");
     expect(search(db, a, "newest")).toEqual([]);
+    // Once another chat is open, the old "open" one is searchable too.
+    refreshStudentIndex(db, a, OPTS);
+    expect(search(db, a, "newest")[0].kind).toBe("chat");
     refreshStudentIndex(db, b, OPTS);
     expect(search(db, b, "practice mechanisms")).toEqual([]);
+  });
+
+  it("indexes a saved habit only when the journal switch is on", () => {
+    const { db, a } = setup();
+    saveHabitEntry(db, a, { id: "test-yourself", title: "Close the book and recall", why: "Recall beats rereading." });
+    refreshStudentIndex(db, a, OPTS);
+    const hit = search(db, a, "recall rereading")[0];
+    expect(hit.title).toBe("A habit you saved");
+    refreshStudentIndex(db, a, { ...OPTS, journal: false });
+    expect(search(db, a, "recall rereading")).toEqual([]);
   });
 });
 

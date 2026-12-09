@@ -69,7 +69,7 @@ function demo() {
       eventStart: "2026-10-05",
     })
     .run();
-  refreshStudentIndex(db, student, { timeZone: "America/New_York", journal: true, recentChat: 20 });
+  refreshStudentIndex(db, student, { timeZone: "America/New_York", journal: true });
   indexSyllabusText(db, student, { id: "doc1", courseId: course.id, courseLabel: "FIN 3520" }, SYLLABUS);
   writeSource(db, null, [
     {

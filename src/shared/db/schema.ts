@@ -42,6 +42,8 @@ export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as con
 export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
 export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
 export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
+/** A journal row is a note the student wrote, or a habit saved from the Advisor's daily habit card. */
+export const JOURNAL_KINDS = ["note", "habit"] as const;
 export const PLAN_TIME_FRAMES = ["week", "month", "semester"] as const;
 export const PLAN_FEEDBACK_STATUSES = ["done", "not-useful"] as const;
 export const PLAN_WRITERS = ["template", "gemini"] as const;
@@ -543,6 +545,10 @@ export const journalEntries = sqliteTable(
     eventStart: text("event_start"),
     /** The last day of the event; null for a single day. */
     eventEnd: text("event_end"),
+    /** "habit" rows are kept apart: they show under My habits and stay out of entries and statistics. */
+    kind: text("kind", { enum: JOURNAL_KINDS }).notNull().default("note"),
+    /** The saved habit's id (from the habit bank, or "personal-…"); null on notes. */
+    habitId: text("habit_id"),
   },
   (t) => [index("journal_entries_student_idx").on(t.studentId, t.createdAt)],
 );
@@ -941,7 +947,32 @@ export const calendarFeeds = sqliteTable(
 
 export const CHAT_ROLES = ["user", "assistant"] as const;
 
-/** The Advisor chat: one rolling conversation per student. "New chat" deletes the student's rows. */
+/**
+ * One Advisor chat. A student can pin up to 3; unpinned chats older than a day (or past the newest 3) are archived:
+ * hidden from the Advisor page but still openable and searchable. A pop-up chat on a course page keeps the course.
+ */
+export const chatConversations = sqliteTable(
+  "chat_conversations",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    /** The first question, cut to about 60 characters; the student can rename it. */
+    title: text("title").notNull(),
+    courseId: text("course_id").references(() => courses.id, { onDelete: "set null" }),
+    pinnedAt: integer("pinned_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    lastMessageAt: integer("last_message_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [index("chat_conversations_student_idx").on(t.studentId, t.lastMessageAt)],
+);
+
+export type ChatConversationRow = typeof chatConversations.$inferSelect;
+
+/** The Advisor chat's messages, each in one conversation. Deleting a conversation deletes its messages. */
 export const chatMessages = sqliteTable(
   "chat_messages",
   {
@@ -949,11 +980,16 @@ export const chatMessages = sqliteTable(
     studentId: text("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
+    /** Null only on rows from before conversations existed; migration 0042 filed those under "Earlier chat". */
+    conversationId: text("conversation_id").references(() => chatConversations.id, { onDelete: "cascade" }),
     role: text("role", { enum: CHAT_ROLES }).notNull(),
     content: text("content").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("chat_messages_student_idx").on(t.studentId, t.createdAt)],
+  (t) => [
+    index("chat_messages_student_idx").on(t.studentId, t.createdAt),
+    index("chat_messages_conversation_idx").on(t.conversationId, t.createdAt),
+  ],
 );
 
 export type ChatMessageRow = typeof chatMessages.$inferSelect;

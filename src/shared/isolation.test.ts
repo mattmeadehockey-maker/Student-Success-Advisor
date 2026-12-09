@@ -122,7 +122,11 @@ import {
 import { saveCanvasConnection as storeCanvas } from "@/shared/integrations/canvas-store";
 import { saveGeminiKey } from "@/shared/integrations/gemini-store";
 import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/features/journal/lib/actions";
-import { addJournalEntry, listJournal } from "@/features/journal/lib/journal";
+import { addJournalEntry, listJournal, listSavedHabits, saveHabitEntry } from "@/features/journal/lib/journal";
+import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "@/features/chat/actions";
+import { addChatMessage, createConversation, listChat } from "@/features/chat/data/messages";
+import { removeHabit, saveHabit } from "@/features/habits/actions";
+import { POST as postChat } from "@/app/(app)/api/chat/route";
 import { getTranscriptHistory, getTranscriptReview, getTranscriptSettings } from "@/features/data/data/transcript";
 import {
   applyTranscript,
@@ -814,6 +818,70 @@ describe("src/features/journal/lib/actions.ts", () => {
     await expect(createJournalEntry(entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(updateJournalEntry(bEntryId, entry("x"))).rejects.toThrow("NEXT_REDIRECT");
     await expect(deleteJournalEntry(bEntryId)).rejects.toThrow("NEXT_REDIRECT");
+  });
+});
+
+describe("src/features/chat/actions.ts and the chat route", () => {
+  let bChat: string;
+  beforeEach(() => {
+    bChat = createConversation(h.db, B.studentId, { question: "B private question" });
+    addChatMessage(h.db, B.studentId, bChat, "user", "B private question");
+    addChatMessage(h.db, B.studentId, bChat, "assistant", "B private answer");
+  });
+
+  it("A can't open, pin, rename or delete B's chat", async () => {
+    expect(await expectNoChange(() => openConversation(bChat))).toBeNull();
+    expect(await expectNoChange(() => setChatPinned(bChat, true))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => setChatPinned(bChat, false))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => renameChat(bChat, "hacked"))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => deleteChat(bChat))).toMatchObject({ ok: false });
+    const lists = await getConversationLists();
+    expect([...lists.pinned, ...lists.recent, ...lists.archived]).toEqual([]);
+  });
+
+  it("A can't ask a question in B's chat", async () => {
+    saveGeminiKey(h.db, A.studentId, getSecretKey(), "AIzaSy-test-aaaaaaaaaaaaaaaaaaaaaaaa");
+    const post = () =>
+      postChat(
+        new Request("http://app.test/api/chat", {
+          method: "POST",
+          headers: { origin: "http://app.test", host: "app.test", "content-type": "application/json" },
+          body: JSON.stringify({ question: "sneaky", conversationId: bChat }),
+        }),
+      );
+    const res = await expectNoChange(post);
+    expect(res).toBeInstanceOf(Response);
+    expect((res as Response).status).toBe(404);
+    expect(listChat(h.db, B.studentId, bChat).map((m) => m.content)).toHaveLength(2);
+  });
+
+  it("control: the owner opens, pins, renames and deletes their own chat", async () => {
+    const mine = createConversation(h.db, A.studentId, { question: "mine" });
+    addChatMessage(h.db, A.studentId, mine, "user", "mine");
+    expect((await openConversation(mine))?.messages.map((m) => m.content)).toEqual(["mine"]);
+    expect(await setChatPinned(mine, true)).toEqual({ ok: true });
+    expect((await getConversationLists()).pinned.map((c) => c.id)).toEqual([mine]);
+    expect(await renameChat(mine, "Renamed")).toEqual({ ok: true });
+    expect(await deleteChat(mine)).toEqual({ ok: true });
+    expect(await openConversation(mine)).toBeNull();
+  });
+});
+
+describe("src/features/habits/actions.ts", () => {
+  it("saveHabit writes only to the signed-in student, and only a real habit", async () => {
+    expect(await saveHabit("test-yourself")).toMatchObject({ ok: true });
+    expect(listSavedHabits(h.db, A.studentId).map((x) => x.habitId)).toEqual(["test-yourself"]);
+    expect(listSavedHabits(h.db, B.studentId)).toEqual([]);
+    expect(await expectNoChange(() => saveHabit("made-up-habit"))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => saveHabit("personal-made-up"))).toMatchObject({ ok: false });
+  });
+
+  it("removeHabit: B's habit is not found for A", async () => {
+    const made = saveHabitEntry(h.db, B.studentId, { id: "phone-away", title: "Phone away", why: "Focus." });
+    if (!made.ok) throw new Error("fixture");
+    expect(await expectNoChange(() => removeHabit(made.id))).toMatchObject({ ok: false });
+    h.current = B.studentId;
+    expect(await removeHabit(made.id)).toMatchObject({ ok: true });
   });
 });
 

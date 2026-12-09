@@ -518,3 +518,38 @@ ignores Pass / Fail rows (it talks about letters).
 - Config constants that only the removed Plan and Insights code used were deleted.
 - Old addresses redirect: `/courses` and `/progress` to the Gradebook, `/planner/*` and `/plan` to the Calendar,
   `/settings/plan` to Settings.
+
+## Advisor chats and the daily habit (2026-12-09, Phase 1 of the Advisor/Gradebook/Settings overhaul)
+
+- **Saved chats.** The Advisor keeps many chats (`chat_conversations`, migration 0042) instead of one rolling thread.
+  The migration files each student's existing messages under one chat titled "Earlier chat", so nothing is lost.
+  A chat's title is its first question cut to about 60 characters; the student can rename it.
+- **Pinned, Recent, Archive.** Up to 3 pinned chats stay on the Advisor page; a fourth pin is refused. Recent shows the
+  newest 3 unpinned chats with a message in the last 24 hours. Everything else is archived: hidden behind "Archive (n)"
+  but still openable, and a new message brings an archived chat back to Recent. "New chat" deletes nothing any more;
+  chats are deleted one at a time from their menu.
+- **Every visit starts empty.** An open chat is screen state only. The app keeps pages mounted between visits (React
+  Activity, with `cacheComponents`), so the Advisor resets itself when hidden; nothing ever auto-opens the last chat.
+- **The model sees one chat.** `/api/chat` takes a `conversationId` (a fresh chat is created when Gemini starts
+  answering, and its id comes back in `X-Conversation-Id`); the history sent to the model comes from that chat only. A
+  chat id that isn't the student's is refused with 404. The pop-up starts a fresh chat every time it opens, filed under
+  the course on a course page, and `GET /api/chat` no longer returns old messages.
+- **Recall across chats.** Every chat except the one being asked in is indexed for search, titled
+  "Earlier chat, <date> (<title>)". This is wider than "archived only": recall from a pinned or recent chat helps too.
+- **Greeting, suggestion and habit rotate by visit.** A plain cookie (`ssa_visit`, a number, no personal data) counts
+  visits; the server picks the greeting line (40 built in, `chat/lib/greetings.ts`), one suggested question and the
+  habit by that number, so nothing repeats until a list runs out and there is no flash after load. The page moves the
+  counter on once shown. The session cookie is renewed on every request, which makes Next redraw the page after any
+  server action; that redraw counts as the same visit (`next-action` header), and the habit card holds still for the
+  visit so saving it doesn't swap it.
+- **The subtitle is an info button.** "Ask about your grades, deadlines, GPA or what you need on the next exam." sits
+  behind an "i" beside the input. The empty screen shows 1 suggested question instead of 4.
+- **Daily habit replaces the Habits tab.** About 60 research-backed habits (`habits/lib/habit-bank.ts`, each with a
+  source) plus personal ones from the student's own patterns (`personal-habits.ts`, from the timing, busy-week, kind of
+  work and by-month analyses; an analysis without enough graded work or a clear gap gives none). Personal and general
+  habits take turns; saved ones are skipped. Built in, no AI call.
+- **Saved habits live in the journal.** `journal_entries.kind` ('note' | 'habit') and `habit_id` (migration 0043).
+  Habits show under Journal → My habits and stay out of the entry list, statistics and the journal payoff line; they
+  share the 1000-entry cap. A habit's text is looked up again on the server from its id when saved. With the journal
+  switch on, the Advisor can find saved habits in search.
+- **Gradebook** has two tabs, Courses and GPA. `/gradebook?tab=habits` redirects to GPA; `habits-tab.tsx` is gone.

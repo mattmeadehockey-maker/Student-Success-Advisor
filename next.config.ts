@@ -13,7 +13,8 @@ const nextConfig: NextConfig = {
   // Query strings (?view=list, ?month=…, ?semester=…) carry over.
   async redirects() {
     const planTab = { type: "query" as const, key: "tab", value: "(?<tab>week|month|semester)" };
-    const progressTab = { type: "query" as const, key: "tab", value: "(?<tab>gpa|habits)" };
+    const progressTab = { type: "query" as const, key: "tab", value: "(?<tab>gpa)" };
+    const habitsTab = { type: "query" as const, key: "tab", value: "habits" };
     return [
       { source: "/timeline", destination: "/calendar", permanent: false },
       // Old Calendar links: "/?view=list" and "/?month=2026-09" still open the Calendar. A bare "/" is the Advisor.
@@ -35,6 +36,8 @@ const nextConfig: NextConfig = {
       { source: "/courses", destination: "/gradebook", permanent: false },
       { source: "/progress", has: [progressTab], destination: "/gradebook?tab=:tab", permanent: false },
       { source: "/progress", destination: "/gradebook?tab=gpa", permanent: false },
+      // The Habits tab became the Advisor's daily habit.
+      { source: "/gradebook", has: [habitsTab], destination: "/gradebook?tab=gpa", permanent: false },
       // Insights and the old Statistics page were removed: the Advisor chat answers those questions.
       { source: "/planner/insights", destination: "/", permanent: false },
       { source: "/insights", destination: "/", permanent: false },

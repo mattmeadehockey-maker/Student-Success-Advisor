@@ -8,6 +8,7 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import {
   assignments,
+  chatConversations,
   chatMessages,
   courses,
   gradingCategories,
@@ -73,8 +74,8 @@ export interface RefreshOptions {
   timeZone: string;
   /** Whether journal notes may be searched (the student's switch). When false, any indexed journal is removed. */
   journal: boolean;
-  /** The newest this many chat messages go to the model directly, so they are not also searched. */
-  recentChat: number;
+  /** The chat being asked in: its messages go to the model directly, so they are not also searched. */
+  openChat?: string | null;
 }
 
 /** Brings the student's index up to date. Returns how many sources were rewritten. */
@@ -208,6 +209,16 @@ export function refreshStudentIndex(db: Db, studentId: string, opts: RefreshOpti
       : [];
     const label = new Map(myCourses.map((c) => [c.id, courseLabel(c)]));
     for (const e of entries) {
+      // A habit saved from the Advisor's habit card: something the student means to keep doing.
+      if (e.kind === "habit") {
+        write(
+          passagesFor(
+            { kind: "journal", sourceId: e.id, title: "A habit you saved", href: "/journal" },
+            `The student saved this study habit to keep: ${e.note}`,
+          ),
+        );
+        continue;
+      }
       const day = e.eventStart ?? ymdInTz(e.createdAt, opts.timeZone);
       const span = e.eventEnd && e.eventEnd !== day ? `${day} to ${e.eventEnd}` : day;
       const forCourses = links
@@ -227,23 +238,44 @@ export function refreshStudentIndex(db: Db, studentId: string, opts: RefreshOpti
     dropMissing(db, studentId, "journal", []);
   }
 
-  // Older chat exchanges (the newest ones are sent to the model as they are).
-  const all = db
-    .select({ id: chatMessages.id, role: chatMessages.role, content: chatMessages.content, at: chatMessages.createdAt })
+  // Earlier chats, one source per question and answer, titled with the chat's name. The chat being asked in is left
+  // out: its messages go to the model as they are. Messages from before conversations existed have no chat.
+  const titles = new Map(
+    db
+      .select({ id: chatConversations.id, title: chatConversations.title })
+      .from(chatConversations)
+      .where(eq(chatConversations.studentId, studentId))
+      .all()
+      .map((c) => [c.id, c.title]),
+  );
+  const older = db
+    .select({
+      id: chatMessages.id,
+      role: chatMessages.role,
+      content: chatMessages.content,
+      at: chatMessages.createdAt,
+      chat: chatMessages.conversationId,
+    })
     .from(chatMessages)
     .where(eq(chatMessages.studentId, studentId))
     .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
-    .all();
-  const older = all.slice(0, Math.max(0, all.length - opts.recentChat));
+    .all()
+    .filter((m) => !opts.openChat || m.chat !== opts.openChat);
   const chatKept: string[] = [];
   for (let i = 0; i < older.length; i++) {
     const m = older[i];
     if (m.role !== "user") continue;
-    const reply = older[i + 1]?.role === "assistant" ? older[i + 1].content : "";
+    const next = older[i + 1];
+    const reply = next?.role === "assistant" && next.chat === m.chat ? next.content : "";
+    const title = m.chat ? titles.get(m.chat) : undefined;
     chatKept.push(m.id);
     write(
       passagesFor(
-        { kind: "chat", sourceId: m.id, title: `Earlier chat, ${ymdInTz(m.at, opts.timeZone)}` },
+        {
+          kind: "chat",
+          sourceId: m.id,
+          title: `Earlier chat, ${ymdInTz(m.at, opts.timeZone)}${title ? ` (${title})` : ""}`,
+        },
         `The student asked: ${m.content.slice(0, 600)}\nThe Advisor answered: ${reply.slice(0, 1400)}`,
       ),
     );

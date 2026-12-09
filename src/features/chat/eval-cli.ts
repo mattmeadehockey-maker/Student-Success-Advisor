@@ -52,7 +52,6 @@ async function main() {
   refreshStudentIndex(db, student.id, {
     timeZone: student.timezone,
     journal: student.advisorUsesJournal,
-    recentChat: 0,
   });
   const key = process.env.GEMINI_API_KEY;
   console.log(`# Advisor evaluation\n\nStudent: first in this database. ${key ? "With" : "Without"} Gemini answers.\n`);

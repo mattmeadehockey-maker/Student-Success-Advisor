@@ -4,7 +4,7 @@
  * student's id and touches only that student's rows.
  */
 
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { JOURNAL_IMPACTS, courses, journalEntries, journalEntryCourses } from "@/shared/db/schema";
 import type { Conn } from "@/shared/semesters/semesters";
 import { addDays, daysBetween, isValidYmd } from "@/shared/lib/dates";
@@ -125,7 +125,9 @@ export function updateJournalEntry(db: Conn, studentId: string, entryId: string,
   const own = db
     .select({ id: journalEntries.id })
     .from(journalEntries)
-    .where(and(eq(journalEntries.id, entryId), eq(journalEntries.studentId, studentId)))
+    .where(
+      and(eq(journalEntries.id, entryId), eq(journalEntries.studentId, studentId), eq(journalEntries.kind, "note")),
+    )
     .get();
   if (!own) return { ok: false, message: "Entry not found." };
   if (!ownCourses(db, studentId, input.courseIds)) return { ok: false, message: "One of those courses wasn't found." };
@@ -146,7 +148,9 @@ export function updateJournalEntry(db: Conn, studentId: string, entryId: string,
 export function deleteJournalEntry(db: Conn, studentId: string, entryId: string): boolean {
   const gone = db
     .delete(journalEntries)
-    .where(and(eq(journalEntries.id, entryId), eq(journalEntries.studentId, studentId)))
+    .where(
+      and(eq(journalEntries.id, entryId), eq(journalEntries.studentId, studentId), eq(journalEntries.kind, "note")),
+    )
     .returning({ id: journalEntries.id })
     .all();
   return gone.length > 0;
@@ -164,12 +168,12 @@ export interface StoredEntry {
   eventEnd: string | null;
 }
 
-/** Every entry the student has written, oldest first. */
+/** Every entry the student has written, oldest first. Saved habits are left out (see listSavedHabits). */
 export function listJournal(db: Conn, studentId: string): StoredEntry[] {
   const rows = db
     .select()
     .from(journalEntries)
-    .where(eq(journalEntries.studentId, studentId))
+    .where(and(eq(journalEntries.studentId, studentId), eq(journalEntries.kind, "note")))
     .orderBy(asc(journalEntries.createdAt), asc(journalEntries.id))
     .all();
   if (rows.length === 0) return [];
@@ -193,4 +197,83 @@ export function listJournal(db: Conn, studentId: string): StoredEntry[] {
     eventEnd: r.eventEnd,
     courseIds: links.filter((l) => l.entryId === r.id).map((l) => l.courseId),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Saved habits: journal rows of kind "habit", kept apart from entries. The note holds the title, a new line, then why.
+
+export interface SavedHabit {
+  /** The journal row's id (what Remove deletes). */
+  id: string;
+  habitId: string;
+  title: string;
+  why: string;
+  savedAt: Date;
+}
+
+export const HABIT_TAG = "Habit";
+
+/** Saves a habit from the Advisor's habit card. Saving the same habit twice keeps the first. */
+export function saveHabitEntry(
+  db: Conn,
+  studentId: string,
+  habit: { id: string; title: string; why: string },
+  now: Date = new Date(),
+): WriteResult {
+  const have = db
+    .select({ id: journalEntries.id })
+    .from(journalEntries)
+    .where(
+      and(
+        eq(journalEntries.studentId, studentId),
+        eq(journalEntries.kind, "habit"),
+        eq(journalEntries.habitId, habit.id),
+      ),
+    )
+    .get();
+  if (have) return { ok: true, id: have.id };
+  const total =
+    db.select({ n: count() }).from(journalEntries).where(eq(journalEntries.studentId, studentId)).get()?.n ?? 0;
+  if (total >= JOURNAL_ENTRIES_MAX)
+    return { ok: false, message: `The journal is full (${JOURNAL_ENTRIES_MAX} entries). Delete some old ones first.` };
+  const row = db
+    .insert(journalEntries)
+    .values({
+      studentId,
+      createdAt: now,
+      kind: "habit",
+      habitId: habit.id,
+      note: `${habit.title}\n${habit.why}`.slice(0, JOURNAL_NOTE_MAX),
+      tag: HABIT_TAG,
+      impact: null,
+    })
+    .returning({ id: journalEntries.id })
+    .get();
+  return { ok: true, id: row.id };
+}
+
+/** The student's saved habits, newest first. */
+export function listSavedHabits(db: Conn, studentId: string): SavedHabit[] {
+  return db
+    .select()
+    .from(journalEntries)
+    .where(and(eq(journalEntries.studentId, studentId), eq(journalEntries.kind, "habit")))
+    .orderBy(desc(journalEntries.createdAt), desc(journalEntries.id))
+    .all()
+    .map((r) => {
+      const [title, ...rest] = r.note.split("\n");
+      return { id: r.id, habitId: r.habitId ?? "", title, why: rest.join(" "), savedAt: r.createdAt };
+    });
+}
+
+/** Removes a saved habit (never a journal entry). */
+export function removeSavedHabit(db: Conn, studentId: string, entryId: string): boolean {
+  const gone = db
+    .delete(journalEntries)
+    .where(
+      and(eq(journalEntries.id, entryId), eq(journalEntries.studentId, studentId), eq(journalEntries.kind, "habit")),
+    )
+    .returning({ id: journalEntries.id })
+    .all();
+  return gone.length > 0;
 }

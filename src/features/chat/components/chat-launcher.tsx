@@ -4,15 +4,17 @@ import { Maximize2, PenSquare, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { ChatMessage } from "../data/messages";
+import { nextVisitCookie } from "../lib/visit";
 import { Composer } from "./composer";
 import { KeyNote, Suggestions } from "./chat-view";
 import { AssistantMessage, ChatMark, UserMessage } from "./message";
 import { useChat } from "./use-chat";
 
 interface Opening {
-  messages: ChatMessage[];
-  suggestions: string[];
+  /** One suggested question for this visit. */
+  suggestion: string | null;
+  visit: number;
+  firstName: string | null;
   keySet: boolean;
   staleNote: string | null;
   semesterId: string | null;
@@ -26,8 +28,9 @@ const MAX_LENGTH = 2000;
 const courseIdOf = (pathname: string | null) => /^\/courses\/([^/?#]+)/.exec(pathname ?? "")?.[1];
 
 /**
- * The floating sparkle button on every page but Advisor itself. It opens the same conversation as a small pop-up; on
- * a course page the pop-up knows the course and suggests that course's questions.
+ * The floating sparkle button on every page but Advisor itself. Each time it opens it starts a fresh chat, saved (and
+ * listed under Recent on the Advisor page) once the first question is sent. On a course page the pop-up knows the
+ * course, suggests a question about it and files the chat under it.
  */
 export function ChatLauncher() {
   const pathname = usePathname();
@@ -41,7 +44,7 @@ export function ChatLauncher() {
     <>
       {open && (
         <ChatPopup
-          // A new course or semester starts a fresh load (the conversation itself is the same everywhere).
+          // A new course or semester starts a fresh chat for it.
           key={`${courseId ?? ""}|${semester ?? ""}`}
           courseId={courseId}
           semester={semester}
@@ -70,16 +73,14 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior });
 
   const chat = useChat({
-    initial: [],
     semesterId: opening?.semesterId ?? undefined,
     courseId: opening?.courseId ?? undefined,
     keySet: opening?.keySet ?? false,
     onSent: () => scrollToEnd("smooth"),
   });
-  const { messages, setMessages, draft, setDraft, streamingId, streaming, clearing, composerRef, ask, stop, newChat } =
-    chat;
+  const { messages, draft, setDraft, streamingId, streaming, composerRef, ask, stop, newChat } = chat;
 
-  // Load the conversation and this page's questions when the pop-up opens.
+  // Load this page's suggested question when the pop-up opens (it always starts on a fresh chat).
   useEffect(() => {
     const q = new URLSearchParams();
     if (courseId) q.set("courseId", courseId);
@@ -90,11 +91,8 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
       .then((data) => {
         if (!live) return;
         setOpening(data);
-        setMessages(data.messages);
-        requestAnimationFrame(() => {
-          scrollToEnd();
-          composerRef.current?.focus();
-        });
+        document.cookie = nextVisitCookie(data.visit);
+        requestAnimationFrame(() => composerRef.current?.focus());
       })
       .catch(() => live && setLoadError(true));
     return () => {
@@ -140,7 +138,7 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
           </p>
         </div>
         {messages.length > 0 && (
-          <IconButton label="New chat" onClick={newChat} disabled={clearing}>
+          <IconButton label="New chat" onClick={newChat}>
             <PenSquare className="size-4" />
           </IconButton>
         )}
@@ -176,9 +174,11 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
           <div className="flex flex-1 flex-col justify-end gap-4">
             <div className="flex flex-col items-center gap-2 text-center">
               <ChatMark className="size-9" />
-              <p className="text-lg font-light tracking-tight">What do you want to know about {label}?</p>
+              <p className="text-lg font-light tracking-tight">
+                {opening.firstName ? `Hi ${opening.firstName}, what` : "What"} do you want to know about {label}?
+              </p>
             </div>
-            {opening.keySet && <Suggestions items={opening.suggestions} onPick={ask} compact />}
+            {opening.keySet && opening.suggestion && <Suggestions items={[opening.suggestion]} onPick={ask} compact />}
           </div>
         )}
         {messages.length > 0 && (

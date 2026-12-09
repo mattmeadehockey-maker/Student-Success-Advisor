@@ -1,18 +1,70 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { eq } from "drizzle-orm";
 import { students } from "@/shared/db/schema";
-import { clearChat } from "./data/messages";
+import {
+  deleteConversation as removeConversation,
+  getConversation,
+  listChat,
+  listConversations,
+  pinConversation,
+  renameConversation as saveTitle,
+  unpinConversation,
+  type ChatChange,
+  type ChatMessage,
+  type Conversation,
+  type ConversationLists,
+} from "./data/messages";
 import { runAction, type RunResult } from "./lib/do";
 
-/** "New chat": forgets the saved conversation. */
-export async function startNewChat(): Promise<void> {
+const chatId = z.string().min(1).max(64);
+const NOT_FOUND: ChatChange = { ok: false, message: "That chat wasn't found." };
+
+/** Opens one of the student's saved chats (from Pinned, Recent or the Archive). */
+export async function openConversation(
+  conversationId: string,
+): Promise<{ chat: Conversation; messages: ChatMessage[] } | null> {
   const student = await getCurrentStudent();
-  clearChat(db, student.id);
-  revalidatePath("/");
+  const id = chatId.safeParse(conversationId);
+  if (!id.success) return null;
+  const chat = getConversation(db, student.id, id.data);
+  return chat ? { chat, messages: listChat(db, student.id, chat.id) } : null;
+}
+
+/** The Pinned, Recent and Archive lists, fresh (after a chat ends or a list changes). */
+export async function getConversationLists(): Promise<ConversationLists> {
+  const student = await getCurrentStudent();
+  return listConversations(db, student.id);
+}
+
+/**
+ * Pin keeps a chat on the Advisor page (up to 3); unpin lets it archive again after a day. The chat-list actions
+ * don't revalidate: the page reloads its lists itself.
+ */
+export async function setChatPinned(conversationId: string, pinned: boolean): Promise<ChatChange> {
+  const student = await getCurrentStudent();
+  const id = chatId.safeParse(conversationId);
+  if (!id.success) return NOT_FOUND;
+  return pinned ? pinConversation(db, student.id, id.data) : unpinConversation(db, student.id, id.data);
+}
+
+export async function renameChat(conversationId: string, title: string): Promise<ChatChange> {
+  const student = await getCurrentStudent();
+  const id = chatId.safeParse(conversationId);
+  if (!id.success || typeof title !== "string") return NOT_FOUND;
+  return saveTitle(db, student.id, id.data, title);
+}
+
+/** Deletes a chat and its messages. */
+export async function deleteChat(conversationId: string): Promise<ChatChange> {
+  const student = await getCurrentStudent();
+  const id = chatId.safeParse(conversationId);
+  if (!id.success) return NOT_FOUND;
+  return removeConversation(db, student.id, id.data);
 }
 
 /** Settings: lets the Advisor search (or stops it searching) the student's journal notes. */
