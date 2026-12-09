@@ -17,7 +17,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
-  cookies: async () => ({ get: () => undefined }),
+  cookies: async () => ({ get: () => undefined, delete: () => {} }),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {

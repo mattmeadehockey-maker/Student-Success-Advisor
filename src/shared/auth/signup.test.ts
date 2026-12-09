@@ -7,12 +7,21 @@ import { accounts, invites, students } from "@/shared/db/schema";
 const h = vi.hoisted(() => ({
   db: null as unknown as Db,
   forwardedFor: null as string | null,
+  /** The campus ref cookie the visitor arrived with, and whether the action cleared it. */
+  refCookie: undefined as string | undefined,
+  refCleared: false,
   started: [] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(h.forwardedFor ? { "x-forwarded-for": h.forwardedFor } : {}),
+  cookies: async () => ({
+    get: (name: string) => (name === "ssa_ref" && h.refCookie ? { name, value: h.refCookie } : undefined),
+    delete: (name: string) => {
+      if (name === "ssa_ref") h.refCleared = true;
+    },
+  }),
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -69,6 +78,8 @@ const signUpForm = (name: string, invite = "") =>
 beforeEach(() => {
   h.db = openDb(":memory:");
   h.forwardedFor = null;
+  h.refCookie = undefined;
+  h.refCleared = false;
   h.started = [];
   resetRateLimits();
   resetThrottle();
@@ -236,6 +247,18 @@ describe("the sign-up action", () => {
     await expect(signUp(null, signUpForm("owner"))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
     expect(countAccounts(h.db)).toBe(1);
     expect(h.started).toHaveLength(1);
+  });
+
+  it("saves the campus code the visitor arrived with, once, and ignores a bad one", async () => {
+    h.refCookie = "finclub";
+    await expect(signUp(null, signUpForm("owner"))).rejects.toThrow(/^NEXT_REDIRECT \/$/);
+    expect(h.db.select().from(accounts).get()?.signupRef).toBe("finclub");
+    expect(h.refCleared).toBe(true);
+
+    h.refCookie = "<script>";
+    const { code } = createInvite(h.db, { label: "Sam" });
+    await expect(signUp(null, signUpForm("sam", code))).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(h.db.select().from(accounts).where(eq(accounts.username, "sam")).get()?.signupRef).toBeNull();
   });
 
   it("is invite-only by default after that", async () => {
