@@ -14,9 +14,16 @@ const plexMono = IBM_Plex_Mono({
 
 const APP_NAME = "Student Success Advisor";
 
+const DESCRIPTION =
+  "Know where every grade stands: your courses, GPA and due dates, and an Advisor that does the grade maths.";
+
 export const metadata: Metadata = {
+  // Share-card image links are made absolute from the site's own address.
+  metadataBase: new URL(process.env.APP_URL ?? "https://studentsuccessadvisor.com"),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: "What to work on today, what's due, and where every grade stands.",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: APP_NAME, title: APP_NAME, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: APP_NAME, description: DESCRIPTION },
 };
 
 /** The browser's address-bar colour on phones follows the page, light or dark. */

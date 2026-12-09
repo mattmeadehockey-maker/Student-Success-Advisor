@@ -19,6 +19,17 @@ describe("signedOutRoute", () => {
   });
 });
 
+describe("signedOutRoute and link previews", () => {
+  it("lets the share-card images load without a session, and nothing look-alike", () => {
+    for (const path of ["/opengraph-image", "/twitter-image", "/opengraph-image-1a2b3c"]) {
+      expect(signedOutRoute(path)).toEqual({ kind: "allow" });
+    }
+    for (const path of ["/opengraph-image/x", "/opengraph-images", "/xopengraph-image", "/opengraph-image-"]) {
+      expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
+    }
+  });
+});
+
 describe("signedOutRoute with a demo cookie", () => {
   it("lets a demo visitor open the app's pages", () => {
     for (const path of ["/", "/gradebook", "/calendar", "/demo/read-only", "/settings"]) {

@@ -141,3 +141,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] After you connect Canvas and open the site once, Admin shows a **Grades vs Canvas** tile in Site health (only after a night when some course had a fresh Canvas score). Green means every compared course matches Canvas within 1 point. Amber or red means our maths or syllabus reading differs from Canvas on some courses; counts only, no names.
 - [ ] If it goes amber or red, tell me; the course page already shows which course differs to its own student (the amber note under the projected grade).
 - Note: the count is taken whenever the site is up (about every 30 minutes) and keeps the latest figure for each day. Only scores synced in the last 6 hours count, so on a quiet day few or no courses are compared.
+
+## Link previews (I7)
+
+- [ ] After it is live, paste https://studentsuccessadvisor.com into a group chat (iMessage, Slack, Discord) and confirm a card appears with the image and title. Apps cache previews, so if an old blank card shows, try a new chat or add `?x=1` to the link.
+- [ ] The card says "Know where every grade stands" and shows three example questions. Tell me if you want different wording.
