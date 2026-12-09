@@ -17,7 +17,7 @@ of what to do next. Built so friends can use it too: each account has its own cl
 | Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                                    |
 | Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                                |
 | Custom domain | studentsuccessadvisor.com: DNS and Fly certs done, and it now loads on campus. Switch-over is rebased onto master on branch `g10-custom-domain`, **not yet merged or deployed** |
-| Branch rule   | `master` = what is live (`main` is only git's default branch). `statistics-and-plan` and `site-reorg` are already merged into master                                            |
+| Branch rule   | `master` = what is live (`main` is only git's default branch). Deploy only with `scripts/deploy.ps1`. `statistics-and-plan` and `site-reorg` are already merged into master     |
 | Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                              |
 
 ### Open items

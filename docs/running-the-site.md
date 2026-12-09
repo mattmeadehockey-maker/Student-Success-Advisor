@@ -4,23 +4,28 @@ The day-to-day guide for the person who runs the hosted copy (`ssadvisor` on Fly
 
 ## 1. Ship an update
 
-Every change goes the same way: commit it, back up the live database, then deploy.
+Every change goes the same way: commit it on a branch, merge it into `master`, then run the deploy script from the project folder:
 
 ```powershell
 git checkout master
-git merge site-reorg
-fly ssh console -u node -C "npm run backup"
-fly deploy --ha=false
+git merge <your-branch>
+.scriptsdeploy.ps1
 ```
 
-Then check that it's healthy:
+The script does the steps in order and stops at the first problem, so none can be skipped:
 
-```powershell
-fly status
-fly logs
-```
+1. refuses unless you are on `master` with no uncommitted changes to tracked files
+2. checks the migration journal (in order, timestamps rising)
+3. runs typecheck, lint and the tests
+4. checks you are signed in to Fly
+5. backs up the live database, confirms the new file is there and not empty, and keeps a copy named `pre-deploy-<time>.db` that nothing overwrites (the newest 5 are kept)
+6. runs `fly deploy --ha=false`
+7. waits up to 2 minutes for `/healthz` to say `ok`
+8. prints the recent releases and the rollback line
 
-Open `https://ssadvisor.fly.dev/healthz`; it should say `ok`. Database changes (migrations) run by themselves when the app starts.
+To see what it would do without touching Fly, run `.scriptsdeploy.ps1 -DryRun`. It runs only the read-only checks, prints every step, and says whether a real run would refuse and why. A database change (migration) runs by itself when the app starts.
+
+If you ever deploy by hand, do the same things in the same order: `fly ssh console -u node -C "npm run backup"`, then `fly deploy --ha=false`, then open `https://studentsuccessadvisor.com/healthz` and look for `ok`.
 
 **Roll back a bad deploy:** `fly releases --image` lists earlier images; deploy the last good one with `fly deploy --image <image> --ha=false`. The database only moves forward, so if the bad release changed it, restore the backup you made before deploying ([deploy.md](deploy.md), section 5).
 
@@ -131,7 +136,7 @@ Either is enough. Neither free plan checks every minute; 3 to 5 minutes is fine 
 
 | Need                | Command                                                           |
 | ------------------- | ----------------------------------------------------------------- |
-| Deploy              | `fly deploy --ha=false`                                           |
+| Deploy              | `.scriptsdeploy.ps1` (from master; `-DryRun` to preview)          |
 | Logs (live)         | `fly logs`                                                        |
 | Status              | `fly status`                                                      |
 | Shell on the server | `fly ssh console -u node`                                         |

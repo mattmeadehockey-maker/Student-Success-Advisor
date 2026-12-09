@@ -112,3 +112,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] **Do this one soon:** follow section 7a of `docs/running-the-site.md`. Make a free UptimeRobot or Better Stack account, watch `https://studentsuccessadvisor.com/healthz`, alert your email (and a text address if you want), fire after 2 failed checks, then test it once with a bad URL.
 - [ ] Paste the monitor page link into Admin, Site, External monitor.
 - [ ] Until you do, nothing outside the app tells you if the site is down.
+
+## Deploy script (G4)
+
+- [ ] Try `.scriptsdeploy.ps1 -DryRun` from the project folder on master. It should print 8 steps and say a real run would go ahead.
+- [ ] Use `.scriptsdeploy.ps1` for your next real deploy. It has only been run in dry-run mode (and its refusal on a non-master branch), never as a real deploy, so watch the first one.
+- [ ] It needs the `fly` command, signed in, and Node on your PATH.
