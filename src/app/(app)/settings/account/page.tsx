@@ -15,6 +15,8 @@ import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { toggleDigest } from "@/shared/digest/actions";
+import { isDigestOn } from "@/shared/digest/store";
 import { allTimeZones } from "@/shared/lib/timezone";
 
 export const metadata: Metadata = { title: "You" };
@@ -32,6 +34,7 @@ export default function AccountPage() {
 async function AccountDetails() {
   const student = await getCurrentStudent();
   const account = await getAccountSummary(student.id);
+  const digestOn = isDigestOn(db, student.id);
 
   return (
     <>
@@ -90,6 +93,24 @@ async function AccountDetails() {
         </CardHeader>
         <CardContent>
           <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Weekly email</CardTitle>
+          <CardDescription className="text-xs">
+            One email on Sunday evening: what is due this week, new scores, and how your courses moved. Off until you
+            turn it on, and only sent to a confirmed address.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={toggleDigest} className="flex items-center gap-3">
+            <input type="hidden" name="enabled" value={digestOn ? "no" : "yes"} />
+            <Button type="submit" variant={digestOn ? "outline" : "default"}>
+              {digestOn ? "Turn off" : "Turn on"}
+            </Button>
+            <span className="text-sm text-muted-foreground">{digestOn ? "On" : "Off"}</span>
+          </form>
         </CardContent>
       </Card>
       <Card size="sm">

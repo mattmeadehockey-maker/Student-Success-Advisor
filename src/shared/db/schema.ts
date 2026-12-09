@@ -891,6 +891,33 @@ export const usageEvents = sqliteTable(
   ],
 );
 
+/**
+ * The opt-in weekly email digest, one row per student (made when they first turn it on). `token` is the key in the
+ * unsubscribe link, so it works without signing in. `snapshot` is each course's percent and letter when the last digest
+ * went out, so the next one can say how each course moved.
+ */
+export const digestSettings = sqliteTable(
+  "digest_settings",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+    token: text("token").notNull(),
+    lastSentAt: integer("last_sent_at", { mode: "timestamp_ms" }),
+    snapshot: text("snapshot", { mode: "json" }).$type<
+      Record<string, { percent: number | null; letter: string | null }>
+    >(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("digest_settings_student_unique").on(t.studentId),
+    uniqueIndex("digest_settings_token_unique").on(t.token),
+  ],
+);
+
 export const CHAT_ROLES = ["user", "assistant"] as const;
 
 /** The Advisor chat: one rolling conversation per student. "New chat" deletes the student's rows. */

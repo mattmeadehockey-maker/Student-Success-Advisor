@@ -11,7 +11,10 @@ export async function registerNode() {
     import("@/shared/gemini/client"),
   ]);
   setGeminiObserver((e) => logHealth(db, { kind: "ai", ok: e.ok, source: e.source, detail: e.detail }));
-  if (process.env.NODE_ENV === "production") startAlertChecks();
+  if (process.env.NODE_ENV === "production") {
+    startAlertChecks();
+    startDigestJob();
+  }
 }
 
 const g = globalThis as unknown as { __alertTimer?: NodeJS.Timeout };
@@ -50,6 +53,30 @@ function startAlertChecks() {
   g.__alertTimer = setInterval(check, 30 * 60_000);
   g.__alertTimer.unref();
   setTimeout(check, 2 * 60_000).unref();
+}
+
+const dg = globalThis as unknown as { __digestTimer?: NodeJS.Timeout };
+
+/** Every 30 minutes, send the weekly digest to students whose local time is Sunday evening (once a week each). */
+function startDigestJob() {
+  if (dg.__digestTimer) return;
+  const tick = async () => {
+    try {
+      const [{ db }, { sendDueDigests }, { sendEmail }, { emailConfig }] = await Promise.all([
+        import("@/shared/db/client"),
+        import("@/shared/digest/store"),
+        import("@/shared/email/send"),
+        import("@/shared/email/config"),
+      ]);
+      await sendDueDigests(db, sendEmail, emailConfig());
+    } catch {
+      const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+      logHealth(db, { kind: "error", ok: false, source: "weekly digest", detail: "digest job failed" });
+    }
+  };
+  dg.__digestTimer = setInterval(tick, 30 * 60_000);
+  dg.__digestTimer.unref();
+  setTimeout(tick, 5 * 60_000).unref();
 }
 
 export async function reportRequestError(err: unknown, request: { path: string }) {

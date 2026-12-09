@@ -72,3 +72,56 @@ export function resetPasswordMessage(to: string, username: string, link: string)
     text: `Hi ${username},\n\nSomeone asked to reset the password for your ${APP_NAME} account (username: ${username}). Choose a new one here:\n${link}\n\nThe link works once and expires in 1 hour. If you didn't ask for this, ignore this email; your password stays the same.`,
   };
 }
+
+const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
+
+/** The weekly digest. `d` comes from buildDigest (src/shared/digest); `site` opens the app; `unsubscribe` works without signing in. */
+export function digestMessage(
+  to: string,
+  username: string,
+  d: {
+    due: { course: string; title: string; when: string }[];
+    posted: { course: string; title: string; score: number; outOf: number }[];
+    moves: { course: string; from: number | null; to: number; letter: string | null; letterChanged: boolean }[];
+  },
+  site: string,
+  unsubscribe: string,
+): EmailMessage {
+  const dueLine = (x: (typeof d.due)[number]) => `${x.course}: ${x.title}, ${x.when}`;
+  const postedLine = (x: (typeof d.posted)[number]) => `${x.course}: ${x.title}, ${x.score} of ${x.outOf}`;
+  const moveLine = (x: (typeof d.moves)[number]) =>
+    `${x.course}: ${x.from === null ? "now" : `${pct(x.from)} to`} ${pct(x.to)}${x.letter ? ` (${x.letter})` : ""}${
+      x.letterChanged ? ", a new letter" : ""
+    }`;
+  const sections = [
+    { title: "Due this week", lines: d.due.map(dueLine) },
+    { title: "New scores", lines: d.posted.map(postedLine) },
+    { title: "How your courses moved", lines: d.moves.map(moveLine) },
+  ].filter((s) => s.lines.length > 0);
+
+  const html = `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:8px;border:1px solid #e4e4e7">
+<tr><td style="padding:28px">
+<p style="margin:0 0 4px;font-size:13px;color:#52525b">${APP_NAME}</p>
+<h1 style="margin:0 0 16px;font-size:20px">Your week</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Hi ${escapeHtml(username)}, here is what the week looks like.</p>
+${sections
+  .map(
+    (s) =>
+      `<h2 style="margin:16px 0 6px;font-size:15px">${s.title}</h2><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">${s.lines
+        .map((l) => `<li>${escapeHtml(l)}</li>`)
+        .join("")}</ul>`,
+  )
+  .join("")}
+<p style="margin:24px 0 20px"><a href="${escapeHtml(site)}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold">Open the Gradebook</a></p>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#52525b">You get this once a week because you turned it on. <a href="${escapeHtml(unsubscribe)}" style="color:#52525b">Unsubscribe</a> in one click, no sign-in needed.</p>
+</td></tr></table></td></tr></table></body></html>`;
+
+  const text = `Hi ${username},\n\nHere is what the week looks like.\n\n${sections
+    .map((s) => `${s.title}\n${s.lines.map((l) => `- ${l}`).join("\n")}`)
+    .join(
+      "\n\n",
+    )}\n\nOpen the Gradebook: ${site}\n\nYou get this once a week because you turned it on. Unsubscribe in one click: ${unsubscribe}`;
+  return { to, subject: `Your week in ${APP_NAME}`, html, text };
+}
