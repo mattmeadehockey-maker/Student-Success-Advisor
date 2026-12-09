@@ -15,6 +15,8 @@ import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { InviteCard } from "@/shared/auth/invite-card";
+import { listStudentInvites } from "@/shared/auth/invites";
 import { FeedCard } from "@/shared/feed/feed-card";
 import { hasLiveFeed } from "@/shared/feed/feed";
 import { toggleDigest } from "@/shared/digest/actions";
@@ -40,6 +42,11 @@ async function AccountDetails() {
   const account = await getAccountSummary(student.id);
   const digestOn = isDigestOn(db, student.id);
   const feedLive = hasLiveFeed(db, student.id);
+  const inviteRows = listStudentInvites(db, student.id).map((i) => ({
+    id: i.id,
+    status: i.status,
+    when: i.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: student.timezone }),
+  }));
 
   return (
     <>
@@ -147,6 +154,18 @@ async function AccountDetails() {
             </Button>
             <span className="text-sm text-muted-foreground">{digestOn ? "On" : "Off"}</span>
           </form>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Invite a classmate</CardTitle>
+          <CardDescription className="text-xs">
+            Make a link and send it to someone. You only see whether it was used, never who used it or anything about
+            them.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <InviteCard invites={inviteRows} />
         </CardContent>
       </Card>
       <Card size="sm">

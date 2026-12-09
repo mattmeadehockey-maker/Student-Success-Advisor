@@ -92,7 +92,7 @@ export function SignInForm() {
   );
 }
 
-export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
+export function SignUpForm({ needsInvite = false, inviteCode }: { needsInvite?: boolean; inviteCode?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, null);
   const f = state?.fields ?? {};
   return (
@@ -102,13 +102,15 @@ export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
           id="invite"
           label="Invite code"
           error={f.invite}
-          hint="Whoever runs this app gives you one. It works once."
+          hint="A classmate's invite link fills this in, or whoever runs this app can give you one. It works once."
           autoComplete="off"
-          autoFocus
+          defaultValue={inviteCode}
+          autoFocus={!inviteCode}
           autoCapitalize="characters"
           spellCheck={false}
         />
       )}
+      {!needsInvite && inviteCode && <input type="hidden" name="invite" value={inviteCode} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           id="firstName"
@@ -116,7 +118,7 @@ export function SignUpForm({ needsInvite = false }: { needsInvite?: boolean }) {
           error={f.firstName}
           autoComplete="given-name"
           maxLength={NAME_MAX}
-          autoFocus={!needsInvite}
+          autoFocus={!needsInvite || Boolean(inviteCode)}
         />
         <Field id="lastName" label="Last name" error={f.lastName} autoComplete="family-name" maxLength={NAME_MAX} />
       </div>

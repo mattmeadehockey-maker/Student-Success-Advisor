@@ -5,7 +5,7 @@
  */
 
 import { createHash, randomInt } from "node:crypto";
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
 import { accounts, invites } from "@/shared/db/schema";
@@ -28,7 +28,7 @@ function formatCode(chars: string): string {
 
 export function createInvite(
   db: Db,
-  input: { label: string; days?: number; now?: Date },
+  input: { label: string; days?: number; now?: Date; invitedBy?: string },
 ): { code: string; expiresAt: Date } {
   const now = input.now ?? new Date();
   const days = Math.min(Math.max(input.days ?? DEFAULT_INVITE_DAYS, 1), MAX_INVITE_DAYS);
@@ -36,7 +36,12 @@ export function createInvite(
   const chars = Array.from({ length: CODE_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
   const code = formatCode(chars);
   db.insert(invites)
-    .values({ codeHash: hashCode(code), label: input.label.trim().slice(0, 60) || "(no label)", expiresAt })
+    .values({
+      codeHash: hashCode(code),
+      label: input.label.trim().slice(0, 60) || "(no label)",
+      expiresAt,
+      invitedByStudentId: input.invitedBy ?? null,
+    })
     .run();
   return { code, expiresAt };
 }
@@ -70,6 +75,72 @@ export function inviteIsValid(db: Conn, typed: string, now: Date): boolean {
 
 export function markInviteUsedBy(db: Conn, inviteId: string, accountId: string): void {
   db.update(invites).set({ usedByAccountId: accountId }).where(eq(invites.id, inviteId)).run();
+}
+
+/** Open invite links one student may have at a time. */
+export const MAX_OPEN_STUDENT_INVITES = 20;
+const STUDENT_INVITE_DAYS = 30;
+
+/** A student's link for a classmate. Refused once they have MAX_OPEN_STUDENT_INVITES open ones. */
+export function createStudentInvite(
+  db: Db,
+  studentId: string,
+  now: Date = new Date(),
+): { ok: true; code: string } | { ok: false; message: string } {
+  const open =
+    db
+      .select({ n: count() })
+      .from(invites)
+      .where(and(eq(invites.invitedByStudentId, studentId), isNull(invites.usedAt), gt(invites.expiresAt, now)))
+      .get()?.n ?? 0;
+  if (open >= MAX_OPEN_STUDENT_INVITES)
+    return {
+      ok: false,
+      message: `You have ${MAX_OPEN_STUDENT_INVITES} open invite links. Cancel one before making another.`,
+    };
+  return {
+    ok: true,
+    code: createInvite(db, { label: "Classmate invite", days: STUDENT_INVITE_DAYS, now, invitedBy: studentId }).code,
+  };
+}
+
+export type StudentInviteStatus = "accepted" | "not yet" | "expired";
+
+/**
+ * The links this student made, newest first. Only a status: who accepted (and anything about them) is never returned.
+ */
+export function listStudentInvites(
+  db: Db,
+  studentId: string,
+  now: Date = new Date(),
+): { id: string; createdAt: Date; status: StudentInviteStatus }[] {
+  return db
+    .select({ id: invites.id, createdAt: invites.createdAt, expiresAt: invites.expiresAt, usedAt: invites.usedAt })
+    .from(invites)
+    .where(eq(invites.invitedByStudentId, studentId))
+    .orderBy(desc(invites.createdAt))
+    .all()
+    .map((r) => ({
+      id: r.id,
+      createdAt: r.createdAt,
+      status: r.usedAt ? "accepted" : r.expiresAt <= now ? "expired" : "not yet",
+    }));
+}
+
+/** Cancels one of this student's own unused links. */
+export function cancelStudentInvite(db: Db, studentId: string, inviteId: string): boolean {
+  return (
+    db
+      .delete(invites)
+      .where(and(eq(invites.id, inviteId), eq(invites.invitedByStudentId, studentId), isNull(invites.usedAt)))
+      .returning({ id: invites.id })
+      .get() !== undefined
+  );
+}
+
+/** Who made an invite, or null (an admin's, or unknown). */
+export function inviterOf(db: Conn, inviteId: string): string | null {
+  return db.select({ by: invites.invitedByStudentId }).from(invites).where(eq(invites.id, inviteId)).get()?.by ?? null;
 }
 
 export type InviteStatus = "unused" | "used" | "expired";

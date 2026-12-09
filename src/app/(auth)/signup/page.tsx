@@ -11,7 +11,9 @@ import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default function SignUpPage() {
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+export default function SignUpPage({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <Suspense>
@@ -19,15 +21,17 @@ export default function SignUpPage() {
       </Suspense>
       <h1 className="mb-4 font-heading text-xl font-semibold">Create an account</h1>
       <Suspense>
-        <SignUpGate />
+        <SignUpGate searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
 /** Shows the form, with an invite-code field when one is needed, or says sign-ups are closed. */
-async function SignUpGate() {
-  await connection(); // the answer depends on the database and the environment, not on the build
+async function SignUpGate({ searchParams }: { searchParams: Search }) {
+  await connection();
+  const invite = (await searchParams).invite;
+  const inviteCode = typeof invite === "string" ? invite.slice(0, 40) : undefined; // the answer depends on the database and the environment, not on the build
   const mode = signupMode(currentSignupPolicy(db), countAccounts(db));
   if (mode === "closed")
     return (
@@ -41,5 +45,5 @@ async function SignUpGate() {
         </p>
       </div>
     );
-  return <SignUpForm needsInvite={mode === "invite"} />;
+  return <SignUpForm needsInvite={mode === "invite"} inviteCode={inviteCode} />;
 }

@@ -54,3 +54,11 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       that is the calendar app, not the site).
 - [ ] The feed lives at studentsuccessadvisor.com/feeds/<secret>.ics and needs no sign-in by design. If an address is
       ever posted publicly, tell the student to make a new one.
+
+## Invite a classmate (I5, on branch i5-invite-classmate, not deployed yet)
+
+- [ ] After it is deployed: Settings, Account, Invite a classmate. Make a link, open it in a private window, and sign up a
+      test account with it. Check your list shows "Accepted" and nothing else about them, and that the new student
+      sees "An invite" preselected under About you.
+- [ ] Decide whether you want to see which invites turned into signups in Admin (the Users tab already shows where
+      people heard about the site). Not built: ask if you want it.

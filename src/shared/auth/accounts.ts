@@ -7,7 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
-import { accounts, sessions, students } from "@/shared/db/schema";
+import { accountProfiles, accounts, sessions, students } from "@/shared/db/schema";
 import { consumeInvite, inviteIsValid, markInviteUsedBy } from "./invites";
 import type { SignupPolicy } from "./signup-policy";
 
@@ -73,8 +73,12 @@ export function createAccount(
         } as const;
 
       // Spend the code only now that nothing else can fail; if the insert below throws, this rolls back too.
+      // An invite link still counts when sign-up is open (it was already checked above when the policy is "invite");
+      // an old or mistyped one is simply ignored there.
       const inviteId =
-        anyAccount && access?.policy === "invite" ? consumeInvite(tx, access.inviteCode ?? "", now) : null;
+        anyAccount && (access?.policy === "invite" || (access?.policy === "open" && access.inviteCode))
+          ? consumeInvite(tx, access.inviteCode ?? "", now)
+          : null;
       const existing = anyAccount
         ? undefined
         : tx.select().from(students).orderBy(asc(students.createdAt)).limit(1).get();
@@ -106,7 +110,11 @@ export function createAccount(
         })
         .returning({ id: accounts.id })
         .get().id;
-      if (inviteId) markInviteUsedBy(tx, inviteId, accountId);
+      if (inviteId) {
+        markInviteUsedBy(tx, inviteId, accountId);
+        // "How did you hear about this": the new student arrived through an invite. The About you card still shows.
+        tx.insert(accountProfiles).values({ studentId, heardFrom: "invite" }).run();
+      }
       return {
         ok: true,
         accountId,

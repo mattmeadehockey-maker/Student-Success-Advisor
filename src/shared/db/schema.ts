@@ -809,6 +809,8 @@ export const invites = sqliteTable("invites", {
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   usedAt: integer("used_at", { mode: "timestamp_ms" }),
   usedByAccountId: text("used_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
+  /** The student who made this link for a classmate, or null for one the site's admin made. */
+  invitedByStudentId: text("invited_by_student_id").references(() => students.id, { onDelete: "set null" }),
 });
 
 export const EMAIL_TOKEN_PURPOSES = ["verify", "reset"] as const;
