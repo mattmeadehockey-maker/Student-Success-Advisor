@@ -558,3 +558,9 @@ ignores Pass / Fail rows (it talks about letters).
   habit · from your data / · study habit"), then one "Your chats" panel with Pinned (n of 3) and Recent side by side
   and a single footer holding the archive note and "Archive (n)". Pins show by their place in the list, not an icon.
   Inside a chat the sticky header is "← All chats", the title, the pin and a primary "+ New chat".
+
+- **Drop-lowest checked against Canvas (Q4, Dec 2026).** `selectKept` (src/shared/grades/drop.ts) already picks the drops that
+  leave the highest category percent, the way Canvas does it, so no code changed. New tests (`drop.test.ts`) pin the rule:
+  a 10-point and a 100-point quiz, equal points, drop 2 of 5 with mixed points, ties (the earlier item is kept), extra
+  credit, excused work, never-drop items, never dropping everything, and 300 random cases checked against trying every
+  possible set of drops. The rule in plain words is in the glossary under "drop-lowest rule".
