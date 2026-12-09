@@ -5,9 +5,11 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { AdminResult } from "@/shared/auth/admin-actions";
 import {
+  adminAddLibraryDoc,
   adminBackupNow,
   adminCreateInvite,
   adminDeleteAccount,
+  adminDeleteLibraryDoc,
   adminMarkVerified,
   adminOneTimePassword,
   adminResendVerification,
@@ -223,6 +225,81 @@ export function RevokeInviteButton({ inviteId }: { inviteId: string }) {
       <input type="hidden" name="inviteId" value={inviteId} />
       <Button type="submit" size="sm" variant="ghost" disabled={pending}>
         Revoke
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+const LIBRARY_KIND_LABELS = [
+  ["handbook", "Handbook"],
+  ["policy", "Policy"],
+  ["catalog", "Course catalog or requirements"],
+  ["guide", "Study guide"],
+] as const;
+
+export function AddLibraryDocForm({ schools }: { schools: string[] }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminAddLibraryDoc, null);
+  return (
+    <form action={run} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="space-y-1 text-sm sm:col-span-1">
+          <span className="text-xs text-muted-foreground">Title</span>
+          <Input name="title" required maxLength={120} placeholder="Honors policy 2026" />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Kind</span>
+          <select name="kind" className={nativeSelectClass} defaultValue="policy">
+            {LIBRARY_KIND_LABELS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">School (blank = every school)</span>
+          <Input name="school" list="library-schools" maxLength={80} placeholder="Babson College" />
+          <datalist id="library-schools">
+            {schools.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </label>
+      </div>
+      <label className="block space-y-1 text-sm">
+        <span className="text-xs text-muted-foreground">PDF (up to 10 MB), or paste the text below</span>
+        <Input type="file" name="file" accept="application/pdf" />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="text-xs text-muted-foreground">Pasted text</span>
+        <textarea
+          name="text"
+          rows={6}
+          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          placeholder="Paste the page or policy text here"
+        />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="text-xs text-muted-foreground">Original web address (optional, for your reference)</span>
+        <Input name="sourceUrl" maxLength={300} placeholder="https://" />
+      </label>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Adding…" : "Add to library"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function DeleteLibraryDocButton({ docId, title }: { docId: string; title: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminDeleteLibraryDoc, null);
+  return (
+    <form action={run} className="space-y-1">
+      <input type="hidden" name="docId" value={docId} />
+      <input type="hidden" name="title" value={title} />
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? "Removing…" : "Remove"}
       </Button>
       <Result state={state} />
     </form>

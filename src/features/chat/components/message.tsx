@@ -1,10 +1,40 @@
 "use client";
 
-import { Calculator, Check, Copy, RotateCcw, Sparkles } from "lucide-react";
+import { Calculator, Check, Copy, Plus, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Markdown } from "../lib/markdown";
+import { runChatAction } from "../actions";
+import { actionLabel, type ChatAction } from "../lib/suggest";
 import { parseReply } from "../lib/prompt";
+
+/** One suggested action: a button that does it only when tapped, then shows what happened. */
+function ActionButton({ action }: { action: ChatAction }) {
+  const [state, setState] = useState<{ ok: boolean; message: string } | "busy" | null>(null);
+  const busy = state === "busy";
+  const result = state && state !== "busy" ? state : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={busy || result?.ok === true}
+        onClick={async () => {
+          setState("busy");
+          setState(await runChatAction(action));
+        }}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-left text-[13px] text-foreground transition-colors hover:bg-primary/10 disabled:opacity-60"
+      >
+        <Plus className="size-3.5 shrink-0 text-primary" aria-hidden />
+        {actionLabel(action)}
+      </button>
+      {result && (
+        <span role="status" className={`text-xs ${result.ok ? "text-muted-foreground" : "text-destructive"}`}>
+          {result.message}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** The small bronze mark beside each answer. */
 export function ChatMark({ className = "size-7" }: { className?: string }) {
@@ -50,7 +80,8 @@ export function AssistantMessage({
     hasMath,
     followUps,
     sources,
-  } = error ? { text: raw, hasMath: false, followUps: [], sources: [] } : parseReply(raw);
+    actions,
+  } = error ? { text: raw, hasMath: false, followUps: [], sources: [], actions: [] } : parseReply(raw);
   const thinking = streaming && !content;
   const chips = onAsk && !streaming && !error && content ? [...(hasMath ? ["Show the math"] : []), ...followUps] : [];
   return (
@@ -97,6 +128,13 @@ export function AssistantMessage({
               </li>
             ))}
           </ul>
+        )}
+        {!streaming && actions.length > 0 && (
+          <div className="mt-2 flex flex-col items-start gap-2">
+            {actions.map((a, i) => (
+              <ActionButton key={i} action={a} />
+            ))}
+          </div>
         )}
         {chips.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">

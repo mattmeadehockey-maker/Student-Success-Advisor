@@ -103,3 +103,13 @@ export function recentFailures(db: Db, limit = 15) {
     .limit(limit)
     .all();
 }
+
+/** How many log lines with this source were written in the last `days` days (e.g. Advisor searches that found nothing). */
+export function countBySource(db: Db, source: string, days: number, now: Date = new Date()): number {
+  const row = db
+    .select({ n: sql<number>`count(*)` })
+    .from(healthEvents)
+    .where(and(eq(healthEvents.source, source), gte(healthEvents.createdAt, new Date(now.getTime() - days * DAY))))
+    .get();
+  return row?.n ?? 0;
+}

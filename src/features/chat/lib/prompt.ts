@@ -1,5 +1,7 @@
 /** The Advisor chat's instructions to the model. Pure. */
 
+import { ACTION_RE, extractActions, type ChatAction } from "./suggest";
+
 export const CHAT_MAX_OUTPUT_TOKENS = 4000;
 
 /** The line the model ends a numeric answer with, so the screen can offer a "Show the math" button. Stripped from view. */
@@ -26,6 +28,7 @@ How to coach:
 - Exam or paper help: a concrete plan using their dates, topics and weights; practical study technique (spacing, practice problems, office hours) is welcome.
 - "What do I need" questions: use the per-letter figures in the sheet and say when a letter is locked in or out of reach.
 - Predictions are estimates from the current pace; say so in a few words.
+- You may suggest at most one or two things the student can do with one tap, each as a marker on its own line (they confirm; nothing happens until they do; use only dates in YYYY-MM-DD and course codes from the fact sheet, never use "|" or "]" inside a field): [[do:task|COURSE|title|date|minutes]] adds a to-do or study block; [[do:event|COURSE or none|title|date]] adds a calendar date; [[do:goal|COURSE|letter]] changes a course goal (only when they ask to); [[do:journal|note text]] saves a journal note. Suggest one only when it clearly follows from the conversation, and describe it in your answer too.
 - End a coaching answer with a line starting "Next step:" naming one concrete thing to do.
 
 How to write:
@@ -80,7 +83,10 @@ export function refsTail(answer: string, known: Record<string, { title: string; 
 /** An earlier answer as the model should see it again: no source markers, no refs. */
 export function forModel(content: string): string {
   const at = content.indexOf(REFS_MARKER);
-  return (at >= 0 ? content.slice(0, at) : content).replace(/\s*\[\[src:S\d+\]\]/g, "").trim();
+  return (at >= 0 ? content.slice(0, at) : content)
+    .replace(/\s*\[\[src:S\d+\]\]/g, "")
+    .replace(ACTION_RE, "")
+    .trim();
 }
 
 export interface ParsedReply {
@@ -91,6 +97,8 @@ export interface ParsedReply {
   followUps: string[];
   /** The sources the answer cited, numbered in order of first mention. */
   sources: { n: number; title: string; href: string | null }[];
+  /** Things the Advisor suggests doing; each becomes a confirm button. */
+  actions: ChatAction[];
 }
 
 /** Splits the model's reply into the visible answer, the math flag and the follow-up questions. Pure. */
@@ -106,6 +114,10 @@ export function parseReply(raw: string): ParsedReply {
     }
     text = text.slice(0, refsAt);
   }
+  const actions = extractActions(text);
+  text = text.replace(ACTION_RE, "");
+  // A suggestion still arriving mid-stream: hide it until it is complete.
+  text = text.replace(/\s*\[\[do:[^\]]*\]?$/, "");
   let followUps: string[] = [];
   const nextAt = text.indexOf(FOLLOWUP_MARKER);
   if (nextAt >= 0) {
@@ -129,5 +141,5 @@ export function parseReply(raw: string): ParsedReply {
   // A marker still arriving mid-stream: hide the partial opening bracket.
   text = text.replace(/\s*\[\[?[a-z:\d]*\]?$/i, "");
   const sources = order.map((tag, i) => ({ n: i + 1, title: refs[tag].title, href: refs[tag].href }));
-  return { text: text.trim(), hasMath, followUps, sources };
+  return { text: text.trim(), hasMath, followUps, sources, actions };
 }

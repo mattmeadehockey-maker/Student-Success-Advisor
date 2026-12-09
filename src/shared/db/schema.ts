@@ -989,6 +989,8 @@ export const knowledgeChunks = sqliteTable(
   {
     id: id(),
     studentId: text("student_id").references(() => students.id, { onDelete: "cascade" }),
+    /** Library passages only: the school they apply to (null = every school). */
+    school: text("school"),
     kind: text("kind", { enum: KNOWLEDGE_KINDS }).notNull(),
     /** The row this came from (a journal entry id, a syllabus doc id, ...). A source can have several chunks. */
     sourceId: text("source_id").notNull(),
@@ -1004,3 +1006,16 @@ export const knowledgeChunks = sqliteTable(
   },
   (t) => [index("knowledge_student_source_idx").on(t.studentId, t.kind, t.sourceId)],
 );
+
+export const LIBRARY_KINDS = ["handbook", "policy", "catalog", "guide"] as const;
+
+/** A document in the shared school library (admin-curated). Its passages live in `knowledge_chunks` (kind "library"). */
+export const libraryDocs = sqliteTable("library_docs", {
+  id: id(),
+  /** The school it applies to, as students write it on their profile; null = every school. */
+  school: text("school"),
+  title: text("title").notNull(),
+  kind: text("kind", { enum: LIBRARY_KINDS }).notNull(),
+  sourceUrl: text("source_url"),
+  createdAt: createdAt(),
+});

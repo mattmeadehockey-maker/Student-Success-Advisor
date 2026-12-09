@@ -4,6 +4,7 @@ import { buildBrief } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
 import { ensureIndex } from "@/features/chat/data/index-sync";
 import { CHAT_MAX_OUTPUT_TOKENS, chatSystemPrompt, refsTail, type SourceLine } from "@/features/chat/lib/prompt";
+import { logHealth } from "@/shared/health/log";
 import { search } from "@/shared/knowledge/store";
 import { toTurns } from "@/features/chat/lib/turns";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -108,6 +109,8 @@ export async function POST(request: Request) {
   const lastAsked = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
   const searchText = question.split(/\s+/).length < 8 ? `${question} ${lastAsked}` : question;
   const hits = search(db, student.id, searchText, { courseId: scope.courseId, limit: 8 });
+  // A search that finds nothing is counted (never the question) so the Admin page can show how often search misses.
+  if (hits.length === 0) logHealth(db, { kind: "ai", ok: true, source: "advisor-miss" });
   const sources: SourceLine[] = hits.map((h, i) => ({ tag: `S${i + 1}`, title: h.title, text: h.text }));
   const known = Object.fromEntries(hits.map((h, i) => [`S${i + 1}`, { title: h.title, href: h.href }]));
   // Exact numbers: a quick first pass lets the model ask the grade engine for what-ifs and needed averages, so the

@@ -24,6 +24,9 @@ import { backupDatabase } from "@/features/data/lib/backup";
 import { defaultDbPath } from "@/shared/db/connection";
 import { appLink, emailConfig } from "@/shared/email/config";
 import { testEmailMessage } from "@/shared/email/templates";
+import { pdfText } from "@/shared/knowledge/pdf-text";
+import { addLibraryDoc, deleteLibraryDoc } from "@/shared/knowledge/library";
+import { LIBRARY_KINDS } from "@/shared/db/schema";
 import { resetPassword } from "./reset";
 import { isSignupPolicy, setSignupPolicy } from "./site-settings";
 
@@ -214,4 +217,37 @@ export async function adminRevokeInvite(_prev: AdminResult, formData: FormData):
   if (!removed) return { ok: false, message: "That invite was already used or removed." };
   log(admin, "revoked invite");
   return done("Invite revoked.");
+}
+
+const MAX_LIBRARY_PDF_BYTES = 10 * 1024 * 1024;
+
+/** Adds a document to the shared school library, from a PDF or pasted text, tagged with a school (blank = everyone). */
+export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const title = text(formData, "title").trim();
+  const kindRaw = text(formData, "kind");
+  const kind = LIBRARY_KINDS.find((k) => k === kindRaw);
+  if (!title) return { ok: false, message: "Give the document a title." };
+  if (!kind) return { ok: false, message: "Pick what kind of document it is." };
+  let body = text(formData, "text");
+  const file = formData.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_LIBRARY_PDF_BYTES) return { ok: false, message: "That PDF is over 10 MB." };
+    body = await pdfText(new Uint8Array(await file.arrayBuffer()));
+    if (!body)
+      return { ok: false, message: "No text could be read from that PDF (it may be a scan). Paste the text instead." };
+  }
+  const school = text(formData, "school").trim() || null;
+  const id = addLibraryDoc(db, { title, kind, school, sourceUrl: text(formData, "sourceUrl"), text: body });
+  if (!id) return { ok: false, message: "There was no text to save. Choose a PDF or paste some text." };
+  log(admin, "added a library document", title);
+  return done(`Added "${title}" for ${school ?? "every school"}. The Advisor can use it right away.`);
+}
+
+export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const title = text(formData, "title");
+  if (!deleteLibraryDoc(db, text(formData, "docId"))) return { ok: false, message: "That document is already gone." };
+  log(admin, "removed a library document", title);
+  return done(`Removed "${title}".`);
 }

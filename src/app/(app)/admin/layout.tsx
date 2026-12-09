@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Admin" };
 
 const ADMIN_TABS = [
   { href: "/admin", label: "Users", exact: true },
+  { href: "/admin/library", label: "Library" },
   { href: "/admin/site", label: "Site" },
 ] as const;
 

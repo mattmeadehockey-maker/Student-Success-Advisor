@@ -4,9 +4,9 @@
  * and nowhere else. No Next imports, so tests run it on an in-memory database.
  */
 
-import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
+import { accountProfiles, knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
 import { searchWords } from "./chunk";
 
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
@@ -15,6 +15,8 @@ export interface Passage {
   kind: KnowledgeKind;
   sourceId: string;
   courseId?: string | null;
+  /** Library passages: the school they apply to (null = every school). */
+  school?: string | null;
   title: string;
   text: string;
   href?: string | null;
@@ -45,6 +47,7 @@ export function writeSource(db: Db, owner: Owner, passages: Passage[]): boolean 
           kind: p.kind,
           sourceId: p.sourceId,
           courseId: p.courseId ?? null,
+          school: p.school ?? null,
           title: p.title,
           text: p.text,
           href: p.href ?? null,
@@ -82,13 +85,64 @@ export interface SearchOptions {
   limit?: number;
 }
 
-/** The best passages for a question, from this student's own passages and the shared library only. */
+const schoolWords = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && w !== "the");
+
+/**
+ * Whether two school names mean the same school: same words ignoring case and punctuation, or one is the other's
+ * opening words ("Babson" matches "Babson College"). "Boston" would match both Boston schools; students are asked
+ * for their school's full name, and an admin can tag a document with the exact name.
+ */
+export function schoolsMatch(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = schoolWords(a ?? "");
+  const y = schoolWords(b ?? "");
+  if (x.length === 0 || y.length === 0) return false;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.every((w, i) => w === long[i]);
+}
+
+/** The school a student wrote on their profile (null if none). */
+export function studentSchool(db: Db, studentId: string): string | null {
+  const row = db
+    .select({ s: accountProfiles.school })
+    .from(accountProfiles)
+    .where(eq(accountProfiles.studentId, studentId))
+    .get();
+  return row?.s?.trim() || null;
+}
+
+/** The library school tags that mean this student's school. */
+function schoolsFor(db: Db, studentId: string): string[] {
+  const mine = studentSchool(db, studentId);
+  if (!mine) return [];
+  const tags = db
+    .selectDistinct({ s: knowledgeChunks.school })
+    .from(knowledgeChunks)
+    .where(and(isNull(knowledgeChunks.studentId), isNotNull(knowledgeChunks.school)))
+    .all();
+  return tags.map((t) => t.s as string).filter((t) => schoolsMatch(mine, t));
+}
+
+/** The best passages for a question: this student's own passages, plus library passages for every school or theirs. */
 export function search(db: Db, studentId: string, query: string, opts: SearchOptions = {}): Hit[] {
   const ws = searchWords(query);
   if (ws.length === 0) return [];
   const match = ws.map((w) => `"${w}"`).join(" OR ");
-  const clauses = ["knowledge_fts MATCH @match", "(c.student_id = @student OR c.student_id IS NULL)"];
-  const params: Record<string, string | number> = { match, student: studentId, limit: Math.min(opts.limit ?? 8, 30) };
+  const mine = schoolsFor(db, studentId);
+  const clauses = [
+    "knowledge_fts MATCH @match",
+    `(c.student_id = @student OR (c.student_id IS NULL AND (c.school IS NULL${mine.length ? ` OR c.school IN (${mine.map((_, i) => `@s${i}`).join(",")})` : ""})))`,
+  ];
+  const params: Record<string, string | number> = {
+    match,
+    student: studentId,
+    limit: Math.min(opts.limit ?? 8, 30),
+  };
+  mine.forEach((m, i) => (params[`s${i}`] = m));
   if (opts.kinds?.length) clauses.push(`c.kind IN (${opts.kinds.map((_, i) => `@k${i}`).join(",")})`);
   opts.kinds?.forEach((k, i) => (params[`k${i}`] = k));
   if (opts.courseId) {
@@ -115,5 +169,9 @@ export function passagesByIds(db: Db, studentId: string, ids: readonly string[])
     .from(knowledgeChunks)
     .where(and(inArray(knowledgeChunks.id, [...ids])))
     .all()
-    .filter((r) => r.studentId === null || r.studentId === studentId);
+    .filter(
+      (r) =>
+        r.studentId === studentId ||
+        (r.studentId === null && (!r.school || schoolsMatch(r.school, studentSchool(db, studentId)))),
+    );
 }
