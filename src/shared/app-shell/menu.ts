@@ -38,7 +38,7 @@ export interface MenuCourse {
 /** The settings pages that have their own address, in the order they appear. Labels match the pages' titles. */
 export const SETTINGS_PAGES: readonly MenuChild[] = [
   { href: "/settings", label: "Overview", exact: true },
-  { href: "/settings/account", label: "You" },
+  { href: "/settings/account", label: "Account" },
   { href: "/settings/canvas", label: "Canvas & sync" },
   { href: "/settings/ai", label: "AI key" },
   { href: "/settings/uploads", label: "Uploads" },

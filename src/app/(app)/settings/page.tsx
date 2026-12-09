@@ -61,10 +61,10 @@ async function SettingsList() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <Group title="You">
+      <Group title="Account">
         <SettingsRow
           href="/settings/account"
-          title="You"
+          title="Account"
           description="Your name, sign-in, time zone and light or dark."
           value={student.firstName && student.lastName ? account?.username : "Add your name"}
         />

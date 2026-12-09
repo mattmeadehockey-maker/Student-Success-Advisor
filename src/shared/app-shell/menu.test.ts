@@ -48,7 +48,7 @@ describe("menu", () => {
       .map((c) => c.label);
     expect(shown).toEqual([
       "Overview",
-      "You",
+      "Account",
       "Canvas & sync",
       "AI key",
       "Uploads",
@@ -61,7 +61,7 @@ describe("menu", () => {
   it("finds the section and entry for the breadcrumb", () => {
     const found = locate(menu, "/settings/account");
     expect(found?.item.id).toBe("settings");
-    expect(found?.child?.label).toBe("You");
+    expect(found?.child?.label).toBe("Account");
     expect(locate(menu, "/settings/courses/c1")?.child?.label).toBe("Course settings");
     expect(locate(menu, "/nowhere")).toBeUndefined();
   });

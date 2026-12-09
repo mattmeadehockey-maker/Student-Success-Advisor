@@ -6,7 +6,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { setDigest, unsubscribeByToken } from "./store";
 
-/** Settings → You: turn the weekly email on or off. */
+/** Settings → Account: turn the weekly email on or off. */
 export async function toggleDigest(formData: FormData): Promise<void> {
   const student = await getCurrentStudent();
   setDigest(db, student.id, formData.get("enabled") === "yes");

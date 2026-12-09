@@ -30,7 +30,7 @@ async function Body({ searchParams }: { searchParams: Search }) {
       <p className="text-sm">
         You are unsubscribed. You can turn the weekly email back on any time in Settings, under{" "}
         <Link href="/settings/account" className="font-medium underline underline-offset-4">
-          You
+          Account
         </Link>
         .
       </p>
@@ -40,7 +40,7 @@ async function Body({ searchParams }: { searchParams: Search }) {
       <p className="text-sm">
         This link is missing its code. You can also turn the weekly email off in Settings, under{" "}
         <Link href="/settings/account" className="font-medium underline underline-offset-4">
-          You
+          Account
         </Link>
         .
       </p>
