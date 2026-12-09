@@ -20,6 +20,7 @@ import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } 
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
 import { computeGpa, gpaSummary, withFinalGrade, type FinalGrade, type GpaCourse, type GpaResult } from "@/shared/gpa";
 import { studentScale, withDefaultScale } from "@/shared/data/gpa-store";
+import { provisionalCourseIds } from "@/shared/data/provisional";
 import { listSemesters } from "@/shared/semesters/semesters";
 import { canvasCheck, type CanvasCheck } from "@/features/courses/lib/canvas-check";
 import { loadFinalGrades, loadHistory } from "@/features/data/transcript/history";
@@ -139,6 +140,8 @@ export interface SemesterGroup {
 /** A course card on the Gradebook's Courses tab, with the final grade from the transcript once the course is finished. */
 export interface SemesterCourseCard extends CourseCard {
   final: FinalGrade | null;
+  /** The grade comes only from Canvas's own groups: there is no confirmed syllabus yet. */
+  provisional: boolean;
 }
 
 /** The Gradebook's Courses tab: every semester in the student's order, each with its course cards. */
@@ -154,10 +157,16 @@ export async function getSemesterGroups(): Promise<{
   const now = new Date();
   const bundles = await getCourseBundles(student.id);
   const finals = loadFinalGrades(db, student.id);
+  const provisional = provisionalCourseIds(db, student.id);
   const cardOf = new Map(
     bundles.map((b): [string, SemesterCourseCard] => [
       b.id,
-      { ...summarizeCourse(b, now), history: courseHistory(b, now), final: finals.get(b.id) ?? null },
+      {
+        ...summarizeCourse(b, now),
+        history: courseHistory(b, now),
+        final: finals.get(b.id) ?? null,
+        provisional: provisional.has(b.id) && !finals.has(b.id),
+      },
     ]),
   );
   const semesterGroups = listSemesters(db, student.id).map((semester) => ({

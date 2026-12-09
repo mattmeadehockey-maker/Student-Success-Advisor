@@ -58,6 +58,15 @@ function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; ti
           </div>
         )}
         {!finished && c.goalState !== "none" && <p className="mt-1.5 text-xs text-muted-foreground">{c.path.short}</p>}
+        {c.provisional && (
+          <p
+            className="mt-2 text-xs text-muted-foreground"
+            title="Weights and drop rules come from Canvas until you add your syllabus."
+          >
+            <span className="rounded-full border border-dashed px-2 py-0.5">From Canvas</span> Add the syllabus to
+            confirm.
+          </p>
+        )}
 
         <div className="mt-auto pt-4">
           <div className="border-t pt-3 text-xs text-muted-foreground">

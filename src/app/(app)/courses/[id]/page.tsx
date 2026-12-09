@@ -10,6 +10,7 @@ import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
 import { getCourseDetail } from "@/shared/data/courses";
 import { studentScale } from "@/shared/data/gpa-store";
+import { isProvisional } from "@/shared/data/provisional";
 import { db } from "@/shared/db/client";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { workingTarget } from "@/shared/grades";
@@ -24,9 +25,18 @@ export default function CoursePage({ params, searchParams }: PageProps<"/courses
 }
 
 /** Which syllabus this course has, or that it has none: a grade is only as good as the rules behind it. */
-async function SyllabusNote({ courseId }: { courseId: string }) {
+async function SyllabusNote({ courseId, studentId }: { courseId: string; studentId: string }) {
   const docs = await getCourseSyllabi(courseId);
   const latest = docs.find((d) => d.status === "confirmed") ?? docs[0];
+  if (!latest && isProvisional(db, studentId, courseId))
+    return (
+      <Link
+        href={`/settings/uploads?course=${courseId}`}
+        className="rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
+      >
+        From Canvas: upload the syllabus to confirm the weights and rules.
+      </Link>
+    );
   if (!latest)
     return (
       <span className="rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground">
@@ -99,7 +109,7 @@ async function CourseDetailContent({
           </ul>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SyllabusNote courseId={s.id} />
+          <SyllabusNote courseId={s.id} studentId={d.student.id} />
           <Link
             href={`/settings/uploads?course=${s.id}`}
             className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
