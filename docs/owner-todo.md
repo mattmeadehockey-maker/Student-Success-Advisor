@@ -44,3 +44,13 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       them when you are done with them.
 - [ ] `data/demo.db` (the pitch database) had newer database changes applied to it while I tested locally. Nothing in it
       was changed otherwise; no action needed unless the pitch demo misbehaves.
+
+## Calendar feed (N2, on branch n2-calendar-feed, not deployed yet)
+
+- [ ] After it is deployed: Settings, Account, Calendar feed, "Create calendar address", then add the address to your own
+      Google Calendar (Other calendars, +, From URL) and Apple Calendar. Google can take several hours to show the first
+      events and refreshes every 8 to 24 hours, so check the next day. Confirm a due date shows at the right time.
+- [ ] Press "Stop sharing" and confirm the address stops working (the calendar app keeps showing old events for a while;
+      that is the calendar app, not the site).
+- [ ] The feed lives at studentsuccessadvisor.com/feeds/<secret>.ics and needs no sign-in by design. If an address is
+      ever posted publicly, tell the student to make a new one.

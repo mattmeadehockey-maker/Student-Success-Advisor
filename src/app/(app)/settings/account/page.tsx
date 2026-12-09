@@ -15,6 +15,8 @@ import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { FeedCard } from "@/shared/feed/feed-card";
+import { hasLiveFeed } from "@/shared/feed/feed";
 import { toggleDigest } from "@/shared/digest/actions";
 import { isDigestOn } from "@/shared/digest/store";
 import { allTimeZones } from "@/shared/lib/timezone";
@@ -35,6 +37,7 @@ async function AccountDetails() {
   const student = await getCurrentStudent();
   const account = await getAccountSummary(student.id);
   const digestOn = isDigestOn(db, student.id);
+  const feedLive = hasLiveFeed(db, student.id);
 
   return (
     <>
@@ -111,6 +114,18 @@ async function AccountDetails() {
             </Button>
             <span className="text-sm text-muted-foreground">{digestOn ? "On" : "Off"}</span>
           </form>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Calendar feed</CardTitle>
+          <CardDescription className="text-xs">
+            Put your due dates, exams and events in Google or Apple Calendar. It is a private address your calendar app
+            checks every few hours; stop sharing any time and it stops working at once.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FeedCard live={feedLive} />
         </CardContent>
       </Card>
       <Card size="sm">

@@ -918,6 +918,27 @@ export const digestSettings = sqliteTable(
   ],
 );
 
+/**
+ * A secret link to the student's calendar feed (.ics). Only the SHA-256 of the token is kept. One live row per student;
+ * a revoked row stays so the history is visible, and its token no longer works.
+ */
+export const calendarFeeds = sqliteTable(
+  "calendar_feeds",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    uniqueIndex("calendar_feeds_token_unique").on(t.tokenHash),
+    index("calendar_feeds_student_idx").on(t.studentId),
+  ],
+);
+
 export const CHAT_ROLES = ["user", "assistant"] as const;
 
 /** The Advisor chat: one rolling conversation per student. "New chat" deletes the student's rows. */
