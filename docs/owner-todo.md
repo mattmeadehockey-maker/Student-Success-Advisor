@@ -101,7 +101,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       `src/shared/lib/processors.ts`; add a service there the day you add one (for example page analytics, idea D9).
 - [ ] The off-site storage line says "if the site owner turns it on". Once you switch G1 on, it is simply true.
 
-## What if tab (Q11)
+## What if tab (Q11, live v50)
 
 - [ ] After deploy: open a course, tap What if. Change a graded score (a regrade), try a preset, and ask "What do I need on the final" for a letter. Check the real grade on the Outlook tab did not move.
 - [ ] Copy the address after changing a score and open it in a private window: the same scenario should come back (it needs you signed in, since it is your course).
