@@ -6,6 +6,8 @@ import { listDaily, rollUp, scoreboard } from "@/shared/health/daily";
 import { FunnelCard } from "@/features/admin/funnel-card";
 import { ScoreboardCharts } from "@/features/admin/scoreboard-charts";
 import { activationFunnel } from "@/shared/usage/funnel";
+import { RetentionCard } from "@/features/admin/retention-card";
+import { retentionByWeek } from "@/shared/usage/retention";
 import { signUpSources } from "@/shared/usage/sign-up-sources";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -34,6 +36,7 @@ async function Scoreboard() {
   const points = listDaily(db, 60);
   const funnel = activationFunnel(db);
   const sources = signUpSources(db);
+  const retention = retentionByWeek(db);
   const change = s.signups7 - s.signupsPrev7;
   return (
     <div className="space-y-4">
@@ -74,6 +77,7 @@ async function Scoreboard() {
         </CardContent>
       </Card>
       <FunnelCard funnel={funnel} />
+      <RetentionCard retention={retention} />
       <Card size="sm">
         <CardHeader>
           <CardTitle>Where sign-ups came from</CardTitle>
