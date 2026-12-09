@@ -15,3 +15,5 @@ docs
 Launch Dashboard.cmd
 Dockerfile
 fly.toml
+.claude
+**/node_modules
