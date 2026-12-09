@@ -25,6 +25,7 @@ import { defaultDbPath } from "@/shared/db/connection";
 import { appLink, emailConfig } from "@/shared/email/config";
 import { testEmailMessage } from "@/shared/email/templates";
 import { pdfText } from "@/shared/knowledge/pdf-text";
+import { readWebAddress, WebReadError } from "@/shared/knowledge/web-text";
 import { addLibraryDoc, deleteLibraryDoc } from "@/shared/knowledge/library";
 import { LIBRARY_KINDS } from "@/shared/db/schema";
 import { flyRestart } from "@/shared/connections/providers";
@@ -233,7 +234,7 @@ export async function adminRevokeInvite(_prev: AdminResult, formData: FormData):
 
 const MAX_LIBRARY_PDF_BYTES = 10 * 1024 * 1024;
 
-/** Adds a document to the shared school library, from a PDF or pasted text, tagged with a school (blank = everyone). */
+/** Adds a document to the shared school library, from a PDF, a web address or pasted text, tagged with a school (blank = everyone). */
 export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
   const admin = await requireAdmin();
   const title = text(formData, "title").trim();
@@ -250,10 +251,30 @@ export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData)
       return { ok: false, message: "No text could be read from that PDF (it may be a scan). Paste the text instead." };
   }
   const school = text(formData, "school").trim() || null;
-  const id = addLibraryDoc(db, { title, kind, school, sourceUrl: text(formData, "sourceUrl"), text: body });
-  if (!id) return { ok: false, message: "There was no text to save. Choose a PDF or paste some text." };
+  const webAddress = text(formData, "webAddress").trim();
+  const sourceUrl = webAddress;
+  let readNote = "";
+  if (webAddress && !(file instanceof File && file.size > 0)) {
+    try {
+      const read = await readWebAddress(webAddress, { followLinks: formData.get("followLinks") === "on" });
+      body = read.text;
+      const words = body.split(/\s+/).length;
+      readNote = ` Read ${read.pages.length} page${read.pages.length === 1 ? "" : "s"}, about ${words.toLocaleString("en-US")} words.`;
+      if (read.truncated || read.skipped.length > 0)
+        readNote += ` ${read.skipped.length} not used: ${read.skipped
+          .slice(0, 3)
+          .map((s) => s.reason)
+          .join("; ")}${read.skipped.length > 3 ? "; …" : ""}.`;
+    } catch (e) {
+      if (e instanceof WebReadError) return { ok: false, message: e.message };
+      return { ok: false, message: "That web address couldn't be read. Paste the page's text instead." };
+    }
+  }
+  const id = addLibraryDoc(db, { title, kind, school, sourceUrl, text: body });
+  if (!id)
+    return { ok: false, message: "There was no text to save. Choose a PDF, enter a web address or paste some text." };
   log(admin, "added a library document", title);
-  return done(`Added "${title}" for ${school ?? "every school"}. The Advisor can use it right away.`);
+  return done(`Added "${title}" for ${school ?? "every school"}.${readNote} The Advisor can use it right away.`);
 }
 
 export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {

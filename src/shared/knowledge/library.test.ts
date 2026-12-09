@@ -4,6 +4,7 @@ import { openDb } from "@/shared/db/connection";
 import { accountProfiles } from "@/shared/db/schema";
 import { addLibraryDoc, deleteLibraryDoc, knownSchools, libraryDocFor, listLibraryDocs } from "./library";
 import { passagesByIds, schoolsMatch, search } from "./store";
+import { readWebAddress } from "./web-text";
 
 vi.mock("server-only", () => ({}));
 
@@ -82,5 +83,44 @@ describe("school names", () => {
     });
     expect(search(db, none, "honors").map((h) => h.sourceId)).toEqual([id]);
     expect(libraryDocFor(db, none, id!)).not.toBeNull();
+  });
+
+  it("reads an index page and the pages it links to, so the Advisor can find a concentration's requirements", async () => {
+    const { db, babson, other } = setup();
+    const page = (title: string, body: string) => `<html><body><main><h1>${title}</h1>${body}</main></body></html>`;
+    const pages: Record<string, string> = {
+      "https://catalog.example.edu/concentrations": page(
+        "Concentrations",
+        '<p>Every student may pick up to two concentrations of four courses each.</p><a href="/c/finance">Finance</a> <a href="/c/sales">Sales</a>',
+      ),
+      "https://catalog.example.edu/c/finance": page(
+        "Finance Concentration",
+        "<p>The finance concentration requires FIN 3510, FIN 3520 and FIN 3525 plus one elective.</p>",
+      ),
+      "https://catalog.example.edu/c/sales": page(
+        "Sales Concentration",
+        "<p>The sales concentration requires MKT 3620 and MKT 3625 plus two electives.</p>",
+      ),
+    };
+    const fetchImpl = (async (u: string) =>
+      new Response(pages[u], { headers: { "content-type": "text/html" } })) as unknown as typeof fetch;
+    const read = await readWebAddress("https://catalog.example.edu/concentrations", {
+      followLinks: true,
+      fetchImpl,
+      lookup: async () => ["93.184.216.34"],
+    });
+    expect(read.pages).toHaveLength(3);
+    const id = addLibraryDoc(db, {
+      title: "Concentration requirements",
+      kind: "catalog",
+      school: "Babson College",
+      sourceUrl: "https://catalog.example.edu/concentrations",
+      text: read.text,
+    })!;
+    const hit = search(db, babson, "finance concentration requirements")[0];
+    expect(hit.sourceId).toBe(id);
+    expect(hit.text).toContain("FIN 3525");
+    expect(search(db, babson, "sales concentration MKT 3620")[0].text).toContain("MKT 3625");
+    expect(search(db, other, "finance concentration requirements")).toEqual([]);
   });
 });

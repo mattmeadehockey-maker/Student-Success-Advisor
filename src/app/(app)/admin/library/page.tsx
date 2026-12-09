@@ -7,6 +7,14 @@ import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
 import { AddLibraryDocForm, DeleteLibraryDocButton } from "@/features/admin/admin-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 export default function AdminLibraryPage() {
   return (
     <Suspense fallback={<Loading label="the library" />}>
@@ -61,7 +69,8 @@ async function Library() {
                       {d.title}
                     </a>
                     <p className="text-xs text-muted-foreground">
-                      {d.kind} · {d.school ?? "every school"} · added {d.createdAt.toLocaleDateString()}
+                      {d.kind} · {d.school ?? "every school"}
+                      {d.sourceUrl ? ` · from ${hostOf(d.sourceUrl)}` : ""} · added {d.createdAt.toLocaleDateString()}
                     </p>
                   </div>
                   <DeleteLibraryDocButton docId={d.id} title={d.title} />

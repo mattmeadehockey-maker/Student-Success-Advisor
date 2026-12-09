@@ -273,7 +273,15 @@ export function AddLibraryDocForm({ schools }: { schools: string[] }) {
         </label>
       </div>
       <label className="block space-y-1 text-sm">
-        <span className="text-xs text-muted-foreground">PDF (up to 10 MB), or paste the text below</span>
+        <span className="text-xs text-muted-foreground">Web address (the page is opened and its text is read)</span>
+        <Input name="webAddress" type="url" maxLength={300} placeholder="https://" />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="followLinks" className="size-4" />
+        <span>Also read the pages it links to on the same site (up to 40). Use this for a list or index page.</span>
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="text-xs text-muted-foreground">Or a PDF (up to 10 MB), or paste the text below</span>
         <Input type="file" name="file" accept="application/pdf" />
       </label>
       <label className="block space-y-1 text-sm">
@@ -284,10 +292,6 @@ export function AddLibraryDocForm({ schools }: { schools: string[] }) {
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
           placeholder="Paste the page or policy text here"
         />
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span className="text-xs text-muted-foreground">Original web address (optional, for your reference)</span>
-        <Input name="sourceUrl" maxLength={300} placeholder="https://" />
       </label>
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Adding…" : "Add to library"}
