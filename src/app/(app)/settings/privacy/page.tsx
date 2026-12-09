@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { SettingsScreen } from "@/shared/settings/parts";
-import { DeleteAccountCard, YourDataCard } from "@/shared/settings/account-sections";
+import { DeleteAccountCard, DownloadDataCard, YourDataCard } from "@/shared/settings/account-sections";
 import { JournalSwitch } from "@/features/chat/components/journal-switch";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -19,6 +19,7 @@ export default function PrivacyPage() {
         <AdvisorReading />
       </Suspense>
       <YourDataCard />
+      <DownloadDataCard />
       <DeleteAccountCard />
     </SettingsScreen>
   );

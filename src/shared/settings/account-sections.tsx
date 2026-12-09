@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { ChangePasswordForm, DeleteAccountForm } from "./account-forms";
 
@@ -41,6 +42,27 @@ export function YourDataCard() {
           Whoever runs this site&apos;s server can technically read what&apos;s stored, including the keys, so only use
           it if you trust them.
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Download everything the site holds about the student (on Privacy). */
+export function DownloadDataCard() {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Download my data</CardTitle>
+        <CardDescription className="text-xs">
+          One ZIP with everything you&apos;ve added or synced (courses, scores, journal, chats, settings) as readable
+          files, plus the PDFs you uploaded. It leaves out your password and saved keys.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* A plain link, not next/link: it is a file download, so it must never be prefetched. */}
+        <a href="/api/export" download className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Download my data
+        </a>
       </CardContent>
     </Card>
   );
