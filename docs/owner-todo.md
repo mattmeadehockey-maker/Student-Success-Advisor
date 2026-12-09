@@ -55,10 +55,18 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] The feed lives at studentsuccessadvisor.com/feeds/<secret>.ics and needs no sign-in by design. If an address is
       ever posted publicly, tell the student to make a new one.
 
-## Invite a classmate (I5, on branch i5-invite-classmate, not deployed yet)
+## Invite a classmate (I5, live v44)
 
-- [ ] After it is deployed: Settings, Account, Invite a classmate. Make a link, open it in a private window, and sign up a
+- [ ] Settings, Account, Invite a classmate. Make a link, open it in a private window, and sign up a
       test account with it. Check your list shows "Accepted" and nothing else about them, and that the new student
       sees "An invite" preselected under About you.
 - [ ] Decide whether you want to see which invites turned into signups in Admin (the Users tab already shows where
       people heard about the site). Not built: ask if you want it.
+
+## Shared checkout and the Advisor session
+
+- [ ] Another Claude session is committing Advisor work (saved chats, habits, notification settings) straight onto `master` in this
+      same folder, and v42 and v43 shipped some of it. Decide who deploys what from now on, and ask that session to
+      commit before anyone deploys. Its migrations are 0042 to 0044; mine is 0045 (renumbered so it is not skipped).
+- [ ] Today's only pre-change backup was overwritten by mistake (the Fly volume snapshots, kept 30 days, still cover it).
+      `pre-v42-app-2026-12-09.db` on the server is a copy taken after the new migrations, so it is not a rollback point.
