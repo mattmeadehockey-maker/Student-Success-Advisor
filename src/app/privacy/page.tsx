@@ -43,9 +43,11 @@ export default function PrivacyPage() {
               content, and are removed when your account is deleted.
             </li>
             <li>
-              A cookie that keeps you signed in. There are no ads, no third-party trackers and no outside analytics
-              services. The only outside services that handle your data are listed under &ldquo;Who handles your
-              data&rdquo; below.
+              A cookie that keeps you signed in. If you open a link that carries a campus code (for example
+              &ldquo;?ref=orientation&rdquo;), a short cookie remembers that code for 30 days and it is saved with your
+              account when you sign up, so the person running the site can see which channels bring students. It names a
+              channel, never you. There are no ads, no third-party trackers and no outside analytics services. The only
+              outside services that handle your data are listed under &ldquo;Who handles your data&rdquo; below.
             </li>
           </ul>
         </section>

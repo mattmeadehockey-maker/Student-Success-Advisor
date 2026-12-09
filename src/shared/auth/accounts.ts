@@ -30,7 +30,15 @@ export interface SignupAccess {
  */
 export function createAccount(
   db: Db,
-  input: { username: string; email: string; passwordHash: string; firstName?: string; lastName?: string },
+  input: {
+    username: string;
+    email: string;
+    passwordHash: string;
+    firstName?: string;
+    lastName?: string;
+    /** The campus channel code from the link they arrived through (already checked with parseRef). */
+    signupRef?: string | null;
+  },
   access?: SignupAccess,
 ): CreateAccountResult {
   const username = input.username.trim();
@@ -105,6 +113,7 @@ export function createAccount(
           username,
           email,
           passwordHash: input.passwordHash,
+          signupRef: input.signupRef ?? null,
           // The person setting the app up runs it: no email to confirm (mail may not be set up yet), and admin rights.
           ...(anyAccount ? {} : { emailVerifiedAt: now, isAdmin: true }),
         })

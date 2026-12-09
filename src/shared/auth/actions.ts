@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { createAccount, deleteStaleUnverified, findAccountById, findAccountByUsername } from "./accounts";
 import { clientAddress } from "./client-ip";
+import { parseRef, REF_COOKIE } from "./ref-code";
 import { decoyHash, hashPassword, verifyPassword } from "./password";
 import { limitedFor, recordHit, SIGN_IN_FAILURES, SIGN_UPS, waitText } from "./rate-limit";
 import { endSession, startSession } from "./session";
@@ -70,6 +72,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       username: check.value.username,
       email: check.value.email,
       passwordHash: await hashPassword(check.value.password),
+      signupRef: parseRef((await cookies()).get(REF_COOKIE)?.value),
     },
     { policy: currentSignupPolicy(db), inviteCode: text(formData, "invite") },
   );
@@ -78,6 +81,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       ? { message: created.message, values }
       : { fields: { [created.field]: created.message }, values };
 
+  (await cookies()).delete(REF_COOKIE);
   await startSession(created.accountId);
   forgetCachedPages();
   // Everyone but the first account confirms their address before using the app. If the email can't go out now,

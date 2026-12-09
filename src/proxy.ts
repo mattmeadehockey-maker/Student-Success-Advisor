@@ -2,7 +2,22 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, VISITOR_DEMO_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 import { canonicalRedirect } from "@/shared/lib/canonical-host";
 
+import { REF_COOKIE, REF_COOKIE_MAX_AGE_S, parseRef } from "@/shared/auth/ref-code";
 import { signedOutRoute } from "@/shared/lib/signed-out-route";
+
+/** Remembers a campus ref code from the link (?ref=finclub) until sign-up. A bad code is ignored. */
+function rememberRef(request: NextRequest, response: NextResponse): NextResponse {
+  const ref = parseRef(request.nextUrl.searchParams.get("ref"));
+  if (ref && request.method === "GET")
+    response.cookies.set(REF_COOKIE, ref, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: REF_COOKIE_MAX_AGE_S,
+    });
+  return response;
+}
 
 /**
  * Sends anyone without a session cookie to the sign-in page, and renews the cookie on every visit
@@ -18,7 +33,7 @@ export function proxy(request: NextRequest) {
 
   if (!token) {
     const route = signedOutRoute(request.nextUrl.pathname, request.cookies.has(VISITOR_DEMO_COOKIE));
-    if (route.kind === "allow") return NextResponse.next();
+    if (route.kind === "allow") return rememberRef(request, NextResponse.next());
     return NextResponse.redirect(new URL(route.to, request.url));
   }
 

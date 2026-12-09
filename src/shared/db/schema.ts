@@ -136,6 +136,8 @@ export const accounts = sqliteTable(
     isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
     /** Set by an admin: the account can't sign in and its sessions end. */
     disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
+    /** The campus channel code on the link this person arrived through (?ref=finclub), or null. A channel, not a person. */
+    signupRef: text("signup_ref"),
     createdAt: createdAt(),
   },
   (t) => [

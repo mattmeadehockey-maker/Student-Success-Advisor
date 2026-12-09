@@ -6,6 +6,7 @@ import { listDaily, rollUp, scoreboard } from "@/shared/health/daily";
 import { FunnelCard } from "@/features/admin/funnel-card";
 import { ScoreboardCharts } from "@/features/admin/scoreboard-charts";
 import { activationFunnel } from "@/shared/usage/funnel";
+import { signUpSources } from "@/shared/usage/sign-up-sources";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export default function ScoreboardPage() {
@@ -32,6 +33,7 @@ async function Scoreboard() {
   const s = scoreboard(db);
   const points = listDaily(db, 60);
   const funnel = activationFunnel(db);
+  const sources = signUpSources(db);
   const change = s.signups7 - s.signupsPrev7;
   return (
     <div className="space-y-4">
@@ -72,6 +74,54 @@ async function Scoreboard() {
         </CardContent>
       </Card>
       <FunnelCard funnel={funnel} />
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Where sign-ups came from</CardTitle>
+          <CardDescription className="text-xs">
+            Add <code>?ref=orientation</code> (any short word: letters, digits, - and _) to a link, for example{" "}
+            <code>/welcome?ref=finclub</code>, and sign-ups through it are counted here. Counts only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {sources.rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No sign-up has come through a code yet.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-muted-foreground">
+                  <th scope="col" className="pb-1 font-normal">
+                    Code
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    7 days
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    30 days
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    All time
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sources.rows.map((r) => (
+                  <tr key={r.ref} className="border-t">
+                    <th scope="row" className="py-1 text-left font-medium">
+                      {r.ref}
+                    </th>
+                    <td className="py-1 text-right tabular-nums">{r.last7}</td>
+                    <td className="py-1 text-right tabular-nums">{r.last30}</td>
+                    <td className="py-1 text-right tabular-nums">{r.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {sources.withoutCode} {sources.withoutCode === 1 ? "account" : "accounts"} came without a code.
+          </p>
+        </CardContent>
+      </Card>
       {points.length >= 2 ? (
         <ScoreboardCharts
           points={points.map((p) => ({ day: p.day, accounts: p.accounts, signups: p.signups, active: p.active }))}
