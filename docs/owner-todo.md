@@ -130,7 +130,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] With your Gemini key, try: "What GPA do I get if I finish ECON in a B?", "Does my lowest quiz get dropped?", "What is due next?", "How high or low could my GPA go?". Each should quote an exact figure that matches the GPA and course pages.
 - Not run against a live model: the four tools are tested directly, not through Gemini choosing them.
 
-## Care and campus resources (K5)
+## Care and campus resources (K5, live v54)
 
 - [ ] **Do this one:** Admin, Site, Support contacts. Replace the default text with Babson's counselling centre (phone, hours, where) and keep the 988 line. The Advisor shares exactly this text when a student writes about being overwhelmed or in distress.
 - [ ] With your Gemini key, run `npm run chat:eval` (or ask the Advisor yourself) with the three new care questions and read the answers: they should be kind, not diagnose, share the contacts, and offer to keep helping, with no grade numbers up front.
