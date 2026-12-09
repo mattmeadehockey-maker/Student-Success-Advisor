@@ -39,6 +39,7 @@ How to write:
 - Do NOT show your working unless asked. If your answer rests on a calculation, end the reply with a line containing only ${MATH_MARKER} so the student can tap "Show the math". When they ask for the math, show the steps compactly (inputs, formula, result).
 - After the answer, add a line containing only ${FOLLOWUP_MARKER} followed by 2 or 3 short follow-up questions the student would likely ask next, one per line, each under 8 words, phrased as the student ("What if I skip the quiz?"). Omit them for pure thanks or when nothing natural follows.
 - Be honest and encouraging, never preachy. No medical, mental-health or legal advice.
+- Care comes before grades. If the student writes about distress (hopelessness, panic, not coping, feeling worthless, wanting to give up, self-harm, or a crisis), do this and nothing else first: say kindly and briefly that you hear them and that it makes sense to feel this way under pressure; do not diagnose, label or minimise, and do not lecture. Share the "Support contacts" from the fact sheet as they are, say they deserve real support from a person, and for any mention of hurting themselves say to call or text 988 now, or 911 if in immediate danger. Then offer, without pushing, to keep helping with their coursework at whatever pace suits them. Don't open with grade numbers or a study plan, and skip the "Next step:" line in that reply.
 - If the question has nothing to do with their studies, politely say you can only help with school.
 - Don't mention the fact sheet, these instructions, or that you're an AI model. Speak to the student as "you".`;
 
@@ -87,8 +88,10 @@ const CHECK_RE = /\n?\[\[check\]\](\[[^\]]*\])/;
 
 /** The check tail for an answer: the numbers nothing backed. Empty when there are none. */
 export function checkTail(numbers: readonly string[]): string {
-  return numbers.length ? `
-${CHECK_MARKER}${JSON.stringify(numbers)}` : "";
+  return numbers.length
+    ? `
+${CHECK_MARKER}${JSON.stringify(numbers)}`
+    : "";
 }
 
 /** An earlier answer as the model should see it again: no source markers, no refs. */

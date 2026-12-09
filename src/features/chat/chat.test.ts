@@ -210,3 +210,24 @@ describe("parseBlocks", () => {
     expect(parseBlocks("## Title\n<b>x</b>")).toEqual([{ kind: "p", text: "Title <b>x</b>" }]);
   });
 });
+
+describe("care for a student in distress", () => {
+  it("puts the support contacts in the fact sheet only when there are some", () => {
+    expect(buildBrief(briefInput({ supportResources: "Call the counselling centre: 555-0100." }))).toContain(
+      "## Support contacts",
+    );
+    expect(buildBrief(briefInput({ supportResources: "Call the counselling centre: 555-0100." }))).toContain(
+      "555-0100",
+    );
+    expect(buildBrief(briefInput())).not.toContain("## Support contacts");
+  });
+
+  it("tells the model to put care before grades, without diagnosing, and to offer to keep helping", async () => {
+    const { chatSystemPrompt } = await import("./lib/prompt");
+    const prompt = chatSystemPrompt("sheet");
+    expect(prompt).toContain("Care comes before grades");
+    expect(prompt).toContain("do not diagnose");
+    expect(prompt).toContain("988");
+    expect(prompt).toContain("keep helping with their coursework");
+  });
+});

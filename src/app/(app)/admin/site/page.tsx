@@ -4,7 +4,13 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { listAdminEvents, siteCounts, siteInsights } from "@/shared/auth/admin-store";
 import { listInvites } from "@/shared/auth/invites";
-import { currentSignupPolicy, monitorLink, signupPolicyIsStored } from "@/shared/auth/site-settings";
+import {
+  currentSignupPolicy,
+  monitorLink,
+  signupPolicyIsStored,
+  supportText,
+  supportTextIsCustom,
+} from "@/shared/auth/site-settings";
 import { adminStartDemo, exitDemo } from "@/shared/auth/admin-actions";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { isDemoActive } from "@/shared/data/demo";
@@ -19,6 +25,7 @@ import {
   BackupNowButton,
   CreateInviteForm,
   MonitorLinkForm,
+  SupportTextForm,
   RevokeInviteButton,
   SignupModeForm,
   TestEmailButton,
@@ -85,6 +92,8 @@ async function Site() {
   const events = listAdminEvents(db, 30);
   const demoOn = await isDemoActive();
   const monitor = monitorLink(db);
+  const support = supportText(db);
+  const supportCustom = supportTextIsCustom(db);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -192,6 +201,22 @@ async function Site() {
             <BackupNowButton />
             <TestEmailButton />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Support contacts for students in distress</CardTitle>
+          <CardDescription className="text-xs">
+            If a student writes that they are struggling, the Advisor answers kindly, doesn&apos;t diagnose, shares this
+            text and offers to keep helping with coursework.{" "}
+            {supportCustom
+              ? "Your own text is in use."
+              : "The default is in use: add your school's counselling centre."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SupportTextForm saved={support} />
         </CardContent>
       </Card>
 

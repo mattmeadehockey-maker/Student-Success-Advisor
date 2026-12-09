@@ -24,6 +24,7 @@ import {
   adminSetAdmin,
   adminSetDisabled,
   adminSetMonitorLink,
+  adminSetSupportText,
   adminSetSignupMode,
 } from "@/shared/auth/admin-actions";
 import { nativeSelectClass } from "@/shared/ui/native-select";
@@ -200,6 +201,29 @@ export function MonitorLinkForm({ saved }: { saved: string | null }) {
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function SupportTextForm({ saved }: { saved: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSetSupportText, null);
+  return (
+    <form action={run} className="space-y-2">
+      <label className="block text-xs text-muted-foreground" htmlFor="support-text">
+        What the Advisor shares (plain text; leave empty for the default)
+      </label>
+      <textarea
+        id="support-text"
+        name="text"
+        rows={5}
+        maxLength={600}
+        defaultValue={saved}
+        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+      />
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Saving…" : "Save"}
+      </Button>
       <Result state={state} />
     </form>
   );

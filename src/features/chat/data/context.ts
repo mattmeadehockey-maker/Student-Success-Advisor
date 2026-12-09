@@ -2,6 +2,7 @@
 
 import "server-only";
 import { and, eq } from "drizzle-orm";
+import { supportText } from "@/shared/auth/site-settings";
 import { db } from "@/shared/db/client";
 import { courses, type Student } from "@/shared/db/schema";
 import { getStatisticsContext } from "@/shared/data/statistics";
@@ -57,6 +58,7 @@ export async function chatContext(
       honors,
       scaleRows: ctx.scaleRows,
       gradesStale: note,
+      supportResources: supportText(db),
     },
     suggestions: {
       courses: ctx.courses,

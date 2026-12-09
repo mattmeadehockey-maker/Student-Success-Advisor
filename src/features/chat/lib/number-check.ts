@@ -71,6 +71,7 @@ function matchesRounded(x: number, written: string, derived: Set<number>): boole
 
 /** Plain small counts and 100 are allowed through; anything with a % or $ still has to be backed. */
 function isObvious(n: number, written: string): boolean {
+  if (n === 911 || n === 988) return true; // the emergency and crisis numbers
   if (/[%$]/.test(written)) return n === 100 || n === 0;
   return Number.isInteger(n) && n >= 0 && n <= 10;
 }

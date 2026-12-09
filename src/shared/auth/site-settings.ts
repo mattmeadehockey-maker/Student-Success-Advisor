@@ -11,6 +11,11 @@ import { signupPolicy, type SignupPolicy } from "./signup-policy";
 
 const SIGNUP_KEY = "signup_mode";
 const MONITOR_KEY = "monitor_url";
+const SUPPORT_KEY = "support_resources";
+export const MAX_SUPPORT_TEXT = 600;
+/** What the Advisor offers a student in distress until the owner writes the school's own contacts. */
+export const DEFAULT_SUPPORT_TEXT =
+  "The 988 Suicide & Crisis Lifeline: call or text 988, free, any time, anywhere in the US. In immediate danger, call 911. The school's counselling centre can also help; ask the school for its contact.";
 const POLICIES: readonly SignupPolicy[] = ["open", "invite", "closed"];
 
 export const isSignupPolicy = (v: unknown): v is SignupPolicy =>
@@ -65,6 +70,35 @@ export function setMonitorLink(db: Db, url: string | null): void {
   db.insert(siteSettings)
     .values({ key: MONITOR_KEY, value: url })
     .onConflictDoUpdate({ target: siteSettings.key, set: { value: url, updatedAt: new Date() } })
+    .run();
+}
+
+/** The support contacts the Advisor shares with a student in distress: the owner's text, else the default. */
+export function supportText(db: Db): string {
+  return readSetting(db, SUPPORT_KEY)?.trim() || DEFAULT_SUPPORT_TEXT;
+}
+
+/** Whether the owner has written their own text (otherwise the default is in use). */
+export function supportTextIsCustom(db: Db): boolean {
+  return Boolean(readSetting(db, SUPPORT_KEY)?.trim());
+}
+
+/** Saves the text; empty goes back to the default. Plain text only: no links or markup are kept. */
+export function checkSupportText(input: string): { ok: true; text: string | null } | { ok: false; message: string } {
+  const text = input.replace(/\r/g, "").replace(/[<>]/g, "").trim();
+  if (!text) return { ok: true, text: null };
+  if (text.length > MAX_SUPPORT_TEXT) return { ok: false, message: `Keep it under ${MAX_SUPPORT_TEXT} characters.` };
+  return { ok: true, text };
+}
+
+export function setSupportText(db: Db, text: string | null): void {
+  if (text === null) {
+    db.delete(siteSettings).where(eq(siteSettings.key, SUPPORT_KEY)).run();
+    return;
+  }
+  db.insert(siteSettings)
+    .values({ key: SUPPORT_KEY, value: text })
+    .onConflictDoUpdate({ target: siteSettings.key, set: { value: text, updatedAt: new Date() } })
     .run();
 }
 

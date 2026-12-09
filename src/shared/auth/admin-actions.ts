@@ -41,7 +41,14 @@ import { getSecretKey } from "@/shared/secrets/key";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
-import { checkMonitorLink, isSignupPolicy, setMonitorLink, setSignupPolicy } from "./site-settings";
+import {
+  checkMonitorLink,
+  checkSupportText,
+  isSignupPolicy,
+  setMonitorLink,
+  setSignupPolicy,
+  setSupportText,
+} from "./site-settings";
 
 export type AdminResult = { ok: boolean; message: string; secret?: string } | null;
 
@@ -172,6 +179,17 @@ export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData
   log(admin, checked.url ? "saved the monitor link" : "removed the monitor link");
   revalidatePath("/admin/site");
   return done(checked.url ? "Saved." : "Removed.");
+}
+
+/** Saves (or resets) the support contacts the Advisor shares with a student who writes about distress. */
+export async function adminSetSupportText(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const checked = checkSupportText(text(formData, "text"));
+  if (!checked.ok) return checked;
+  setSupportText(db, checked.text);
+  log(admin, checked.text ? "saved the support contacts" : "reset the support contacts");
+  revalidatePath("/admin/site");
+  return done(checked.text ? "Saved. The Advisor uses this from the next question." : "Back to the default text.");
 }
 
 /** Makes a backup copy of the database right now (the same kind the daily job makes). */

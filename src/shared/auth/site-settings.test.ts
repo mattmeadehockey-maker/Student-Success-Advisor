@@ -36,3 +36,25 @@ describe("the external monitor link", () => {
     expect(monitorLink(db)).toBeNull();
   });
 });
+
+describe("the support contacts text", () => {
+  it("is the default until the owner writes their own, then theirs, then the default again", async () => {
+    const { DEFAULT_SUPPORT_TEXT, setSupportText, supportText, supportTextIsCustom } = await import("./site-settings");
+    const db = openDb(":memory:");
+    expect(supportText(db)).toBe(DEFAULT_SUPPORT_TEXT);
+    expect(DEFAULT_SUPPORT_TEXT).toContain("988");
+    expect(supportTextIsCustom(db)).toBe(false);
+    setSupportText(db, "Babson Counseling: 781-555-0100. Crisis line: 988.");
+    expect(supportText(db)).toBe("Babson Counseling: 781-555-0100. Crisis line: 988.");
+    expect(supportTextIsCustom(db)).toBe(true);
+    setSupportText(db, null);
+    expect(supportText(db)).toBe(DEFAULT_SUPPORT_TEXT);
+  });
+
+  it("is cleaned and limited when saved", async () => {
+    const { checkSupportText } = await import("./site-settings");
+    expect(checkSupportText("  ")).toEqual({ ok: true, text: null });
+    expect(checkSupportText("Call <b>us</b>")).toEqual({ ok: true, text: "Call bus/b" });
+    expect(checkSupportText("x".repeat(601)).ok).toBe(false);
+  });
+});

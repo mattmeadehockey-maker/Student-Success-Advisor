@@ -43,6 +43,8 @@ export interface BriefInput {
   /** The student's letter cutoffs and GPA points. */
   scaleRows: readonly GradeScaleRow[];
   gradesStale: string | null;
+  /** Contacts to share with a student in distress (the owner's text, or the default). */
+  supportResources?: string;
   /** The course page the student is on, when they ask from there. */
   focusCourseId?: string | null;
 }
@@ -224,6 +226,12 @@ export function buildBrief(input: BriefInput): string {
     out.push(
       `The student is looking at ${focus.code} (${courseFullName(focus)}) right now; questions that don't name a course mean this one.`,
     );
+
+  if (input.supportResources) {
+    out.push("");
+    out.push("## Support contacts (share these only if the student is in distress; see the care rule)");
+    out.push(input.supportResources);
+  }
 
   const semGpa = computeGpa(input.courses.map(toGpaCourse), input.scaleRows);
   out.push("");
