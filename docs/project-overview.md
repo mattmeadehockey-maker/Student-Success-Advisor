@@ -11,14 +11,14 @@ of what to do next. Built so friends can use it too: each account has its own cl
 
 ## 2. Where things stand
 
-| Item          | State                                                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Live site     | https://ssadvisor.fly.dev (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB)                                                                                 |
-| Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                             |
-| Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                         |
-| Custom domain | studentsuccessadvisor.com: DNS and Fly certs done. Switch-over commit is on branch `custom-domain`, **not on master, not deployed** (campus Wi-Fi blocks the new domain) |
-| Branch rule   | `master` = what is live. `statistics-and-plan` and `site-reorg` are already merged into master                                                                           |
-| Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                       |
+| Item          | State                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live site     | https://ssadvisor.fly.dev (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB)                                                                                        |
+| Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                                    |
+| Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                                |
+| Custom domain | studentsuccessadvisor.com: DNS and Fly certs done, and it now loads on campus. Switch-over is rebased onto master on branch `g10-custom-domain`, **not yet merged or deployed** |
+| Branch rule   | `master` = what is live (`main` is only git's default branch). `statistics-and-plan` and `site-reorg` are already merged into master                                            |
+| Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                              |
 
 ### Open items
 
@@ -96,10 +96,10 @@ fly deploy --ha=false
 
 Then check `/healthz` and sign in.
 
-Switch to the custom domain (when it loads on campus Wi-Fi):
+Switch to the custom domain (it loads on campus Wi-Fi now):
 
-1. Confirm https://studentsuccessadvisor.com loads on campus.
-2. `git merge custom-domain` into master (fast-forward).
+1. Confirm https://studentsuccessadvisor.com loads.
+2. `git merge g10-custom-domain` into master (fast-forward).
 3. Back up, then `fly deploy --ha=false`.
 4. Verify fly.dev answers 307 to the new domain and `/healthz` is OK. The commit sets `APP_URL` and
    `REDIRECT_FROM_HOSTS` (`src/shared/lib/canonical-host.ts`).
