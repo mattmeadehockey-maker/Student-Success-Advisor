@@ -52,6 +52,10 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
             <Link href="/signup" className={buttonVariants({ size: "lg" })}>
               Create an account
             </Link>
+            {/* A plain link, not next/link: opening the demo seeds data, so it must never be prefetched. */}
+            <a href="/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Try the demo
+            </a>
             <Link href="/login" className="text-sm font-medium underline underline-offset-4">
               Already have one? Sign in
             </Link>

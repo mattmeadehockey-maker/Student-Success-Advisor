@@ -12,7 +12,7 @@ import { logHealth } from "@/shared/health/log";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
-import { getCurrentStudent } from "@/shared/data/courses";
+import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { syncState, type Student } from "@/shared/db/schema";
 import {
@@ -85,6 +85,11 @@ export async function syncNow(): Promise<ActionResult> {
 
 /** Called on page load; syncs only when configured and stale. Returns whether it synced. */
 export async function autoSyncIfStale(): Promise<{ synced: boolean }> {
+  // Runs by itself on every page; a demo student has no Canvas link, so it does nothing there.
+  return withDemoReadsAllowed(syncIfStale);
+}
+
+async function syncIfStale(): Promise<{ synced: boolean }> {
   const student = await requireStudent();
   const on = canvasConfigured(resolveCanvasConfig(student.id).config);
   if (!on.api && !on.ics) return { synced: false };

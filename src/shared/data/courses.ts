@@ -9,11 +9,12 @@
 
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { withCourseLabel } from "@/shared/lib/course-name";
 import { currentSession } from "@/shared/auth/session";
-import { activeDemoStudent } from "@/shared/data/demo";
+import { activeDemoStudent, visitorDemoStudent } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/shared/db/mappers";
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
@@ -32,6 +33,14 @@ import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, typ
  */
 export async function getCurrentStudent(): Promise<Student> {
   const session = await currentSession();
+  // A visitor in the public demo (opened from /demo, no account) sees a seeded demo student, read-only.
+  if (!session) {
+    const visitor = await visitorDemoStudent();
+    if (visitor) {
+      await refuseDemoWrites();
+      return visitor;
+    }
+  }
   // An account whose email isn't confirmed yet sees only the "check your inbox" page.
   if (session && !session.emailVerified) redirect("/verify-email");
   // An admin in demo mode sees the seeded demo student instead of their own data.
@@ -40,6 +49,36 @@ export async function getCurrentStudent(): Promise<Student> {
   const student = session ? db.select().from(students).where(eq(students.id, session.studentId)).get() : undefined;
   if (!student) redirect("/login");
   return student;
+}
+
+/**
+ * The demo is read-only. Every change a student can make is a server action, and every action reads the student
+ * through getCurrentStudent, so this one check covers them all: a server action's request carries a Next-Action
+ * header, and a demo visitor making one is sent to a page that says this is the demo.
+ *
+ * Two kinds of request are let through. The page runs a few actions by itself in the background (the Canvas sync, the
+ * journal takeaway) that change nothing for a demo visitor: they mark their request with withDemoReadsAllowed, because
+ * the page is re-rendered inside that same request. And a request already refused once is not refused again, because
+ * the notice page is rendered inside it too, and its menu reads the student as well (without this it would redirect
+ * forever). Requests are told apart by their headers object, which Next keeps for the whole request.
+ */
+async function refuseDemoWrites(): Promise<void> {
+  const h = await headers();
+  if (!h.get("next-action") || readOnlyRequests.has(h) || refusedRequests.has(h)) return;
+  refusedRequests.add(h);
+  redirect("/demo/read-only");
+}
+
+const readOnlyRequests = new WeakSet<object>();
+const refusedRequests = new WeakSet<object>();
+
+/**
+ * Wrap the body of a server action that the page runs by itself in the background and that changes nothing for a demo
+ * visitor, so the visitor isn't sent to the "this is the demo" page.
+ */
+export async function withDemoReadsAllowed<T>(run: () => Promise<T>): Promise<T> {
+  readOnlyRequests.add(await headers());
+  return run();
 }
 
 const bundleWith = {

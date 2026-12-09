@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
+import { SESSION_COOKIE, VISITOR_DEMO_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 import { canonicalRedirect } from "@/shared/lib/canonical-host";
 
 import { signedOutRoute } from "@/shared/lib/signed-out-route";
@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
 
   if (!token) {
-    const route = signedOutRoute(request.nextUrl.pathname);
+    const route = signedOutRoute(request.nextUrl.pathname, request.cookies.has(VISITOR_DEMO_COOKIE));
     if (route.kind === "allow") return NextResponse.next();
     return NextResponse.redirect(new URL(route.to, request.url));
   }

@@ -11,17 +11,28 @@ import os from "node:os";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/shared/db/connection";
 
 const h = vi.hoisted(() => {
   process.env.APP_ENCRYPTION_KEY = "isolation-test-key-0123456789";
-  return { db: null as unknown as Db, current: "" as string, uploadRoot: "" as string };
+  return {
+    db: null as unknown as Db,
+    current: "" as string,
+    uploadRoot: "" as string,
+    /** Cookies and request headers a signed-out visitor sends (the demo cookie, the server-action header). */
+    cookies: {} as Record<string, string>,
+    reqHeaders: {} as Record<string, string>,
+  };
 });
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, refresh: () => {} }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (k: string) => (k in h.cookies ? { value: h.cookies[k] } : undefined) }),
+  headers: async () => ({ get: (k: string) => h.reqHeaders[k] ?? null }),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`NEXT_REDIRECT ${to}`);
@@ -1267,6 +1278,41 @@ describe("signed out", () => {
     await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT");
     await expect(linkCanvasCourse("501", "none")).rejects.toThrow("NEXT_REDIRECT");
     await expect(resolveReview(A.reviewId, "canvas")).rejects.toThrow("NEXT_REDIRECT");
+    expect(snapshot(h.db)).toBe(before);
+  });
+});
+
+describe("demo visitor (signed out, holding a demo cookie)", () => {
+  let demoId: string;
+  beforeEach(async () => {
+    const { createVisitorDemo } = await import("@/shared/data/demo-store");
+    const { VISITOR_DEMO_COOKIE } = await import("@/shared/auth/constants");
+    demoId = createVisitorDemo(h.db, "America/New_York");
+    h.current = "";
+    h.cookies = { [VISITOR_DEMO_COOKIE]: demoId };
+    h.reqHeaders = {};
+  });
+  afterAll(() => {
+    h.cookies = {};
+    h.reqHeaders = {};
+  });
+
+  it("reads see only the demo student, never a real one", async () => {
+    const { getCurrentStudent } = await import("@/shared/data/courses");
+    const me = await getCurrentStudent();
+    expect(me.id).toBe(demoId);
+    expect([A.studentId, B.studentId]).not.toContain(me.id);
+  });
+
+  it("every action is sent to the demo notice and nothing changes", async () => {
+    h.reqHeaders = { "next-action": "abc" }; // what a server action's request carries
+    const before = snapshot(h.db);
+    await expect(updateAssignmentGrade({ assignmentId: A.assignmentId, score: 1, status: "graded" })).rejects.toThrow(
+      "NEXT_REDIRECT /demo/read-only",
+    );
+    await expect(renameSemester(A.semesterId, "x")).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
+    await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
+    await expect(linkCanvasCourse("501", "none")).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
     expect(snapshot(h.db)).toBe(before);
   });
 });

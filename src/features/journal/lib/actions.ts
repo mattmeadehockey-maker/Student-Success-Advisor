@@ -6,7 +6,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { recordUse } from "@/shared/usage/usage";
 import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
-import { getCurrentStudent } from "@/shared/data/courses";
+import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { journalInsights } from "@/features/insights/lib/drivers";
 import { db } from "@/shared/db/client";
@@ -56,6 +56,10 @@ export async function updateJournalEntry(entryId: string, input: unknown): Promi
  * page that never opens it. The maths is journalInsights, the same as the Statistics box.
  */
 export async function getJournalPayoff(): Promise<string | null> {
+  return withDemoReadsAllowed(journalTakeaway); // only reads
+}
+
+async function journalTakeaway(): Promise<string | null> {
   const ctx = await getStatisticsContext();
   if (ctx.journal.length === 0) return null;
   return journalInsights(ctx.courses, ctx.journal, { timeZone: ctx.timeZone, semesterStart: ctx.semesterStart })

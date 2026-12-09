@@ -2,6 +2,9 @@
 
 export const SESSION_COOKIE = "ssa_session";
 
+/** Points a signed-out visitor at the demo student they opened from /demo (see src/shared/data/demo.ts). */
+export const VISITOR_DEMO_COOKIE = "ssa_visit_demo";
+
 /**
  * "Signed in forever": the longest a browser will keep a cookie (Chrome caps it at 400 days). The
  * proxy sets it again on every visit, so using the app now and then keeps it going indefinitely.

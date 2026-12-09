@@ -1,10 +1,12 @@
 import "server-only";
 import { eq, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
 import { currentSession } from "@/shared/auth/session";
 import { db } from "@/shared/db/client";
 import { accounts, students, type Student } from "@/shared/db/schema";
-import { DEMO_STUDENT_NAME, buildSeedData } from "@/shared/db/seed-data";
+import { buildSeedData } from "@/shared/db/seed-data";
+import { createVisitorDemo, findDemoStudentRow, isVisitorDemo } from "@/shared/data/demo-store";
 import { writeSeed } from "@/shared/db/seed-write";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
@@ -18,10 +20,31 @@ export const DEMO_COOKIE = "ssa_demo";
 
 /** A demo student has the demo name and no sign-in account; real students always have an account. */
 function findDemoStudent(id: string): Student | undefined {
-  const student = db.select().from(students).where(eq(students.id, id)).get();
-  if (!student || student.name !== DEMO_STUDENT_NAME) return undefined;
-  const hasAccount = db.select({ id: accounts.id }).from(accounts).where(eq(accounts.studentId, id)).get();
-  return hasAccount ? undefined : student;
+  return findDemoStudentRow(db, id);
+}
+
+/**
+ * Demo for visitors who aren't signed in (opened from /demo). Its own cookie, so it never mixes with the admin's demo
+ * mode. The cookie lasts a day, like the demo data it points at.
+ */
+export const VISITOR_DEMO_COOKIE_MAX_AGE_S = 24 * 60 * 60;
+
+/** The demo student this visitor opened, or undefined. Only a row that really is a visitor demo is honoured. */
+export async function visitorDemoStudent(): Promise<Student | undefined> {
+  const id = (await cookies()).get(VISITOR_DEMO_COOKIE)?.value;
+  const student = id ? findDemoStudent(id) : undefined;
+  return student && isVisitorDemo(student) ? student : undefined;
+}
+
+/** Whether a signed-out visitor is looking at a demo (for the banner). */
+export async function isVisitorDemoActive(): Promise<boolean> {
+  const session = await currentSession();
+  return !session && (await visitorDemoStudent()) !== undefined;
+}
+
+/** Seeds a demo for a visitor, leaving every other demo alone, and returns its id. */
+export function startVisitorDemo(timezone: string): string {
+  return createVisitorDemo(db, timezone);
 }
 
 /** Whether this browser is in demo mode. For the banner and the Admin page; never redirects. */
@@ -50,7 +73,8 @@ export async function deleteDemoStudents(): Promise<void> {
     .all()
     .map((r) => r.id);
   for (const id of ids) {
-    if (!findDemoStudent(id)) continue;
+    const demo = findDemoStudent(id);
+    if (!demo || isVisitorDemo(demo)) continue; // visitors' demos are removed by the hourly cleanup, not here
     db.delete(students).where(eq(students.id, id)).run();
     clearStatsCache(id);
     await deleteStudentUploads(id);

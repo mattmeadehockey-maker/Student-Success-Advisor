@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentStudent } from "@/shared/data/courses";
+import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
+import { isVisitorDemo } from "@/shared/data/demo-store";
 import { db } from "@/shared/db/client";
 import { dismiss, importKeys, restore, restoreAll } from "./store";
 
@@ -43,7 +44,9 @@ export async function restoreAllWarnings(): Promise<void> {
 export async function importLocalDismissals(keys: string[]): Promise<void> {
   const parsed = z.array(key).max(200).parse(keys);
   if (parsed.length === 0) return;
-  const student = await getCurrentStudent();
+  // Runs by itself on every page; for a demo visitor it just saves nothing.
+  const student = await withDemoReadsAllowed(getCurrentStudent);
+  if (isVisitorDemo(student)) return;
   importKeys(db, student.id, parsed);
   revalidatePath("/settings");
 }

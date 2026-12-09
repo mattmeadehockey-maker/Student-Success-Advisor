@@ -18,3 +18,17 @@ describe("signedOutRoute", () => {
     }
   });
 });
+
+describe("signedOutRoute with a demo cookie", () => {
+  it("lets a demo visitor open the app's pages", () => {
+    for (const path of ["/", "/gradebook", "/calendar", "/demo/read-only", "/settings"]) {
+      expect(signedOutRoute(path, true)).toEqual({ kind: "allow" });
+    }
+  });
+
+  it("opens /demo to everyone, and gives no extra access without the cookie", () => {
+    expect(signedOutRoute("/demo")).toEqual({ kind: "allow" });
+    expect(signedOutRoute("/gradebook", false)).toEqual({ kind: "redirect", to: "/login" });
+    expect(signedOutRoute("/demo/read-only")).toEqual({ kind: "redirect", to: "/login" });
+  });
+});

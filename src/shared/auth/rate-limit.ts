@@ -23,6 +23,9 @@ export const SIGN_IN_FAILURES: Limit = { name: "sign-in", max: 20, windowMs: 15 
 /** Sign-up attempts (good or bad, so guessing invite codes is slowed too) from one address. */
 export const SIGN_UPS: Limit = { name: "sign-up", max: 10, windowMs: 60 * 60_000 };
 
+/** New demos opened from /demo by one address. Each one seeds a student, so this keeps bots from filling the database. */
+export const DEMO_STARTS: Limit = { name: "demo", max: 6, windowMs: 60 * 60_000 };
+
 /** "Send the link again" for one account: once a minute, and a few times an hour. */
 export const VERIFY_RESEND_MINUTE: Limit = { name: "verify-minute", max: 1, windowMs: 60_000 };
 export const VERIFY_RESEND_HOUR: Limit = { name: "verify-hour", max: 5, windowMs: 60 * 60_000 };
