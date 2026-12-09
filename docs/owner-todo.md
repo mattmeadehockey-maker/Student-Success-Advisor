@@ -71,7 +71,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Today's only pre-change backup was overwritten by mistake (the Fly volume snapshots, kept 30 days, still cover it).
       `pre-v42-app-2026-12-09.db` on the server is a copy taken after the new migrations, so it is not a rollback point.
 
-## Rate an Advisor answer (K1)
+## Rate an Advisor answer (K1, live v45)
 
 - [ ] After deploy: ask the Advisor a question, tap thumbs down, pick a reason, then check Admin, Feedback shows it with the
       question and answer. Tap the thumb again to take it back.
