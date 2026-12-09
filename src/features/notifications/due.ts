@@ -8,6 +8,21 @@ import { BIG_ITEM_SHARE, CANVAS_STALE_DAYS, DEADLINE_ALERT_DAYS, SEMESTER_WEEKS 
 
 export type NotificationKind = "transcript" | "deadline" | "grade" | "canvas";
 
+/** The kinds a student can turn on or off in Settings → Account, in the order shown there. */
+export const NOTIFICATION_CHOICES: readonly { kind: NotificationKind; label: string; detail: string }[] = [
+  { kind: "deadline", label: "Big deadlines", detail: "An exam or a large assignment due in the next few days." },
+  { kind: "grade", label: "Below a goal", detail: "A course's grade has dropped under the goal you set." },
+  { kind: "transcript", label: "Transcript reminders", detail: "A semester ended and your transcript is out of date." },
+  { kind: "canvas", label: "Canvas problems", detail: "A Canvas sync failed or hasn't run in a while." },
+];
+
+/** Drops the notifications whose kind the student turned off. */
+export function withoutTurnedOff(due: readonly DueNotification[], off: readonly string[]): DueNotification[] {
+  if (off.length === 0) return [...due];
+  const skip = new Set(off);
+  return due.filter((n) => !skip.has(n.kind));
+}
+
 export interface DueNotification {
   key: string;
   kind: NotificationKind;

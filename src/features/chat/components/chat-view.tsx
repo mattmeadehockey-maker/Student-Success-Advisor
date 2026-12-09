@@ -53,7 +53,7 @@ export function KeyNote({ className = "text-sm" }: { className?: string }) {
   return (
     <p className={`text-center text-muted-foreground ${className}`}>
       Chat runs on your free Gemini API key.{" "}
-      <Link href="/settings/connections#api" className="font-medium text-primary underline underline-offset-4">
+      <Link href="/settings/ai" className="font-medium text-primary underline underline-offset-4">
         Add one in Settings
       </Link>
       .

@@ -18,6 +18,8 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { FeedCard } from "@/shared/feed/feed-card";
 import { hasLiveFeed } from "@/shared/feed/feed";
 import { toggleDigest } from "@/shared/digest/actions";
+import { NOTIFICATION_CHOICES } from "@/features/notifications/due";
+import { saveNotificationChoices } from "@/features/notifications/actions";
 import { isDigestOn } from "@/shared/digest/store";
 import { allTimeZones } from "@/shared/lib/timezone";
 
@@ -96,6 +98,37 @@ async function AccountDetails() {
         </CardHeader>
         <CardContent>
           <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+          <CardDescription className="text-xs">
+            What shows on the Notifications page and in the count next to it in the menu. Untick what you don&apos;t
+            need.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action={saveNotificationChoices} className="space-y-3">
+            {NOTIFICATION_CHOICES.map((c) => (
+              <label key={c.kind} className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  name="on"
+                  value={c.kind}
+                  defaultChecked={!student.notificationsOff.includes(c.kind)}
+                  className="mt-1 size-4"
+                />
+                <span>
+                  <span className="font-medium">{c.label}</span>
+                  <span className="block text-xs text-muted-foreground">{c.detail}</span>
+                </span>
+              </label>
+            ))}
+            <Button type="submit" variant="outline">
+              Save
+            </Button>
+          </form>
         </CardContent>
       </Card>
       <Card size="sm">

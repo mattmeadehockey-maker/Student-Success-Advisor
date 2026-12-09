@@ -302,6 +302,13 @@
       "when": 1798500000000,
       "tag": "0043_journal_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1798600000000,
+      "tag": "0044_notifications_off",
+      "breakpoints": true
     }
   ]
 }

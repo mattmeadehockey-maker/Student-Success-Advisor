@@ -90,6 +90,11 @@ export const students = sqliteTable("students", {
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
   /** Whether the Advisor may search the student's journal notes (on by default; the student can turn it off). */
   advisorUsesJournal: integer("advisor_uses_journal", { mode: "boolean" }).notNull().default(true),
+  /** Notification kinds the student turned off (Settings → Account); empty means all are on. */
+  notificationsOff: text("notifications_off", { mode: "json" })
+    .notNull()
+    .$type<string[]>()
+    .default(sql`'[]'`),
   /** Letter cutoffs and GPA points the student set; null means the standard defaults (src/lib/gpa.ts). */
   /** Cumulative GPA from before the courses tracked here, entered by hand (null when not given). */
   priorGpa: real("prior_gpa"),

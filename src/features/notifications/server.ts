@@ -10,7 +10,7 @@ import { isPassTarget, itemShareOfFinal } from "@/shared/grades";
 import { listSemesters } from "@/shared/semesters/semesters";
 import { kindOfWork } from "@/shared/stats/kind-of-work";
 import { loadFinalGrades } from "@/features/data/transcript/history";
-import { dueNotifications, type DueInput } from "./due";
+import { dueNotifications, withoutTurnedOff, type DueInput } from "./due";
 import { listNotifications, syncNotifications, type SavedNotification } from "./store";
 
 const ymd = (s: string) => new Date(`${s}T12:00:00Z`);
@@ -80,18 +80,22 @@ export const getNotifications = cache(async (): Promise<SavedNotification[]> => 
     .where(and(eq(syncState.studentId, student.id), eq(syncState.source, "canvas")))
     .get();
 
+  // A kind the student turned off is left out, so any already showing are resolved (and come back if turned on again).
   syncNotifications(
     db,
     student.id,
-    dueNotifications({
-      now,
-      timeZone: student.timezone,
-      semesters,
-      lastTranscriptAt: applied?.at ?? null,
-      deadlines,
-      grades,
-      canvas: canvasRow ? { lastSyncedAt: canvasRow.lastSyncedAt, lastError: canvasRow.lastError } : null,
-    }),
+    withoutTurnedOff(
+      dueNotifications({
+        now,
+        timeZone: student.timezone,
+        semesters,
+        lastTranscriptAt: applied?.at ?? null,
+        deadlines,
+        grades,
+        canvas: canvasRow ? { lastSyncedAt: canvasRow.lastSyncedAt, lastError: canvasRow.lastError } : null,
+      }),
+      student.notificationsOff,
+    ),
     now,
   );
   return listNotifications(db, student.id);

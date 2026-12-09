@@ -72,7 +72,7 @@ export async function deleteChat(conversationId: string): Promise<ChatChange> {
 export async function setAdvisorJournal(on: boolean): Promise<void> {
   const student = await getCurrentStudent();
   db.update(students).set({ advisorUsesJournal: !!on }).where(eq(students.id, student.id)).run();
-  revalidatePath("/settings/connections");
+  revalidatePath("/settings/privacy");
 }
 
 /** The student tapped a suggested action's button: re-check it against their own data, then do it. */

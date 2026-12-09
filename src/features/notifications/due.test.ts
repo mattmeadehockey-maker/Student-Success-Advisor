@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueNotifications, semesterEnd, type DueInput } from "./due";
+import { dueNotifications, NOTIFICATION_CHOICES, semesterEnd, withoutTurnedOff, type DueInput } from "./due";
 
 const D = (s: string) => new Date(`${s}T12:00:00Z`);
 const base: DueInput = {
@@ -87,5 +87,26 @@ describe("deadlines, grades and Canvas", () => {
     expect(dueNotifications({ ...base, canvas: { lastSyncedAt: D("2026-12-19"), lastError: "x" } })[0].title).toBe(
       "The last Canvas sync failed",
     );
+  });
+});
+
+describe("withoutTurnedOff", () => {
+  const due = [
+    { key: "a", kind: "deadline", title: "A", body: null, href: "/" },
+    { key: "b", kind: "grade", title: "B", body: null, href: "/" },
+    { key: "c", kind: "canvas", title: "C", body: null, href: "/" },
+  ] as const;
+
+  it("keeps everything when nothing is turned off", () => {
+    expect(withoutTurnedOff(due, []).map((n) => n.key)).toEqual(["a", "b", "c"]);
+  });
+
+  it("drops the kinds the student turned off", () => {
+    expect(withoutTurnedOff(due, ["grade", "canvas"]).map((n) => n.key)).toEqual(["a"]);
+  });
+
+  it("offers every kind exactly once in Settings", () => {
+    const kinds = NOTIFICATION_CHOICES.map((c) => c.kind).sort();
+    expect(kinds).toEqual(["canvas", "deadline", "grade", "transcript"]);
   });
 });
