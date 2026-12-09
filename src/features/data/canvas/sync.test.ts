@@ -6,6 +6,7 @@ import {
   canvasCourses,
   courses,
   gradeRules,
+  notifications,
   gradingCategories,
   reviewItems,
   students,
@@ -297,5 +298,36 @@ describe("syncCanvas", () => {
     expect(r.errors[0]).toMatch(/token/i);
     expect(r.errors[0]).not.toContain('tok"');
     expect(db.select().from(syncState).get()).toMatchObject({ lastSyncedAt: null, lastError: r.errors[0] });
+  });
+});
+
+describe("score-posted notifications from a sync", () => {
+  it("leaves one for a newly posted score, not for the first import, and respects a turned-off kind", async () => {
+    const canvas = fakeCanvas();
+    canvas.state.labScore = null;
+    await sync(canvas);
+    setCanvasLink(db, { studentId, canvasCourseId: "501", target: { kind: "new" }, now: NOW });
+    await sync(canvas);
+    expect(db.select().from(notifications).all()).toHaveLength(0);
+
+    canvas.state.labScore = 18;
+    await sync(canvas);
+    const saved = db.select().from(notifications).all();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ kind: "grade" });
+    expect(saved[0].title).toMatch(/^Lab 1 posted: 90%\. CHEM 201 now stands at 90\.0% \(A-\)\.$/);
+
+    await sync(canvas); // nothing new
+    expect(db.select().from(notifications).all()).toHaveLength(1);
+
+    db.update(students)
+      .set({ notificationsOff: ["grade"] })
+      .where(eq(students.id, studentId))
+      .run();
+    canvas.state.labScore = null;
+    await sync(canvas);
+    canvas.state.labScore = 17;
+    await sync(canvas);
+    expect(db.select().from(notifications).all()).toHaveLength(1);
   });
 });

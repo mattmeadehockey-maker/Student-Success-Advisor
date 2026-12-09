@@ -2,7 +2,7 @@
  * Saved notifications. No `server-only` import, so tests run it on an in-memory database.
  */
 
-import { and, desc, eq, isNull, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, like, lt, not, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { notifications } from "@/shared/db/schema";
 import type { DueNotification, NotificationKind } from "./due";
@@ -15,6 +15,18 @@ export interface SavedNotification {
   href: string | null;
   createdAt: Date;
   read: boolean;
+}
+
+/** Things that happened once (a score posted) rather than things that are true now; they fade after this long. */
+export const EVENT_KEY_PREFIX = "score:";
+export const EVENT_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Saves a notification about something that happened. Unlike the others it is not resolved when the next pass doesn't list it. */
+export function saveEventNotification(db: Db, studentId: string, n: DueNotification, at = new Date()): void {
+  db.insert(notifications)
+    .values({ studentId, key: n.key, kind: n.kind, title: n.title, body: n.body, href: n.href, createdAt: at })
+    .onConflictDoNothing()
+    .run();
 }
 
 /**
@@ -48,6 +60,19 @@ export function syncNotifications(db: Db, studentId: string, due: readonly DueNo
           eq(notifications.studentId, studentId),
           isNull(notifications.resolvedAt),
           keys.length > 0 ? notInArray(notifications.key, keys) : undefined,
+          // Events stay until they are old, whatever the current pass lists.
+          not(like(notifications.key, `${EVENT_KEY_PREFIX}%`)),
+        ),
+      )
+      .run();
+    tx.update(notifications)
+      .set({ resolvedAt: at })
+      .where(
+        and(
+          eq(notifications.studentId, studentId),
+          isNull(notifications.resolvedAt),
+          like(notifications.key, `${EVENT_KEY_PREFIX}%`),
+          lt(notifications.createdAt, new Date(at.getTime() - EVENT_LIFETIME_MS)),
         ),
       )
       .run();

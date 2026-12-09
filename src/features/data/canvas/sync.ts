@@ -19,6 +19,7 @@ import {
   gradeRules,
   gradingCategories,
   reviewItems,
+  students,
   syllabusDocs,
   syncState,
 } from "@/shared/db/schema";
@@ -35,6 +36,8 @@ import {
 import type { CanvasCourse } from "./types";
 import { CanvasError } from "@/features/data/canvas/errors";
 import { platformName, platformOf, type PlatformId } from "./platforms";
+import { courseSnapshot, scorePostedNotification } from "@/features/notifications/score-posted";
+import { saveEventNotification } from "@/features/notifications/store";
 
 export interface CanvasConfig {
   baseUrl?: string;
@@ -294,6 +297,11 @@ function startDateOf(c: CanvasCourse, tz: string): string | null {
 
 // ---------------------------------------------------------------------------
 
+function studentTurnedOff(db: Db, studentId: string, kind: string): boolean {
+  const row = db.select({ off: students.notificationsOff }).from(students).where(eq(students.id, studentId)).get();
+  return (row?.off ?? []).includes(kind);
+}
+
 export async function syncCanvas(
   db: Db,
   input: {
@@ -339,7 +347,11 @@ export async function syncCanvas(
     const local = loadLocalCourse(db, courseId);
     if (!local) return;
     const plan = reconcileCourse(local, remote, { timezone: tz, now });
+    const before = courseSnapshot(db, courseId);
     applyPlan(db, studentId, courseId, plan, now);
+    // New scores leave one notification for the course saying what they did to the grade (unless turned off).
+    const posted = scorePostedNotification(before, courseSnapshot(db, courseId), now);
+    if (posted && !studentTurnedOff(db, studentId, posted.kind)) saveEventNotification(db, studentId, posted, now);
     result.coursesSynced++;
     result.added += plan.stats.added;
     result.updated += plan.stats.updated;
