@@ -197,6 +197,6 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Admin, Site, "Features used, last 7 days" now also counts What-if, GPA tab, Notifications, Library, Saved chats, Weekly email (unsubscribes), Calendar feed (fetches) and Invites (made). "Plan" is no longer counted but old rows still read. Counts only, no content. Giving it a few days of real use shows which features students keep coming back to.
 - Note: opening a link that already carries a what-if scenario counts as one what-if use. Invites are counted when you make one (the account that signs up through it is not counted, so sign-ups do not look like activity).
 
-## Retention by sign-up week (D2)
+## Retention by sign-up week (D2, live v67)
 
 - [ ] Admin, Scoreboard, "Do they come back?": one row per sign-up week, columns W0 to W8, each cell the share of that week's sign-ups who used a counted feature that week. Percentages are hidden for weeks with fewer than 3 sign-ups (a note says so). Admins are left out. With few students for now, most rows will be blank; it fills in as sign-ups grow.
