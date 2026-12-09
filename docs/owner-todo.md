@@ -119,7 +119,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Use `.scriptsdeploy.ps1` for your next real deploy. It has only been run in dry-run mode (and its refusal on a non-master branch), never as a real deploy, so watch the first one.
 - [ ] It needs the `fly` command, signed in, and Node on your PATH.
 
-## Number check on Advisor answers (K2)
+## Number check on Advisor answers (K2, live v52)
 
 - [ ] With your own Gemini key, ask the Advisor a few grade questions and watch for the small warning line under an answer ("Double-check these numbers"). It should be rare. If it shows up on correct answers, tell me which numbers and I will widen the allowed list (src/features/chat/lib/number-check.ts).
 - [ ] Admin, Feedback shows how many answers got the mark in the last 7 and 30 days. Only the count is kept, never the question.
