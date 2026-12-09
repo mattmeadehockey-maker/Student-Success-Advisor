@@ -167,6 +167,6 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Read `docs/growth/campus-kit.md`: flyer text, a 60-second clip script, three message templates and a channel checklist. Each link carries a `?ref=` code (see I11). Nothing is deployed for this.
 - [ ] Cut the clip from `student-success-advisor-demo.mp4` to the script, and make the QR code from `studentsuccessadvisor.com/babson?ref=flyer`.
 
-## Score-posted alerts (N4)
+## Score-posted alerts (N4, live v60)
 
 - [ ] After your next real Canvas sync that brings in a new score, open Notifications: you should see one line per course like "Quiz 4 posted: 88%. COMM 1000 moved from 91.2% to 91.6% (A-)." It stays for 14 days. A course synced for the first time makes no alert, and it is part of the Grades switch in Settings → Account. Tested with a fake Canvas; not seen with a real one.
