@@ -78,7 +78,7 @@ export function JournalLauncher({ courses, currentSemesterId, entries, timeZone 
         onClick={openPlain}
         aria-label="Open your journal"
         title="Journal: note a busy week, a trip, anything that may affect your grades"
-        className="fixed right-4 bottom-4 z-40 inline-flex size-12 items-center justify-center rounded-full border bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:right-3 max-md:bottom-3 max-md:size-11"
+        className="fixed right-4 bottom-4 z-40 inline-flex size-12 items-center justify-center rounded-full border bg-primary text-primary-foreground shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:hidden"
       >
         <NotebookPen className="size-5" aria-hidden />
       </button>

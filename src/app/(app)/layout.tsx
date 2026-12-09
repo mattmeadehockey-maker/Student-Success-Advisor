@@ -8,6 +8,7 @@ import { isDemoActive, isVisitorDemoActive } from "@/shared/data/demo";
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { ChatLauncher } from "@/features/chat/components/chat-launcher";
+import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
@@ -57,6 +58,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}>
             <ChatLauncher />
           </Suspense>
+          <MobileFab />
           <Suspense fallback={null}>
             <DismissedSync />
           </Suspense>

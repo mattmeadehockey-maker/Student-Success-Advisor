@@ -4,6 +4,7 @@ import { Maximize2, PenSquare, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CHAT_OPEN_EVENT } from "../lib/open-event";
 import { nextVisitCookie } from "../lib/visit";
 import { Composer } from "./composer";
 import { KeyNote, Suggestions } from "./chat-view";
@@ -36,6 +37,12 @@ export function ChatLauncher() {
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  // The phone's single floating button asks for the pop-up this way.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(CHAT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(CHAT_OPEN_EVENT, onOpen);
+  }, []);
   if (pathname === "/") return null;
   const courseId = courseIdOf(pathname);
   const semester = params?.get("semester") ?? undefined;
@@ -57,7 +64,7 @@ export function ChatLauncher() {
         aria-label={open ? "Close Advisor" : "Ask Advisor"}
         aria-expanded={open}
         title="Ask Advisor"
-        className="fixed right-4 bottom-20 z-40 inline-flex size-12 items-center justify-center rounded-full border border-primary/25 bg-card text-primary shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:right-3 max-md:bottom-[4.25rem] max-md:size-11"
+        className="fixed right-4 bottom-20 z-40 inline-flex size-12 items-center justify-center rounded-full border border-primary/25 bg-card text-primary shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:hidden"
       >
         {open ? <X className="size-5" /> : <Sparkles className="size-5" strokeWidth={1.75} />}
       </button>

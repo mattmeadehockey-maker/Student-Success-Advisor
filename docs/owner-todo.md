@@ -183,3 +183,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Weeks on track (N15, live v63)
 
 - Nothing for you to do. The Journal page shows one quiet line, "Weeks on track: N" (finished weeks in a row where everything due was handed in or graded; empty weeks are skipped; no penalty). It is hidden from Settings → Account. It sits on the Journal page because the Habits tab no longer exists.
+
+## One button on phones (M2)
+
+- [ ] On your phone, open any page: one round + button at the bottom right now offers "Ask the Advisor" and "Add to journal". On the Advisor page it goes straight to the journal. Desktop keeps the two round buttons. Checked in the browser at phone width; not tried on a real phone with a home bar.
