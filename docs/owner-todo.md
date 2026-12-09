@@ -147,7 +147,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] After it is live, paste https://studentsuccessadvisor.com into a group chat (iMessage, Slack, Discord) and confirm a card appears with the image and title. Apps cache previews, so if an old blank card shows, try a new chat or add `?x=1` to the link.
 - [ ] The card says "Know where every grade stands" and shows three example questions. Tell me if you want different wording.
 
-## Grades before the syllabus (I4)
+## Grades before the syllabus (I4, live v57)
 
 - Design note: the app already graded a Canvas course from Canvas's assignment groups until a syllabus is confirmed, and replaced them when one is. So no maths or data changed; this step only labels it.
 - [ ] After you connect Canvas with a course that has no syllabus, check the Gradebook card shows a small "From Canvas" tag and the course page says "From Canvas: upload the syllabus to confirm the weights and rules." Both disappear once the syllabus is imported.
