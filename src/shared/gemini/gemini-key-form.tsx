@@ -8,6 +8,7 @@ import { Label } from "@/shared/ui/label";
 import type { ActionResult } from "@/features/courses/actions";
 import { removeGeminiApiKey, saveGeminiApiKey, testGeminiApiKey } from "@/shared/gemini/actions";
 import { cn } from "@/shared/lib/utils";
+import { GoogleDataNote } from "./google-data-note";
 
 /**
  * Paste your own free Gemini API key. It is checked with Google, saved encrypted, and never shown again:
@@ -100,6 +101,9 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
       )}
       <p className="text-xs text-muted-foreground">
         Your key is checked with Google, then stored encrypted on the server and never shown again. Model: {model}.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        <GoogleDataNote />
       </p>
     </form>
   );

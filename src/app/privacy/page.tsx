@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoogleDataNote } from "@/shared/gemini/google-data-note";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -57,9 +58,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key, to read
-              out grading rules and dates. On Google&apos;s free tier, Google may use what it receives to improve its
-              products, so skip the upload if you&apos;re not comfortable with that (you can enter a transcript by
-              hand). We don&apos;t sell or share your data with anyone else.
+              out grading rules and dates. <GoogleDataNote /> Skip the upload if you&apos;re not comfortable with that
+              (you can enter a transcript by hand). We don&apos;t sell or share your data with anyone else.
             </li>
             <li>
               When you ask the Advisor a question, this site first searches your own syllabus text, to-dos, dates,

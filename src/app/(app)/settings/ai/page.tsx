@@ -8,6 +8,7 @@ import { geminiStatus } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { buttonVariants } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { GoogleDataNote } from "@/shared/gemini/google-data-note";
 
 export const metadata: Metadata = { title: "AI key" };
 
@@ -25,7 +26,6 @@ export default function AiKeyPage() {
 }
 
 const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
-const GOOGLE_TERMS_URL = "https://ai.google.dev/gemini-api/terms";
 
 /** A three-step guide ending in the key box: open AI Studio, make a key, paste it and test it. */
 async function KeyCard() {
@@ -80,17 +80,7 @@ async function KeyCard() {
             PDF you upload. Nobody else uses your key, and it is never shown again once saved.
           </p>
           <p>
-            On Google&apos;s free tier, Google may use what it receives to improve its products, so don&apos;t upload
-            anything you wouldn&apos;t want that.{" "}
-            <a
-              href={GOOGLE_TERMS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium underline underline-offset-4"
-            >
-              Google&apos;s Gemini API terms
-            </a>
-            .
+            <GoogleDataNote /> Skip the upload if you wouldn&apos;t want that.
           </p>
         </CardContent>
       </Card>

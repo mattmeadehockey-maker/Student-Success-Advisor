@@ -89,3 +89,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] After deploy: Settings, Privacy, Download my data. Open the ZIP and look at README.txt, data/accounts.json (no password) and
       uploads/ (your syllabus PDFs). Check nothing in it is something you would not want a student to hold.
 - [ ] The export is built in memory, which is fine at this size. If a student ever has hundreds of MB of PDFs, say so and I will stream it.
+
+## Google free-tier notice (P2)
+
+- [ ] Read the sentence once (Settings, AI key, and the Privacy page) and make sure it says what you want. It is in one place: `src/shared/gemini/google-data-note.tsx`.
+- [ ] Google can change its terms. Re-read https://ai.google.dev/gemini-api/terms every few months; the sentence was checked against them on 2026-12-09.
