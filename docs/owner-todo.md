@@ -161,3 +161,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Put a short code on each link you share: `https://studentsuccessadvisor.com/welcome?ref=orientation`, `?ref=finclub`, `?ref=raboard`. Letters, digits, - and _ only, up to 32 characters.
 - [ ] Admin, Scoreboard, "Where sign-ups came from" shows sign-ups by code for the last 7 days, 30 days and all time. A code is remembered for 30 days in a cookie until the person signs up. Only sign-ups made after this release carry a code.
 - Not tried end to end with a real sign-up from a signed-out browser: the cookie, the saved code and the Admin table were each checked separately.
+
+## Campus kit (I9)
+
+- [ ] Read `docs/growth/campus-kit.md`: flyer text, a 60-second clip script, three message templates and a channel checklist. Each link carries a `?ref=` code (see I11). Nothing is deployed for this.
+- [ ] Cut the clip from `student-success-advisor-demo.mp4` to the script, and make the QR code from `studentsuccessadvisor.com/babson?ref=flyer`.

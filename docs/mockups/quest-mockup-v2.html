@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest redesign v2: path home</title>
+<style>
+  :root {
+    --paper: #f7f1e6; --card: #ffffff; --ink: #3b3a36; --soft: #8a867b; --edge: #e4ddcc; --edge-d: #cfc6af;
+    --chem: #ee6a5a; --chem-d: #bd4638;
+    --econ: #4c7be0; --econ-d: #3258b3;
+    --mkt: #b162c9; --mkt-d: #8a43a1;
+    --math: #e0a02c; --math-d: #b07a14;
+    --gold: #f2b134; --gold-d: #c58912; --lock: #e6e1d3; --lock-d: #cfc8b4;
+    --go: #1f9e94; --go-d: #157369;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Nunito", "Varela Round", "Segoe UI Variable Display", system-ui, sans-serif; font-weight: 700; }
+  .app { display: grid; grid-template-columns: 210px minmax(0, 1fr) 330px; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } nav, aside { display: none; } }
+
+  nav { position: sticky; top: 0; height: 100vh; padding: 20px 0; border-right: 2px solid var(--edge); padding-right: 18px; }
+  .logo { font-weight: 900; font-size: 22px; color: var(--go); letter-spacing: -.5px; margin: 0 0 26px 10px; }
+  .nav a { display: flex; align-items: center; gap: 14px; padding: 11px 12px; margin-bottom: 4px; border: 2px solid transparent; border-radius: 14px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); cursor: pointer; }
+  .nav a.on { background: #e3f4f2; border-color: #9ad3cd; color: var(--go-d); }
+  .nav svg { width: 26px; height: 26px; flex: none; }
+
+  .unit { position: sticky; top: 14px; z-index: 4; display: flex; align-items: center; justify-content: space-between; margin: 26px 0 8px; padding: 14px 18px; border-radius: 22px; color: #fff; background: var(--go); box-shadow: 0 5px 0 var(--go-d); }
+  .unit.gold { background: var(--gold); box-shadow: 0 5px 0 var(--gold-d); }
+  .unit.gray { background: #b9b29c; box-shadow: 0 5px 0 #968f79; }
+  .unit small { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+  .unit b { font-size: 19px; font-weight: 900; }
+  .unit .btn { background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.55); border-radius: 12px; color: #fff; padding: 8px 12px; font: inherit; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+
+  .trail { position: relative; display: flex; flex-direction: column; align-items: center; padding: 64px 0 10px; }
+  .row { position: relative; height: 112px; width: 100%; display: flex; justify-content: center; align-items: flex-start; }
+  .node { position: relative; width: 74px; height: 70px; border-radius: 28px; border: 0; cursor: pointer; display: grid; place-items: center; color: #fff; transition: transform .1s, box-shadow .1s; }
+  .node.big { width: 92px; height: 86px; border-radius: 34px; }
+  .node svg { width: 32px; height: 32px; }
+  .node:active { transform: translateY(5px); box-shadow: 0 0 0 transparent !important; }
+  .node .lbl { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--soft); white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; pointer-events: none; }
+  .node .lbl.hot { color: var(--ink); }
+  .node.locked { background: var(--lock); color: #b3ac97; box-shadow: 0 6px 0 var(--lock-d); cursor: default; }
+  .node.open { background: var(--card); border: 3px solid var(--c); color: var(--c); box-shadow: 0 6px 0 var(--c-d); }
+  .node.done { background: var(--c); box-shadow: 0 6px 0 var(--c-d); }
+  .node.current { background: var(--c); box-shadow: 0 6px 0 var(--c-d), 0 0 0 7px var(--paper), 0 0 0 10px color-mix(in srgb, var(--c) 40%, var(--paper)); }
+  .stars { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); display: flex; gap: 1px; pointer-events: none; }
+  .stars svg { width: 15px; height: 15px; }
+  .stars svg:nth-child(2) { margin-top: -5px; }
+  .start { position: absolute; top: -50px; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 12px; font-size: 13px; font-weight: 900; letter-spacing: .06em; color: var(--c); box-shadow: 0 3px 0 var(--edge); animation: bob 1.4s infinite ease-in-out; pointer-events: none; white-space: nowrap; }
+  .start::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; background: #fff; border-right: 2px solid var(--edge); border-bottom: 2px solid var(--edge); transform: translateX(-50%) rotate(45deg); }
+  @keyframes bob { 50% { transform: translateX(-50%) translateY(-5px); } }
+
+  .mascot { position: absolute; width: 110px; right: 4%; pointer-events: none; }
+  .speech { position: absolute; right: 2%; width: 190px; background: #fff; border: 2px solid var(--edge); border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.35; }
+  .speech::after { content: ""; position: absolute; left: -8px; top: 22px; width: 12px; height: 12px; background: #fff; border-left: 2px solid var(--edge); border-bottom: 2px solid var(--edge); transform: rotate(45deg); }
+
+  .sheet { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 140%); width: min(520px, 92vw); background: #fff; border: 2px solid var(--edge); border-radius: 20px; box-shadow: 0 6px 0 var(--edge); padding: 18px 20px; z-index: 20; transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
+  .sheet.show { transform: translate(-50%, 0); }
+  .sheet h3 { margin: 0; font-size: 20px; font-weight: 900; }
+  .sheet p { margin: 6px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.4; }
+  .chips { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip { border: 2px solid var(--edge); border-radius: 10px; padding: 4px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
+  .big-btn { width: 100%; border: 0; border-radius: 14px; padding: 14px; font: inherit; font-weight: 900; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--go); box-shadow: 0 5px 0 var(--go-d); cursor: pointer; }
+  .big-btn:active { transform: translateY(5px); box-shadow: none; }
+  .big-btn.ghost { background: #fff; color: var(--soft); border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); margin-top: 10px; padding: 11px; }
+
+  aside { position: sticky; top: 0; height: 100vh; padding: 20px 0; overflow: auto; }
+  .card { background: var(--card); border: 2px solid var(--edge); border-radius: 24px; padding: 16px; margin-bottom: 16px; }
+  .card h4 { margin: 0 0 12px; font-size: 17px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+  .card h4 span { font-size: 12px; color: var(--soft); text-transform: uppercase; letter-spacing: .06em; }
+  .streak { display: flex; align-items: center; gap: 12px; }
+  .streak .n { font-size: 36px; font-weight: 900; color: #f08a1c; line-height: 1; }
+  .streak .t { font-size: 13px; color: var(--soft); }
+  .week { display: flex; justify-content: space-between; margin-top: 14px; }
+  .week div { text-align: center; font-size: 11px; color: var(--soft); text-transform: uppercase; }
+  .week i { display: grid; place-items: center; width: 30px; height: 30px; margin: 4px auto 0; border-radius: 50%; background: var(--lock); }
+  .week i.on { background: #f5a63a; }
+  .week i.today { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--edge-d); background: #fff; border: 2px dashed var(--edge-d); }
+  .week svg { width: 16px; height: 16px; }
+  .q { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 2px solid var(--paper); }
+  .q:first-of-type { border-top: 0; }
+  .q .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .q .tt { font-size: 14px; font-weight: 800; }
+  .prog { position: relative; height: 16px; border-radius: 9px; background: var(--lock); margin-top: 6px; overflow: hidden; }
+  .prog i { position: absolute; inset: 0 auto 0 0; background: var(--gold); border-radius: 9px; transition: width .5s; }
+  .prog i::after { content: ""; position: absolute; left: 6px; right: 6px; top: 3px; height: 4px; background: rgba(255,255,255,.4); border-radius: 3px; }
+  .prog span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.2); }
+  .goal { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; }
+  .goal b { color: var(--c); font-weight: 900; }
+  .goal .st { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--go-d); }
+  .goal .st.risk { color: var(--chem-d); }
+  .tones { display: flex; gap: 6px; }
+  .tones button { flex: 1; border: 2px solid var(--edge); background: #fff; border-radius: 10px; padding: 6px; font: inherit; font-size: 12px; color: var(--soft); cursor: pointer; }
+  .tones button.on { border-color: var(--go); color: var(--go-d); background: #e9f7ee; }
+  .pop { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); opacity: 0; font-size: 34px; font-weight: 900; color: var(--gold-d); pointer-events: none; z-index: 30; transition: all .6s; text-shadow: 0 3px 0 #fff; }
+  .pop.go { opacity: 1; transform: translate(-50%, -140%) scale(1); }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="logo">advisor</div>
+    <div class="nav">
+      <a class="on"><svg viewBox="0 0 32 32"><path d="M4 16 16 5l12 11v11a1 1 0 0 1-1 1h-7v-8h-8v8H5a1 1 0 0 1-1-1z" fill="#35b36b"/></svg>Today</a>
+      <a><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="4" fill="#2f9be0"/><rect x="4" y="6" width="24" height="7" rx="3" fill="#1f78b4"/><rect x="9" y="17" width="5" height="4" rx="1" fill="#fff"/><rect x="18" y="17" width="5" height="4" rx="1" fill="#fff"/></svg>Calendar</a>
+      <a><svg viewBox="0 0 32 32"><rect x="5" y="17" width="6" height="11" rx="2" fill="#a46bde"/><rect x="13" y="9" width="6" height="19" rx="2" fill="#a46bde"/><rect x="21" y="4" width="6" height="24" rx="2" fill="#7f49b8"/></svg>Progress</a>
+      <a><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="9" fill="#b9b29c"/><circle cx="16" cy="16" r="4" fill="#fbf7ef"/></svg>Settings</a>
+    </div>
+  </nav>
+
+  <main>
+    <div class="unit gray"><div><small>Cleared</small><b>Weeks 1 to 11</b></div><button class="btn">Review</button></div>
+    <div class="trail" id="past"></div>
+    <div class="unit"><div><small>This week</small><b>Dec 7 to Dec 13</b></div><button class="btn">Guidebook</button></div>
+    <div class="trail" id="week1"></div>
+    <div class="unit"><div><small>Next week</small><b>Dec 14 to Dec 20</b></div><button class="btn">Guidebook</button></div>
+    <div class="trail" id="week2"></div>
+    <div class="unit gold"><div><small>Boss rewards</small><b>Finals</b></div><button class="btn">Goals</button></div>
+    <div class="trail" id="finals"></div>
+    <div style="height:140px"></div>
+  </main>
+
+  <aside>
+    <div class="card">
+      <div class="streak">
+        <svg width="46" height="46" viewBox="0 0 32 32"><path d="M16 2c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 3-8 1 2 2 3 3 3 0-4-1-8 2-12z" fill="#f5a63a"/><path d="M16 13c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 .8 1 1 1.4 1.5 1.4 0-2-.5-3.4.5-5.4z" fill="#ffd36b"/></svg>
+        <div><div class="n" id="streakN">6</div><div class="t">day streak</div></div>
+      </div>
+      <div class="week" id="week"></div>
+    </div>
+
+    <div class="card">
+      <h4>Daily quests <span id="qtime">11 hrs</span></h4>
+      <div id="quests"></div>
+    </div>
+
+    <div class="card">
+      <h4>Course goals <span>Spring '27 path</span></h4>
+      <div id="goals"></div>
+    </div>
+
+    <div class="card">
+      <h4>Companion voice</h4>
+      <div class="tones" id="tones"><button data-t="coach" class="on">Coach</button><button data-t="witty">Witty</button><button data-t="plain">Plain</button></div>
+    </div>
+  </aside>
+</div>
+
+<div class="sheet" id="sheet">
+  <h3 id="sTitle"></h3>
+  <p id="sBody"></p>
+  <div class="chips" id="sChips"></div>
+  <button class="big-btn" id="sGo">Start +40 XP</button>
+  <button class="big-btn ghost" id="sClose">Not now</button>
+</div>
+<div class="pop" id="pop"></div>
+
+<script>
+const COL = { CHEM: "chem", ECON: "econ", MKT: "mkt", MATH: "math" };
+const NAME = { CHEM: "CHEM 201", ECON: "ECON 101", MKT: "MKT 2100", MATH: "MATH 150" };
+const icons = {
+  lab: '<svg viewBox="0 0 32 32"><path d="M12 4h8v2h-1v7l7 11a3 3 0 0 1-2.600 4.500H8.600A3 3 0 0 1 6 24l7-11V6h-1z" fill="currentColor"/></svg>',
+  exam: '<svg viewBox="0 0 32 32"><path d="M6 4h14l6 6v18H6z" fill="currentColor"/><path d="M20 4v6h6" fill="rgba(255,255,255,.45)"/><path d="M11 17h10M11 22h7" stroke="rgba(255,255,255,.8)" stroke-width="2.500" stroke-linecap="round"/></svg>',
+  task: '<svg viewBox="0 0 32 32"><path d="M6 26l1.500-7L21 5.500a2.500 2.500 0 0 1 3.500 0l2 2a2.500 2.500 0 0 1 0 3.500L13 24.500z" fill="currentColor"/><path d="M6 28h20" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/></svg>',
+  check: '<svg viewBox="0 0 32 32"><path d="M6 17l7 7 13-14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  trophy: '<svg viewBox="0 0 32 32"><path d="M9 4h14v8a7 7 0 0 1-14 0z" fill="currentColor"/><path d="M9 7H4v2a5 5 0 0 0 5 5M23 7h5v2a5 5 0 0 1-5 5" fill="none" stroke="currentColor" stroke-width="2.500"/><rect x="14" y="19" width="4" height="5" fill="currentColor"/><rect x="9" y="24" width="14" height="4" rx="2" fill="currentColor"/></svg>',
+  lock: '<svg viewBox="0 0 32 32"><rect x="7" y="14" width="18" height="14" rx="3" fill="currentColor"/><path d="M11 14v-3a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
+};
+const star = (on) => `<svg viewBox="0 0 24 24"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.8z" fill="${on ? "#f5b82e" : "#d9d2bd"}" stroke="${on ? "#c98d0a" : "#c0b8a0"}" stroke-width="1.500"/></svg>`;
+// [course, title, weight %, kind, state, detail, stars]
+const data = {
+  past: [["CHEM","Midterm",22,"exam","done","74%",1],["ECON","Midterm 1",20,"exam","done","89%",2],["MKT","Case 2",10,"task","done","92%",3],["MATH","Exam 2",20,"exam","done","88%",2]],
+  week1: [["CHEM","Lab 3",5,"lab","current","Due Thu"],["MATH","Problem set 6",5,"task","open","Due Wed"],["MKT","Pitch",15,"task","open","Due Fri"]],
+  week2: [["ECON","Midterm 2",20,"exam","open","Mon Dec 14"],["CHEM","Quiz 3",5,"task","locked",""],["MKT","Case 3",10,"task","locked",""]],
+  finals: [["CHEM","Final",30,"trophy","locked",""],["ECON","Final",25,"trophy","locked",""],["MATH","Final",25,"trophy","locked",""],["MKT","Final project",30,"trophy","locked",""]],
+};
+const offs = [0, 56, 88, 56, 0, -56, -88, -56];
+const why = {
+  "CHEM Lab 3": "CHEM is 1.1 points under your B+ goal and this is the cheapest way to close the gap. About 40 minutes.",
+  "MATH Problem set 6": "Quick win. 5% of the grade and an easy streak keeper.",
+  "MKT Pitch": "Worth 15%. Start the outline this week so Friday isn't a scramble.",
+  "ECON Midterm 2": "The biggest weight coming up. Three focused sessions beat one all-nighter.",
+};
+let xp = 0, quests = [
+  { t: "Finish 1 assignment", n: 0, of: 1, c: "var(--go)", ic: icons.task },
+  { t: "Plan tomorrow", n: 0, of: 1, c: "var(--econ)", ic: icons.exam },
+  { t: "Study 45 minutes", n: 15, of: 45, c: "var(--mkt)", ic: icons.lab },
+];
+const voice = {
+  coach: { hi: "6 days in a row. Lab 3 is your best next step!", done: "Nice. That's a real step toward B+." },
+  witty: { hi: "Streak: 6. Lab 3: 0. One of those is about to change.", done: "Look at you, being productive on purpose." },
+  plain: { hi: "Next: CHEM Lab 3, due Thursday.", done: "Lab 3 recorded. CHEM goal gap unchanged until it is graded." },
+};
+let tone = "coach", active = null;
+const $ = (s) => document.querySelector(s);
+
+function mascot(h) {
+  const lv = Math.min(3, 1 + done()); // leaves grow as quests are finished
+  const leaves = [
+    '<path d="M60 40C60 22 70 10 86 8 88 24 78 38 60 40z" fill="#5cc27a"/><path d="M60 40C60 22 50 10 34 8 32 24 42 38 60 40z" fill="#3fa862"/>',
+    '<path d="M60 22C60 8 66 0 78 -4 80 8 72 18 60 22z" fill="#7ad68f"/>',
+    '<path d="M60 22C60 8 54 0 42 -4 40 8 48 18 60 22z" fill="#52b872"/>'
+  ].slice(0, lv).join("");
+  return `<svg class="mascot" style="top:${h}px" viewBox="0 -10 120 140">
+  <ellipse cx="60" cy="122" rx="36" ry="6" fill="#00000014"/>
+  <path d="M60 52V38" stroke="#3a8f57" stroke-width="5" stroke-linecap="round"/>
+  ${leaves}
+  <path d="M22 78c0-22 16-30 38-30s38 8 38 30c0 24-14 42-38 42S22 102 22 78z" fill="#f3d9b4"/>
+  <path d="M26 96c8 14 20 22 34 22s26-8 34-22c-8 6-20 10-34 10S34 102 26 96z" fill="#e6c395"/>
+  <circle cx="44" cy="76" r="6.500" fill="#3b3a36"/><circle cx="76" cy="76" r="6.500" fill="#3b3a36"/>
+  <circle cx="46" cy="73.500" r="2.200" fill="#fff"/><circle cx="78" cy="73.500" r="2.200" fill="#fff"/>
+  <ellipse cx="36" cy="88" rx="6" ry="4" fill="#f09a8a" opacity=".7"/><ellipse cx="84" cy="88" rx="6" ry="4" fill="#f09a8a" opacity=".7"/>
+  <path d="M53 90q7 6 14 0" stroke="#3b3a36" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+function done() { return Object.values(data).flat().filter((n) => n[4] === "done" && n[6] === 3).length - 1; }
+
+function render() {
+  for (const sec of ["past", "week1", "week2", "finals"]) {
+    const el = $("#" + sec); el.innerHTML = "";
+    data[sec].forEach((n, i) => {
+      const [c, title, w, kind, st, det, stars] = n, big = w >= 20 || kind === "trophy";
+      const row = document.createElement("div"); row.className = "row";
+      row.style.paddingLeft = (offs[i % 8] > 0 ? offs[i % 8] * 2 : 0) + "px";
+      row.style.paddingRight = (offs[i % 8] < 0 ? -offs[i % 8] * 2 : 0) + "px";
+      const b = document.createElement("button");
+      b.className = `node ${st} ${big ? "big" : ""}`;
+      b.style.setProperty("--c", `var(--${COL[c]})`); b.style.setProperty("--c-d", `var(--${COL[c]}-d)`);
+      b.innerHTML = (st === "current" ? '<div class="start">START</div>' : "") + (st === "locked" && kind !== "trophy" ? icons.lock : st === "done" ? icons.check : icons[kind]) +
+        (stars ? `<div class="stars">${star(stars > 1)}${star(stars > 2)}${star(stars > 0)}</div>` : "") +
+        `<div class="lbl ${st === "current" ? "hot" : ""}">${c} · ${title}</div>`;
+      if (stars) b.querySelector(".stars").innerHTML = star(stars >= 1) + star(stars >= 2) + star(stars >= 3);
+      if (st === "done" || st === "locked") b.onclick = () => (st === "done" ? openSheet(n, true) : null);
+      else b.onclick = () => openSheet(n);
+      row.appendChild(b);
+      if (sec === "week1" && i === 0) row.insertAdjacentHTML("beforeend", `<div class="speech" style="top:10px">${voice[tone].hi}</div>`);
+      el.appendChild(row);
+    });
+    if (sec === "week1") el.insertAdjacentHTML("beforeend", mascot(150).replace("right:4%", "right:3%"));
+  }
+  $("#quests").innerHTML = quests.map((q) => `<div class="q"><div class="ic" style="background:${q.c};color:#fff">${q.ic.replace("<svg", '<svg width="24" height="24"')}</div>
+    <div style="flex:1"><div class="tt">${q.t}</div><div class="prog"><i style="width:${(q.n / q.of) * 100}%"></i><span>${q.n} / ${q.of}</span></div></div></div>`).join("");
+  $("#goals").innerHTML = [["CHEM","B+",78.4,1],["ECON","A-",91.2],["MKT","A",94],["MATH","B",85.5]].map(([c, g, v, r]) =>
+    `<div class="goal" style="--c:var(--${COL[c]})"><b>${c}</b><div><div class="prog" style="height:10px;margin:0"><i style="width:${v}%;background:var(--${COL[c]})"></i></div></div><span class="st ${r ? "risk" : ""}">${r ? "Close it" : "On track"} · ${g}</span></div>`).join("");
+  $("#week").innerHTML = ["M","T","W","T","F","S","S"].map((d, i) => `<div>${d}<i class="${i < 6 ? "on" : "today"}">${i < 6 ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</i></div>`).join("");
+}
+
+function openSheet(n, review) {
+  active = n; const [c, title, w, , , det] = n, key = c + " " + title;
+  $("#sTitle").textContent = NAME[c] + " · " + title;
+  $("#sBody").textContent = review ? `Scored ${det}. Worth ${w}% of your grade.` : why[key] || "Worth " + w + "% of your grade.";
+  $("#sChips").innerHTML = `<span class="chip">${w}% of grade</span>` + (det && !review ? `<span class="chip">${det}</span>` : "") + (review ? "" : '<span class="chip">+40 XP</span>');
+  $("#sGo").style.display = review ? "none" : "block"; $("#sClose").textContent = review ? "Close" : "Not now";
+  $("#sheet").classList.add("show");
+}
+$("#sClose").onclick = () => $("#sheet").classList.remove("show");
+$("#sGo").onclick = () => {
+  $("#sheet").classList.remove("show");
+  const n = active; n[4] = "done"; n[6] = 3; n[5] = "Submitted";
+  const next = data.week1.find((x) => x[4] === "open"); if (next) next[4] = "current";
+  quests[0].n = 1; quests[2].n = Math.min(45, quests[2].n + 15); xp += 40; render();
+  const p = $("#pop"); p.textContent = "+40 XP"; p.classList.add("go"); setTimeout(() => p.classList.remove("go"), 900);
+  $(".speech") && ($(".speech").textContent = voice[tone].done);
+};
+$("#tones").onclick = (e) => { if (!e.target.dataset.t) return; tone = e.target.dataset.t; document.querySelectorAll("#tones button").forEach((b) => b.classList.toggle("on", b === e.target)); render(); };
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest redesign: map style mockups</title>
+<style>
+  :root {
+    --bg: #0f1724; --panel: #172033; --panel2: #1d2940; --line: #2b3a57; --text: #e8edf6; --muted: #8fa0bd;
+    --teal: #4fd1b5; --amber: #f5b95f; --rose: #f0707f; --blue: #6ea8ff; --violet: #a68bff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .pill { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; color: var(--muted); font-size: 12px; }
+  .pill b { color: var(--text); }
+  .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px 24px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .companion { display: flex; gap: 12px; margin-bottom: 16px; }
+  .orb { flex: none; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b9fff0, var(--teal) 55%, #1f7f6b); box-shadow: 0 0 18px #4fd1b566; }
+  .bubble { background: var(--panel2); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .tones { display: flex; gap: 6px; margin: 0 0 14px; }
+  .tones button { flex: 1; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 5px; font-size: 12px; cursor: pointer; }
+  .tones button.on { border-color: var(--teal); color: var(--teal); }
+  .quest { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; background: var(--panel2); cursor: pointer; transition: .2s; }
+  .quest:hover { border-color: var(--teal); }
+  .quest.done { opacity: .5; }
+  .quest.done .check { background: var(--teal); border-color: var(--teal); }
+  .check { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 2px; display: grid; place-items: center; font-size: 12px; color: #0f1724; }
+  .quest .t { font-weight: 600; }
+  .quest .why { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .xp { margin-left: auto; color: var(--amber); font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .bar { height: 8px; border-radius: 6px; background: var(--panel2); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue)); transition: width .5s; }
+  .stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .views { display: flex; gap: 8px; margin-bottom: 14px; }
+  .views button { background: var(--panel); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 8px 16px; cursor: pointer; font-size: 13px; }
+  .views button.on { color: var(--text); border-color: var(--teal); background: var(--panel2); }
+  .stage { min-height: 560px; position: relative; }
+  svg text { font-family: inherit; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .tip { position: absolute; pointer-events: none; background: #0b1220; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; display: none; z-index: 5; max-width: 220px; }
+  .pulse { animation: pulse 2s infinite ease-in-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .6; } }
+  .tree { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .branch h3 { margin: 0 0 4px; font-size: 14px; }
+  .branch .meta { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .tile { position: relative; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); margin-bottom: 18px; font-size: 12px; cursor: default; }
+  .tile::after { content: ""; position: absolute; left: 50%; bottom: -18px; height: 18px; border-left: 2px solid var(--line); }
+  .tile:last-child::after { display: none; }
+  .tile.done { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--panel2)); }
+  .tile.next { border-color: var(--amber); box-shadow: 0 0 0 3px #f5b95f22; }
+  .tile.future { opacity: .55; }
+  .tile.boss { border-style: dashed; }
+  .tile b { display: block; font-size: 13px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Student Success Advisor · Quest redesign (mockup, demo data)</h1>
+  <span class="spacer"></span>
+  <span class="pill">Streak <b>6 days</b></span>
+  <span class="pill">Level <b>3</b> · Midterm Climber</span>
+</header>
+<main>
+  <aside>
+    <div class="card" style="margin-bottom:16px">
+      <div class="companion">
+        <div class="orb"></div>
+        <div class="bubble" id="bubble"></div>
+      </div>
+      <div class="tones" id="tones">
+        <button data-t="coach" class="on">Coach</button>
+        <button data-t="witty">Witty</button>
+        <button data-t="neutral">Neutral</button>
+      </div>
+      <h2>Today's quests</h2>
+      <div id="quests"></div>
+      <div class="bar"><i id="xpbar" style="width:62%"></i></div>
+      <div class="stats"><span id="xplabel">620 / 1000 XP</span><span>Level 4 at 1000</span></div>
+    </div>
+    <div class="card">
+      <h2>Semester health</h2>
+      <div id="health"></div>
+    </div>
+  </aside>
+  <section>
+    <div class="views" id="views">
+      <button data-v="path" class="on">A · Path</button>
+      <button data-v="orbit">B · Constellation</button>
+      <button data-v="tree">C · Skill tree</button>
+    </div>
+    <div class="card stage" id="stage"></div>
+    <div class="legend">
+      <span style="--c:var(--teal)">Conquered</span>
+      <span style="--c:var(--amber)">Next up</span>
+      <span style="--c:#4a5a78">Ahead</span>
+      <span style="--c:var(--rose)">At risk</span>
+    </div>
+    <p class="note">Hover nodes for details. Click a quest to complete it and watch XP move. Every view uses the same data, so only the metaphor changes.</p>
+  </section>
+</main>
+
+<script>
+const C = { CHEM: "#f0707f", ECON: "#6ea8ff", MKT: "#a68bff", MATH: "#4fd1b5" };
+const courses = [
+  { id: "CHEM", name: "CHEM 201", goal: "B+", now: 78.4, health: "risk", items: [
+    ["Lab 1", 5, "done", "92%"], ["Quiz 1", 5, "done", "70%"], ["Midterm", 22, "done", "74%"],
+    ["Lab 3", 5, "next", "due Thu"], ["Quiz 3", 5, "future"], ["Final", 30, "boss"] ]},
+  { id: "ECON", name: "ECON 101", goal: "A-", now: 91.2, health: "ok", items: [
+    ["HW 1", 5, "done", "100%"], ["Midterm 1", 20, "done", "89%"], ["HW 3", 5, "done", "95%"],
+    ["Midterm 2", 20, "next", "Mon"], ["Paper", 10, "future"], ["Final", 25, "boss"] ]},
+  { id: "MKT", name: "MKT 2100", goal: "A", now: 94.0, health: "ok", items: [
+    ["Case 1", 10, "done", "96%"], ["Case 2", 10, "done", "92%"], ["Pitch", 15, "next", "Fri"],
+    ["Case 3", 10, "future"], ["Final project", 30, "boss"] ]},
+  { id: "MATH", name: "MATH 150", goal: "B", now: 85.5, health: "ok", items: [
+    ["Exam 1", 20, "done", "82%"], ["Exam 2", 20, "done", "88%"], ["PS 6", 5, "next", "Wed"],
+    ["Exam 3", 20, "future"], ["Final", 25, "boss"] ]},
+];
+const quests = [
+  { t: "Finish CHEM Lab 3", why: "Due Thu, 5% of grade, and CHEM is the only course below goal", xp: 40 },
+  { t: "Study 45 min for ECON Midterm 2", why: "Worth 20%, three days out: highest impact per hour", xp: 60 },
+  { t: "Plan tomorrow", why: "Planning days keep your streak alive", xp: 15 },
+];
+const voices = {
+  coach: ["You're on a 6-day streak. CHEM Lab 3 is today's best move: small effort, real payoff.", "Nice work on that Econ midterm. Let's keep the momentum."],
+  witty: ["Six days in a row. Your streak is more reliable than the campus Wi-Fi. CHEM Lab 3 next.", "CHEM is the one dragging its feet. Let's persuade it with a Lab 3."],
+  neutral: ["Streak: 6 days. Priority today: CHEM Lab 3 (5% of grade, due Thursday).", "CHEM 201 is 1.1 points under your B+ goal."],
+};
+let tone = "coach", xp = 620;
+const $ = (s) => document.querySelector(s);
+const col = (c, st) => (st === "future" ? "#4a5a78" : st === "next" ? "#f5b95f" : C[c.id]);
+
+function renderSide() {
+  $("#bubble").textContent = voices[tone][0];
+  $("#quests").innerHTML = quests.map((q, i) =>
+    `<div class="quest ${q.done ? "done" : ""}" data-i="${i}"><div class="check">${q.done ? "&#10003;" : ""}</div>
+     <div><div class="t">${q.t}</div><div class="why">${q.why}</div></div><div class="xp">+${q.xp}</div></div>`).join("");
+  $("#xpbar").style.width = Math.min(100, xp / 10) + "%";
+  $("#xplabel").textContent = xp + " / 1000 XP";
+  $("#health").innerHTML = courses.map((c) => {
+    const pct = Math.round(c.items.filter((i) => i[2] === "done").reduce((a, i) => a + i[1], 0));
+    const bad = c.health === "risk";
+    return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><b style="color:${C[c.id]}">${c.name}</b>
+      <span style="color:${bad ? "var(--rose)" : "var(--teal)"}">${bad ? "At risk" : "On track"} · goal ${c.goal}</span></div>
+      <div class="bar"><i style="width:${pct * 1.4}%;background:${C[c.id]}"></i></div>
+      <div class="stats"><span>${c.now}% now</span><span>${pct}% of grade graded</span></div></div>`;
+  }).join("");
+}
+
+const stage = $("#stage");
+const tip = document.createElement("div"); tip.className = "tip"; stage.appendChild(tip);
+function showTip(e, html) {
+  const r = stage.getBoundingClientRect();
+  tip.innerHTML = html; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 230) + "px";
+  tip.style.top = e.clientY - r.top + 14 + "px";
+}
+const tipHtml = (c, it) => `<b>${c.name} · ${it[0]}</b><br>${it[1]}% of grade<br>${it[3] || (it[2] === "boss" ? "Boss: the final" : "Not yet")}`;
+const bind = (el, c, it) => { el.addEventListener("mousemove", (e) => showTip(e, tipHtml(c, it))); el.addEventListener("mouseleave", () => (tip.style.display = "none")); };
+const NS = "http://www.w3.org/2000/svg";
+const mk = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
+
+function viewPath() {
+  stage.innerHTML = ""; stage.appendChild(tip);
+  const svg = mk("svg", { viewBox: "0 0 760 540", width: "100%" }, stage);
+  const d = "M40 70 C 300 20, 460 120, 380 190 S 120 250, 260 320 S 640 340, 600 420 S 360 480, 700 500";
+  const path = mk("path", { d, fill: "none", stroke: "#2b3a57", "stroke-width": 14, "stroke-linecap": "round" }, svg);
+  mk("path", { d, fill: "none", stroke: "#0f1724", "stroke-width": 4, "stroke-dasharray": "2 10", "stroke-linecap": "round" }, svg);
+  const all = [];
+  courses.forEach((c) => c.items.forEach((it, i) => all.push({ c, it, k: i / c.items.length + courses.indexOf(c) * 0.003 })));
+  all.sort((a, b) => a.k - b.k);
+  const len = path.getTotalLength();
+  all.forEach((n, i) => {
+    const p = path.getPointAtLength((len * (i + 0.5)) / all.length);
+    const boss = n.it[2] === "boss", r = boss ? 15 : 9 + n.it[1] / 5;
+    const g = mk("g", { style: "cursor:pointer" }, svg);
+    if (n.it[2] === "next") mk("circle", { cx: p.x, cy: p.y, r: r + 6, fill: "none", stroke: "#f5b95f", "stroke-width": 2, class: "pulse" }, g);
+    mk("circle", { cx: p.x, cy: p.y, r, fill: n.it[2] === "future" || boss ? "#172033" : col(n.c, n.it[2]), stroke: boss ? C[n.c.id] : col(n.c, n.it[2]), "stroke-width": 3, "stroke-dasharray": boss ? "4 3" : "" }, g);
+    if (boss) mk("text", { x: p.x, y: p.y + 4, "text-anchor": "middle", fill: C[n.c.id], "font-size": 11, "font-weight": 700 }, g).textContent = "F";
+    if (n.it[2] === "next" || boss) mk("text", { x: p.x, y: p.y - r - 8, "text-anchor": "middle", fill: "#e8edf6", "font-size": 11 }, g).textContent = n.c.id + " " + n.it[0];
+    bind(g, n.c, n.it);
+  });
+  mk("text", { x: 40, y: 50, fill: "#8fa0bd", "font-size": 12 }, svg).textContent = "Week 1";
+  mk("text", { x: 640, y: 530, fill: "#8fa0bd", "font-size": 12 }, svg).textContent = "Finals week";
+}
+
+function viewOrbit() {
+  stage.innerHTML = ""; stage.appendChild(tip);
+  const svg = mk("svg", { viewBox: "0 0 760 540", width: "100%" }, stage);
+  for (let i = 0; i < 70; i++) mk("circle", { cx: (i * 137) % 760, cy: (i * 91) % 540, r: ((i * 7) % 3) / 3 + 0.4, fill: "#3b4b6b" }, svg);
+  const centers = [[190, 150], [570, 150], [190, 390], [570, 390]];
+  courses.forEach((c, ci) => {
+    const [cx, cy] = centers[ci], g = mk("g", {}, svg);
+    mk("circle", { cx, cy, r: 28, fill: C[c.id], opacity: c.health === "risk" ? 0.9 : 0.75 }, g);
+    mk("circle", { cx, cy, r: 44, fill: "none", stroke: C[c.id], opacity: 0.25 }, g);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle", fill: "#0f1724", "font-size": 12, "font-weight": 700 }, g).textContent = c.id;
+    const pts = [];
+    c.items.forEach((it, i) => {
+      const a = (i / c.items.length) * Math.PI * 2 - Math.PI / 2, rr = it[2] === "boss" ? 110 : 82 + (i % 2) * 14;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; pts.push([x, y, it]);
+    });
+    pts.forEach(([x, y, it], i) => {
+      const prev = i === 0 ? [cx, cy] : pts[i - 1];
+      mk("line", { x1: prev[0], y1: prev[1], x2: x, y2: y, stroke: it[2] === "future" || it[2] === "boss" ? "#2b3a57" : C[c.id], "stroke-width": 1.5, opacity: 0.7 }, svg);
+    });
+    pts.forEach(([x, y, it]) => {
+      const n = mk("g", { style: "cursor:pointer" }, svg), boss = it[2] === "boss";
+      if (it[2] === "next") mk("circle", { cx: x, cy: y, r: 11, fill: "none", stroke: "#f5b95f", class: "pulse" }, n);
+      mk("circle", { cx: x, cy: y, r: boss ? 12 : 4 + it[1] / 5, fill: it[2] === "done" ? C[c.id] : it[2] === "next" ? "#f5b95f" : "#172033", stroke: boss ? C[c.id] : col(c, it[2]), "stroke-width": 2, "stroke-dasharray": boss ? "3 2" : "" }, n);
+      bind(n, c, it);
+    });
+    mk("text", { x: cx, y: cy + 140, "text-anchor": "middle", fill: "#8fa0bd", "font-size": 12 }, g).textContent = c.name + " · goal " + c.goal;
+  });
+}
+
+function viewTree() {
+  stage.innerHTML = ""; stage.appendChild(tip);
+  const wrap = document.createElement("div"); wrap.className = "tree"; stage.appendChild(wrap);
+  courses.forEach((c) => {
+    const b = document.createElement("div"); b.className = "branch";
+    b.innerHTML = `<h3 style="color:${C[c.id]}">${c.name}</h3><div class="meta">Goal ${c.goal} · ${c.now}% now</div>` +
+      c.items.map((it) => `<div class="tile ${it[2]}" style="--c:${C[c.id]}"><b>${it[0]}</b>${it[1]}% · ${it[3] || (it[2] === "boss" ? "Boss" : "Locked")}</div>`).join("");
+    wrap.appendChild(b);
+  });
+}
+
+const views = { path: viewPath, orbit: viewOrbit, tree: viewTree };
+$("#views").addEventListener("click", (e) => {
+  const v = e.target.dataset.v; if (!v) return;
+  document.querySelectorAll("#views button").forEach((b) => b.classList.toggle("on", b === e.target));
+  views[v]();
+});
+$("#tones").addEventListener("click", (e) => {
+  if (!e.target.dataset.t) return; tone = e.target.dataset.t;
+  document.querySelectorAll("#tones button").forEach((b) => b.classList.toggle("on", b === e.target)); renderSide();
+});
+$("#quests").addEventListener("click", (e) => {
+  const q = e.target.closest(".quest"); if (!q) return; const it = quests[q.dataset.i];
+  if (it.done) return; it.done = true; xp += it.xp; renderSide();
+  $("#bubble").textContent = voices[tone][1];
+});
+renderSide(); viewPath();
+</script>
+</body>
+</html>
