@@ -76,3 +76,10 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] After deploy: ask the Advisor a question, tap thumbs down, pick a reason, then check Admin, Feedback shows it with the
       question and answer. Tap the thumb again to take it back.
 - [ ] The question and answer are kept with the rating. The Privacy page should say so (that is idea P5, not built yet).
+
+## Terms of use (X1)
+
+- [ ] Decide the minimum age. The page says 18 (a placeholder constant `MINIMUM_AGE` at the top of `src/app/terms/page.tsx`). Say if you want 13+ for
+      dual-enrolment students; that needs more care in the terms and the privacy notice.
+- [ ] Read /terms once and change anything that is not how you want to run the site. It is a plain-language summary, not legal
+      advice: have a lawyer review it if the site grows past friends and classmates.

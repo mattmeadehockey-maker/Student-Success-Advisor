@@ -157,9 +157,13 @@ export function SignUpForm({ needsInvite = false, inviteCode }: { needsInvite?: 
         {pending ? "Creating account…" : "Create account"}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        By creating an account you agree to how we handle your data:{" "}
+        By creating an account you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
+          Terms
+        </Link>{" "}
+        and the{" "}
         <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
-          privacy
+          Privacy notice
         </Link>
         .
       </p>

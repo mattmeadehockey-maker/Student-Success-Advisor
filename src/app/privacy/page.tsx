@@ -97,6 +97,10 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-muted-foreground">
+          <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
+            Terms of use
+          </Link>{" "}
+          ·{" "}
           <Link href="/signup" className="underline underline-offset-4 hover:text-foreground">
             Create an account
           </Link>{" "}

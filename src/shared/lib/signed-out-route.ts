@@ -16,6 +16,7 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/forgot-password",
   "/reset-password",
   "/privacy",
+  "/terms",
   "/welcome",
   "/babson",
   "/unsubscribe", // opened from the weekly email; the token in the link is the key

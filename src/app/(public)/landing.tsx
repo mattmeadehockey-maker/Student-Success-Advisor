@@ -65,6 +65,10 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
             reads your questions. Nothing is sold or shared.{" "}
             <Link href="/privacy" className="underline underline-offset-4">
               Read the privacy notice
+            </Link>{" "}
+            and the{" "}
+            <Link href="/terms" className="underline underline-offset-4">
+              terms
             </Link>
             .
           </p>
