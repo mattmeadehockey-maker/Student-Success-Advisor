@@ -14,11 +14,10 @@ import { InfoTitle } from "@/shared/components/info-button";
 import { useMemo, useState, useTransition } from "react";
 import { buildWhatIf, neededOn } from "@/features/courses/lib/what-if";
 import { GradeChart } from "@/features/courses/components/grade-chart";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
 import { AddAssignmentForm } from "./add-assignment-form";
+import { AssignmentsList, type RowState, type SaveState } from "./assignments-list";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Slider } from "@/shared/ui/slider";
@@ -28,7 +27,7 @@ import { updateAssignmentGrade } from "@/features/courses/actions";
 import { syncNow } from "@/features/data/canvas/actions";
 import type { CanvasCheck } from "@/features/courses/lib/canvas-check";
 import type { AssignmentRow, ChartPoint } from "@/shared/data/courses";
-import { formatDay, formatTime, ymdInTz } from "@/shared/lib/dates";
+import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { formatPercent } from "@/shared/lib/format";
 import {
   computeGrade,
@@ -50,8 +49,6 @@ import {
 } from "@/shared/grades";
 import { cn } from "@/shared/lib/utils";
 import { DEFAULT_GRADE_SCALE } from "@/shared/config";
-
-const STATUSES: AssignmentStatus[] = ["upcoming", "submitted", "graded", "missing", "excused"];
 
 const selectClass = nativeSelectClass;
 const panelClass = "rounded-[var(--radius-panel)] border bg-card p-6 shadow-[var(--shadow-box)]";
@@ -87,9 +84,6 @@ interface Props {
   /** Which view opens first: "plan", "breakdown" or "assignments"; anything else opens "plan". */
   initialTab?: string;
 }
-
-type RowState = { score: number | null; status: AssignmentStatus };
-type SaveState = "saving" | "saved" | "error";
 
 /** Mirrors the server's normalization in updateAssignmentGrade. */
 function normalize(score: number | null, status: AssignmentStatus, dueAt: Date | null): AssignmentStatus {
@@ -491,11 +485,7 @@ export function CourseWorkbench({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col">
-              <ScrollArea
-                label="Grade breakdown"
-
-                innerClassName="[&_[data-slot=table-container]]:overflow-visible"
-              >
+              <ScrollArea label="Grade breakdown">
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]">
                     <TableRow>
@@ -579,85 +569,17 @@ export function CourseWorkbench({
 
         {/* Assignments --------------------------------------------------------- */}
         <TabsContent value="assignments" className="flex flex-col">
-          <p className="mb-1.5 shrink-0 text-xs text-muted-foreground">
-            Edit a score or status; everything above updates immediately and changes save automatically.
+          <p className="mb-3 shrink-0 text-xs text-muted-foreground">
+            Tap an assignment to change its score or status. Everything else updates at once and saves automatically.
           </p>
-          <ScrollArea
-            label="Assignments"
-            className="rounded-sm border"
-            innerClassName="[&_[data-slot=table-container]]:overflow-visible"
-          >
-            <Table>
-              <TableHeader className="sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--border)]">
-                <TableRow>
-                  <TableHead>Assignment</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Due</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead className="text-right">%</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-16" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {assignments.map((a) => {
-                  const r = rows[a.id];
-                  const pct = r.score !== null && a.pointsPossible > 0 ? (r.score / a.pointsPossible) * 100 : null;
-                  return (
-                    <TableRow key={a.id} className={cn(r.status === "excused" && "text-muted-foreground")}>
-                      <TableCell className="py-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium">{a.title}</span>
-                          {a.isExtraCredit && <Badge variant="secondary">Extra credit</Badge>}
-                          {dropped.has(a.id) && <Badge variant="outline">Dropped</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-1 text-muted-foreground">{a.categoryName}</TableCell>
-                      <TableCell className="py-1 whitespace-nowrap text-muted-foreground">
-                        {a.dueAt ? `${formatDay(ymdInTz(a.dueAt, timeZone))} ${formatTime(a.dueAt, timeZone)}` : "—"}
-                      </TableCell>
-                      <TableCell className="py-1">
-                        <ScoreInput
-                          key={`${a.id}:${r.score}`}
-                          value={r.score}
-                          max={a.pointsPossible}
-                          label={`Score for ${a.title}`}
-                          onCommit={(score) => save(a, { score, status: r.status })}
-                        />
-                      </TableCell>
-                      <TableCell className="py-1 text-right tabular-nums">{formatPercent(pct, 0)}</TableCell>
-                      <TableCell className="py-1">
-                        <select
-                          className={selectClass}
-                          value={r.status}
-                          aria-label={`Status for ${a.title}`}
-                          onChange={(e) =>
-                            save(a, {
-                              score: r.score,
-                              status: e.target.value as AssignmentStatus,
-                            })
-                          }
-                        >
-                          {STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </TableCell>
-                      <TableCell className="py-1 text-xs" aria-live="polite">
-                        {saveState[a.id] === "saving" && <span className="text-muted-foreground">Saving…</span>}
-                        {saveState[a.id] === "saved" && (
-                          <span className="text-emerald-700 dark:text-emerald-400">Saved</span>
-                        )}
-                        {saveState[a.id] === "error" && <span className="text-destructive">Not saved</span>}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </ScrollArea>
+          <AssignmentsList
+            assignments={assignments}
+            rows={rows}
+            saveState={saveState}
+            dropped={dropped}
+            timeZone={timeZone}
+            onSave={save}
+          />
           <AddAssignmentForm courseId={courseId} categories={categories} />
         </TabsContent>
       </Tabs>
@@ -722,48 +644,6 @@ function CanvasCheckLine({ check, day }: { check: CanvasCheck; day: string | nul
         {pending ? "Refreshing…" : "Refresh from Canvas"}
       </button>
       {message && <span role="status">{message}</span>}
-    </div>
-  );
-}
-
-function ScoreInput({
-  value,
-  max,
-  label,
-  onCommit,
-}: {
-  value: number | null;
-  max: number;
-  label: string;
-  onCommit: (score: number | null) => void;
-}) {
-  const [text, setText] = useState(value === null ? "" : String(value));
-  const commit = () => {
-    const t = text.trim();
-    if (t === "") return onCommit(null);
-    const n = Number(t);
-    if (Number.isFinite(n) && n >= 0) onCommit(n);
-    else setText(value === null ? "" : String(value));
-  };
-  return (
-    <div className="flex items-center gap-1.5">
-      <Input
-        className="h-8 w-20 tabular-nums"
-        inputMode="decimal"
-        value={text}
-        placeholder="—"
-        aria-label={label}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-          if (e.key === "Escape") {
-            setText(value === null ? "" : String(value));
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-      />
-      <span className="text-xs text-muted-foreground">/ {max}</span>
     </div>
   );
 }
