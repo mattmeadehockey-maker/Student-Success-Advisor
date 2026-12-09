@@ -3,6 +3,7 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { listRatedAnswers } from "@/features/chat/data/messages";
+import { countBySource } from "@/shared/health/log";
 import { inbox, pulseSummary } from "@/shared/feedback/feedback";
 import { DoneButton } from "@/features/admin/admin-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -22,6 +23,8 @@ async function Feedback() {
   const items = inbox(db);
   const pulse = pulseSummary(db);
   const rated = listRatedAnswers(db);
+  const unbacked7 = countBySource(db, "advisor-unbacked", 7);
+  const unbacked30 = countBySource(db, "advisor-unbacked", 30);
   const ups = rated.filter((r) => r.rating === "up").length;
   return (
     <div className="space-y-4">
@@ -48,7 +51,9 @@ async function Feedback() {
           <CardTitle>Advisor answers students rated ({rated.length})</CardTitle>
           <CardDescription className="text-xs">
             Thumbs on each answer, newest first, with the question it replied to. No names.
-            {rated.length > 0 && ` ${ups} up, ${rated.length - ups} down.`}
+            {rated.length > 0 && ` ${ups} up, ${rated.length - ups} down.`} Answers that got a “double-check this
+            number” mark (a number not found in the student’s data): {unbacked7} in the last 7 days, {unbacked30} in 30.
+            Only the count is kept.
           </CardDescription>
         </CardHeader>
         <CardContent>

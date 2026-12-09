@@ -64,6 +64,7 @@ export function rollUp(db: Db, now: Date = new Date()): void {
       and(
         gte(healthEvents.createdAt, new Date(`${ymd(healthSince)}T00:00:00Z`)),
         ne(healthEvents.source, "advisor-miss"),
+        ne(healthEvents.source, "advisor-unbacked"),
       ),
     )
     .groupBy(sql`1`, healthEvents.kind, healthEvents.ok)

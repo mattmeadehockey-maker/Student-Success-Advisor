@@ -57,3 +57,17 @@ describe("citations", () => {
     expect(chatSystemPrompt("brief")).not.toContain("SOURCES (passages");
   });
 });
+
+describe("the double-check mark", () => {
+  it("rides with the answer, comes out as a list, and never reaches the model or the visible text", async () => {
+    const { checkTail } = await import("./lib/prompt");
+    const answer = `You are at 91.7%. Late work loses 10% a day [[src:S1]].${checkTail(["91.7%"])}${refsTail("[[src:S1]]", known)}`;
+    const parsed = parseReply(answer);
+    expect(parsed.unchecked).toEqual(["91.7%"]);
+    expect(parsed.text).not.toContain("check");
+    expect(parsed.sources).toHaveLength(1);
+    expect(forModel(answer)).not.toContain("[[check]]");
+    expect(checkTail([])).toBe("");
+    expect(parseReply("Plain answer.").unchecked).toEqual([]);
+  });
+});

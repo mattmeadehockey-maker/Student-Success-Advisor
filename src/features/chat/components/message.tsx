@@ -149,7 +149,8 @@ export function AssistantMessage({
     followUps,
     sources,
     actions,
-  } = error ? { text: raw, hasMath: false, followUps: [], sources: [], actions: [] } : parseReply(raw);
+    unchecked,
+  } = error ? { text: raw, hasMath: false, followUps: [], sources: [], actions: [], unchecked: [] } : parseReply(raw);
   const thinking = streaming && !content;
   const chips = onAsk && !streaming && !error && content ? [...(hasMath ? ["Show the math"] : []), ...followUps] : [];
   return (
@@ -196,6 +197,13 @@ export function AssistantMessage({
               </li>
             ))}
           </ul>
+        )}
+        {!streaming && unchecked.length > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground" role="note">
+            <span aria-hidden>⚠ </span>
+            Double-check {unchecked.length === 1 ? "this number" : "these numbers"}: {unchecked.join(", ")}. Not found
+            in your data.
+          </p>
         )}
         {!streaming && actions.length > 0 && (
           <div className="mt-2 flex flex-col items-start gap-2">

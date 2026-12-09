@@ -13,7 +13,14 @@ import { cookies } from "next/headers";
 import { buildBrief } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
 import { ensureIndex } from "@/features/chat/data/index-sync";
-import { CHAT_MAX_OUTPUT_TOKENS, chatSystemPrompt, refsTail, type SourceLine } from "@/features/chat/lib/prompt";
+import {
+  CHAT_MAX_OUTPUT_TOKENS,
+  chatSystemPrompt,
+  checkTail,
+  refsTail,
+  type SourceLine,
+} from "@/features/chat/lib/prompt";
+import { unbackedNumbers } from "@/features/chat/lib/number-check";
 import { logHealth } from "@/shared/health/log";
 import { search } from "@/shared/knowledge/store";
 import { toTurns } from "@/features/chat/lib/turns";
@@ -153,7 +160,8 @@ export async function POST(request: Request) {
       // Carry on without calculations.
     }
   }
-  const system = chatSystemPrompt(buildBrief(brief), sources, calculations);
+  const briefText = buildBrief(brief);
+  const system = chatSystemPrompt(briefText, sources, calculations);
   const turns = toTurns(history, question);
   const open = (model: string) =>
     streamGeminiText(gemini.apiKey as string, {
@@ -213,6 +221,20 @@ export async function POST(request: Request) {
         if (!answer.trim()) {
           answer = blocked ? NO_ANSWER : "I couldn't come up with an answer. Try asking another way.";
           controller.enqueue(encoder.encode(answer));
+        }
+        // Numbers that nothing in the data backs get a quiet "double-check" mark; only the count is kept.
+        const unbacked = unbackedNumbers(answer, [
+          briefText,
+          ...calculations,
+          ...sources.map((s) => s.text),
+          question,
+          ...history.map((m) => m.content),
+        ]);
+        if (unbacked.length > 0) {
+          logHealth(db, { kind: "ai", ok: true, source: "advisor-unbacked" });
+          const mark = checkTail(unbacked);
+          answer += mark;
+          controller.enqueue(encoder.encode(mark));
         }
         // Tell the screen which sources the answer cited (the markers in the text are only tags).
         const tail = refsTail(answer, known);

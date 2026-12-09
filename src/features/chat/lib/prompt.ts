@@ -11,6 +11,9 @@ export const FOLLOWUP_MARKER = "[[next]]";
 /** The server appends this and a JSON map of the sources an answer cited. Stripped from view. */
 export const REFS_MARKER = "[[refs]]";
 
+/** The server appends this and a JSON list of numbers in the answer that nothing in the data backs. Stripped from view. */
+export const CHECK_MARKER = "[[check]]";
+
 const RULES = `You are the study coach inside a student's academic dashboard. You help one student with their own courses: where they stand, what to do first, how to reach the grade they want, how to prepare, and what their syllabi and notes say. You are practical, specific and on their side.
 
 Where the facts come from:
@@ -80,10 +83,19 @@ export function refsTail(answer: string, known: Record<string, { title: string; 
   return Object.keys(cited).length ? `\n${REFS_MARKER}${JSON.stringify(cited)}` : "";
 }
 
+const CHECK_RE = /\n?\[\[check\]\](\[[^\]]*\])/;
+
+/** The check tail for an answer: the numbers nothing backed. Empty when there are none. */
+export function checkTail(numbers: readonly string[]): string {
+  return numbers.length ? `
+${CHECK_MARKER}${JSON.stringify(numbers)}` : "";
+}
+
 /** An earlier answer as the model should see it again: no source markers, no refs. */
 export function forModel(content: string): string {
   const at = content.indexOf(REFS_MARKER);
   return (at >= 0 ? content.slice(0, at) : content)
+    .replace(CHECK_RE, "")
     .replace(/\s*\[\[src:S\d+\]\]/g, "")
     .replace(ACTION_RE, "")
     .trim();
@@ -99,11 +111,24 @@ export interface ParsedReply {
   sources: { n: number; title: string; href: string | null }[];
   /** Things the Advisor suggests doing; each becomes a confirm button. */
   actions: ChatAction[];
+  /** Numbers in the answer that nothing in the student's data backs (shown as "double-check"). */
+  unchecked: string[];
 }
 
 /** Splits the model's reply into the visible answer, the math flag and the follow-up questions. Pure. */
 export function parseReply(raw: string): ParsedReply {
   let text = raw;
+  let unchecked: string[] = [];
+  const checked = CHECK_RE.exec(text);
+  if (checked) {
+    try {
+      const list: unknown = JSON.parse(checked[1]);
+      if (Array.isArray(list)) unchecked = list.filter((x): x is string => typeof x === "string").slice(0, 5);
+    } catch {
+      unchecked = [];
+    }
+    text = text.replace(CHECK_RE, "");
+  }
   let refs: RefMap = {};
   const refsAt = text.indexOf(REFS_MARKER);
   if (refsAt >= 0) {
@@ -141,5 +166,5 @@ export function parseReply(raw: string): ParsedReply {
   // A marker still arriving mid-stream: hide the partial opening bracket.
   text = text.replace(/\s*\[\[?[a-z:\d]*\]?$/i, "");
   const sources = order.map((tag, i) => ({ n: i + 1, title: refs[tag].title, href: refs[tag].href }));
-  return { text: text.trim(), hasMath, followUps, sources, actions };
+  return { text: text.trim(), hasMath, followUps, sources, actions, unchecked };
 }
