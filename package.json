@@ -19,6 +19,7 @@
     "invite": "tsx src/shared/auth/invites-cli.ts",
     "admin": "tsx src/shared/auth/admin-cli.ts",
     "backup": "tsx src/features/data/lib/backup-cli.ts",
+    "offsite-restore": "tsx src/features/data/lib/offsite-cli.ts",
     "chat:eval": "tsx src/features/chat/eval-cli.ts"
   },
   "dependencies": {

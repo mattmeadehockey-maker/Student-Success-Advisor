@@ -9,7 +9,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { backupDatabase, backupDue } from "./backup";
+import { backupDatabase, backupDue, listBackups } from "./backup";
+import { offsiteConfig, offsiteDue, pushOffsite, writeOffsiteStatus } from "./offsite";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { defaultDbPath } from "@/shared/db/connection";
@@ -49,13 +50,41 @@ function sweepDemos(): void {
   }
 }
 
+/**
+ * Pushes the newest backup and the uploads, encrypted, to off-site storage when it is set up (OFFSITE_* and BACKUP_KEY
+ * secrets) and today's copy isn't there yet. Best effort: the result goes to a status file the Admin page reads, and a
+ * failure is retried at the next hourly check.
+ */
+async function offsiteTick(force = false): Promise<void> {
+  const cfg = offsiteConfig();
+  if (!cfg || (!force && !offsiteDue(dir))) return;
+  const newest = listBackups(dir)[0];
+  if (!newest) return;
+  try {
+    const r = await pushOffsite({
+      cfg,
+      backupFile: path.join(dir, newest),
+      uploadsDir: path.join(path.dirname(dbFile), "uploads"),
+    });
+    writeOffsiteStatus(dir, { at: new Date().toISOString(), ok: true, detail: `${r.key}, ${r.bytes} bytes` });
+    console.log(`Off-site copy written: ${r.key}${r.deleted ? `, removed ${r.deleted} old` : ""}`);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    writeOffsiteStatus(dir, { at: new Date().toISOString(), ok: false, detail });
+    console.error(`Off-site copy failed: ${detail}`);
+    process.exitCode = 1;
+  }
+}
+
 if (process.argv.includes("--loop")) {
   const tick = () => {
     if (fs.existsSync(dbFile) && backupDue(dir)) once();
     sweepDemos();
+    void offsiteTick();
   };
   tick();
   setInterval(tick, 60 * 60_000);
 } else {
   once();
+  if (process.argv.includes("--offsite")) void offsiteTick(true);
 }

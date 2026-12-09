@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { listBackups } from "@/features/data/lib/backup";
+import { offsiteConfig, readOffsiteStatus } from "@/features/data/lib/offsite";
 import { defaultDbPath } from "@/shared/db/connection";
 import { emailConfig } from "@/shared/email/config";
 import type { ServerFacts } from "./status";
@@ -16,7 +17,15 @@ export function readServerFacts(env: Record<string, string | undefined> = proces
   } catch {
     // Unknown on this system.
   }
+  const status = offsiteConfig(env) ? readOffsiteStatus(path.join(dataDir, "backups")) : undefined;
   return {
+    offsite:
+      status === undefined
+        ? null
+        : {
+            lastOkDay: status?.ok ? status.at.slice(0, 10) : null,
+            failure: status && !status.ok ? status.detail : null,
+          },
     newestBackup: newest ? newest.slice(4, 14) : null,
     diskFree,
     emailConfigured: !!emailConfig(env).apiKey,

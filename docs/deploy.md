@@ -95,11 +95,12 @@ Fly's proxy and the app don't record request bodies, so passwords and tokens nev
 
 Three layers, because each covers something the others don't:
 
-| Layer                                  | Made                                                            | Kept                  | Covers                                     |
-| -------------------------------------- | --------------------------------------------------------------- | --------------------- | ------------------------------------------ |
-| Database copies in `/app/data/backups` | The app makes one every day (`VACUUM INTO`, safe while it runs) | newest 7, on the disk | a bad deploy, a deleted account, a mistake |
-| Fly volume snapshots                   | Fly, daily                                                      | 30 days (set above)   | the disk itself failing                    |
-| A copy on **your** computer            | You, with the commands below                                    | until you delete it   | Fly itself being the problem               |
+| Layer                                  | Made                                                            | Kept                   | Covers                                     |
+| -------------------------------------- | --------------------------------------------------------------- | ---------------------- | ------------------------------------------ |
+| Database copies in `/app/data/backups` | The app makes one every day (`VACUUM INTO`, safe while it runs) | newest 7, on the disk  | a bad deploy, a deleted account, a mistake |
+| Fly volume snapshots                   | Fly, daily                                                      | 30 days (set above)    | the disk itself failing                    |
+| A copy on **your** computer            | You, with the commands below                                    | until you delete it    | Fly itself being the problem               |
+| Encrypted off-site copy (optional)     | The app, nightly, once you set the secrets below                | newest 30, in a bucket | losing the volume and Fly together         |
 
 **Pull a copy to your computer** (do this now and then, for example monthly, and before anything risky):
 
@@ -112,6 +113,28 @@ fly ssh console -u node -C "rm /app/data/uploads.tgz"
 ```
 
 Keep these somewhere private: they contain everyone's data (saved keys inside are encrypted, but grades and syllabi are not).
+
+**Set up the nightly off-site copy** (once; about $0 a month at this size). The app pushes an encrypted file of the database and the uploaded PDFs to any S3-compatible bucket; Cloudflare R2 has a free tier.
+
+1. Create a bucket (R2: Storage, Create bucket, for example `ssa-backups`) and an API token that can read and write only that bucket. Note the S3 endpoint (R2 shows `https://<account-id>.r2.cloudflarestorage.com`), the access key id and the secret.
+2. Make a long random `BACKUP_KEY` (for example 32 random characters). **Also keep it in your password manager.** The copies can't be opened without it, and it can't be recovered from the bucket.
+3. Set the secrets (the app restarts), then make the first copy now:
+
+```powershell
+fly secrets set -a ssadvisor OFFSITE_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com OFFSITE_BUCKET=ssa-backups OFFSITE_ACCESS_KEY_ID=<id> OFFSITE_SECRET_ACCESS_KEY=<secret> BACKUP_KEY=<your key>
+fly ssh console -a ssadvisor -u node -C "npm run backup -- --offsite"
+```
+
+The second command prints `Off-site copy written: ssa-YYYY-MM-DD.bin`. After that the hourly backup loop pushes one a day and deletes all but the newest 30. For R2 the region is `auto` (the default); for another provider add `OFFSITE_REGION`. The Admin page's Backups tile shows the last off-site copy and turns amber if it falls two days behind.
+
+**Restore from an off-site copy:** download `ssa-YYYY-MM-DD.bin` from the bucket's page (or any S3 tool), then on your own computer, in this project's folder:
+
+```powershell
+$env:BACKUP_KEY = "<your key>"
+npm run offsite-restore -- C:\path\ssa-YYYY-MM-DD.bin C:\path\restored
+```
+
+That writes `app.db` and an `uploads` folder into the folder. Put `app.db` on the server as `/app/data/backups/app-YYYY-MM-DD.db` (`fly ssh sftp put`) and restore it as below; copy the `uploads` folder into `/app/data/uploads` if the volume was lost.
 
 **Restore a database copy** (from the server's folder, or one you uploaded with `sftp put` into `/app/data/backups/` under its `app-YYYY-MM-DD.db` name):
 

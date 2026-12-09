@@ -26,6 +26,8 @@ export interface ServerFacts {
   emailConfigured: boolean;
   /** True in production, where a missing email key is a real problem. */
   production: boolean;
+  /** Off-site backup: null when not set up, else how the last push went (day as "YYYY-MM-DD"). */
+  offsite?: { lastOkDay: string | null; failure: string | null } | null;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -79,6 +81,22 @@ export function healthTiles(summaries: KindSummary[], facts: ServerFacts, now: D
       headline: days <= 0 ? "Backed up today" : `Last backup ${plural(days, "day")} ago`,
       hint: days >= 2 ? "Daily backups have stopped. Ask whoever runs the site to check the backup job." : "",
     };
+    // The off-site copy only ever lifts a good tile to amber; it never makes a red alert on its own.
+    const o = facts.offsite;
+    if (backups.level === "good") {
+      if (o === null)
+        backups.hint =
+          "No off-site copy yet, so the data is on one disk. See docs/deploy.md, section 5, to set one up.";
+      else if (o) {
+        const behind =
+          o.lastOkDay === null ? Infinity : Math.floor((now.getTime() - Date.parse(`${o.lastOkDay}T00:00:00Z`)) / DAY);
+        if (behind >= 2) {
+          backups.level = "warn";
+          backups.headline = "Off-site copy is behind";
+          backups.hint = `${o.lastOkDay ? `The last off-site copy was ${plural(behind, "day")} ago.` : "No off-site copy has worked yet."}${o.failure ? ` It said: ${o.failure}` : ""} Ask whoever runs the site to check the storage settings.`;
+        } else backups.hint = `Off-site copy: ${o.lastOkDay === facts.newestBackup ? "today" : o.lastOkDay}.`;
+      }
+    }
   }
   tiles.push(backups);
 

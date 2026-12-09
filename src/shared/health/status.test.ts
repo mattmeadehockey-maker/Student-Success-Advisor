@@ -48,3 +48,24 @@ describe("healthTiles", () => {
     expect(summaryLine(t)).toBe("1 thing needs attention now.");
   });
 });
+
+describe("off-site backup tile", () => {
+  const good = { ...facts, newestBackup: "2026-12-09" };
+  const NOW9 = new Date("2026-12-09T12:00:00Z");
+  const backups = (f: ServerFacts) => tile(healthTiles(quiet(), f, NOW9), "backups");
+
+  it("is silent about it in old facts, nudges when none is set up, and confirms a fresh one", () => {
+    expect(backups(good).hint).toBe("");
+    expect(backups({ ...good, offsite: null }).hint).toMatch(/No off-site copy yet/);
+    expect(backups({ ...good, offsite: { lastOkDay: "2026-12-09", failure: null } }).hint).toBe(
+      "Off-site copy: today.",
+    );
+  });
+
+  it("goes amber when the off-site copy falls two days behind, with the reason", () => {
+    const t = backups({ ...good, offsite: { lastOkDay: "2026-12-06", failure: "403" } });
+    expect(t.level).toBe("warn");
+    expect(t.headline).toBe("Off-site copy is behind");
+    expect(t.hint).toContain("403");
+  });
+});
