@@ -10,6 +10,7 @@ import { Composer } from "./composer";
 import { KeyNote, Suggestions } from "./chat-view";
 import { AssistantMessage, ChatMark, UserMessage } from "./message";
 import { useChat } from "./use-chat";
+import { PHONE_QUERY, useSheetViewport } from "./use-sheet-viewport";
 
 interface Opening {
   /** One suggested question for this visit. */
@@ -37,6 +38,29 @@ export function ChatLauncher() {
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
+  // On a phone the pop-up is a sheet with its own history entry, so the back button closes it. The entry is removed
+  // again when the sheet is closed another way (unless the student is leaving for the full page).
+  const sheetEntry = useRef(false);
+  const skipBack = useRef(false);
+  useEffect(() => {
+    if (!open || !window.matchMedia(PHONE_QUERY).matches) return;
+    const opener = document.activeElement as HTMLElement | null;
+    history.pushState({ ssaChatSheet: true }, "");
+    sheetEntry.current = true;
+    const onPop = () => {
+      sheetEntry.current = false;
+      setOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (sheetEntry.current && !skipBack.current && history.state?.ssaChatSheet) history.back();
+      sheetEntry.current = false;
+      skipBack.current = false;
+      // Focus goes back to the button that opened it (the phone's single button, or the sparkle).
+      (document.querySelector<HTMLElement>("[data-chat-return]") ?? opener)?.focus();
+    };
+  }, [open]);
   // The phone's single floating button asks for the pop-up this way.
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -56,6 +80,10 @@ export function ChatLauncher() {
           courseId={courseId}
           semester={semester}
           onClose={() => setOpen(false)}
+          onLeave={() => {
+            skipBack.current = true;
+            setOpen(false);
+          }}
         />
       )}
       <button
@@ -72,7 +100,19 @@ export function ChatLauncher() {
   );
 }
 
-function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semester?: string; onClose(): void }) {
+function ChatPopup({
+  courseId,
+  semester,
+  onClose,
+  onLeave,
+}: {
+  courseId?: string;
+  semester?: string;
+  onClose(): void;
+  onLeave(): void;
+}) {
+  const sheet = useRef<HTMLElement>(null);
+  useSheetViewport(sheet);
   const [opening, setOpening] = useState<Opening | null>(null);
   const [loadError, setLoadError] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -131,107 +171,116 @@ function ChatPopup({ courseId, semester, onClose }: { courseId?: string; semeste
   const label = courseCode ?? "your grades";
 
   return (
-    <section
-      role="dialog"
-      aria-label="Advisor chat"
-      className="fixed right-4 bottom-36 z-50 flex h-[min(36rem,calc(100dvh-11rem))] w-[25rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border bg-background shadow-[var(--shadow-float)] max-md:inset-0 max-md:h-auto max-md:w-auto max-md:rounded-none"
-    >
-      <header className="flex shrink-0 items-center gap-2.5 border-b bg-card px-4 py-3">
-        <ChatMark className="size-7" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm leading-tight font-medium">Advisor</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {courseCode ? `Looking at ${courseCode}` : "Ask about your grades"}
-          </p>
-        </div>
-        {messages.length > 0 && (
-          <IconButton label="New chat" onClick={newChat}>
-            <PenSquare className="size-4" />
+    <>
+      {/* Behind the phone's sheet: tap it to close. */}
+      <div className="fixed inset-0 z-50 bg-black/40 md:hidden" aria-hidden onClick={onClose} />
+      <section
+        ref={sheet}
+        role="dialog"
+        aria-label="Advisor chat"
+        className="fixed right-4 bottom-36 z-50 flex h-[min(36rem,calc(100dvh-11rem))] w-[25rem] flex-col overflow-hidden rounded-[var(--radius-panel)] border bg-background shadow-[var(--shadow-float)] max-md:inset-x-0 max-md:right-0 max-md:bottom-0 max-md:h-[90dvh] max-md:w-auto max-md:rounded-t-2xl max-md:rounded-b-none"
+      >
+        <header className="flex shrink-0 items-center gap-2.5 border-b bg-card px-4 py-3">
+          <ChatMark className="size-7" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm leading-tight font-medium">Advisor</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {courseCode ? `Looking at ${courseCode}` : "Ask about your grades"}
+            </p>
+          </div>
+          {messages.length > 0 && (
+            <IconButton label="New chat" onClick={newChat}>
+              <PenSquare className="size-4" />
+            </IconButton>
+          )}
+          <Link
+            href="/"
+            onClick={onLeave}
+            aria-label="Open Advisor full page"
+            title="Open full page"
+            className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Maximize2 className="size-4" />
+          </Link>
+          <IconButton
+            label="Close"
+            onClick={() => {
+              stop();
+              onClose();
+            }}
+          >
+            <X className="size-4" />
           </IconButton>
-        )}
-        <Link
-          href="/"
-          onClick={onClose}
-          aria-label="Open Advisor full page"
-          title="Open full page"
-          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <Maximize2 className="size-4" />
-        </Link>
-        <IconButton
-          label="Close"
-          onClick={() => {
-            stop();
-            onClose();
-          }}
-        >
-          <X className="size-4" />
-        </IconButton>
-      </header>
+        </header>
 
-      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5" aria-live="polite">
-        {!opening && !loadError && (
-          <div className="flex flex-col gap-3" role="status" aria-label="Loading">
-            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-          </div>
-        )}
-        {loadError && <p className="text-sm text-destructive">Couldn&apos;t load the chat. Close it and try again.</p>}
-        {opening && messages.length === 0 && (
-          <div className="flex flex-1 flex-col justify-end gap-4">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <ChatMark className="size-9" />
-              <p className="text-lg font-light tracking-tight">
-                {opening.firstName ? `Hi ${opening.firstName}, what` : "What"} do you want to know about {label}?
-              </p>
+        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5" aria-live="polite">
+          {!opening && !loadError && (
+            <div className="flex flex-col gap-3" role="status" aria-label="Loading">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
             </div>
-            {opening.keySet && opening.suggestion && <Suggestions items={[opening.suggestion]} onPick={ask} compact />}
-          </div>
-        )}
-        {messages.length > 0 && (
-          <div className="flex flex-col gap-6">
-            {messages.map((m, i) =>
-              m.role === "user" ? (
-                <UserMessage key={m.id} content={m.content} />
-              ) : (
-                <AssistantMessage
-                  id={m.id}
-                  rating={m.rating}
-                  key={m.id}
-                  content={m.content}
-                  streaming={m.id === streamingId}
-                  error={m.error}
-                  onAsk={i === messages.length - 1 && !streaming ? ask : undefined}
-                  retryQuestion={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
-                />
-              ),
-            )}
-          </div>
-        )}
-      </div>
+          )}
+          {loadError && (
+            <p className="text-sm text-destructive">Couldn&apos;t load the chat. Close it and try again.</p>
+          )}
+          {opening && messages.length === 0 && (
+            <div className="flex flex-1 flex-col justify-end gap-4">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <ChatMark className="size-9" />
+                <p className="text-lg font-light tracking-tight">
+                  {opening.firstName ? `Hi ${opening.firstName}, what` : "What"} do you want to know about {label}?
+                </p>
+              </div>
+              {opening.keySet && opening.suggestion && (
+                <Suggestions items={[opening.suggestion]} onPick={ask} compact />
+              )}
+            </div>
+          )}
+          {messages.length > 0 && (
+            <div className="flex flex-col gap-6">
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <UserMessage key={m.id} content={m.content} />
+                ) : (
+                  <AssistantMessage
+                    id={m.id}
+                    rating={m.rating}
+                    key={m.id}
+                    content={m.content}
+                    streaming={m.id === streamingId}
+                    error={m.error}
+                    onAsk={i === messages.length - 1 && !streaming ? ask : undefined}
+                    retryQuestion={messages[i - 1]?.role === "user" ? messages[i - 1].content : undefined}
+                  />
+                ),
+              )}
+            </div>
+          )}
+        </div>
 
-      <footer className="flex shrink-0 flex-col gap-1.5 px-3 pt-1 pb-3">
-        <Composer
-          ref={composerRef}
-          value={draft}
-          onChange={setDraft}
-          onSend={() => ask(draft)}
-          onStop={stop}
-          streaming={streaming}
-          disabled={!opening?.keySet}
-          maxLength={MAX_LENGTH}
-          placeholder={
-            opening && !opening.keySet
-              ? "Add a Gemini key to start chatting"
-              : courseCode
-                ? `Ask about ${courseCode}…`
-                : "Ask about your grades…"
-          }
-        />
-        {opening && !opening.keySet && <KeyNote className="text-xs" />}
-        {opening?.staleNote && <p className="text-center text-[11px] text-muted-foreground">{opening.staleNote}</p>}
-      </footer>
-    </section>
+        <footer className="flex shrink-0 flex-col gap-1.5 px-3 pt-1 pb-3">
+          <Composer
+            ref={composerRef}
+            value={draft}
+            onChange={setDraft}
+            onSend={() => ask(draft)}
+            onStop={stop}
+            streaming={streaming}
+            disabled={!opening?.keySet}
+            maxLength={MAX_LENGTH}
+            placeholder={
+              opening && !opening.keySet
+                ? "Add a Gemini key to start chatting"
+                : courseCode
+                  ? `Ask about ${courseCode}…`
+                  : "Ask about your grades…"
+            }
+          />
+          {opening && !opening.keySet && <KeyNote className="text-xs" />}
+          {opening?.staleNote && <p className="text-center text-[11px] text-muted-foreground">{opening.staleNote}</p>}
+        </footer>
+      </section>
+    </>
   );
 }
 

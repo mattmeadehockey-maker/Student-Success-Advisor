@@ -58,6 +58,7 @@ export function MobileFab() {
           type="button"
           aria-label={open ? "Close menu" : "Ask the Advisor or add to your journal"}
           aria-expanded={open}
+          data-chat-return
           onClick={() => (onAdvisorPage ? choose(JOURNAL_OPEN_EVENT) : setOpen((o) => !o))}
           className="inline-flex size-12 items-center justify-center rounded-full border bg-primary text-primary-foreground shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >

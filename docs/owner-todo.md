@@ -187,3 +187,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## One button on phones (M2, live v64)
 
 - [ ] On your phone, open any page: one round + button at the bottom right now offers "Ask the Advisor" and "Add to journal". On the Advisor page it goes straight to the journal. Desktop keeps the two round buttons. Checked in the browser at phone width; not tried on a real phone with a home bar.
+
+## Advisor as a bottom sheet on phones (M5)
+
+- [ ] On your phone, open the Advisor from the + button: it slides up to about 90% of the screen over a dimmed page; tap the dim area or press the back button to close it, and tap into the message box to check it stays above the keyboard. Checked at phone width in the browser (sheet size, back button, focus); the keyboard resizing could only be reasoned about, not tried on a real phone.
