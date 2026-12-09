@@ -94,3 +94,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] Read the sentence once (Settings, AI key, and the Privacy page) and make sure it says what you want. It is in one place: `src/shared/gemini/google-data-note.tsx`.
 - [ ] Google can change its terms. Re-read https://ai.google.dev/gemini-api/terms every few months; the sentence was checked against them on 2026-12-09.
+
+## Who handles your data (P5)
+
+- [ ] Read the new "Who handles your data" section on /privacy and check each line is true for how you run the site. The list is in
+      `src/shared/lib/processors.ts`; add a service there the day you add one (for example page analytics, idea D9).
+- [ ] The off-site storage line says "if the site owner turns it on". Once you switch G1 on, it is simply true.

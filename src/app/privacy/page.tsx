@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PROCESSORS, RATING_NOTICE } from "@/shared/lib/processors";
 import { GoogleDataNote } from "@/shared/gemini/google-data-note";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -43,7 +44,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               A cookie that keeps you signed in. There are no ads, no third-party trackers and no outside analytics
-              services; nothing about you is sent to anyone else.
+              services. The only outside services that handle your data are listed under &ldquo;Who handles your
+              data&rdquo; below.
             </li>
           </ul>
         </section>
@@ -51,7 +53,10 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-semibold">How it is used</h2>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Your email is used only to confirm your address and to send password-reset links you ask for.</li>
+            <li>
+              Your email is used only to confirm your address, to send password-reset links you ask for and, if you turn
+              it on, your weekly summary.
+            </li>
             <li>
               Your course site is read with your own calendar link (and, for Canvas, your own token), only to bring your
               courses, due dates and grades in.
@@ -73,6 +78,19 @@ export default function PrivacyPage() {
               deleted with your account. The optional &quot;why are you leaving&quot; note is kept with no link to you.
               The site also keeps day-level counts (how many students used it, how many errors), never who or what.
             </li>
+            <li>{RATING_NOTICE}</li>
+          </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">Who handles your data</h2>
+          <p>These services process data for the site. Nothing is sold, and there are no ads or outside analytics.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {PROCESSORS.map((p) => (
+              <li key={p.name}>
+                <b>{p.name}</b>, {p.role}. It gets: {p.receives}
+              </li>
+            ))}
           </ul>
         </section>
 

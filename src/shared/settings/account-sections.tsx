@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { PROCESSORS } from "@/shared/lib/processors";
 import { buttonVariants } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { ChangePasswordForm, DeleteAccountForm } from "./account-forms";
@@ -37,6 +39,20 @@ export function YourDataCard() {
           PDFs you upload, and your course details when you ask the Advisor (assignment names, scores and due dates), go
           to Google Gemini to be read and answered, using your own key. Your email is used only to confirm your account
           and to send a password reset when you ask for one.
+        </p>
+        <p>
+          Outside services that handle it:{" "}
+          {PROCESSORS.map((p, i) => (
+            <span key={p.name}>
+              {i > 0 && "; "}
+              <b className="font-medium text-foreground">{p.name}</b> ({p.role.split(",")[0]})
+            </span>
+          ))}
+          . Rate an Advisor answer and the question and answer are kept with the rating, without your name.{" "}
+          <Link href="/privacy" className="underline underline-offset-4">
+            What each one receives
+          </Link>
+          .
         </p>
         <p>
           Whoever runs this site&apos;s server can technically read what&apos;s stored, including the keys, so only use
