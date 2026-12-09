@@ -43,6 +43,25 @@ const gpa = (c: RangeCourse[], before: { credits: number; qualityPoints: number 
   gpaRange(projectSemester(c, DEFAULT_SCALE_ROWS), before)!.goal;
 
 describe("If every goal is met, worked out by hand", () => {
+  it("keeps a course whose own scale has no F row when its lowest score falls below the lowest cutoff", () => {
+    // Scale stops at D- (60%); a 0 among the graded work puts the low case below it. That is a fail (0 points), not "no grade".
+    const noF = {
+      ...make([100, 0, null]),
+      scale: [
+        { letter: "A", minPercent: 93 },
+        { letter: "A-", minPercent: 90 },
+        { letter: "B", minPercent: 83 },
+        { letter: "C", minPercent: 73 },
+        { letter: "D-", minPercent: 60 },
+      ],
+    };
+    const sem = projectSemester([range("OIM 1", noF, "A", 4)], DEFAULT_SCALE_ROWS);
+    expect(sem.leftOut).toEqual([]);
+    expect(sem.credits).toBe(4);
+    // Low case: the last item scores the 0 it already has -> (100+0+0)/3 = 33% -> F, 0 points.
+    expect(sem.points.low).toBe(0);
+  });
+
   it("in-progress B+ goal (4 cr) with a finished A- course (3 cr): (3.33*4 + 3.67*3) / 7", () => {
     // 13.32 + 11.01 = 24.33 points over 7 credits = 3.4757 -> 3.48
     const c = [

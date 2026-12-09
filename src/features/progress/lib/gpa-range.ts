@@ -109,7 +109,11 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
         scores.high[i.id] = 100;
         scores.low[i.id] = Math.max(0, Math.min(likely[i.id] ?? 0, floor ?? (likely[i.id] ?? 0) - 10));
       }
-      for (const k of CASES) letters[k] = letterFor(projectFinal(c.input, scores[k]), c.input.scale ?? undefined);
+      // A course scale can stop above the bottom (no F row): a score below its lowest cutoff is still a fail, so it
+      // counts at the lowest letter on the student's scale rather than dropping the course from the figures.
+      const bottom = [...rows].sort((a, b) => a.points - b.points)[0]?.letter ?? null;
+      for (const k of CASES)
+        letters[k] = letterFor(projectFinal(c.input, scores[k]), c.input.scale ?? undefined) ?? bottom;
       // The goal can't count above the best this course can still do, so the goal GPA never passes the high case.
       const goalPts = c.targetGrade ? pointsFor(rows, c.targetGrade) : null;
       const highPts = letters.high ? pointsFor(rows, letters.high) : null;
