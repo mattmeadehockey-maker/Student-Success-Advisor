@@ -6,6 +6,7 @@ import * as cached from "./cached-stats";
 import { scoredOf } from "./cached-stats";
 import type { StatisticsContext } from "./statistics";
 import { clearStatsCache, statsCacheInfo } from "@/shared/stats/memo";
+import { crunchWeeks } from "@/features/insights/lib/crunch";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { ymdInTz } from "@/shared/lib/dates";
 import {
@@ -67,6 +68,7 @@ const PAIRS: [string, (c: StatisticsContext) => unknown, (c: StatisticsContext) 
   ["timing", cached.timingFor, (c) => submissionTiming(c.courses, scoredOf(c))],
   ["by month", cached.monthsFor, (c) => scoreByMonth(c.courses, scoredOf(c))],
   ["by kind of work", cached.byKindFor, (c) => performanceByKind(c.courses, scoredOf(c))],
+  ["busy weeks", cached.crunchFor, (c) => crunchWeeks(c.courses, scoredOf(c))],
 ];
 
 const SEMESTERS: [string, () => StatsCourse[]][] = [
