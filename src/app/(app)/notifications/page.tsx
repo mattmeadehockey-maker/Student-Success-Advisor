@@ -35,7 +35,11 @@ async function NotificationList() {
   if (items.length === 0) {
     return (
       <p className="rounded-[var(--radius-panel)] border bg-card p-6 text-sm text-muted-foreground shadow-[var(--shadow-box)]">
-        You&apos;re all caught up.
+        You&apos;re all caught up. Deadlines, new scores and sync problems show here.{" "}
+        <Link href="/calendar" className="font-medium text-foreground underline underline-offset-4">
+          See what&apos;s due
+        </Link>
+        .
       </p>
     );
   }

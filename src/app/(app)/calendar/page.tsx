@@ -7,6 +7,8 @@ import { AddEventButton } from "@/features/planner/components/add-event";
 import { CalendarView, Legend, ListView, MonthNav } from "@/features/planner/components/calendar-views";
 import { NeedsReviewPanel } from "@/features/data/canvas/components/needs-review";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { getSetupSteps } from "@/features/home/data/setup";
+import { courseStep } from "@/features/home/lib/setup";
 import { getTimelineView } from "@/features/planner/data/timeline";
 import { getOpenReviews } from "@/features/data/data/canvas";
 import { isValidMonth, monthOf } from "@/shared/lib/dates";
@@ -48,7 +50,7 @@ async function CalendarContent({
   if (timeline.courses.length === 0) {
     return (
       <>
-        <NoCourses />
+        <NoCourses step={courseStep(getSetupSteps(student))} />
       </>
     );
   }

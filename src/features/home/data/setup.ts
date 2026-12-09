@@ -6,21 +6,26 @@ import { db } from "@/shared/db/client";
 import { syllabusDocs, type Student } from "@/shared/db/schema";
 import { setupSteps, type SetupStep } from "@/features/home/lib/setup";
 
-/** The first-run checklist for Home, or null once it's finished or closed. */
-export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneCount: number } | null {
-  if (student.setupHidden) return null;
+/** The three setup steps with what this student has done, shown or not. */
+export function getSetupSteps(student: Student): SetupStep[] {
   const canvas = canvasConnectionStatus(student.id);
   const imported = db
     .select({ n: count() })
     .from(syllabusDocs)
     .where(and(eq(syllabusDocs.studentId, student.id), eq(syllabusDocs.status, "confirmed")))
     .get()!.n;
-  const steps = setupSteps({
+  return setupSteps({
     timezoneSet: student.timezoneSet,
     canvasConnected: canvas.feedSet || canvas.tokenSet || !!canvas.siteHost,
     geminiKeySet: geminiStatus(student.id).keySet,
     syllabusCount: imported,
   });
+}
+
+/** The first-run checklist for Home, or null once it's finished or closed. */
+export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneCount: number } | null {
+  if (student.setupHidden) return null;
+  const steps = getSetupSteps(student);
   const doneCount = steps.filter((s) => s.done).length;
   return doneCount === steps.length ? null : { steps, doneCount };
 }

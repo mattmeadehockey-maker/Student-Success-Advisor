@@ -131,9 +131,14 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
       <Panel aria-label="Your GPA">
         {cumNow === null ? (
           <p className="text-lg">
-            No GPA yet. Once a course has a grade and its credits are set, your GPA shows here.{" "}
-            <Link href="/settings" className="text-primary hover:underline">
-              Set credits
+            {ctx.courses.length === 0
+              ? "No GPA yet. It shows here once you have a course with a grade."
+              : "No GPA yet. It shows here once a course has a grade and its credits are set."}{" "}
+            <Link
+              href={ctx.courses.length === 0 ? "/settings/uploads" : `/settings/courses/${ctx.courses[0].id}`}
+              className="text-primary hover:underline"
+            >
+              {ctx.courses.length === 0 ? "Upload a syllabus" : "Set credits"}
             </Link>
           </p>
         ) : (

@@ -44,6 +44,15 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
   ];
 }
 
+/**
+ * The step that fills an empty page with courses: connect the course site, else upload a syllabus (the same order as
+ * the checklist). Falls back to the syllabus step when both are done, since that is where a new course comes from.
+ */
+export function courseStep(steps: SetupStep[]): SetupStep | null {
+  const pick = steps.filter((s) => s.key === "canvas" || s.key === "syllabus");
+  return pick.find((s) => !s.done) ?? pick.find((s) => s.key === "syllabus") ?? null;
+}
+
 /** The step to do next: the first one not done. */
 export function nextStep(steps: SetupStep[]): SetupStep | null {
   return steps.find((s) => !s.done) ?? null;

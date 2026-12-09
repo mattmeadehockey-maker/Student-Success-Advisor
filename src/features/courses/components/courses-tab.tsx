@@ -112,7 +112,7 @@ export async function CoursesTab() {
       cards.length > 0 ? (
         gridFor(cards)
       ) : (
-        <p className="text-sm text-muted-foreground">No courses in this semester yet. Upload a syllabus to add one.</p>
+        <p className="text-sm text-muted-foreground">No courses in this semester yet.</p>
       ),
     upload: (
       <p className="text-xs text-muted-foreground">

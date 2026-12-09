@@ -13,7 +13,8 @@ import { PulseCard } from "@/features/feedback/components";
 import { GoalPrompt } from "@/features/courses/components/goal-prompt";
 import { getGoalPrompt } from "@/features/courses/data/goal-prompt";
 import { SetupChecklist } from "@/features/home/components/setup-checklist";
-import { getSetupChecklist } from "@/features/home/data/setup";
+import { getSetupChecklist, getSetupSteps } from "@/features/home/data/setup";
+import { courseStep } from "@/features/home/lib/setup";
 import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
 
 export const metadata: Metadata = { title: "Advisor" };
@@ -57,7 +58,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
           </p>
         )}
         {setup && <SetupChecklist {...setup} />}
-        <NoCourses />
+        <NoCourses step={setup ? courseStep(setup.steps) : courseStep(getSetupSteps(student))} />
       </div>
     );
   }

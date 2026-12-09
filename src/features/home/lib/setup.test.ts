@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStep, setupSteps } from "./setup";
+import { courseStep, nextStep, setupSteps } from "./setup";
 
 const none = { timezoneSet: false, canvasConnected: false, geminiKeySet: false, syllabusCount: 0 };
 
@@ -26,5 +26,19 @@ describe("setupSteps", () => {
     expect(
       nextStep(setupSteps({ timezoneSet: true, canvasConnected: true, geminiKeySet: true, syllabusCount: 1 })),
     ).toBeNull();
+  });
+});
+
+describe("courseStep", () => {
+  const steps = (o: Partial<typeof none>) => setupSteps({ ...none, ...o });
+  it("offers the course site first, then the syllabus, never the time zone", () => {
+    expect(courseStep(steps({}))?.key).toBe("canvas");
+    expect(courseStep(steps({ canvasConnected: true }))?.key).toBe("syllabus");
+    expect(courseStep(steps({ timezoneSet: true }))?.key).toBe("canvas");
+  });
+
+  it("falls back to the syllabus once both are done, and points at the key step when there is no Gemini key", () => {
+    expect(courseStep(steps({ canvasConnected: true, geminiKeySet: true, syllabusCount: 2 }))?.key).toBe("syllabus");
+    expect(courseStep(steps({ canvasConnected: true }))?.href).toBe("/settings/ai");
   });
 });
