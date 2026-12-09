@@ -459,6 +459,23 @@ describe("src/features/courses/actions.ts", () => {
   });
 });
 
+describe("read-only share links", () => {
+  it("A can't end B's link, and a link only ever opens its own owner's grades", async () => {
+    const { createShareLink, openShareLink, listLiveShareLinks } = await import("@/shared/share/links");
+    const { stopGradesLink, createGradesLink } = await import("@/shared/share/actions");
+    const b = createShareLink(h.db, B.studentId)!;
+    const bLink = listLiveShareLinks(h.db, B.studentId)[0];
+    await expectNoChange(() => stopGradesLink(fd({ id: bLink.id })));
+    expect(openShareLink(h.db, b.token)?.studentId).toBe(B.studentId);
+    // control: A's own link is made for A, and opens A's, never B's
+    const made = await createGradesLink();
+    expect(made?.ok).toBe(true);
+    const token = (made as { url: string }).url.split("/share/")[1];
+    expect(openShareLink(h.db, token)?.studentId).toBe(A.studentId);
+    expect(listLiveShareLinks(h.db, B.studentId)).toHaveLength(1);
+  });
+});
+
 describe("account recovery and deletion", () => {
   const accountOf = (who: Who) => h.db.select().from(accounts).where(eq(accounts.studentId, who.studentId)).get()!;
   const bobsRow = () => JSON.stringify(accountOf(B));

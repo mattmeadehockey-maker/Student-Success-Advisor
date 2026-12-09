@@ -937,6 +937,26 @@ export const digestSettings = sqliteTable(
  * A secret link to the student's calendar feed (.ics). Only the SHA-256 of the token is kept. One live row per student;
  * a revoked row stays so the history is visible, and its token no longer works.
  */
+/**
+ * A read-only link to a student's grades for an advisor or a parent (see src/shared/share/links.ts). Only a hash of
+ * the token is kept; the link expires and can be ended. Deleted with the student.
+ */
+export const shareLinks = sqliteTable(
+  "share_links",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+    lastViewedAt: integer("last_viewed_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("share_links_token_unique").on(t.tokenHash), index("share_links_student_idx").on(t.studentId)],
+);
+
 export const calendarFeeds = sqliteTable(
   "calendar_feeds",
   {

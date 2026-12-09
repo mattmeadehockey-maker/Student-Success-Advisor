@@ -145,7 +145,12 @@ export interface SemesterCourseCard extends CourseCard {
 }
 
 /** The Gradebook's Courses tab: every semester in the student's order, each with its course cards. */
-export async function getSemesterGroups(): Promise<{
+export async function getSemesterGroups() {
+  return loadSemesterGroups(await getCurrentStudent());
+}
+
+/** The same for a given student (the signed-in one, or the one a share link shows). */
+export async function loadSemesterGroups(student: Student): Promise<{
   student: Student;
   groups: (SemesterGroup & { cards: SemesterCourseCard[]; gpa: GpaResult })[];
   /** Courses with no semester (should not happen; shown rather than lost). */
@@ -153,7 +158,6 @@ export async function getSemesterGroups(): Promise<{
   /** GPA as of today: the newest semester, the cumulative before it, and the cumulative with it. */
   gpa: ReturnType<typeof gpaSummary>;
 }> {
-  const student = await getCurrentStudent();
   const now = new Date();
   const bundles = await getCourseBundles(student.id);
   const finals = loadFinalGrades(db, student.id);

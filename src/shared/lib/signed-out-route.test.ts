@@ -19,6 +19,22 @@ describe("signedOutRoute", () => {
   });
 });
 
+describe("signedOutRoute and shared-grades links", () => {
+  it("opens /share/<token> signed out, and nothing look-alike", () => {
+    const token = "a".repeat(43);
+    expect(signedOutRoute(`/share/${token}`)).toEqual({ kind: "allow" });
+    for (const path of [
+      "/share",
+      "/share/",
+      `/share/${token}x`,
+      "/share/short",
+      `/share/${token}/more`,
+      `/xshare/${token}`,
+    ])
+      expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
+  });
+});
+
 describe("signedOutRoute and link previews", () => {
   it("lets the share-card images load without a session, and nothing look-alike", () => {
     for (const path of ["/opengraph-image", "/twitter-image", "/opengraph-image-1a2b3c"]) {

@@ -10,6 +10,9 @@
 /** The share-card images (/opengraph-image, /twitter-image, maybe with a short hash): link previews fetch them signed out. */
 const SHARE_IMAGE = /^\/(?:opengraph|twitter)-image(?:-[a-z0-9]+)?$/;
 
+/** A read-only grades link from Settings → Privacy (/share/<43-character token>); the token in the link is the key. */
+const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
+
 /** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
 export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/login",
@@ -29,7 +32,8 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
 export type SignedOutRoute = { kind: "allow" } | { kind: "redirect"; to: string };
 
 export function signedOutRoute(pathname: string, hasDemoCookie = false): SignedOutRoute {
-  if (PUBLIC_PATHS.has(pathname) || SHARE_IMAGE.test(pathname) || hasDemoCookie) return { kind: "allow" };
+  if (PUBLIC_PATHS.has(pathname) || SHARE_IMAGE.test(pathname) || SHARE_PAGE.test(pathname) || hasDemoCookie)
+    return { kind: "allow" };
   if (pathname === "/") return { kind: "redirect", to: "/welcome" };
   return { kind: "redirect", to: "/login" };
 }

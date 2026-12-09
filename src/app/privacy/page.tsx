@@ -38,6 +38,10 @@ export default function PrivacyPage() {
               answers.
             </li>
             <li>
+              If you make a share link in Settings, a hash of it and its expiry, so the link can work for seven days and
+              be stopped. The page behind it shows your courses, grades and GPA, read only, to anyone who has the link.
+            </li>
+            <li>
               Simple counts of which features you use each day (for example &ldquo;synced Canvas&rdquo; or &ldquo;added
               a journal entry&rdquo;), so the person running the site can see whether it is useful. The counts hold no
               content, and are removed when your account is deleted.

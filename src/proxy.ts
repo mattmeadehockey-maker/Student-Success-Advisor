@@ -29,17 +29,23 @@ export function proxy(request: NextRequest) {
   const elsewhere = canonicalRedirect(request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search);
   if (elsewhere) return NextResponse.redirect(elsewhere, 307);
 
+  // A shared-grades page is never cached by the browser or a shared cache, signed in or not.
+  const noStore = (response: NextResponse) => {
+    if (request.nextUrl.pathname.startsWith("/share/")) response.headers.set("Cache-Control", "no-store");
+    return response;
+  };
+
   const token = request.cookies.get(SESSION_COOKIE)?.value;
 
   if (!token) {
     const route = signedOutRoute(request.nextUrl.pathname, request.cookies.has(VISITOR_DEMO_COOKIE));
-    if (route.kind === "allow") return rememberRef(request, NextResponse.next());
+    if (route.kind === "allow") return noStore(rememberRef(request, NextResponse.next()));
     return NextResponse.redirect(new URL(route.to, request.url));
   }
 
   const response = NextResponse.next();
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
-  return response;
+  return noStore(response);
 }
 
 export const config = {

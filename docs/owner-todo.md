@@ -174,3 +174,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Exam heads-up (N5, live v61)
 
 - [ ] When a real exam is within 7 days, Notifications shows it with the score it needs, like "To reach your B+ goal you need about 78% on it." (no goal: "To hold your B- ..."; out of reach: a kind line that says so). It assumes your other coming work goes at your current pace, so it is a guide, not a promise. Checked on a copy of the demo data; no change to do.
+
+## Share my grades (N10)
+
+- [ ] Settings → Privacy → "Share my grades": make a link, open it in a private window, and check it shows only course cards and GPA. A link works for 7 days and can be stopped. A student can have five at once. The page is not indexed by search engines and is never cached.
+- [ ] The link carries your site address, so it only looks right once APP_URL is set (it is on Fly).
