@@ -9,11 +9,14 @@ import { createGeminiClient } from "@/shared/gemini/client";
 import { extractSyllabus, SyllabusExtractionError, type ExtractionContext } from "./extract";
 
 export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: ExtractionContext) {
-  const { apiKey, model } = resolveGemini(studentId);
+  const { apiKey, docModel: model, docFallbackModel } = resolveGemini(studentId);
   if (!apiKey) {
     throw new SyllabusExtractionError("Add your free Gemini API key in Settings → AI key to read syllabi.");
   }
-  const extraction = await extractSyllabus(pdf, ctx, { client: createGeminiClient(apiKey), model });
+  const extraction = await extractSyllabus(pdf, ctx, {
+    client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
+    model,
+  });
   return { extraction, model };
 }
 

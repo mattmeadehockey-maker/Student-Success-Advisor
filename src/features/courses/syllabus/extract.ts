@@ -11,7 +11,7 @@ import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { SyllabusExtractionSchema, type SyllabusExtraction } from "./extraction-schema";
 
 /** Output budget for a long assignment list. */
-export const EXTRACTION_MAX_TOKENS = 20_000;
+export const EXTRACTION_MAX_TOKENS = 32_000;
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 export const SYSTEM_PROMPT = `You read college course syllabi and extract the information a student needs to track their grade. A grade calculator uses your output directly, so accuracy matters more than completeness.

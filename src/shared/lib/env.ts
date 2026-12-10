@@ -17,6 +17,9 @@ export function serverEnv() {
     hostedGeminiApiKey: read("HOSTED_GEMINI_API_KEY"),
     hostedMonthlyCap: Number(read("HOSTED_GEMINI_MONTHLY_CAP")) || undefined,
     geminiModel: read("GEMINI_MODEL") ?? "gemini-3.5-flash-lite",
+    /** For reading syllabi and transcripts, which need a stronger model than chat and plan wording. */
+    geminiDocModel: read("GEMINI_DOC_MODEL") ?? "gemini-3.6-flash",
+    geminiDocFallbackModel: read("GEMINI_DOC_FALLBACK_MODEL") ?? "gemini-2.5-flash",
     canvasBaseUrl: read("CANVAS_BASE_URL"),
     canvasToken: read("CANVAS_TOKEN"),
     canvasIcsUrl: read("CANVAS_ICS_URL"),

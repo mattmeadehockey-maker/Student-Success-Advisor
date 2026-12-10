@@ -11,9 +11,23 @@ export async function registerNode() {
     import("@/shared/gemini/client"),
   ]);
   setGeminiObserver((e) => logHealth(db, { kind: "ai", ok: e.ok, source: e.source, detail: e.detail }));
+  await sweepStuckReads();
   if (process.env.NODE_ENV === "production") {
     startAlertChecks();
     startDigestJob();
+  }
+}
+
+/** A restart mid-read leaves a document "extracting" forever; mark those failed so Retry shows up. */
+async function sweepStuckReads() {
+  try {
+    const [{ db }, { sweepStuckExtractions }] = await Promise.all([
+      import("@/shared/db/client"),
+      import("@/shared/gemini/stuck"),
+    ]);
+    sweepStuckExtractions(db, new Date());
+  } catch {
+    // Not worth stopping start-up.
   }
 }
 

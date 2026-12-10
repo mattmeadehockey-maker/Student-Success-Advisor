@@ -53,9 +53,51 @@ export function toGeminiSchema(schema: z.ZodType): unknown {
   return json;
 }
 
-export function createGeminiClient(apiKey: string): GeminiClient {
+export interface GeminiClientOptions {
+  /** Tried once more, after the retries, when the first model keeps failing on Google's side (5xx) or isn't found. */
+  fallbackModel?: string;
+  /** Waits between attempts; replaced in tests. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** Waits before the 2nd and 3rd attempt. */
+const RETRY_DELAYS_MS = [2_000, 6_000];
+
+/** Google's side is busy or briefly down (or the network blipped): worth another try. Timeouts are not retried. */
+export function isTransient(error: unknown): boolean {
+  return error instanceof GeminiApiError && (error.status === 0 || error.status === 429 || error.status >= 500);
+}
+
+export function createGeminiClient(apiKey: string, options: GeminiClientOptions = {}): GeminiClient {
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const once = createOnce(apiKey);
   return {
     async generateJson(req) {
+      const withRetries = async (r: GenerateJsonRequest) => {
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await once(r);
+          } catch (error) {
+            if (!isTransient(error) || attempt >= RETRY_DELAYS_MS.length) throw error;
+            await sleep(RETRY_DELAYS_MS[attempt]);
+          }
+        }
+      };
+      try {
+        return await withRetries(req);
+      } catch (error) {
+        const fb = options.fallbackModel;
+        const worth = error instanceof GeminiApiError && (error.status >= 500 || error.status === 404);
+        if (!fb || fb === req.model || !worth) throw error;
+        return withRetries({ ...req, model: fb });
+      }
+    },
+  };
+}
+
+function createOnce(apiKey: string) {
+  return {
+    async generateJson(req: GenerateJsonRequest): Promise<GenerateJsonResult> {
       const body = {
         systemInstruction: { parts: [{ text: req.system }] },
         contents: [
@@ -94,7 +136,7 @@ export function createGeminiClient(apiKey: string): GeminiClient {
         blocked: !!data.promptFeedback?.blockReason,
       };
     },
-  };
+  }.generateJson;
 }
 
 export interface ToolCallRequest {
@@ -203,7 +245,7 @@ export function describeGeminiError(error: unknown, what = "the document", actio
       return "Google's free-tier limit was hit. Wait a minute (or until tomorrow if it's the daily limit) and try again.";
     default:
       return error.status >= 500
-        ? "Google had a temporary problem. Try again."
+        ? "Google is busy right now. We tried a few times; try again in a minute."
         : `Google returned an error (${error.status}).`;
   }
 }

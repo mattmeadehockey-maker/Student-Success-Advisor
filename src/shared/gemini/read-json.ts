@@ -24,36 +24,44 @@ export async function readJsonWithGemini<S extends z.ZodType>(opts: {
 }): Promise<z.infer<S>> {
   const { client, model, pdf, system, userText, schema, maxOutputTokens, what, action, timeoutMs, fail } = opts;
 
-  let result;
-  try {
-    result = await client.generateJson({
-      model,
-      system,
-      userText,
-      pdf,
-      schema: toGeminiSchema(schema),
-      maxOutputTokens,
-      timeoutMs,
-    });
-  } catch (error) {
-    throw fail(describeGeminiError(error, what, action));
-  }
+  // An answer that can't be read or doesn't fit the schema is usually a one-off, so ask once more before giving up.
+  for (let attempt = 1; ; attempt++) {
+    let result;
+    try {
+      result = await client.generateJson({
+        model,
+        system,
+        userText,
+        pdf,
+        schema: toGeminiSchema(schema),
+        maxOutputTokens,
+        timeoutMs,
+      });
+    } catch (error) {
+      throw fail(describeGeminiError(error, what, action));
+    }
 
-  if (result.blocked || result.finishReason === "SAFETY" || result.finishReason === "PROHIBITED_CONTENT")
-    throw fail("Gemini declined this request.");
-  if (result.finishReason === "MAX_TOKENS")
-    throw fail(pdf ? `${cap(what)} was too long to read in one pass.` : "Gemini's reply was too long to use.");
-  if (!result.text) throw fail("Gemini's answer couldn't be read. Try again.");
+    if (result.blocked || result.finishReason === "SAFETY" || result.finishReason === "PROHIBITED_CONTENT")
+      throw fail("Gemini declined this request.");
+    if (result.finishReason === "MAX_TOKENS")
+      throw fail(pdf ? `${cap(what)} was too long to read in one pass.` : "Gemini's reply was too long to use.");
 
-  let json: unknown;
-  try {
-    json = JSON.parse(result.text);
-  } catch {
-    throw fail("Gemini's answer couldn't be read. Try again.");
+    let parsed: ReturnType<S["safeParse"]> | null = null;
+    if (result.text) {
+      try {
+        parsed = schema.safeParse(JSON.parse(result.text)) as ReturnType<S["safeParse"]>;
+      } catch {
+        parsed = null;
+      }
+    }
+    if (parsed?.success) return parsed.data as z.infer<S>;
+    if (attempt >= 2)
+      throw fail(
+        parsed
+          ? "Gemini's answer didn't have the expected shape. Try again."
+          : "Gemini's answer couldn't be read. Try again.",
+      );
   }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) throw fail("Gemini's answer didn't have the expected shape. Try again.");
-  return parsed.data;
 }
 
 function cap(s: string): string {

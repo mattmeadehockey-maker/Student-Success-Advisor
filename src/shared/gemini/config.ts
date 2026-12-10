@@ -13,15 +13,22 @@ export type GeminiSource = "settings" | "env" | "hosted" | "none";
  * who set the app up) falls back to GEMINI_API_KEY in `.env.local`; other accounts never use it, so each
  * student's reading counts against their own free-tier quota.
  */
-export function resolveGemini(studentId: string): { apiKey?: string; model: string; source: GeminiSource } {
+export function resolveGemini(studentId: string): {
+  apiKey?: string;
+  model: string;
+  /** For reading PDFs (syllabi, transcripts). */
+  docModel: string;
+  docFallbackModel: string;
+  source: GeminiSource;
+} {
   const env = serverEnv();
+  const m = { model: env.geminiModel, docModel: env.geminiDocModel, docFallbackModel: env.geminiDocFallbackModel };
   const saved = readGeminiKey(db, studentId, getSecretKey());
-  if (saved) return { apiKey: saved, model: env.geminiModel, source: "settings" };
-  if (env.geminiApiKey && isSetupOwner(studentId))
-    return { apiKey: env.geminiApiKey, model: env.geminiModel, source: "env" };
+  if (saved) return { apiKey: saved, ...m, source: "settings" };
+  if (env.geminiApiKey && isSetupOwner(studentId)) return { apiKey: env.geminiApiKey, ...m, source: "env" };
   // Everyone else uses the app's own key, within the allowance (see hosted.ts), when one is set up.
-  if (env.hostedGeminiApiKey) return { apiKey: env.hostedGeminiApiKey, model: env.geminiModel, source: "hosted" };
-  return { model: env.geminiModel, source: "none" };
+  if (env.hostedGeminiApiKey) return { apiKey: env.hostedGeminiApiKey, ...m, source: "hosted" };
+  return { ...m, source: "none" };
 }
 
 /**

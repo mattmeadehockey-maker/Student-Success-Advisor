@@ -181,7 +181,7 @@ describe("extractSyllabus", () => {
     for (const [status, msg] of [
       [403, "rejected the API key"],
       [429, "free-tier limit"],
-      [503, "temporary problem"],
+      [503, "Google is busy"],
       [-1, "timed out"],
     ] as const) {
       const { client } = stubClient(new GeminiApiError("secret AIzaSyDetails", status));
