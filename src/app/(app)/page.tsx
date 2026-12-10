@@ -6,7 +6,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
-import { isDemoActive } from "@/shared/data/demo";
+import { isDemoActive, isVisitorDemoActive } from "@/shared/data/demo";
 import { pulseDue } from "@/shared/feedback/feedback";
 import { db } from "@/shared/db/client";
 import { PulseCard } from "@/features/feedback/components";
@@ -42,7 +42,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const [student, ctx] = await Promise.all([getCurrentStudent(), getStatisticsContext(semesterId)]);
   const chip = getSetupChip(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
-  const demo = await isDemoActive();
+  const demo = (await isDemoActive()) || (await isVisitorDemoActive());
   if (needsWizard(student, demo)) {
     return (
       <OnboardingWizard

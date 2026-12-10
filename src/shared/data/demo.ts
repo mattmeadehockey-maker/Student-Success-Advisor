@@ -1,7 +1,7 @@
 import "server-only";
 import { eq, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
+import { PEEK_DEMO_COOKIE, VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
 import { currentSession } from "@/shared/auth/session";
 import { db } from "@/shared/db/client";
 import { accounts, students, type Student } from "@/shared/db/schema";
@@ -36,10 +36,25 @@ export async function visitorDemoStudent(): Promise<Student | undefined> {
   return student && isVisitorDemo(student) ? student : undefined;
 }
 
-/** Whether a signed-out visitor is looking at a demo (for the banner). */
+/**
+ * The demo a signed-in student chose to look around (the "Look around a demo" link), or undefined. Only a row that
+ * really is a visitor demo is honoured, so a forged cookie can't point at anyone's real data.
+ */
+export async function peekDemoStudent(): Promise<Student | undefined> {
+  const id = (await cookies()).get(PEEK_DEMO_COOKIE)?.value;
+  const student = id ? findDemoStudent(id) : undefined;
+  return student && isVisitorDemo(student) ? student : undefined;
+}
+
+/** Whether a signed-in student is looking around the demo (for the banner and to keep Settings closed). */
+export async function isPeekingDemo(): Promise<boolean> {
+  return (await currentSession()) !== null && (await peekDemoStudent()) !== undefined;
+}
+
+/** Whether a demo is on screen for someone without their own data: a signed-out visitor, or a student peeking. */
 export async function isVisitorDemoActive(): Promise<boolean> {
   const session = await currentSession();
-  return !session && (await visitorDemoStudent()) !== undefined;
+  return session ? (await peekDemoStudent()) !== undefined : (await visitorDemoStudent()) !== undefined;
 }
 
 /** Seeds a demo for a visitor, leaving every other demo alone, and returns its id. */

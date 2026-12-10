@@ -14,7 +14,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { withCourseLabel } from "@/shared/lib/course-name";
 import { currentSession } from "@/shared/auth/session";
-import { activeDemoStudent, visitorDemoStudent } from "@/shared/data/demo";
+import { activeDemoStudent, peekDemoStudent, visitorDemoStudent } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { summarizeCourse, toGradeInput, type CourseBundle, type CourseSummary } from "@/shared/db/mappers";
 import { courses, students, type Assignment, type Semester, type Student } from "@/shared/db/schema";
@@ -44,6 +44,14 @@ export async function getCurrentStudent(): Promise<Student> {
   }
   // An account whose email isn't confirmed yet sees only the "check your inbox" page.
   if (session && !session.emailVerified) redirect("/verify-email");
+  // A student who chose to look around the demo sees the demo student, read-only, until they leave it.
+  if (session) {
+    const peek = await peekDemoStudent();
+    if (peek) {
+      await refuseDemoWrites();
+      return peek;
+    }
+  }
   // An admin in demo mode sees the seeded demo student instead of their own data.
   const demo = session ? await activeDemoStudent(session.isAdmin) : undefined;
   if (demo) return demo;

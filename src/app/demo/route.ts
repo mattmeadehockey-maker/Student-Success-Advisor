@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
-import { VISITOR_DEMO_COOKIE_MAX_AGE_S, startVisitorDemo, visitorDemoStudent } from "@/shared/data/demo";
+import { PEEK_DEMO_COOKIE, VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
+import {
+  VISITOR_DEMO_COOKIE_MAX_AGE_S,
+  peekDemoStudent,
+  startVisitorDemo,
+  visitorDemoStudent,
+} from "@/shared/data/demo";
 import { clientAddress } from "@/shared/auth/client-ip";
 import { DEMO_STARTS, limitedFor, recordHit } from "@/shared/auth/rate-limit";
 import { currentSession } from "@/shared/auth/session";
@@ -19,7 +24,28 @@ export async function GET(request: NextRequest) {
 
   // A relative Location keeps the host the visitor used, so the cookie set below comes back on the next request.
   const go = (path: string) => new NextResponse(null, { status: 303, headers: { ...NO_STORE, Location: path } });
-  if (await currentSession()) return go("/");
+  if (await currentSession()) {
+    // A signed-in student asking to look around (the setup's "Look around a demo" link) gets a demo of their own,
+    // kept apart from their account; anything else goes home.
+    if (request.nextUrl.searchParams.get("peek") !== "1") return go("/");
+    const who = await clientAddress();
+    if (limitedFor(DEMO_STARTS, who) > 0)
+      return new NextResponse("Too many demos from this connection. Try again in a little while.", {
+        status: 429,
+        headers: NO_STORE,
+      });
+    recordHit(DEMO_STARTS, who);
+    const id = (await peekDemoStudent())?.id ?? startVisitorDemo("America/New_York");
+    const response = go("/gradebook");
+    response.cookies.set(PEEK_DEMO_COOKIE, id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: VISITOR_DEMO_COOKIE_MAX_AGE_S,
+    });
+    return response;
+  }
   if (await visitorDemoStudent()) return go("/gradebook");
 
   const who = await clientAddress();

@@ -215,6 +215,10 @@ function Connect({ onDone }: { onDone: () => void }) {
         >
           I&apos;ll add my courses by hand
         </button>
+        {/* A plain link: it starts a demo, so it must not be prefetched. */}
+        <a href="/demo?peek=1" className="text-muted-foreground underline-offset-4 hover:underline">
+          Look around a demo first
+        </a>
       </div>
     </div>
   );
