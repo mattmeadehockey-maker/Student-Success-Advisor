@@ -118,10 +118,10 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
           <Image
             src="/welcome-advisor.png"
             alt="The Advisor for a sample student: a question about a course, answered from that student's own grades."
-            width={1280}
-            height={800}
+            width={1640}
+            height={820}
             priority
-            className="rounded-lg border shadow-sm"
+            className="rounded-2xl border bg-card shadow-[var(--shadow-float)]"
           />
           <figcaption className="text-xs text-muted-foreground">A sample student, not a real account.</figcaption>
         </figure>
