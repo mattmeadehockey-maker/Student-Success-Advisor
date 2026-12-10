@@ -6,15 +6,17 @@ import { PageHeader } from "@/shared/app-shell/page-header";
 export function SettingsScreen({
   title,
   description,
+  tip,
   children,
 }: {
   title: string;
   description?: string;
+  tip?: string;
   children: React.ReactNode;
 }) {
   return (
     <>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} description={description} tip={tip} />
       <div className="max-w-3xl space-y-4">{children}</div>
     </>
   );

@@ -1,63 +1,79 @@
 "use client";
 
 import { Info } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
 
-/** The small round "i" itself. Controlled: the caller owns `open` so the note can sit wherever there is room. */
-export function InfoToggle({
+/** How long a note stays up after a tap on a touch screen, where there is no hover to take it away. */
+const TOUCH_MS = 4000;
+
+/**
+ * The small round "i". The note floats over the page while the pointer is on the icon or it has keyboard focus, and
+ * goes away when either leaves. It never takes space in the layout. On a touch screen a tap shows it for a few
+ * seconds, and a tap anywhere else hides it.
+ */
+export function InfoTip({
   label,
-  open,
-  onToggle,
-  controls,
+  children,
   className,
+  side = "top",
 }: {
   /** Names what the note is about, for screen readers ("About study time"). */
   label: string;
-  open: boolean;
-  onToggle: () => void;
-  /** Id of the note this button opens. */
-  controls?: string;
+  children: React.ReactNode;
   className?: string;
+  side?: "top" | "bottom";
 }) {
+  const [open, setOpen] = useState(false);
+  const touch = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={onToggle}
-      className={cn(
-        "inline-grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
-        open && "text-foreground",
-        className,
-      )}
+    <Tooltip
+      open={open}
+      onOpenChange={(next) => {
+        // A touch screen reports hover as a tap; the tap handler below owns that case.
+        if (!touch.current) setOpen(next);
+      }}
     >
-      <Info className="size-4" aria-hidden />
-    </button>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            onPointerDown={(e) => {
+              touch.current = e.pointerType === "touch";
+            }}
+            onClick={() => {
+              if (!touch.current) return;
+              if (timer.current) clearTimeout(timer.current);
+              setOpen(true);
+              timer.current = setTimeout(() => setOpen(false), TOUCH_MS);
+            }}
+            onBlur={() => {
+              touch.current = false;
+              setOpen(false);
+            }}
+            className={cn(
+              "inline-grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
+              open && "text-foreground",
+              className,
+            )}
+          />
+        }
+      >
+        <Info className="size-4" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side={side} className="max-w-72 text-pretty normal-case tracking-normal">
+        {children}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
-/** The note that opens under a title or figure. It takes its own space, so it never covers other text. */
-export function InfoNote({ id, children, className }: { id?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      id={id}
-      role="note"
-      className={cn(
-        "rounded-lg bg-muted/60 px-3 py-2 text-sm leading-snug text-muted-foreground text-pretty",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-/**
- * A title with an "i" beside it. Tapping the "i" opens a short note directly below the title and moves the content
- * under it down; tapping again (or pressing Escape) closes it.
- */
+/** A title with an "i" beside it that shows a short note on hover. */
 export function InfoTitle({
   as: Tag = "h2",
   id,
@@ -75,24 +91,12 @@ export function InfoTitle({
   wrapperClassName?: string;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const noteId = useId();
   return (
-    <div
-      className={wrapperClassName}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) setOpen(false);
-      }}
-    >
+    <div className={wrapperClassName}>
       <Tag id={id} className={cn("flex items-center gap-1.5", className)}>
         {children}
-        <InfoToggle label={label} open={open} onToggle={() => setOpen((o) => !o)} controls={noteId} />
+        <InfoTip label={label}>{note}</InfoTip>
       </Tag>
-      {open && (
-        <InfoNote id={noteId} className="mt-2 mb-3 max-w-prose normal-case tracking-normal">
-          {note}
-        </InfoNote>
-      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
     <>
-      <PageHeader title="Admin" description="Who uses the site, and who can sign up." />
+      <PageHeader title="Admin" tip="Who uses the site, and who can sign up." />
       <Suspense fallback={<RouteTabLinks tabs={ADMIN_TABS} ariaLabel="Admin" pathname={null} />}>
         <RouteTabs tabs={ADMIN_TABS} ariaLabel="Admin" />
       </Suspense>

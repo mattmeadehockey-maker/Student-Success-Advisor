@@ -17,7 +17,7 @@ export default function TranscriptHistoryPage() {
       <Breadcrumb trail={[{ label: "Gradebook", href: "/gradebook" }, { label: "Transcript history" }]} />
       <PageHeader
         title="Transcript history"
-        description="Your past semesters from your transcript. Grades here are read-only; you can give a course your own name."
+        tip="Your past semesters from your transcript. Grades here are read-only; you can give a course your own name."
       />
       <Suspense fallback={<Loading label="transcript history" />}>
         <History />

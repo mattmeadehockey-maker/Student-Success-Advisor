@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Feedback" };
 export default function FeedbackPage() {
   return (
     <>
-      <PageHeader title="Feedback & ideas" description="Tell the owner what to fix or build, and vote on ideas." />
+      <PageHeader title="Feedback & ideas" />
       <Suspense fallback={<Loading label="feedback" />}>
         <Content />
       </Suspense>

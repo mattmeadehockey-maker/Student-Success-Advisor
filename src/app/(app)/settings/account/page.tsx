@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "Account" };
 
 export default function AccountPage() {
   return (
-    <SettingsScreen title="Account" description="Your name, how you sign in, your time zone and how the site looks.">
+    <SettingsScreen title="Account" tip="Your name, how you sign in, your time zone and how the site looks.">
       <Suspense fallback={<Loading label="your account" />}>
         <AccountDetails />
       </Suspense>

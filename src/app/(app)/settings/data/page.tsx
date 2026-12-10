@@ -12,7 +12,7 @@ export default function DataSettingsPage() {
   return (
     <SettingsScreen
       title="Data & backups"
-      description="A check that your courses and scores are complete and add up. Nothing here changes your data; each fix happens on the page it links to, which asks first."
+      tip="A check that your courses and scores are complete and add up. Nothing here changes your data; each fix happens on the page it links to, which asks first."
     >
       <Suspense fallback={<Loading label="data checks" />}>
         <BoxGrid>

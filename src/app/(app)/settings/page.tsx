@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Everything you can change, in one place." />
+      <PageHeader title="Settings" />
       <Suspense fallback={<Loading label="settings" />}>
         <SettingsList />
       </Suspense>

@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { InfoNote, InfoToggle } from "@/shared/components/info-button";
+import { InfoTip } from "@/shared/components/info-button";
 import { HabitCard } from "@/features/habits/components/habit-card";
 import type { Habit } from "@/features/habits/lib/habit-bank";
 import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "../actions";
@@ -119,7 +119,6 @@ export function ChatView({
   const [now, setNow] = useState(() => Date.now());
   const [shownLists, setShownLists] = useState(initialLists);
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [info, setInfo] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [opening, startOpening] = useTransition();
@@ -164,7 +163,6 @@ export function ChatView({
     () => () => {
       chat.newChat();
       setArchiveOpen(false);
-      setInfo(false);
       setTitle(null);
       setListError(null);
     },
@@ -241,16 +239,6 @@ export function ChatView({
       placeholder={
         keySet ? (large ? "Ask anything about your grades…" : "Ask a follow-up…") : "Add a Gemini key to start chatting"
       }
-      accessory={
-        large && (
-          <InfoToggle
-            label="About the Advisor"
-            open={info}
-            onToggle={() => setInfo((o) => !o)}
-            controls="advisor-about"
-          />
-        )
-      }
     />
   );
 
@@ -293,8 +281,11 @@ export function ChatView({
           {/* Greeting, the question box and one question to try: the page's one job. */}
           <div className="flex flex-col gap-4">
             <div className="text-center">
-              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
-                {greeting.hello ?? <AnimatedGreeting initial={greeting.line} capitalize />}
+              <h2 className="inline-flex items-start justify-center gap-2 text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
+                <span>{greeting.hello ?? <AnimatedGreeting initial={greeting.line} capitalize />}</span>
+                <InfoTip label="About the Advisor" side="bottom" className="mt-2.5">
+                  {ABOUT}
+                </InfoTip>
               </h2>
               {greeting.hello && (
                 <p className="mt-1.5 text-lg text-muted-foreground">
@@ -303,11 +294,6 @@ export function ChatView({
               )}
             </div>
             {composer(true)}
-            {info && (
-              <InfoNote id="advisor-about" className="text-center">
-                {ABOUT}
-              </InfoNote>
-            )}
             {keyNote}
             {staleNote && <p className="text-center text-xs text-muted-foreground">{staleNote}</p>}
             {keySet && suggestion && (

@@ -28,7 +28,7 @@ export default function NotificationsPage() {
   return (
     <>
       <UseMark feature="notifications" />
-      <PageHeader title="Notifications" description="Reminders about your transcript, deadlines, grades and Canvas." />
+      <PageHeader title="Notifications" />
       <Suspense fallback={<Loading label="notifications" />}>
         <NotificationList />
       </Suspense>

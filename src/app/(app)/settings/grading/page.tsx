@@ -24,7 +24,7 @@ export default function GradingSettingsPage() {
   return (
     <SettingsScreen
       title="Grades & GPA"
-      description="How letters, GPA points and credits work at your school. It starts on a common US scale; change anything that's different."
+      tip="How letters, GPA points and credits work at your school. It starts on a common US scale; change anything that's different."
     >
       <Suspense fallback={<Loading label="your grade scale" />}>
         <GradingDetails />

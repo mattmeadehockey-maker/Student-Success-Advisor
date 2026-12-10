@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <SettingsScreen
       title="Privacy"
-      description="What the Advisor can read, what's kept about you, and how to remove it."
+      tip="What the Advisor can read, what's kept about you, and how to remove it."
     >
       <Suspense fallback={<Loading label="your privacy settings" />}>
         <AdvisorReading />

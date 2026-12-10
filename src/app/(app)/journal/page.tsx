@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Journal" };
 export default function JournalPage() {
   return (
     <>
-      <PageHeader title="Journal" description="Note anything that may affect your grades." />
+      <PageHeader title="Journal" tip="Note anything that may affect your grades." />
       <Suspense fallback={<Loading label="your journal" />}>
         <JournalContent />
       </Suspense>
