@@ -400,7 +400,7 @@ export function CourseWorkbench({
             {/* Phones: the projected grade stays in view while you drag a slider. */}
             {remaining.length > 0 && (
               <div
-                className="sticky top-0 z-10 -mx-6 -mt-6 mb-4 flex items-center justify-between gap-3 rounded-t-[var(--radius-panel)] border-b bg-card/95 px-6 py-2.5 backdrop-blur lg:hidden"
+                className="sticky -top-4 z-10 -mx-6 -mt-6 mb-4 flex items-center justify-between gap-3 rounded-t-[var(--radius-panel)] border-b bg-card/95 px-6 py-2.5 backdrop-blur lg:hidden"
                 aria-live="polite"
               >
                 <span className="text-sm">
