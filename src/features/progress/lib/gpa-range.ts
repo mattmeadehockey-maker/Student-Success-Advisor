@@ -147,13 +147,13 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
         likelyLetter: letters.likely,
         left: [...byKind.entries()].map(([kind, e]) => ({ kind, label: WORK_KIND_LABEL[kind], ...e })),
       };
-      // The goal can't count above the best this course can still do, so the goal GPA never passes the high case.
+      // The goal figure counts the goal letter as set, even when it can no longer be reached; those courses are
+      // listed in `capped` so the page can say so.
       const goalPts = c.targetGrade ? pointsFor(rows, c.targetGrade) : null;
       const highPts = letters.high ? pointsFor(rows, letters.high) : null;
-      if (c.targetGrade && goalPts !== null && highPts !== null && goalPts > highPts) {
-        goalLetter = letters.high;
+      goalLetter = goalPts === null ? null : c.targetGrade;
+      if (c.targetGrade && goalPts !== null && highPts !== null && goalPts > highPts)
         cappedEntry = { code: name, goal: c.targetGrade, best: letters.high! };
-      } else goalLetter = goalPts === null ? null : c.targetGrade;
     }
     const pts = CASES.map((k) => (letters[k] ? pointsFor(rows, letters[k]!) : null));
     if (pts.some((p) => p === null)) {

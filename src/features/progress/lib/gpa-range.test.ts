@@ -52,10 +52,9 @@ describe("projectSemester", () => {
 
 describe("the goal case", () => {
   // Two scores (90, 80) and two open items: even 100% on both leaves the final well under an A.
-  it("never exceeds the high case, and says which goals were out of reach", () => {
+  it("counts the goal as set, and says which goals were out of reach", () => {
     const r = projectSemester([course({ code: "CHEM 201", targetGrade: "A" })], DEFAULT_SCALE_ROWS);
-    expect(r.points.goal).toBeLessThanOrEqual(r.points.high);
-    expect(r.points.goal).toBeGreaterThanOrEqual(r.points.low);
+    expect(r.points.goal).toBe(4 * 4); // an A is 4.0 points over 4 credits, reachable or not
     expect(r.capped).toHaveLength(1);
     expect(r.capped[0]).toMatchObject({ code: "CHEM 201", goal: "A" });
   });
@@ -75,13 +74,12 @@ describe("the goal case", () => {
     expect(projectSemester([course({ targetGrade: "Pass" })], DEFAULT_SCALE_ROWS).credits).toBe(0);
   });
 
-  it("is in the range as a GPA between low and high", () => {
+  it("blends earlier credits into the goal GPA", () => {
     const r = gpaRange(projectSemester([course({ targetGrade: "A" })], DEFAULT_SCALE_ROWS), {
       credits: 60,
       qualityPoints: 180,
     })!;
-    expect(r.goal).toBeLessThanOrEqual(r.high);
-    expect(r.goal).toBeGreaterThanOrEqual(r.low);
+    expect(r.goal).toBeCloseTo(3.06, 2); // (180 + 4 * 4) / 64
   });
 });
 

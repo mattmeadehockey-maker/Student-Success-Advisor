@@ -51,6 +51,7 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
 /** The menu for a student whose current semester has these courses. */
 export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
   return [
+    { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "advisor", label: "Advisor", icon: "advisor", href: "/", match: ["/"] },
     {
       id: "gradebook",
@@ -64,7 +65,6 @@ export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
         ...courses.map((c) => ({ href: `/courses/${c.id}`, label: c.code, color: c.color })),
       ],
     },
-    { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
     {
       id: "notifications",

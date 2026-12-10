@@ -181,6 +181,12 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               lines={lines}
             />
           )}
+          {sem && sem.capped.length > 0 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Out of reach now: {sem.capped.map((x) => `${x.code} ${x.goal} (best ${x.best})`).join(", ")}. Goals still
+              counts them at the goal letter.
+            </p>
+          )}
           {sem && cum && <ExpectedGpaExplainer semester={sem} />}
         </Panel>
 

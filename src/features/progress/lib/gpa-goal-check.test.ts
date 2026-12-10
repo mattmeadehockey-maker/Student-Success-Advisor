@@ -84,16 +84,16 @@ describe("If every goal is met, worked out by hand", () => {
     expect(gpa([...base, range("ART 1", IN_PROGRESS, "A", null)])).toBe(3.33);
   });
 
-  it("counts a goal above the best still possible at the best grade (A goal, A- best): 3.67, not 4.0", () => {
+  it("counts a goal above the best still possible at the goal letter (A goal, A- best): 4.0, listed as out of reach", () => {
     const r = projectSemester([range("CHEM 201", IN_PROGRESS, "A", 4)], DEFAULT_SCALE_ROWS);
     expect(r.capped).toEqual([{ code: "CHEM 201", goal: "A", best: "A-" }]);
-    expect(gpaRange(r)!.goal).toBe(3.67);
+    expect(gpaRange(r)!.goal).toBe(4);
   });
 
-  it("a finished course with every item graded can't beat its current grade: A goal, B standing -> 3.0", () => {
+  it("a finished course with every item graded still counts at its goal: A goal, B standing -> 4.0", () => {
     const r = projectSemester([range("ECO 1", ALL_GRADED, "A", 3)], DEFAULT_SCALE_ROWS);
     expect(r.capped).toEqual([{ code: "ECO 1", goal: "A", best: "B" }]);
-    expect(gpaRange(r)!.goal).toBe(3);
+    expect(gpaRange(r)!.goal).toBe(4);
   });
 
   it("with a final grade entered, counts that grade and those credits, not the goal", () => {

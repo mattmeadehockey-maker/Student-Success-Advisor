@@ -55,7 +55,7 @@ async function CalendarContent({
     );
   }
 
-  const mode = sp.view === "list" ? "list" : "calendar";
+  const mode = sp.view === "month" ? "calendar" : "list";
   const monthParam = typeof sp.month === "string" ? sp.month : undefined;
   const month = isValidMonth(monthParam) ? monthParam : monthOf(timeline.today);
 
@@ -70,7 +70,7 @@ async function CalendarContent({
             {(["calendar", "list"] as const).map((v) => (
               <Link
                 key={v}
-                href={v === "list" ? "/calendar?view=list" : `/calendar?month=${month}`}
+                href={v === "list" ? "/calendar" : `/calendar?view=month&month=${month}`}
                 aria-current={mode === v ? "page" : undefined}
                 className={cn(
                   "rounded-md px-3 py-1 text-muted-foreground capitalize hover:text-foreground",

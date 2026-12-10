@@ -158,14 +158,14 @@ describe("gpaSummary", () => {
     expect(r.atGoals.gpa).toBe(3); // A goal and the old C: (4*4 + 2*4) / 8
   });
 
-  it("counts a goal that is out of reach at the best grade still possible", () => {
+  it("counts a goal that is out of reach at the goal letter, and lists it", () => {
     const now = {
       id: "s1",
       name: "Fall 2026",
       courses: [course({ id: "a", code: "CHEM 201", targetGrade: "A", letter: "C", bestLetter: "B" })],
     };
     const r = gpaSummary([now, spring], [], DEFAULT_SCALE_ROWS);
-    expect(r.atGoals.gpa).toBe(2.5); // B (3) and the old C (2): (3*4 + 2*4) / 8
+    expect(r.atGoals.gpa).toBe(3); // A (4) and the old C (2): (4*4 + 2*4) / 8
     expect(r.capped).toEqual([{ code: "CHEM 201", goal: "A", best: "B" }]);
   });
 

@@ -118,14 +118,14 @@ export function gpaSummary(
   cumulative: GpaResult;
   /** The cumulative GPA if every course in the newest semester ends at its goal grade. */
   atGoals: GpaResult;
-  /** Courses whose goal grade is out of reach: counted at the best grade still possible instead. */
+  /** Courses whose goal grade is out of reach (still counted at the goal letter). */
   capped: { code: string; goal: string; best: string }[];
   creditsEarned: number | null;
 } {
   const newest = semesters.find((s) => s.courses.length > 0);
   const older = semesters.filter((s) => s !== newest).flatMap((s) => s.courses);
   // The newest semester's courses at their goal letters (pass/fail ones keep counting as they do today). A goal that
-  // is out of reach counts at the best grade still possible, so this GPA never exceeds what can be reached.
+  // is out of reach still counts at the goal letter (it is listed in `capped` so screens can say so).
   const capped: { code: string; goal: string; best: string }[] = [];
   const atGoalCourses = (newest?.courses ?? []).map((c) => {
     // A course with no grade yet stays out, as it is for the GPA tab's goal figure: both screens count the same courses.
@@ -136,7 +136,6 @@ export function gpaSummary(
     const bestPoints = c.bestLetter ? pointsFor(rows, c.bestLetter) : null;
     if (c.bestLetter && goalPoints !== null && bestPoints !== null && bestPoints < goalPoints) {
       capped.push({ code: c.code, goal: c.targetGrade, best: c.bestLetter });
-      return { ...c, letter: c.bestLetter };
     }
     return { ...c, letter: c.targetGrade };
   });

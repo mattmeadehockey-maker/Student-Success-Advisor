@@ -20,7 +20,7 @@ export function MonthNav({ month, today }: { month: string; today: string }) {
   return (
     <div className="flex items-center gap-1">
       <Link
-        href={`/calendar?month=${addMonths(month, -1)}`}
+        href={`/calendar?view=month&month=${addMonths(month, -1)}`}
         className="rounded-md p-1 hover:bg-muted"
         aria-label="Previous month"
       >
@@ -28,14 +28,14 @@ export function MonthNav({ month, today }: { month: string; today: string }) {
       </Link>
       <h2 className="min-w-36 text-center text-sm font-semibold">{monthLabel}</h2>
       <Link
-        href={`/calendar?month=${addMonths(month, 1)}`}
+        href={`/calendar?view=month&month=${addMonths(month, 1)}`}
         className="rounded-md p-1 hover:bg-muted"
         aria-label="Next month"
       >
         <ChevronRight className="size-4" />
       </Link>
       {month !== monthOf(today) && (
-        <Link href="/calendar" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
+        <Link href="/calendar?view=month" className="ml-1 text-xs text-muted-foreground hover:text-foreground">
           This month
         </Link>
       )}
@@ -213,6 +213,14 @@ function MonthAgenda({ days, today }: { days: [string, TimelineItem[]][]; today:
 
 // ---------------------------------------------------------------------------
 
+function rowStatus(i: TimelineItem): string {
+  return i.kind === "key-date"
+    ? i.keyDateType === "no-class"
+      ? "No class"
+      : (i.keyDateType ?? "")
+    : [i.time, i.status].filter(Boolean).join(" · ");
+}
+
 export function ListView({ view, showPast }: { view: TimelineView; showPast: boolean }) {
   const thisWeek = startOfWeek(view.today);
   const groups = new Map<string, TimelineItem[]>();
@@ -229,7 +237,7 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
     <ScrollArea label="Due dates by week" innerClassName="space-y-3">
       {pastCount > 0 && (
         <Link
-          href={showPast ? "/calendar?view=list" : "/calendar?view=list&past=1"}
+          href={showPast ? "/calendar" : "/calendar?past=1"}
           className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
           {showPast ? "Hide earlier weeks" : `Show ${pastCount} earlier week${pastCount > 1 ? "s" : ""}`}
@@ -255,31 +263,40 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                 <li
                   key={i.id}
                   className={cn(
-                    "grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 px-3 py-1.5 text-sm",
+                    "grid grid-cols-[3.25rem_1fr] items-start gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[6.5rem_1fr_auto] sm:items-center sm:py-1.5",
                     i.ymd < view.today && "text-muted-foreground",
                   )}
                 >
-                  <span className="tabular-nums text-muted-foreground">{formatDay(i.ymd)}</span>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <CourseDot color={i.course.color} />
-                    <Link
-                      href={courseHref(i.course) ?? "/calendar?view=list"}
-                      className={cn(
-                        "truncate hover:underline",
-                        i.isExam && "font-semibold",
-                        i.kind === "key-date" && "italic",
-                      )}
-                    >
-                      {i.title}
-                    </Link>
-                    <span className="shrink-0 text-xs text-muted-foreground">{i.course.code}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    <span className="sm:hidden">{formatDay(i.ymd, { weekday: "short", day: "numeric" })}</span>
+                    <span className="max-sm:hidden">{formatDay(i.ymd)}</span>
                   </span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {i.kind === "key-date"
-                      ? i.keyDateType === "no-class"
-                        ? "No class"
-                        : i.keyDateType
-                      : [i.time, i.status].filter(Boolean).join(" · ")}
+                  <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                    <span className="flex min-w-0 items-start gap-2 sm:items-center">
+                      <span className="mt-1.5 shrink-0 sm:mt-0">
+                        <CourseDot color={i.course.color} />
+                      </span>
+                      <Link
+                        href={courseHref(i.course) ?? "/calendar"}
+                        className={cn(
+                          "min-w-0 hover:underline sm:truncate",
+                          i.isExam && "font-semibold",
+                          i.kind === "key-date" && "italic",
+                        )}
+                      >
+                        {i.title}
+                      </Link>
+                    </span>
+                    <span className="shrink-0 pl-4 text-xs text-muted-foreground sm:pl-0">
+                      {i.course.code}
+                      <span className="sm:hidden">
+                        {" · "}
+                        {rowStatus(i)}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground max-sm:hidden">
+                    {rowStatus(i)}
                     {i.kind === "key-date" && <RemoveEventButton id={i.id} title={i.title} />}
                   </span>
                 </li>

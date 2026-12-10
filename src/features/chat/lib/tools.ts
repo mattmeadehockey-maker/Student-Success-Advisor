@@ -107,7 +107,7 @@ export const TOOLS: ToolDeclaration[] = [
   {
     name: "semester_projection",
     description:
-      "Where this semester's GPA could end: a low, likely and high case, and the GPA if every goal is met. Use for 'what will my GPA be' or 'how high or low could my GPA go'.",
+      "Where this semester's GPA could end: a low, likely and high case, and the GPA if every goal letter is reached. Use for 'what will my GPA be' or 'how high or low could my GPA go'.",
     parameters: { type: "object", properties: {}, required: [] },
   },
 ];
