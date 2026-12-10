@@ -207,7 +207,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - Privacy page lists it. A repeat of the same setup raises the count; a different one replaces it (latest wins).
 - Needs an owner look: whether students may share before they have a school set (today the tick is hidden and a note points them to Settings).
 
-## Phone push alerts (M3)
+## Phone push alerts (M3, live v69)
 
 - [ ] Settings, Account has a "Phone alerts" card (shown once the VAPID keys are set). Each device turns it on itself, picks what to be told about (a new score, an exam or big deadline, Canvas trouble), and can turn it off. Same words as the Notifications page; at most 3 alerts per check. iPhones need the site added to the Home Screen first; the card says so.
 - [ ] Try it on your own phone: Settings, Account, turn on alerts, then trigger one (sync Canvas after a new score, or add an exam due within a week). Not testable from the build environment: the browser permission prompt and the real push services.
