@@ -323,15 +323,18 @@ export function ChatView({
           {anyChats ? (
             <section aria-label="Your chats" className={PANEL}>
               {errorNote}
-              <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                <ChatList
-                  title="Pinned"
-                  count={`${lists.pinned.length} of ${MAX_PINS}`}
-                  chats={lists.pinned}
-                  empty="Pin a chat from its ⋯ menu to keep it here."
-                  actions={actions}
-                  now={now}
-                />
+              <div className={`grid gap-4 sm:gap-6 ${lists.pinned.length > 0 ? "sm:grid-cols-2" : ""}`}>
+                {/* The Pinned list only appears while something is pinned. */}
+                {lists.pinned.length > 0 && (
+                  <ChatList
+                    title="Pinned"
+                    count={`${lists.pinned.length} of ${MAX_PINS}`}
+                    chats={lists.pinned}
+                    empty=""
+                    actions={actions}
+                    now={now}
+                  />
+                )}
                 <ChatList
                   title="Recent"
                   chats={lists.recent}
