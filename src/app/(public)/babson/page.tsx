@@ -1,3 +1,4 @@
+import { GraduationCap, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa/scale";
 import { Landing } from "../landing";
@@ -16,11 +17,17 @@ const SCALE = DEFAULT_SCALE_ROWS.filter((row) => row.letter !== "D-");
 export default function BabsonPage() {
   return (
     <Landing
-      headline="Built for Babson students."
+      headline="Built for"
+      highlight="Babson students."
+      lede="An AI advisor that knows your Canvas grades, your syllabi and Babson's scale."
       points={[
-        "Link Canvas and add your syllabi. Every course shows its grade now and what it takes to reach the letter you want.",
-        "Your GPA uses Babson's plus/minus scale, so a B+ is worth what Babson says it is.",
-        "Set the GPA lines you care about, such as honors, and watch how this semester moves you toward them.",
+        { icon: Sparkles, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
+        { icon: GraduationCap, title: "Babson's GPA scale", body: "A B+ counts what Babson says, with honors lines." },
+        {
+          icon: SlidersHorizontal,
+          title: "Try a score first",
+          body: "See what the next exam does to your grade and GPA.",
+        },
       ]}
       schoolNote={
         <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">

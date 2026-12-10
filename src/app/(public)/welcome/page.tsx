@@ -1,3 +1,4 @@
+import { Plug, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { Landing } from "../landing";
 
@@ -10,11 +11,17 @@ export const metadata: Metadata = {
 export default function WelcomePage() {
   return (
     <Landing
-      headline="Know where every grade stands."
+      headline="Know where every grade"
+      highlight="stands."
+      lede="An AI advisor that knows your grades, your syllabi and what's due."
       points={[
-        "Connect your school site (Canvas, Moodle, Blackboard, Brightspace or any calendar) and add your syllabi. Every course shows its grade now, its letter and the work still to come.",
-        "Slide a score to see what it does to your course, your semester and your GPA, before the exam.",
-        "Ask the Advisor in plain words, and get answers worked out from your own numbers.",
+        { icon: Sparkles, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
+        {
+          icon: SlidersHorizontal,
+          title: "Try a score first",
+          body: "See what the next exam does to your grade and GPA.",
+        },
+        { icon: Plug, title: "Set up in 3 minutes", body: "Canvas, Moodle, Blackboard, Brightspace or any calendar." },
       ]}
     />
   );

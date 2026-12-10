@@ -110,9 +110,8 @@ export function SignInForm() {
       <Field
         id="username"
         label="Email"
-        hint="Or your username, if you made one before."
-        autoComplete="username"
-        inputMode="email"
+        type="email"
+        autoComplete="email"
         autoFocus
         autoCapitalize="none"
         spellCheck={false}
