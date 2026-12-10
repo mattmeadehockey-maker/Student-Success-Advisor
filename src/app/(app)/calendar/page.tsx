@@ -67,7 +67,7 @@ async function CalendarContent({
       <div className="flex flex-1 flex-col gap-3">
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
           <nav className="inline-flex rounded-lg border p-0.5 text-sm" aria-label="View">
-            {(["calendar", "list"] as const).map((v) => (
+            {(["list", "calendar"] as const).map((v) => (
               <Link
                 key={v}
                 href={v === "list" ? "/calendar" : `/calendar?view=month&month=${month}`}
