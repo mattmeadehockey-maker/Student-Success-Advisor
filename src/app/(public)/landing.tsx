@@ -1,4 +1,4 @@
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, LogIn } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/shared/ui/button";
@@ -22,7 +22,7 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center gap-10 px-5 py-10">
       <header className="flex items-center justify-between">
-        <span className="flex items-center gap-3 text-lg font-semibold">
+        <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:text-base">
           <span
             className="flex size-10 items-center justify-center rounded-lg bg-rail text-rail-foreground"
             aria-hidden
@@ -31,7 +31,9 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
           </span>
           {APP_NAME}
         </span>
-        <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        {/* A real button, not a faint link: people with an account look here first. */}
+        <Link href="/login" className={buttonVariants({ variant: "outline", className: "shrink-0" })}>
+          <LogIn className="size-4" aria-hidden />
           Sign in
         </Link>
       </header>
@@ -56,10 +58,13 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
             <a href="/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
               Try the demo
             </a>
-            <Link href="/login" className="text-sm font-medium underline underline-offset-4">
-              Already have one? Sign in
-            </Link>
           </div>
+          <p className="text-base">
+            Already have an account?{" "}
+            <Link href="/login" className="font-semibold text-primary underline underline-offset-4">
+              Sign in
+            </Link>
+          </p>
           <p className="text-sm text-muted-foreground">
             Free to use, with AI included. Anything you connect is stored encrypted, and nothing is sold or shared.{" "}
             <Link href="/privacy" className="underline underline-offset-4">
