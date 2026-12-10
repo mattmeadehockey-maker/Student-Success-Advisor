@@ -34,9 +34,9 @@ const ALT =
 export function AdvisorPreview() {
   return (
     // Room on the right and below for the phone, which sits over the laptop's empty corner, never over the chat.
-    <div role="img" aria-label={ALT} className="@container relative pr-[14%] pb-[6%]">
+    <div role="img" aria-label={ALT} className="@container relative pr-[17%] pb-[5%]">
       <Laptop />
-      <div className="absolute right-0 bottom-0 w-[27%]">
+      <div className="absolute right-0 bottom-0 w-[21%]">
         <Phone />
       </div>
     </div>
@@ -48,7 +48,7 @@ function Laptop() {
     <div aria-hidden>
       {/* Lid */}
       <div className="rounded-t-2xl bg-neutral-900 p-[1.6%] pb-[2%] shadow-[var(--shadow-float)] ring-1 ring-black/10">
-        <div className="flex aspect-[16/10] overflow-hidden rounded-md bg-background text-[max(6px,2.3cqw)] leading-snug">
+        <div className="flex aspect-[16/10] overflow-hidden rounded-md bg-background text-[max(5.5px,1.95cqw)] leading-snug">
           {/* The site's menu */}
           <div className="flex w-[24%] shrink-0 flex-col gap-[0.35em] border-r bg-sidebar p-[0.9em]">
             <div className="mb-[0.6em] flex items-center gap-[0.5em] font-semibold">
@@ -78,7 +78,7 @@ function Laptop() {
               <Sparkles className="size-[1.1em] text-primary" />
               Advisor
             </div>
-            <div className="flex flex-1 flex-col gap-[0.8em] py-[1em] pr-[22%] pl-[1.4em]">
+            <div className="flex min-h-0 flex-1 flex-col gap-[0.7em] py-[0.9em] pr-[8%] pl-[1.4em]">
               <p className="ml-auto w-fit rounded-[1em] rounded-br-[0.3em] bg-muted px-[0.9em] py-[0.45em]">
                 Can I still get a B in CHEM 201?
               </p>
@@ -94,7 +94,7 @@ function Laptop() {
                   <CourseCard />
                   <p>
                     The final is <span className="font-semibold">25%</span> of your grade, so that&apos;s where the B is
-                    won. Start reviewing this week.
+                    won.
                   </p>
                   <div className="flex flex-wrap gap-[0.4em]">
                     {["What if I get 90% on the final?", "Make me a study plan"].map((chip) => (
@@ -164,7 +164,7 @@ function Phone() {
   return (
     <div
       aria-hidden
-      className="rounded-[1.6em] bg-neutral-900 p-[0.35em] text-[max(3.5px,1.25cqw)] leading-snug shadow-[var(--shadow-float)] ring-1 ring-black/10"
+      className="rounded-[1.6em] bg-neutral-900 p-[0.35em] text-[max(3px,0.95cqw)] leading-snug shadow-[var(--shadow-float)] ring-1 ring-black/10"
     >
       <div className="flex aspect-[9/19] flex-col overflow-hidden rounded-[1.3em] bg-background">
         <div className="mx-auto mt-[0.6em] h-[1.4em] w-[35%] rounded-full bg-neutral-900" />
