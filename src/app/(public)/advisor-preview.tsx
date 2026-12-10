@@ -102,7 +102,7 @@ function Laptop() {
       <div className="rounded-t-[1.4em] bg-neutral-900 p-[0.7em] pb-[0.9em] shadow-[var(--shadow-float)] ring-1 ring-black/10">
         {/* The site on one grid: a top row (logo and name over the menu, the page title beside it) of one height and
             one rule, then the menu and the page. */}
-        <div className="grid aspect-[16/10] grid-cols-[15em_1fr] grid-rows-[3em_1fr] overflow-hidden rounded-[0.4em] bg-background">
+        <div className="grid aspect-[16/10] grid-cols-[17em_1fr] grid-rows-[3em_1fr] overflow-hidden rounded-[0.4em] bg-background">
           <div className="flex items-center gap-[0.6em] border-r border-b bg-sidebar px-[1em]">
             <Logo size="2em" decorative />
             <span className="font-semibold whitespace-nowrap">Student Success Advisor</span>
