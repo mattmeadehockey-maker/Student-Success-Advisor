@@ -1,4 +1,4 @@
-import { GraduationCap, LogIn, type LucideIcon } from "lucide-react";
+import { GraduationCap, Laptop, LogIn, Smartphone, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
@@ -116,8 +116,13 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
 
         <figure className="space-y-3">
           <AdvisorPreview />
-          <figcaption className="text-center text-xs text-muted-foreground">
-            Sample conversation with a demo student.
+          <figcaption className="space-y-1 text-center">
+            <span className="flex items-center justify-center gap-1.5 text-sm font-medium">
+              <Laptop className="size-4 text-primary" aria-hidden />
+              <Smartphone className="size-4 text-primary" aria-hidden />
+              Works on desktop and mobile
+            </span>
+            <span className="block text-xs text-muted-foreground">Sample conversation with a demo student.</span>
           </figcaption>
         </figure>
       </div>
