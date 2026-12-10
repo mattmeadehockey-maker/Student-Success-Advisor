@@ -263,6 +263,62 @@ export function CalendarBoard({
   );
 }
 
+/** A title that opens the item's card (with Edit and Delete for your own events), for the List view. */
+export function ItemOpener({
+  item,
+  courses,
+  className,
+}: {
+  item: TimelineItem;
+  courses: { id: string; code: string }[];
+  className?: string;
+}) {
+  const [state, setState] = useState<"closed" | "card" | "form">("closed");
+  const [pending, startTransition] = useTransition();
+  const close = () => setState("closed");
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setState("card")}>
+        {item.title}
+      </button>
+      {state !== "closed" && (
+        <Dialog open onOpenChange={(o) => !o && close()}>
+          <DialogContent>
+            {state === "card" ? (
+              <ItemCard
+                item={item}
+                pending={pending}
+                onBack={null}
+                onClose={close}
+                onEdit={() => setState("form")}
+                onDelete={() => {
+                  const repeats = item.mine && item.mine.repeat !== "none";
+                  if (
+                    !window.confirm(
+                      `Remove "${item.title}" from your calendar?${repeats ? " This removes every repeat." : ""}`,
+                    )
+                  )
+                    return;
+                  startTransition(async () => {
+                    await removeCalendarEvent(item.mine!.id);
+                    close();
+                  });
+                }}
+              />
+            ) : (
+              <EventForm
+                courses={courses}
+                draft={draftFromEvent(item.mine!, item.title, item.keyDateType ?? "other")}
+                onClose={close}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 function ItemCard({
   item: i,
   pending,

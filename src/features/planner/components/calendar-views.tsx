@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { RemoveEventButton } from "./add-event";
-import { courseHref } from "@/features/planner/data/personal";
+import { ItemOpener } from "./calendar-board";
 import type { TimelineItem, TimelineView } from "@/features/planner/data/timeline";
 import { addDays, addMonths, formatDay, monthOf, startOfWeek } from "@/shared/lib/dates";
 import { blockEnd, blockName, blockStart } from "@/features/planner/plan/list-weeks";
@@ -159,16 +159,15 @@ export function ListView({
           <span className="mt-1.5 shrink-0 sm:mt-0">
             <CourseDot color={i.course.color} />
           </span>
-          <Link
-            href={courseHref(i.course) ?? "/calendar"}
+          <ItemOpener
+            item={i}
+            courses={view.courses.map((c) => ({ id: c.id, code: c.code }))}
             className={cn(
-              "min-w-0 hover:underline sm:truncate",
+              "min-w-0 text-left hover:underline sm:truncate",
               i.isExam && "font-semibold",
               i.kind === "key-date" && "italic",
             )}
-          >
-            {i.title}
-          </Link>
+          />
           {isDone(i) && <Check className="mt-0.5 size-3.5 shrink-0 text-primary sm:mt-0" aria-label="Done" />}
         </span>
         <span className="shrink-0 pl-4 text-xs text-muted-foreground sm:pl-0">
