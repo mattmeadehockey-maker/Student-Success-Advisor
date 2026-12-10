@@ -9,6 +9,7 @@
  * Today line separates what happened from the forecast.
  */
 
+import { useSyncExternalStore } from "react";
 import { Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { niceTicks, weekTicks } from "./chart-ticks";
 import type { GradeChartProps } from "./grade-chart";
@@ -23,6 +24,20 @@ interface Row {
 
 const DAY = 86_400_000;
 
+/** A phone-width screen: the chart drops the axis title, thins the dates and shortens the line labels to stay legible. */
+const NARROW = "(max-width: 639px)";
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const m = window.matchMedia(NARROW);
+      m.addEventListener("change", onChange);
+      return () => m.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
+}
+
 export function GradePlot({
   points,
   color,
@@ -34,6 +49,7 @@ export function GradePlot({
   zones,
   now,
 }: Omit<GradeChartProps, "height">) {
+  const narrow = useNarrow();
   const rows: Row[] = points.map((p) => ({ t: p.t, percent: p.percent }));
   const lastHistory = rows.length - 1;
   const lastPercent = points[lastHistory].percent;
@@ -57,7 +73,9 @@ export function GradePlot({
   const [lo, hi] = [y.lo, y.hi];
   const t0 = rows[0].t;
   const t1 = rows[end].t;
-  const xTicks = weekTicks(t0, t1, timeZone);
+  const allTicks = weekTicks(t0, t1, timeZone);
+  // About four dates fit across a phone.
+  const xTicks = narrow ? allTicks.filter((_, i) => i % Math.ceil(allTicks.length / 4) === 0) : allTicks;
   const fmtDate = (t: number) =>
     new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(new Date(t));
 
@@ -96,9 +114,15 @@ export function GradePlot({
     return render;
   };
 
-  const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(1)}%` : "";
-  const paceLabel = forecast?.pace != null ? `${forecast.pace.toFixed(1)}% at your pace` : "";
-  const tryLabel = forecast?.tryIt != null ? `Your try ${forecast.tryIt.toFixed(1)}%` : "";
+  const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(narrow ? 0 : 1)}%` : "";
+  const paceLabel =
+    forecast?.pace != null
+      ? narrow
+        ? `Pace ${forecast.pace.toFixed(0)}%`
+        : `${forecast.pace.toFixed(1)}% at your pace`
+      : "";
+  const tryLabel =
+    forecast?.tryIt != null ? `${narrow ? "Try" : "Your try"} ${forecast.tryIt.toFixed(narrow ? 0 : 1)}%` : "";
   const tryBelow = forecast?.tryIt != null && forecast?.pace != null && forecast.tryIt <= forecast.pace;
   const paceBelow = forecast?.plan != null && forecast?.pace != null && forecast.pace <= forecast.plan;
 
@@ -108,9 +132,9 @@ export function GradePlot({
         data={rows}
         margin={{
           top: 10,
-          right: showAxes && bands.length > 0 ? 44 : 12,
+          right: showAxes && bands.length > 0 ? (narrow ? 30 : 44) : 12,
           bottom: showAxes ? 4 : 2,
-          left: showAxes ? 6 : 2,
+          left: showAxes ? (narrow ? 0 : 6) : 2,
         }}
       >
         <XAxis
@@ -130,13 +154,13 @@ export function GradePlot({
           domain={[lo, hi]}
           ticks={y.ticks}
           hide={!showAxes}
-          width={showAxes ? 52 : 0}
+          width={showAxes ? (narrow ? 38 : 52) : 0}
           tickFormatter={(v: number) => `${v}%`}
           tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           tickLine={false}
           axisLine={false}
           label={
-            showAxes
+            showAxes && !narrow
               ? {
                   value: "Course grade",
                   angle: -90,

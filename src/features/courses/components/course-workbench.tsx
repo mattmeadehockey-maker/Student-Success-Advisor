@@ -352,12 +352,10 @@ export function CourseWorkbench({
             )}
           </section>
 
-          {/* The chart stays in view while you move the sliders: beside them on a wide screen, pinned on a phone. */}
+          {/* Beside the sliders on a wide screen. On a phone it sits in the page (pinned, it hid the sliders); the
+              sliders' own pinned line shows the projected grade instead. */}
           <section
-            className={cn(
-              panelClass,
-              "max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:px-3 max-lg:py-3 lg:col-start-1 lg:row-start-2",
-            )}
+            className={cn(panelClass, "max-lg:px-3 max-lg:py-4 lg:col-start-1 lg:row-start-2")}
             aria-label="Path to your goal"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -369,13 +367,13 @@ export function CourseWorkbench({
                 </p>
               )}
             </div>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground max-lg:hidden">
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
               <Key line="solid" color={color} label="Your grade" />
               <Key line="dotted" color={color} label="At your pace" />
               {planFinal !== null && <Key line="dashed" color="var(--foreground)" label={`Plan to reach ${goal}`} />}
               {tried && <Key line="solid" color="var(--primary)" label="Your try" />}
             </p>
-            <div className="mt-2 h-44 lg:mt-3 lg:h-[300px]">
+            <div className="mt-2 h-64 lg:mt-3 lg:h-[300px]">
               <GradeChart
                 points={history}
                 color={color}
@@ -399,6 +397,29 @@ export function CourseWorkbench({
             )}
             aria-label="What you can still change"
           >
+            {/* Phones: the projected grade stays in view while you drag a slider. */}
+            {remaining.length > 0 && (
+              <div
+                className="sticky top-0 z-10 -mx-6 -mt-6 mb-4 flex items-center justify-between gap-3 rounded-t-[var(--radius-panel)] border-b bg-card/95 px-6 py-2.5 backdrop-blur lg:hidden"
+                aria-live="polite"
+              >
+                <span className="text-sm">
+                  Projected <span className="font-semibold tabular-nums">{formatPercent(whatIfFinal.percent)}</span>
+                  <GradeLetter grade={whatIfFinal.letter} className="ml-1.5 text-sm" />
+                </span>
+                {cushion !== null && (
+                  <span
+                    className={cn(
+                      "text-sm font-medium tabular-nums",
+                      cushion >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400",
+                    )}
+                  >
+                    {cushion >= 0 ? "+" : "−"}
+                    {Math.abs(cushion).toFixed(1)} {cushion >= 0 ? "over" : "short of"} {goal}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <InfoTitle
                 label="About these scores"
