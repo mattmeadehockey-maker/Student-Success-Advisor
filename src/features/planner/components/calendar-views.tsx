@@ -61,7 +61,9 @@ function rowStatus(i: TimelineItem): string {
   return i.kind === "key-date"
     ? i.keyDateType === "no-class"
       ? "No class"
-      : (i.keyDateType ?? "")
+      : i.keyDateType === "exam"
+        ? ["Exam", i.time].filter(Boolean).join(" · ")
+        : (i.time ?? "")
     : [i.time, i.status].filter(Boolean).join(" · ");
 }
 
@@ -97,7 +99,7 @@ function WeekHeader({
           )}
         >
           {allDone && <Check className="size-3.5" aria-hidden />}
-          {allDone ? "All done" : `${done} of ${tracked.length} done`}
+          {allDone ? "All done" : `${done} of ${tracked.length} assignment${tracked.length === 1 ? "" : "s"} done`}
         </span>
       )}
     </div>
@@ -163,7 +165,7 @@ export function ListView({
             item={i}
             courses={view.courses.map((c) => ({ id: c.id, code: c.code }))}
             className={cn(
-              "min-w-0 text-left hover:underline sm:truncate",
+              "min-w-0 pr-1 text-left hover:underline sm:truncate",
               i.isExam && "font-semibold",
               i.kind === "key-date" && "italic",
             )}
@@ -172,10 +174,7 @@ export function ListView({
         </span>
         <span className="shrink-0 pl-4 text-xs text-muted-foreground sm:pl-0">
           {i.course.code}
-          <span className="sm:hidden">
-            {" · "}
-            {rowStatus(i)}
-          </span>
+          {rowStatus(i) && <span className="sm:hidden">{` · ${rowStatus(i)}`}</span>}
         </span>
       </span>
       <span className="flex items-center gap-1 text-xs text-muted-foreground max-sm:hidden">
