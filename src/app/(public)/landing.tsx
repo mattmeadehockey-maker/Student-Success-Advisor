@@ -21,8 +21,8 @@ export interface LandingProps {
 export function Landing({ headline, points, schoolNote }: LandingProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center gap-10 px-5 py-10">
-      <header className="flex items-center justify-between">
-        <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:text-base">
+      <header className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
           <span
             className="flex size-10 items-center justify-center rounded-lg bg-rail text-rail-foreground"
             aria-hidden
@@ -32,7 +32,13 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
           {APP_NAME}
         </span>
         {/* A real button, not a faint link: people with an account look here first. */}
-        <Link href="/login" className={buttonVariants({ variant: "outline", className: "shrink-0" })}>
+        <Link
+          href="/login"
+          className={buttonVariants({
+            variant: "outline",
+            className: "shrink-0 border-foreground/30 bg-card font-semibold shadow-sm",
+          })}
+        >
           <LogIn className="size-4" aria-hidden />
           Sign in
         </Link>
