@@ -47,6 +47,11 @@ export default function PrivacyPage() {
               service (Apple, Google or Mozilla). Turn it off in Settings and the device is forgotten.
             </li>
             <li>
+              If you open the landing, sign-up or sign-in page, a count of that page for the day, with the campus code
+              in the link or the name of the site that linked to us. It is a number added to a total: no cookie, address
+              or ID, so it can&apos;t be traced to you.
+            </li>
+            <li>
               Only if you tick &ldquo;Let classmates start from this setup&rdquo; when you import a syllabus: the course
               code, term and your school, with the grading categories, weights, drops and grade scale. It has no PDF,
               scores, names, dates or account ID, so it stays for classmates in the same course and term even if you

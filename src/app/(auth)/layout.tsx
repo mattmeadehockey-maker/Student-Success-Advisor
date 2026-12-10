@@ -1,5 +1,6 @@
 import { GraduationCap } from "lucide-react";
 import Link from "next/link";
+import { VisitMark } from "@/shared/usage/visit-mark";
 
 const APP_NAME = "Student Success Advisor";
 
@@ -7,6 +8,7 @@ const APP_NAME = "Student Success Advisor";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-muted px-4 py-10">
+      <VisitMark />
       <Link href="/welcome" className="mb-6 flex flex-col items-center gap-3 text-2xl font-bold">
         <span className="flex size-14 items-center justify-center rounded-xl bg-rail text-rail-foreground" aria-hidden>
           <GraduationCap className="size-8" />

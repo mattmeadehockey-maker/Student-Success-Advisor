@@ -26,6 +26,7 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/welcome",
   "/babson",
   "/unsubscribe", // opened from the weekly email; the token in the link is the key
+  "/api/visit", // the visit counter on the public pages (src/app/api/visit/route.ts)
   "/demo", // opens a read-only demo and sets its cookie (src/app/demo/route.ts)
 ]);
 

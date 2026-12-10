@@ -212,3 +212,8 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Settings, Account has a "Phone alerts" card (shown once the VAPID keys are set). Each device turns it on itself, picks what to be told about (a new score, an exam or big deadline, Canvas trouble), and can turn it off. Same words as the Notifications page; at most 3 alerts per check. iPhones need the site added to the Home Screen first; the card says so.
 - [ ] Try it on your own phone: Settings, Account, turn on alerts, then trigger one (sync Canvas after a new score, or add an exam due within a week). Not testable from the build environment: the browser permission prompt and the real push services.
 - Keys live in Fly secrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (see docs/running-the-site.md). The web-push package was added.
+
+## Visit counts for the public pages (D9)
+
+- [ ] Admin, Scoreboard, "Visits to the public pages": visits to the landing, Babson, sign-up and sign-in pages over 7 and 30 days, where they came from (a campus ref code, the site that linked here, or direct), and accounts created next to them. Counted on our own server: no cookie, address or visitor ID, one count per page per browser tab. Crawlers and link previews are skipped. No paid service, so nothing to renew.
+- Limits: people who block scripts are not counted, and the conversion line only shows once there are 20 landing visits. If traffic grows and you want funnels, a hosted tool can be added later.

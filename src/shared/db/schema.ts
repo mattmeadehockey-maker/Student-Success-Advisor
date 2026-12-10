@@ -1005,6 +1005,21 @@ export const pushSubscriptions = sqliteTable(
   ],
 );
 
+/**
+ * Visits to the public pages, one counter per day, page and source (a ref code, a referring site's name, or "direct").
+ * No cookie, address or visitor ID is kept. See src/shared/usage/visits.ts.
+ */
+export const pageVisits = sqliteTable(
+  "page_visits",
+  {
+    day: text("day").notNull(),
+    page: text("page").notNull(),
+    source: text("source").notNull(),
+    count: integer("count").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.page, t.source] })],
+);
+
 export const calendarFeeds = sqliteTable(
   "calendar_feeds",
   {

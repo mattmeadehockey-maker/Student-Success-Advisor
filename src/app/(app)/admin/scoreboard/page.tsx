@@ -9,6 +9,8 @@ import { activationFunnel } from "@/shared/usage/funnel";
 import { RetentionCard } from "@/features/admin/retention-card";
 import { retentionByWeek } from "@/shared/usage/retention";
 import { signUpSources } from "@/shared/usage/sign-up-sources";
+import { VisitsCard } from "@/features/admin/visits-card";
+import { visitSummary } from "@/shared/usage/visits";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export default function ScoreboardPage() {
@@ -36,6 +38,7 @@ async function Scoreboard() {
   const points = listDaily(db, 60);
   const funnel = activationFunnel(db);
   const sources = signUpSources(db);
+  const visits = visitSummary(db);
   const retention = retentionByWeek(db);
   const change = s.signups7 - s.signupsPrev7;
   return (
@@ -78,6 +81,7 @@ async function Scoreboard() {
       </Card>
       <FunnelCard funnel={funnel} />
       <RetentionCard retention={retention} />
+      <VisitsCard visits={visits} />
       <Card size="sm">
         <CardHeader>
           <CardTitle>Where sign-ups came from</CardTitle>

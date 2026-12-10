@@ -24,6 +24,8 @@ export const SIGN_IN_FAILURES: Limit = { name: "sign-in", max: 20, windowMs: 15 
 export const SIGN_UPS: Limit = { name: "sign-up", max: 10, windowMs: 60 * 60_000 };
 
 /** Fetches of one calendar feed link per hour (apps poll every few hours), and wrong-link guesses per address. */
+/** Visit-counter beacons from one address (the public pages); well above any person, well below a flood. */
+export const VISITS: Limit = { name: "visit", max: 120, windowMs: 60 * 60_000 };
 export const FEED_FETCHES: Limit = { name: "feed", max: 60, windowMs: 60 * 60_000 };
 export const FEED_GUESSES: Limit = { name: "feed-guess", max: 30, windowMs: 15 * 60_000 };
 
