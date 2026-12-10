@@ -3,40 +3,20 @@ import { Panel } from "@/shared/components/panel";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import type { StatisticsContext } from "@/shared/data/statistics";
 import { gpaLines, pointsFor } from "@/shared/gpa";
-import { currentGrade, isPassTarget } from "@/shared/grades";
+import { isPassTarget } from "@/shared/grades";
 import { formatPercent } from "@/shared/lib/format";
 import { GpaLines } from "@/features/progress/components/gpa-lines";
 
-import { ExpectedGpaExplainer } from "@/features/progress/components/expected-gpa-explainer";
-import { GpaScale } from "@/features/progress/components/gpa-scale";
 import { LetterWhatIf, type WhatIfRowCourse } from "@/features/progress/components/letter-what-if";
-import { closestEdge, lineStatus, scaleDomain, type Edge } from "@/features/progress/lib/gpa-insight";
-import { gpaRange, projectSemester, type SemesterRange } from "@/features/progress/lib/gpa-range";
+import { lineStatus } from "@/features/progress/lib/gpa-insight";
+import { gpaRange, projectSemester } from "@/features/progress/lib/gpa-range";
 import { creditsLeft } from "@/features/progress/lib/honors-mixes";
 import { UseMark } from "@/shared/usage/use-mark";
 
-const two = (n: number) => n.toFixed(2);
 const credits = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-const LEFT_OUT: Record<SemesterRange["leftOut"][number]["reason"], string> = {
-  "pass-fail": "pass/fail",
-  "no-credits": "no credits set",
-  "no-grade": "no grade yet",
-  "not-a-letter": "its grade isn't a letter",
-};
-
-/** "an A-", "a B+": the article that reads right before a letter. */
-const withArticle = (letter: string) => (/^[AEF]/i.test(letter) ? `an ${letter}` : `a ${letter}`);
-
-function watchText(e: Edge) {
-  if (e.gap < 0.1) return e.side === "above" ? `on the ${e.letter} cutoff` : `a hair under ${withArticle(e.letter)}`;
-  return e.side === "above"
-    ? `${e.gap.toFixed(1)}% above the ${e.letter} cutoff`
-    : `${e.gap.toFixed(1)}% under ${withArticle(e.letter)}`;
-}
-
 /**
- * Gradebook → GPA: one verdict sentence, one scale (now, likely, range, goals and the GPA lines), the GPA lines with
+ * Gradebook → GPA: the GPA lines with
  * what each takes, a letter what-if for the semester in progress, and credits toward graduation.
  */
 export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
@@ -50,25 +30,10 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
   const sem = inProgress ? projectSemester(ctx.courses, rows) : null;
   const cum = sem ? gpaRange(sem, gpa.completed) : null;
   const semOnly = sem ? gpaRange(sem) : null;
-  const semesterName = gpa.latest?.name ?? "this semester";
 
   const cumNow = gpa.cumulative.gpa;
   const cumLikely = cum?.likely ?? cumNow;
   const semLikely = semOnly?.likely ?? gpa.latest?.result.gpa ?? null;
-  const hasEarlier = gpa.completed.credits > 0;
-
-  const edge = inProgress
-    ? closestEdge(
-        ctx.courses
-          .filter((c) => !isPassTarget(c.targetGrade) && !c.final)
-          .map((c) => ({
-            code: c.code,
-            percent: currentGrade(c.input).percent,
-            credits: c.gradedCredits,
-            scale: c.input.scale,
-          })),
-      )
-    : null;
 
   // Lines: what each takes, measured with the likely finish while the semester is graded.
   const required = student.creditsRequired;
@@ -85,12 +50,6 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
       top,
     }),
   }));
-
-  const domain = scaleDomain(
-    [cumNow, cum?.likely ?? null, cum?.low ?? null, cum?.high ?? null, cum?.goal ?? null],
-    lines.filter((l) => l.scope !== "semester").map((l) => l.minGpa),
-    top,
-  );
 
   // The what-if: the newest semester's letter-graded courses, each starting at where it is likely to finish.
   const newestCards = (groups.find((g) => g.semester.id === gpa.latest?.semesterId)?.cards ??
@@ -122,74 +81,10 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
     .slice(0, 6)
     .map((r) => r.letter);
 
-  const notCounted = sem
-    ? [...sem.leftOut.map((c) => `${c.code} (${LEFT_OUT[c.reason]})`), ...sem.noGoal.map((c) => `${c} has no goal yet`)]
-    : [];
-
   return (
     <>
       <UseMark feature="gpa" />
       <div className="space-y-4">
-        <Panel aria-label="Your GPA">
-          {cumNow === null ? (
-            <p className="text-lg">
-              {ctx.courses.length === 0
-                ? "No GPA yet. It shows here once you have a course with a grade."
-                : "No GPA yet. It shows here once a course has a grade and its credits are set."}{" "}
-              <Link
-                href={ctx.courses.length === 0 ? "/settings/uploads" : `/settings/courses/${ctx.courses[0].id}`}
-                className="text-primary hover:underline"
-              >
-                {ctx.courses.length === 0 ? "Upload a syllabus" : "Set credits"}
-              </Link>
-            </p>
-          ) : (
-            <div>
-              <p className="label-caps">{sem && cumLikely !== null ? "Expected cumulative GPA" : "Cumulative GPA"}</p>
-              <p className="figure mt-1 text-5xl">{two(sem && cumLikely !== null ? cumLikely : cumNow)}</p>
-              {sem && cumLikely !== null && (
-                <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                  {cumNow !== cumLikely ? <>Today {two(cumNow)}</> : "Same as today"}
-                  {hasEarlier && semLikely !== null && (
-                    <>
-                      {" · "}
-                      {semesterName} alone: {two(semLikely)} expected
-                    </>
-                  )}
-                </p>
-              )}
-              {edge && (
-                <p className="mt-2 text-sm">
-                  <span className="font-semibold">Watch {edge.code}:</span> {watchText(edge)}
-                </p>
-              )}
-            </div>
-          )}
-          {notCounted.length > 0 && (
-            <p className="mt-2 text-xs text-muted-foreground">Not counted: {notCounted.join(", ")}.</p>
-          )}
-          {cumNow !== null && (
-            <GpaScale
-              f={{
-                ...domain,
-                now: cumNow,
-                likely: cum?.likely ?? null,
-                low: cum?.low ?? null,
-                high: cum?.high ?? null,
-                goal: cum?.goal ?? null,
-              }}
-              lines={lines}
-            />
-          )}
-          {sem && sem.capped.length > 0 && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Out of reach now: {sem.capped.map((x) => `${x.code} ${x.goal} (best ${x.best})`).join(", ")}. Goals still
-              counts them at the goal letter.
-            </p>
-          )}
-          {sem && cum && <ExpectedGpaExplainer semester={sem} />}
-        </Panel>
-
         {whatIf.length > 0 && (
           <Panel aria-label="Try different letters">
             <LetterWhatIf courses={whatIf} letters={letters} rows={rows} before={before} />
