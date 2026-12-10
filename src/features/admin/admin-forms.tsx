@@ -25,6 +25,7 @@ import {
   adminSetDisabled,
   adminSetMonitorLink,
   adminSetSupportText,
+  adminSetAiPrices,
   adminSetSignupMode,
 } from "@/shared/auth/admin-actions";
 import { nativeSelectClass } from "@/shared/ui/native-select";
@@ -201,6 +202,26 @@ export function MonitorLinkForm({ saved }: { saved: string | null }) {
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function AiPricesForm({ chat, doc }: { chat: number; doc: number }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSetAiPrices, null);
+  return (
+    <form action={run} className="flex flex-wrap items-end gap-3">
+      <label className="space-y-1 text-xs text-muted-foreground">
+        Per chat message ($)
+        <Input name="chat" defaultValue={String(chat)} inputMode="decimal" className="h-8 w-28" />
+      </label>
+      <label className="space-y-1 text-xs text-muted-foreground">
+        Per syllabus or transcript reading ($)
+        <Input name="doc" defaultValue={String(doc)} inputMode="decimal" className="h-8 w-28" />
+      </label>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Saving…" : "Save prices"}
+      </Button>
       <Result state={state} />
     </form>
   );

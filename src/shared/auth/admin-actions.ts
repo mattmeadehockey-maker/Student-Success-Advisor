@@ -10,6 +10,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { recordUse } from "@/shared/usage/usage";
+import { checkAiPrices, setAiPrices } from "@/shared/gemini/hosted-stats";
 import { createDemoStudent, DEMO_COOKIE, deleteDemoStudents } from "@/shared/data/demo";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
@@ -378,4 +379,15 @@ export async function adminRemoveCost(_prev: AdminResult, formData: FormData): P
   removeCost(db, text(formData, "id"));
   log(admin, "removed a cost");
   return done("Removed.");
+}
+
+/** Saves the rough price of one included-AI chat message and one reading, used for the cost estimate. */
+export async function adminSetAiPrices(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const checked = checkAiPrices(text(formData, "chat"), text(formData, "doc"));
+  if (!checked.ok) return checked;
+  setAiPrices(db, checked.prices);
+  log(admin, "set the included-AI prices");
+  revalidatePath("/admin/costs");
+  return done("Saved.");
 }
