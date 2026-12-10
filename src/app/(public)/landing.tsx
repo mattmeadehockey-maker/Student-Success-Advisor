@@ -1,7 +1,7 @@
 import { GraduationCap, LogIn, type LucideIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/shared/ui/button";
+import { AdvisorPreview } from "./advisor-preview";
 
 const APP_NAME = "Student Success Advisor";
 
@@ -27,7 +27,7 @@ export interface LandingProps {
 
 /**
  * The page a visitor sees before signing up: what the app does, a real look at it, where the data goes, and the two
- * ways in. Plain and short on purpose. The screenshot comes from the demo account, never from a real student.
+ * ways in. Plain and short on purpose. The picture is a drawn sample chat with the demo student's numbers, never a real student.
  */
 export function Landing({ headline, highlight, lede, points, schoolNote }: LandingProps) {
   return (
@@ -114,16 +114,11 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
           </p>
         </div>
 
-        <figure className="space-y-2">
-          <Image
-            src="/welcome-advisor-chat.png"
-            alt="The Advisor for a sample student: a question about a course, answered from that student's own grades."
-            width={1640}
-            height={820}
-            priority
-            className="rounded-2xl border bg-card shadow-[var(--shadow-float)]"
-          />
-          <figcaption className="text-xs text-muted-foreground">A sample student, not a real account.</figcaption>
+        <figure className="space-y-3">
+          <AdvisorPreview />
+          <figcaption className="text-center text-xs text-muted-foreground">
+            Sample conversation with a demo student.
+          </figcaption>
         </figure>
       </div>
 
