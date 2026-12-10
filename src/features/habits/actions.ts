@@ -33,7 +33,7 @@ export async function saveHabit(habitId: string, semesterId?: string): Promise<A
   const result = saveHabitEntry(db, student.id, habit);
   if (!result.ok) return result;
   recordUse(db, student.id, "journal");
-  // No revalidation needed: the Journal page loads fresh when opened.
+  revalidatePath("/journal");
   return { ok: true, message: "Saved" };
 }
 

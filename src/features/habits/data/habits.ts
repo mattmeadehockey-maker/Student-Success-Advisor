@@ -5,7 +5,7 @@ import { db } from "@/shared/db/client";
 import type { StatisticsContext } from "@/shared/data/statistics";
 import { byKindFor, crunchFor, monthsFor, timingFor } from "@/shared/data/cached-stats";
 import { listSavedHabits } from "@/features/journal/lib/journal";
-import type { Habit } from "../lib/habit-bank";
+import { HABIT_BANK, type Habit } from "../lib/habit-bank";
 import { personalHabits } from "../lib/personal-habits";
 import { pickHabit } from "../lib/pick-habit";
 
@@ -17,6 +17,15 @@ export function personalHabitsFor(ctx: StatisticsContext): Habit[] {
     kinds: byKindFor(ctx),
     months: monthsFor(ctx),
   });
+}
+
+/**
+ * Up to three habits to suggest on Journal → Habits: the ones read from the student's own scores first, then the
+ * general study habits, never one already saved.
+ */
+export function suggestedHabits(studentId: string, ctx: StatisticsContext, count = 3): Habit[] {
+  const saved = new Set(listSavedHabits(db, studentId).map((h) => h.habitId));
+  return [...personalHabitsFor(ctx), ...HABIT_BANK].filter((h) => !saved.has(h.id)).slice(0, count);
 }
 
 /** This visit's habit, or null once the student has saved every one. */

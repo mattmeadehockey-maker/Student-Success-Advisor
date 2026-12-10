@@ -202,7 +202,12 @@ export function CourseWorkbench({
         ).percent
       : null;
   const lastDue = remaining.reduce((t, i) => Math.max(t, byId.get(i.id)?.dueAt?.getTime() ?? 0), 0);
-  const forecast = lastDue > 0 ? { endT: lastDue, plan: planFinal, pace: pace.percent } : undefined;
+  // The sliders have been moved: the chart draws where they lead.
+  const tried = Object.keys(whatIfPct).length > 0;
+  const forecast =
+    lastDue > 0
+      ? { endT: lastDue, plan: planFinal, pace: pace.percent, tryIt: tried ? whatIfFinal.percent : null }
+      : undefined;
 
   const cushion = whatIfFinal.percent === null ? null : whatIfFinal.percent - targetPercent;
   const needText =
@@ -276,8 +281,11 @@ export function CourseWorkbench({
         </TabsList>
 
         {/* Outlook: three figures (projected, cushion, goal) over the path chart, then the scores you can still change */}
-        <TabsContent value="plan" className="flex max-w-4xl flex-col gap-4">
-          <section className={panelClass} aria-label="Outlook">
+        <TabsContent
+          value="plan"
+          className="grid max-w-6xl content-start gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start"
+        >
+          <section className={cn(panelClass, "lg:col-start-1")} aria-label="Outlook">
             <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-3 sm:divide-x">
               <div className="sm:pr-5">
                 <InfoTitle
@@ -342,32 +350,54 @@ export function CourseWorkbench({
                 <CanvasCheckLine check={canvasCheck} day={canvasDay} />
               </div>
             )}
+          </section>
 
-            <div className="mt-6 border-t pt-5">
+          {/* The chart stays in view while you move the sliders: beside them on a wide screen, pinned on a phone. */}
+          <section
+            className={cn(
+              panelClass,
+              "max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:px-3 max-lg:py-3 lg:col-start-1 lg:row-start-2",
+            )}
+            aria-label="Path to your goal"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="label-caps">Path to {goal}</h2>
-              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-                <Key line="solid" color={color} label="Your grade" />
-                <Key line="dotted" color={color} label="At your pace" />
-                {planFinal !== null && <Key line="dashed" color="var(--foreground)" label={`Plan to reach ${goal}`} />}
-              </p>
-              <div className="mt-3">
-                <GradeChart
-                  points={history}
-                  color={color}
-                  targetPercent={targetPercent}
-                  targetLabel={target}
-                  timeZone={timeZone}
-                  height={300}
-                  showAxes
-                  forecast={forecast}
-                  zones={scale}
-                  now={now}
-                />
-              </div>
+              {tried && whatIfFinal.percent !== null && (
+                <p className="text-sm font-medium tabular-nums">
+                  Your try {formatPercent(whatIfFinal.percent)}
+                  <GradeLetter grade={whatIfFinal.letter} className="ml-1.5 text-sm" />
+                </p>
+              )}
+            </div>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted-foreground max-lg:hidden">
+              <Key line="solid" color={color} label="Your grade" />
+              <Key line="dotted" color={color} label="At your pace" />
+              {planFinal !== null && <Key line="dashed" color="var(--foreground)" label={`Plan to reach ${goal}`} />}
+              {tried && <Key line="solid" color="var(--primary)" label="Your try" />}
+            </p>
+            <div className="mt-2 h-44 lg:mt-3 lg:h-[300px]">
+              <GradeChart
+                points={history}
+                color={color}
+                targetPercent={targetPercent}
+                targetLabel={target}
+                timeZone={timeZone}
+                height="100%"
+                showAxes
+                forecast={forecast}
+                zones={scale}
+                now={now}
+              />
             </div>
           </section>
 
-          <section className={panelClass} aria-label="What you can still change">
+          <section
+            className={cn(
+              panelClass,
+              "lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto",
+            )}
+            aria-label="What you can still change"
+          >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <InfoTitle
                 label="About these scores"
@@ -387,7 +417,7 @@ export function CourseWorkbench({
               {remaining.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => setWhatIfPct({})}>
-                    Typical
+                    {tried ? "Reset" : "Typical"}
                   </Button>
                   {required.status === "achievable" && required.requiredPercent !== null && (
                     <Button
@@ -436,7 +466,7 @@ export function CourseWorkbench({
                   return (
                     <li
                       key={item.id}
-                      className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-5 gap-y-2.5 py-3.5 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]"
+                      className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-center gap-x-4 gap-y-2.5 py-3.5"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium" title={title}>
@@ -446,7 +476,7 @@ export function CourseWorkbench({
                           {upcomingNote(item.id)} · {shareOf(item.id).toFixed(1)}% of grade
                         </div>
                       </div>
-                      <div className="relative order-3 col-span-2 pt-2 md:order-none md:col-span-1">
+                      <div className="relative order-3 col-span-2 pt-2">
                         <span
                           aria-hidden
                           title={`Your typical: ${typical}%`}

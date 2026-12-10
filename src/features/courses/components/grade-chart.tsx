@@ -25,6 +25,8 @@ export interface Forecast {
   plan: number | null;
   /** Final grade at the student's usual averages; null with no graded work. */
   pace: number | null;
+  /** Final grade with the scores the student is trying on the sliders; null until they move one. */
+  tryIt?: number | null;
 }
 
 export interface GradeChartProps {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Crumb, NavBackdrop, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
+import { Crumb, NavBackdrop, HomeLogo, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
 import { isAdminSession } from "@/shared/auth/admin";
 import { exitDemo } from "@/shared/auth/admin-actions";
@@ -53,6 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </Suspense>
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <NavToggle />
+          <HomeLogo />
           <Suspense fallback={null}>
             <AppCrumb />
           </Suspense>

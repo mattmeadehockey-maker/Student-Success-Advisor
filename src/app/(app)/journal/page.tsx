@@ -9,6 +9,9 @@ import { getJournalPanel } from "@/features/journal/data/journal-panel";
 import { getJournalPayoff } from "@/features/journal/lib/actions";
 import { listSavedHabits } from "@/features/journal/lib/journal";
 import { MyHabits } from "@/features/habits/components/my-habits";
+import { SuggestedHabits } from "@/features/habits/components/suggested-habits";
+import { suggestedHabits } from "@/features/habits/data/habits";
+import { getStatisticsContext } from "@/shared/data/statistics";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
@@ -68,13 +71,16 @@ async function JournalContent({
     why: h.why,
     savedOn: formatDay(ymdInTz(h.savedAt, student.timezone), { month: "short", day: "numeric" }),
   }));
-  if (tab === "habits")
+  if (tab === "habits") {
+    const ctx = await getStatisticsContext();
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <TabBar tab={tab} />
+        <SuggestedHabits habits={suggestedHabits(student.id, ctx)} />
         <MyHabits habits={habits} />
       </div>
     );
+  }
   return (
     <div className="space-y-6">
       <TabBar tab={tab} />

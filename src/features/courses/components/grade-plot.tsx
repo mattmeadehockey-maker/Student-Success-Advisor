@@ -18,6 +18,7 @@ interface Row {
   percent?: number;
   plan?: number | null;
   pace?: number | null;
+  tryIt?: number | null;
 }
 
 const DAY = 86_400_000;
@@ -37,15 +38,20 @@ export function GradePlot({
   const lastHistory = rows.length - 1;
   const lastPercent = points[lastHistory].percent;
   if (forecast) {
-    rows[lastHistory] = { ...rows[lastHistory], plan: lastPercent, pace: lastPercent };
-    rows.push({ t: Math.max(forecast.endT, points[lastHistory].t + DAY), plan: forecast.plan, pace: forecast.pace });
+    rows[lastHistory] = { ...rows[lastHistory], plan: lastPercent, pace: lastPercent, tryIt: lastPercent };
+    rows.push({
+      t: Math.max(forecast.endT, points[lastHistory].t + DAY),
+      plan: forecast.plan,
+      pace: forecast.pace,
+      tryIt: forecast.tryIt ?? null,
+    });
   }
   const end = rows.length - 1;
 
   const values = [
     ...points.map((p) => p.percent),
     targetPercent,
-    ...(forecast ? [forecast.plan, forecast.pace].filter((v): v is number => v !== null) : []),
+    ...(forecast ? [forecast.plan, forecast.pace, forecast.tryIt].filter((v): v is number => v != null) : []),
   ];
   const y = niceTicks(Math.min(...values) - 1.5, Math.max(...values) + 1.5, 0, 110);
   const [lo, hi] = [y.lo, y.hi];
@@ -92,6 +98,8 @@ export function GradePlot({
 
   const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(1)}%` : "";
   const paceLabel = forecast?.pace != null ? `${forecast.pace.toFixed(1)}% at your pace` : "";
+  const tryLabel = forecast?.tryIt != null ? `Your try ${forecast.tryIt.toFixed(1)}%` : "";
+  const tryBelow = forecast?.tryIt != null && forecast?.pace != null && forecast.tryIt <= forecast.pace;
   const paceBelow = forecast?.plan != null && forecast?.pace != null && forecast.pace <= forecast.plan;
 
   return (
@@ -241,6 +249,33 @@ export function GradePlot({
             connectNulls
             isAnimationActive={false}
             label={endLabel(planLabel, !paceBelow)}
+          />
+        )}
+        {forecast && forecast.tryIt != null && (
+          <Line
+            type="linear"
+            dataKey="tryIt"
+            stroke="var(--primary)"
+            strokeWidth={2.5}
+            dot={(props: { cx?: number; cy?: number; index?: number }) =>
+              props.index === end && props.cx !== undefined && props.cy !== undefined ? (
+                <circle
+                  key="try-end"
+                  cx={props.cx}
+                  cy={props.cy}
+                  r={5}
+                  fill="var(--primary)"
+                  stroke="var(--card)"
+                  strokeWidth={2}
+                />
+              ) : (
+                <g key={`t${props.index}`} />
+              )
+            }
+            activeDot={false}
+            connectNulls
+            isAnimationActive={false}
+            label={endLabel(tryLabel, tryBelow)}
           />
         )}
         <Line

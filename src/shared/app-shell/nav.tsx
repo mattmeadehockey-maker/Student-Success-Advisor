@@ -325,6 +325,20 @@ export function NavBackdrop() {
   );
 }
 
+/** The logo in the top bar: from any page it goes back to the Advisor home, even with the side menu hidden. */
+export function HomeLogo() {
+  return (
+    <Link
+      href="/"
+      aria-label={`${APP_NAME}: Advisor home`}
+      title="Advisor home"
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <GraduationCap className="size-[18px]" aria-hidden />
+    </Link>
+  );
+}
+
 export function NavToggle() {
   const open = useSyncExternalStore(subscribe, isOpen, () => true);
   return (
