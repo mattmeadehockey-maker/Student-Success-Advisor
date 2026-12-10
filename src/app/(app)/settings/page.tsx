@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
@@ -139,9 +140,13 @@ async function SettingsList() {
       ))}
 
       <details className="group space-y-1.5">
-        <summary className="label-caps cursor-pointer list-none">
-          Advanced{" "}
-          <span className="normal-case tracking-normal text-muted-foreground">· most people never need these</span>
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg border border-dashed bg-card/50 px-4 py-2.5 text-sm hover:bg-card">
+          <ChevronRight
+            className="size-4 text-muted-foreground transition-transform group-open:rotate-90"
+            aria-hidden
+          />
+          <span className="font-medium">Advanced</span>
+          <span className="text-muted-foreground">· most people never need these</span>
         </summary>
         <ul className="mt-1.5 divide-y overflow-hidden rounded-lg border bg-card">
           <SettingsRow

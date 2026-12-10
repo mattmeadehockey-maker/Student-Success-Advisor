@@ -109,7 +109,6 @@ export async function deleteDemoStudents(): Promise<void> {
 /** Replaces any old demo data with a fresh seeded student, and returns its id. */
 export async function createDemoStudent(timezone: string): Promise<string> {
   await deleteDemoStudents();
-  const data = buildSeedData();
-  data.student.timezone = timezone;
+  const data = buildSeedData(new Date(), timezone);
   return writeSeed(db, data);
 }

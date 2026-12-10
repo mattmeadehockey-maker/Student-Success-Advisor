@@ -86,7 +86,7 @@ export function DemoGuide({
       <div
         role="dialog"
         aria-label="Demo guide"
-        className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-6"
+        className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-24"
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-medium text-muted-foreground">
@@ -132,7 +132,7 @@ export function DemoGuide({
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-6"
+      className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-24"
     >
       <p className="text-sm font-medium">Like how that works?</p>
       <p className="mt-1 text-sm text-muted-foreground">

@@ -8,13 +8,30 @@ import { CourseNameEdit } from "@/features/courses/components/course-name-edit";
 import { CourseWorkbench } from "@/features/courses/components/course-workbench";
 import { CourseSkeleton } from "@/features/courses/components/course-skeleton";
 import { buttonVariants } from "@/shared/ui/button";
-import { getCourseDetail } from "@/shared/data/courses";
+import type { Metadata } from "next";
+import { and, eq } from "drizzle-orm";
+import { getCourseDetail, getCurrentStudent } from "@/shared/data/courses";
+import { courses } from "@/shared/db/schema";
 import { studentScale } from "@/shared/data/gpa-store";
 import { isProvisional } from "@/shared/data/provisional";
 import { db } from "@/shared/db/client";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { workingTarget } from "@/shared/grades";
 import { getCourseSyllabi } from "@/features/courses/data/syllabus";
+
+/** The tab shows the course's own name (only for the signed-in student's own course). */
+export async function generateMetadata({ params }: PageProps<"/courses/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const student = await getCurrentStudent().catch(() => null);
+  const course = student
+    ? db
+        .select({ code: courses.code, displayName: courses.displayName })
+        .from(courses)
+        .where(and(eq(courses.id, id), eq(courses.studentId, student.id)))
+        .get()
+    : undefined;
+  return { title: course ? (course.displayName ?? course.code) : "Course" };
+}
 
 export default function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
   return (

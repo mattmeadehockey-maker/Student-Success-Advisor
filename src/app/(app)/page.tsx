@@ -60,7 +60,8 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
     return (
       <OnboardingWizard
         firstName={student.firstName ?? ""}
-        lastName={student.lastName ?? ""}
+        // A visitor demo marks itself in the last name; that is not a name to show.
+        lastName={demo ? "" : (student.lastName ?? "")}
         school={getProfile(db, student.id).school ?? ""}
         guessedSchool={guessSchool((await getAccountSummary(student.id))?.email) ?? ""}
         demo={demo}

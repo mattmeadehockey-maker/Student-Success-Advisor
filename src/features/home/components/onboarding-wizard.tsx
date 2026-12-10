@@ -92,12 +92,13 @@ export function OnboardingWizard({
           <ol className="flex flex-1 gap-1.5" aria-label="Progress">
             {SETUP_STEPS.map((n, i) => (
               <li key={n} className="flex-1" aria-current={i + 1 === step ? "step" : undefined}>
-                <div className={cn("h-1.5 rounded-full", i + 1 <= step ? "bg-primary" : "bg-muted")} />
+                <div className={cn("h-1.5 rounded-full", i + 1 <= step ? "bg-primary" : "bg-primary/15")} />
                 <span className="sr-only">{n}</span>
               </li>
             ))}
           </ol>
-          {step > 1 && (
+          {/* In the demo the first screen can be skipped too: the demo banner is hidden behind the setup. */}
+          {(step > 1 || demo) && (
             <button
               type="button"
               disabled={closing}
@@ -370,10 +371,12 @@ function Connect({
         <button type="button" onClick={onByHand} className="text-primary underline-offset-4 hover:underline">
           No school site? Add courses by hand
         </button>
-        {/* A plain link: it starts a demo, so it must not be prefetched. */}
-        <a href="/demo?peek=1" className="text-muted-foreground underline-offset-4 hover:underline">
-          See a demo first
-        </a>
+        {/* A plain link: it starts a demo, so it must not be prefetched. Not shown inside the demo itself. */}
+        {!demo && (
+          <a href="/demo?peek=1" className="text-muted-foreground underline-offset-4 hover:underline">
+            See a demo first
+          </a>
+        )}
       </div>
     </div>
   );

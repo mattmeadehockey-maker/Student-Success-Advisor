@@ -13,7 +13,7 @@ export interface MyHabit {
   savedOn: string;
 }
 
-/** Journal → Habits: the habits saved from the Advisor's habit card, apart from the journal entries. */
+/** Journal → Habits: the habits the student chose to keep, apart from the journal entries. */
 export function MyHabits({ habits }: { habits: MyHabit[] }) {
   const [shown, drop] = useOptimistic(habits, (list, id: string) => list.filter((h) => h.id !== id));
   const [error, setError] = useState<string | null>(null);

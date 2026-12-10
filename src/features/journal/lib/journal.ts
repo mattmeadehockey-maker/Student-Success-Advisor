@@ -213,7 +213,7 @@ export interface SavedHabit {
 
 export const HABIT_TAG = "Habit";
 
-/** Saves a habit from the Advisor's habit card. Saving the same habit twice keeps the first. */
+/** Saves a suggested habit. Saving the same habit twice keeps the first. */
 export function saveHabitEntry(
   db: Conn,
   studentId: string,

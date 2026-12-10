@@ -247,7 +247,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
         <p className="max-w-3xl text-xs text-muted-foreground">
           Credit-weighted; finished courses use their transcript grade, and pass/fail courses never count.{" "}
           <Link href="/settings/grading" className="underline underline-offset-4">
-            Grades &amp; GPA settings
+            Grades and GPA settings
           </Link>
         </p>
       </div>

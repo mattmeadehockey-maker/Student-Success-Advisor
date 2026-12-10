@@ -6,6 +6,7 @@
  * Scores are deterministic (hash of the title), not random.
  */
 
+import { instantInTz } from "@/shared/lib/dates";
 import type { ASSIGNMENT_STATUSES, GRADING_MODES, KEY_DATE_TYPES } from "./schema";
 
 type Status = (typeof ASSIGNMENT_STATUSES)[number];
@@ -31,6 +32,8 @@ export interface SeedCourse {
   instructor: string;
   gradingMode: (typeof GRADING_MODES)[number];
   targetGrade: string;
+  /** Graded credits, so the sample student has a GPA. */
+  credits: number;
   color: string;
   categories: { name: string; weight: number; dropLowest: number; notes?: string }[];
   assignments: SeedAssignment[];
@@ -96,16 +99,23 @@ interface ItemSpec {
   pct?: number;
 }
 
-function buildAssignments(specs: ItemSpec[], termStart: Date, now: Date, basePct: number): SeedAssignment[] {
+function buildAssignments(
+  specs: ItemSpec[],
+  termStart: Date,
+  now: Date,
+  basePct: number,
+  timezone: string,
+): SeedAssignment[] {
   return specs.map((s) => {
     const [h, min] = s.at ?? [23, 59];
-    const dueAt = new Date(
+    // The day comes from the term's calendar; the time is wall-clock time where the student is.
+    const day = new Date(
       termStart.getFullYear(),
       termStart.getMonth(),
       termStart.getDate() + (s.week - 1) * 7 + DAY[s.day],
-      h,
-      min,
     );
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const dueAt = instantInTz(ymd(day), `${pad(h)}:${pad(min)}`, timezone);
     const isPast = dueAt.getTime() < now.getTime();
     const daysAgo = (now.getTime() - dueAt.getTime()) / 86_400_000;
 
@@ -137,7 +147,10 @@ function buildAssignments(specs: ItemSpec[], termStart: Date, now: Date, basePct
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-export function buildSeedData(now: Date = new Date()): SeedData {
+export function buildSeedData(
+  now: Date = new Date(),
+  timezone: string = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
+): SeedData {
   const termStart = demoTermStart(now);
   const dayOf = (week: number, day: Weekday) =>
     ymd(new Date(termStart.getFullYear(), termStart.getMonth(), termStart.getDate() + (week - 1) * 7 + DAY[day]));
@@ -146,6 +159,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   // --- CHEM 201: weighted, drop 2 quizzes, final; behind target ---------------
   const chem: SeedCourse = {
     code: "CHEM 201",
+    credits: 4,
     name: "Organic Chemistry I",
     instructor: "Dr. Priya Patel",
     gradingMode: "weighted",
@@ -185,6 +199,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
       termStart,
       now,
       80,
+      timezone,
     ),
     keyDates: [thanksgiving, { title: "Last day to withdraw", date: dayOf(10, "Fri"), type: "other" }],
     rules: [
@@ -199,6 +214,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   // --- CS 230: points-based, drop 1 quiz, extra credit, final ----------------
   const cs: SeedCourse = {
     code: "CS 230",
+    credits: 4,
     name: "Data Structures",
     instructor: "Prof. Linh Nguyen",
     gradingMode: "points",
@@ -239,6 +255,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
       termStart,
       now,
       93,
+      timezone,
     ),
     keyDates: [thanksgiving],
     rules: [],
@@ -247,6 +264,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   // --- HIST 115: weighted, drop 1 reading response, excused item -------------
   const hist: SeedCourse = {
     code: "HIST 115",
+    credits: 3,
     name: "Modern World History",
     instructor: "Dr. Ada Okafor",
     gradingMode: "weighted",
@@ -279,6 +297,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
       termStart,
       now,
       86,
+      timezone,
     ),
     keyDates: [thanksgiving],
     rules: [],
@@ -287,6 +306,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   // --- STAT 210: points-based, drop 2 homework, final; on track --------------
   const stat: SeedCourse = {
     code: "STAT 210",
+    credits: 3,
     name: "Intro to Statistics",
     instructor: "Dr. Mateo Alvarez",
     gradingMode: "points",
@@ -322,6 +342,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
       termStart,
       now,
       91,
+      timezone,
     ),
     keyDates: [thanksgiving],
     rules: [],
@@ -330,7 +351,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
   return {
     student: {
       name: DEMO_STUDENT_NAME,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
+      timezone,
     },
     term: termLabel(termStart),
     termStartDate: ymd(termStart),

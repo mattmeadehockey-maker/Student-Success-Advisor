@@ -42,8 +42,7 @@ export function isVisitorDemo(student: Student): boolean {
 
 /** Seeds a fresh demo student for a visitor and returns its id. Other demos are left alone. */
 export function createVisitorDemo(db: Db, timezone: string): string {
-  const data = buildSeedData();
-  data.student.timezone = timezone;
+  const data = buildSeedData(new Date(), timezone);
   const id = writeSeed(db, data);
   db.update(students).set({ lastName: VISITOR_DEMO_MARK }).where(eq(students.id, id)).run();
   return id;

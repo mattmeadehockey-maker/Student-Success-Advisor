@@ -122,3 +122,19 @@ describe("starting fresh", () => {
     expect(ownCourseCount(db)).toBe(1);
   });
 });
+
+describe("the sample student's times and credits", () => {
+  it("puts due times on the wall clock of the given time zone, and gives every course credits", () => {
+    for (const tz of ["America/Los_Angeles", "Europe/Berlin", "UTC"]) {
+      const data = buildSeedData(NOW, tz);
+      const chem = data.courses.find((c) => c.code === "CHEM 201")!;
+      const final = chem.assignments.find((a) => a.title === "Final Exam")!;
+      const wall = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(
+        final.dueAt,
+      );
+      expect(wall).toBe("08:00");
+      expect(data.student.timezone).toBe(tz);
+    }
+    expect(buildSeedData(NOW).courses.every((c) => c.credits > 0)).toBe(true);
+  });
+});

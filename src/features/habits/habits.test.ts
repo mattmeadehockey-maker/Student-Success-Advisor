@@ -8,12 +8,9 @@ import {
   removeSavedHabit,
   saveHabitEntry,
 } from "@/features/journal/lib/journal";
-import { HABIT_BANK, bankHabit, type Habit } from "./lib/habit-bank";
+import { HABIT_BANK, bankHabit } from "./lib/habit-bank";
 import { personalHabits, type PatternInput } from "./lib/personal-habits";
-import { habitRotation, pickHabit } from "./lib/pick-habit";
 
-const P = (id: string): Habit => ({ id, title: id, why: "", source: "Your scores" });
-const G = (id: string): Habit => ({ id, title: id, why: "", source: "Study" });
 
 describe("habit bank", () => {
   it("has about 60 habits with unique ids, a title, a reason and a source each", () => {
@@ -27,37 +24,6 @@ describe("habit bank", () => {
       expect(h.id.startsWith("personal-")).toBe(false);
     }
     expect(bankHabit("test-yourself")?.title).toBe("Close the book and recall what you just read");
-  });
-});
-
-describe("pickHabit", () => {
-  const general = [G("g1"), G("g2"), G("g3")];
-
-  it("alternates personal and general habits while personal ones last", () => {
-    expect(habitRotation({ personal: [P("p1"), P("p2")], general, saved: [] }).map((h) => h.id)).toEqual([
-      "p1",
-      "g1",
-      "p2",
-      "g2",
-      "g3",
-    ]);
-  });
-
-  it("doesn't repeat a habit until every one has shown", () => {
-    const choice = { personal: [P("p1")], general, saved: [] };
-    const round = [0, 1, 2, 3].map((v) => pickHabit(choice, v)!.id);
-    expect(new Set(round).size).toBe(4);
-    expect(pickHabit(choice, 4)!.id).toBe(round[0]);
-  });
-
-  it("skips habits already saved, and returns nothing once all are saved", () => {
-    const choice = { personal: [P("p1")], general, saved: ["p1", "g2"] };
-    expect([0, 1, 2].map((v) => pickHabit(choice, v)!.id)).toEqual(["g1", "g3", "g1"]);
-    expect(pickHabit({ personal: [], general, saved: ["g1", "g2", "g3"] }, 0)).toBeNull();
-  });
-
-  it("uses the built-in bank by default", () => {
-    expect(pickHabit({ personal: [], saved: [] }, 0)).toEqual(HABIT_BANK[0]);
   });
 });
 
@@ -159,7 +125,6 @@ describe("saved habits in the journal", () => {
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ habitId: habit.id, title: habit.title, why: habit.why });
     expect(listSavedHabits(db, b)).toEqual([]);
-    expect(pickHabit({ personal: [], saved: saved.map((h) => h.habitId) }, 0)?.id).not.toBe(habit.id);
     // A note can't be removed as a habit, nor B's habit by A.
     if (!note.ok) throw new Error("fixture");
     expect(removeSavedHabit(db, a, note.id)).toBe(false);

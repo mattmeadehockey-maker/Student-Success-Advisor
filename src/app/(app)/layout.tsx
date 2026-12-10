@@ -143,41 +143,45 @@ async function DemoBanner() {
       "rounded-md bg-amber-950 px-2.5 py-0.5 text-xs font-semibold text-amber-50 dark:bg-amber-50 dark:text-amber-950";
     return (
       <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 bg-amber-100 px-3 py-1.5 text-sm text-amber-950 dark:bg-amber-900 dark:text-amber-50">
-        <span>
+        {/* On a phone the line is short and the buttons scroll sideways in one row, so the banner stays two lines. */}
+        <span className="max-sm:hidden">
           {peeking
             ? "You're in a demo: made-up courses. Your own account is untouched."
             : "You're in the demo: made-up courses. Change anything; it stays in this demo."}
         </span>
-        {/* Plain links, not Link: they switch or end the demo, so they must not be prefetched. */}
-        <span className="flex items-center gap-1" role="group" aria-label="Demo view">
-          {isNew ? (
-            <a href="/demo/view?mode=full" className={pill}>
-              Sample student
-            </a>
-          ) : (
-            <span className={on}>Sample student</span>
-          )}
-          {isNew ? (
-            <span className={on}>Brand-new account</span>
-          ) : (
-            <a href="/demo/view?mode=new" className={pill}>
-              Brand-new account
-            </a>
-          )}
-        </span>
-        {!isNew && <TourButton className={pill} />}
-        <a href="/demo/view?mode=reset" className={pill}>
-          Reset demo
-        </a>
-        {peeking ? (
-          <a href="/demo/exit" className={pill}>
-            Leave the demo
+        <span className="sm:hidden">Demo · made-up courses</span>
+        <div className="flex items-center gap-x-3 max-sm:-mx-3 max-sm:w-[calc(100%+1.5rem)] max-sm:overflow-x-auto max-sm:px-3 max-sm:whitespace-nowrap max-sm:[&>*]:shrink-0 sm:flex-wrap sm:justify-center sm:gap-y-1.5">
+          {/* Plain links, not Link: they switch or end the demo, so they must not be prefetched. */}
+          <span className="flex items-center gap-1" role="group" aria-label="Demo view">
+            {isNew ? (
+              <a href="/demo/view?mode=full" className={pill}>
+                Sample student
+              </a>
+            ) : (
+              <span className={on}>Sample student</span>
+            )}
+            {isNew ? (
+              <span className={on}>Brand-new account</span>
+            ) : (
+              <a href="/demo/view?mode=new" className={pill}>
+                Brand-new account
+              </a>
+            )}
+          </span>
+          {!isNew && <TourButton className={pill} />}
+          <a href="/demo/view?mode=reset" className={pill}>
+            Reset demo
           </a>
-        ) : (
-          <Link href="/signup" className={pill}>
-            Create an account
-          </Link>
-        )}
+          {peeking ? (
+            <a href="/demo/exit" className={pill}>
+              Leave the demo
+            </a>
+          ) : (
+            <Link href="/signup" className={pill}>
+              Create an account
+            </Link>
+          )}
+        </div>
       </div>
     );
   }

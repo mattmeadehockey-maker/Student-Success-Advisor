@@ -1,5 +1,5 @@
 /**
- * The general study habits the Advisor's daily habit card draws on: built in (no AI call), each with a short title,
+ * The general study habits suggested on Journal → Habits: built in (no AI call), each with a short title,
  * one line on why it helps, and where the idea comes from. Ids are stable: a saved habit is matched by id. Pure.
  */
 

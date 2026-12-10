@@ -19,7 +19,11 @@ export const NOTIFICATION_CHOICES: readonly { kind: NotificationKind; label: str
   { kind: "deadline", label: "Big deadlines", detail: "An exam or a large assignment due in the next few days." },
   { kind: "grade", label: "Grades", detail: "A new score posted, or a course dropped under the goal you set." },
   { kind: "transcript", label: "Transcript reminders", detail: "A semester ended and your transcript is out of date." },
-  { kind: "canvas", label: "Canvas problems", detail: "A Canvas sync failed or hasn't run in a while." },
+  {
+    kind: "canvas",
+    label: "School site problems",
+    detail: "Checking your school site failed, or hasn't run in a while.",
+  },
 ];
 
 /** Drops the notifications whose kind the student turned off. */

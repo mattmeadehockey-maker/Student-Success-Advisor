@@ -394,7 +394,8 @@ export function CourseWorkbench({
           <section
             className={cn(
               panelClass,
-              "lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto",
+              // Fills the column beside the chart when its list is short; a long list is capped at the screen and stays in view.
+              "lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-stretch lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto",
             )}
             aria-label="What you can still change"
           >
