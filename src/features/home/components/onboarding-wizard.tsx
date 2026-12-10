@@ -24,11 +24,14 @@ export function OnboardingWizard({
   firstName,
   lastName,
   school,
+  guessedSchool = "",
   demo = false,
 }: {
   firstName: string;
   lastName: string;
   school: string;
+  /** What the email address suggests, used when no school is saved yet. */
+  guessedSchool?: string;
   /** In a demo, pasting a link is switched off (it would reach a real course site). */
   demo?: boolean;
 }) {
@@ -76,7 +79,13 @@ export function OnboardingWizard({
 
         <div className="flex flex-1 flex-col justify-center py-8">
           {step === 0 && (
-            <Welcome firstName={firstName} lastName={lastName} school={school} onNext={() => setStep(1)} />
+            <Welcome
+              firstName={firstName}
+              lastName={lastName}
+              school={school || guessedSchool}
+              guessed={!school && !!guessedSchool}
+              onNext={() => setStep(1)}
+            />
           )}
           {step === 1 && <Connect onDone={toDone} demo={demo} />}
           {step === 2 && <Finished summary={summary} busy={closing} onOpen={leave} />}
@@ -90,11 +99,14 @@ function Welcome({
   firstName,
   lastName,
   school,
+  guessed,
   onNext,
 }: {
   firstName: string;
   lastName: string;
   school: string;
+  /** The school box holds a guess from the email address. */
+  guessed: boolean;
   onNext: () => void;
 }) {
   const [state, action, pending] = useActionState(saveWelcomeAnswers, null);
@@ -124,6 +136,9 @@ function Welcome({
       <div className="space-y-1.5">
         <Label htmlFor="ob-school">School</Label>
         <Input id="ob-school" name="school" defaultValue={school} placeholder="Where you study (optional)" />
+        {guessed && (
+          <p className="text-xs text-muted-foreground">Guessed from your email. Change it if it&apos;s wrong.</p>
+        )}
       </div>
       <input ref={tz} type="hidden" name="timezone" />
       {state && !state.ok && <p className="text-sm text-destructive">{state.message}</p>}

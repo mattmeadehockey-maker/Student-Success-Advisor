@@ -6,6 +6,8 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
+import { guessSchool } from "@/features/home/lib/school-guess";
+import { getAccountSummary } from "@/shared/data/account";
 import { isDemoActive, isVisitorDemoActive } from "@/shared/data/demo";
 import { pulseDue } from "@/shared/feedback/feedback";
 import { db } from "@/shared/db/client";
@@ -51,6 +53,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
         firstName={student.firstName ?? ""}
         lastName={student.lastName ?? ""}
         school={getProfile(db, student.id).school ?? ""}
+        guessedSchool={guessSchool((await getAccountSummary(student.id))?.email) ?? ""}
         demo={demo}
       />
     );
