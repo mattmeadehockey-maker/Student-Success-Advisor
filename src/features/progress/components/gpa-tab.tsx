@@ -6,6 +6,8 @@ import { gpaLines, pointsFor } from "@/shared/gpa";
 import { currentGrade, isPassTarget } from "@/shared/grades";
 import { formatPercent } from "@/shared/lib/format";
 import { GpaLines } from "@/features/progress/components/gpa-lines";
+
+import { ExpectedGpaExplainer } from "@/features/progress/components/expected-gpa-explainer";
 import { GpaScale } from "@/features/progress/components/gpa-scale";
 import { LetterWhatIf, type WhatIfRowCourse } from "@/features/progress/components/letter-what-if";
 import { closestEdge, lineStatus, scaleDomain, type Edge } from "@/features/progress/lib/gpa-insight";
@@ -149,13 +151,15 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               {sem && semLikely !== null && cumLikely !== null ? (
                 hasEarlier ? (
                   <>
-                    You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> in {semesterName},
-                    taking your cumulative GPA to <b className="font-semibold">{two(cumLikely)}</b>
-                    {cumNow !== cumLikely ? <> (it&apos;s {two(cumNow)} at today&apos;s grades)</> : null}.
+                    If the rest of {semesterName} goes like your work so far, you&apos;ll finish with a{" "}
+                    <b className="font-semibold">{two(semLikely)}</b> GPA for the semester and a{" "}
+                    <b className="font-semibold">{two(cumLikely)}</b> cumulative
+                    {cumNow !== cumLikely ? <> (it&apos;s {two(cumNow)} today)</> : null}.
                   </>
                 ) : (
                   <>
-                    You&apos;re on pace for a <b className="font-semibold">{two(semLikely)}</b> GPA in {semesterName}.
+                    If the rest of {semesterName} goes like your work so far, you&apos;ll finish with a{" "}
+                    <b className="font-semibold">{two(semLikely)}</b> GPA.
                   </>
                 )
               ) : (
@@ -186,12 +190,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               lines={lines}
             />
           )}
-          {cum && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              Likely assumes the work still to come scores like your usual; the range runs from your lowest score so far
-              to 100% on everything left. Goals counts each course at its goal letter.
-            </p>
-          )}
+          {sem && cum && <ExpectedGpaExplainer semester={sem} semesterName={semesterName} />}
         </Panel>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

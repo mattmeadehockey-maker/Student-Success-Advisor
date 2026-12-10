@@ -34,8 +34,8 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           className="absolute inset-x-0 top-0 h-[6.25rem] max-md:-translate-y-[2.5rem]"
           role="img"
           aria-label={[
-            f.now !== null && `Now ${two(f.now)}`,
-            f.likely !== null && `likely ${two(f.likely)}`,
+            f.now !== null && `today ${two(f.now)}`,
+            f.likely !== null && `expected ${two(f.likely)}`,
             f.low !== null && f.high !== null && `range ${two(f.low)} to ${two(f.high)}`,
             f.goal !== null && `if you hit your goals ${two(f.goal)}`,
           ]
@@ -84,12 +84,12 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           {/* Likely and Now each get a row; a label runs away from the nearer edge so it never leaves the box. */}
           {f.likely !== null && (
             <Label v={f.likely} pct={pct} top="4.4rem" className="font-semibold text-primary max-md:hidden">
-              Likely {two(f.likely)}
+              Expected {two(f.likely)}
             </Label>
           )}
           {f.now !== null && (
             <Label v={f.now} pct={pct} top="5.5rem" className="text-muted-foreground max-md:hidden">
-              Now {two(f.now)}
+              Today {two(f.now)}
             </Label>
           )}
         </div>
@@ -109,13 +109,13 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
       <dl className="mt-4 space-y-1 text-sm tabular-nums md:hidden">
         {f.likely !== null && (
           <div className="flex justify-between gap-3 font-semibold text-primary">
-            <dt>Likely</dt>
+            <dt>Expected finish</dt>
             <dd>{two(f.likely)}</dd>
           </div>
         )}
         {f.now !== null && (
           <div className="flex justify-between gap-3">
-            <dt>Now</dt>
+            <dt>Today</dt>
             <dd>{two(f.now)}</dd>
           </div>
         )}

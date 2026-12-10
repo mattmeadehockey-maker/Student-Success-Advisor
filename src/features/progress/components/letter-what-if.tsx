@@ -102,7 +102,7 @@ export function LetterWhatIf({
               ))}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Likely {c.likely ?? "—"} · now {c.percentText}
+              Expected {c.likely ?? "—"} · today {c.percentText}
             </p>
           </li>
         ))}

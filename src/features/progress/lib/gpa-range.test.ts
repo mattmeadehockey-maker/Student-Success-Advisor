@@ -95,3 +95,27 @@ describe("gpaRange", () => {
     expect(blended.likely).toBeGreaterThan(2.9);
   });
 });
+
+describe("expectations (the course-by-course explanation)", () => {
+  it("lists each course in progress with today's grade, the expected finish and what is left", () => {
+    const r = projectSemester([course({ code: "CHEM 201" })], DEFAULT_SCALE_ROWS);
+    expect(r.expectations).toHaveLength(1);
+    const e = r.expectations[0];
+    expect(e).toMatchObject({ code: "CHEM 201", credits: 4, nowPercent: 85 });
+    // Two scores of 90 and 80 on "Work": the two open items are counted at that 85% average.
+    expect(e.likelyPercent).toBeCloseTo(85, 5);
+    expect(e.left).toEqual([{ kind: "other", label: "Other", count: 2, usual: 85, fromCourse: false }]);
+  });
+
+  it("leaves out finished, pass/fail and no-credit courses", () => {
+    const r = projectSemester(
+      [
+        course({ final: { grade: "B", gradeType: "letter", credits: 3 } }),
+        course({ targetGrade: "Pass" }),
+        course({ gradedCredits: null }),
+      ],
+      DEFAULT_SCALE_ROWS,
+    );
+    expect(r.expectations).toEqual([]);
+  });
+});

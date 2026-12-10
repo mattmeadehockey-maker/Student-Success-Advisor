@@ -7,6 +7,7 @@
  */
 
 import { buildWhatIf, projectFinal, usualScores } from "@/features/courses/lib/what-if";
+import { WORK_KIND_LABEL, type WorkKind } from "@/shared/stats/kind-of-work";
 import { currentGrade, isPassTarget, isRegular, letterFor, remainingItems } from "@/shared/grades";
 import type { CourseGradeInput } from "@/shared/grades";
 import { pointsFor, type FinalGrade, type GradeScaleRow } from "@/shared/gpa";
@@ -25,6 +26,18 @@ export interface RangeCourse {
 }
 
 export type Case = "low" | "likely" | "high";
+
+/** How one in-progress course reaches its expected finish, in the student's own numbers. */
+export interface CourseExpectation {
+  code: string;
+  credits: number;
+  nowPercent: number;
+  nowLetter: string | null;
+  likelyPercent: number;
+  likelyLetter: string | null;
+  /** What is still to come, by kind of work: how many items, and the score each is counted at. */
+  left: { kind: WorkKind; label: string; count: number; usual: number | null; fromCourse: boolean }[];
+}
 
 /** Why a course is not in the GPA figures at all. */
 export type LeftOutReason = "pass-fail" | "no-credits" | "no-grade" | "not-a-letter";
@@ -46,6 +59,8 @@ export interface SemesterRange {
   leftOut: { code: string; reason: LeftOutReason }[];
   /** How many courses were looked at. */
   courseCount: number;
+  /** For each course still being graded: where it is today, where it is expected to finish and why. */
+  expectations: CourseExpectation[];
 }
 
 const CASES: Case[] = ["low", "likely", "high"];
@@ -72,6 +87,7 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
     noGoal: [],
     leftOut: [],
     courseCount: courses.length,
+    expectations: [],
   };
   for (const c of courses) {
     const name = c.code ?? "A course";
@@ -88,6 +104,7 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
 
     const letters: Record<Case, string | null> = { low: null, likely: null, high: null };
     let goalLetter: string | null = null;
+    let expectation: CourseExpectation | null = null;
     let cappedEntry: SemesterRange["capped"][number] | null = null;
     if (c.final?.gradeType === "letter" && c.final.grade) {
       for (const k of CASES) letters[k] = c.final.grade;
@@ -114,6 +131,22 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
       const bottom = [...rows].sort((a, b) => a.points - b.points)[0]?.letter ?? null;
       for (const k of CASES)
         letters[k] = letterFor(projectFinal(c.input, scores[k]), c.input.scale ?? undefined) ?? bottom;
+      const byKind = new Map<WorkKind, { count: number; usual: number | null; fromCourse: boolean }>();
+      const model = buildWhatIf(c.input, current);
+      for (const r of model.rows) {
+        const e = byKind.get(r.kind) ?? { count: 0, usual: r.usualPercent, fromCourse: r.usualSource !== "kind" };
+        e.count++;
+        byKind.set(r.kind, e);
+      }
+      expectation = {
+        code: name,
+        credits,
+        nowPercent: current,
+        nowLetter: letterFor(current, c.input.scale ?? undefined),
+        likelyPercent: projectFinal(c.input, scores.likely),
+        likelyLetter: letters.likely,
+        left: [...byKind.entries()].map(([kind, e]) => ({ kind, label: WORK_KIND_LABEL[kind], ...e })),
+      };
       // The goal can't count above the best this course can still do, so the goal GPA never passes the high case.
       const goalPts = c.targetGrade ? pointsFor(rows, c.targetGrade) : null;
       const highPts = letters.high ? pointsFor(rows, letters.high) : null;
@@ -128,6 +161,7 @@ export function projectSemester(courses: readonly RangeCourse[], rows: readonly 
       continue;
     }
     out.credits += credits;
+    if (expectation) out.expectations.push(expectation);
     CASES.forEach((k, idx) => (out.points[k] += pts[idx]! * credits));
     const goalPoints = goalLetter ? pointsFor(rows, goalLetter) : null;
     if (goalPoints === null) {
