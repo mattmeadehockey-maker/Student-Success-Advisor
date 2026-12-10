@@ -33,8 +33,9 @@ function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; ti
           <div className="min-w-0">
             <div className="truncate font-semibold group-hover:underline">{c.code}</div>
             <div className="truncate text-xs text-muted-foreground">
-              {officialLine(c)}
-              {c.gradedCredits != null && ` · ${creditsText(c.gradedCredits)} cr`}
+              {[officialLine(c), c.gradedCredits != null ? `${creditsText(c.gradedCredits)} cr` : null]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
           </div>
           {!finished && (

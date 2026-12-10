@@ -29,68 +29,70 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
 
   return (
     <div className="mt-6">
-      <div
-        className="relative mx-1 h-[6.25rem]"
-        role="img"
-        aria-label={[
-          f.now !== null && `Now ${two(f.now)}`,
-          f.likely !== null && `likely ${two(f.likely)}`,
-          f.low !== null && f.high !== null && `range ${two(f.low)} to ${two(f.high)}`,
-          f.goal !== null && `if you hit your goals ${two(f.goal)}`,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      >
-        {shown.map((l) => (
-          <div
-            key={l.label}
-            className="absolute bottom-7 border-l-[1.5px] border-dashed border-rule-strong"
-            style={{ left: at(l.minGpa), top: l.row === 0 ? "1.1rem" : "2.1rem" }}
-          >
-            <span
-              className={`absolute -top-[1.1rem] text-xs whitespace-nowrap text-muted-foreground ${pct(l.minGpa) > 55 ? "right-1" : "left-1"}`}
+      <div className="relative mx-1 h-[6.25rem] max-md:h-[3.75rem]">
+        <div
+          className="absolute inset-x-0 top-0 h-[6.25rem] max-md:-translate-y-[2.5rem]"
+          role="img"
+          aria-label={[
+            f.now !== null && `Now ${two(f.now)}`,
+            f.likely !== null && `likely ${two(f.likely)}`,
+            f.low !== null && f.high !== null && `range ${two(f.low)} to ${two(f.high)}`,
+            f.goal !== null && `if you hit your goals ${two(f.goal)}`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        >
+          {shown.map((l) => (
+            <div
+              key={l.label}
+              className="absolute bottom-7 border-l-[1.5px] border-dashed border-rule-strong"
+              style={{ left: at(l.minGpa), top: l.row === 0 ? "1.1rem" : "2.1rem" }}
             >
-              {l.label} {two(l.minGpa)}
-            </span>
-          </div>
-        ))}
-        <div className="absolute inset-x-0 top-[3.25rem] h-1.5 rounded-full bg-muted" />
-        {f.low !== null && f.high !== null && (
-          <div
-            className="absolute top-[3.25rem] h-1.5 rounded-full bg-primary/25"
-            style={{ left: at(f.low), width: `calc(${at(f.high)} - ${at(f.low)})` }}
-          />
-        )}
-        {f.goal !== null && (
-          <span
-            className="absolute top-[2.85rem] h-5 w-0.5 -translate-x-1/2 rounded bg-primary/45"
-            style={{ left: at(f.goal) }}
-          />
-        )}
-        {f.now !== null && (
-          <span
-            className="absolute top-[2.75rem] h-[1.4rem] w-0.5 -translate-x-1/2 rounded bg-muted-foreground/70"
-            style={{ left: at(f.now) }}
-          />
-        )}
-        {f.likely !== null && (
-          <span
-            className="absolute top-[2.5rem] h-[2.1rem] w-[3px] -translate-x-1/2 rounded bg-primary"
-            style={{ left: at(f.likely) }}
-          />
-        )}
+              <span
+                className={`absolute -top-[1.1rem] text-xs whitespace-nowrap text-muted-foreground max-md:hidden ${pct(l.minGpa) > 55 ? "right-1" : "left-1"}`}
+              >
+                {l.label} {two(l.minGpa)}
+              </span>
+            </div>
+          ))}
+          <div className="absolute inset-x-0 top-[3.25rem] h-1.5 rounded-full bg-muted" />
+          {f.low !== null && f.high !== null && (
+            <div
+              className="absolute top-[3.25rem] h-1.5 rounded-full bg-primary/25"
+              style={{ left: at(f.low), width: `calc(${at(f.high)} - ${at(f.low)})` }}
+            />
+          )}
+          {f.goal !== null && (
+            <span
+              className="absolute top-[2.85rem] h-5 w-0.5 -translate-x-1/2 rounded bg-primary/45"
+              style={{ left: at(f.goal) }}
+            />
+          )}
+          {f.now !== null && (
+            <span
+              className="absolute top-[2.75rem] h-[1.4rem] w-0.5 -translate-x-1/2 rounded bg-muted-foreground/70"
+              style={{ left: at(f.now) }}
+            />
+          )}
+          {f.likely !== null && (
+            <span
+              className="absolute top-[2.5rem] h-[2.1rem] w-[3px] -translate-x-1/2 rounded bg-primary"
+              style={{ left: at(f.likely) }}
+            />
+          )}
 
-        {/* Likely and Now each get a row; a label runs away from the nearer edge so it never leaves the box. */}
-        {f.likely !== null && (
-          <Label v={f.likely} pct={pct} top="4.4rem" className="font-semibold text-primary">
-            Likely {two(f.likely)}
-          </Label>
-        )}
-        {f.now !== null && (
-          <Label v={f.now} pct={pct} top="5.5rem" className="text-muted-foreground">
-            Now {two(f.now)}
-          </Label>
-        )}
+          {/* Likely and Now each get a row; a label runs away from the nearer edge so it never leaves the box. */}
+          {f.likely !== null && (
+            <Label v={f.likely} pct={pct} top="4.4rem" className="font-semibold text-primary max-md:hidden">
+              Likely {two(f.likely)}
+            </Label>
+          )}
+          {f.now !== null && (
+            <Label v={f.now} pct={pct} top="5.5rem" className="text-muted-foreground max-md:hidden">
+              Now {two(f.now)}
+            </Label>
+          )}
+        </div>
       </div>
       <div className="relative mx-1 mt-1 h-4 text-xs text-muted-foreground tabular-nums">
         {f.ticks.map((t, i) => (
@@ -103,6 +105,27 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           </span>
         ))}
       </div>
+      {/* On a phone the names would collide on the bar, so the figures are listed under it instead. */}
+      <dl className="mt-4 space-y-1 text-sm tabular-nums md:hidden">
+        {f.likely !== null && (
+          <div className="flex justify-between gap-3 font-semibold text-primary">
+            <dt>Likely</dt>
+            <dd>{two(f.likely)}</dd>
+          </div>
+        )}
+        {f.now !== null && (
+          <div className="flex justify-between gap-3">
+            <dt>Now</dt>
+            <dd>{two(f.now)}</dd>
+          </div>
+        )}
+        {shown.map((l) => (
+          <div key={l.label} className="flex justify-between gap-3">
+            <dt className="min-w-0">{l.label}</dt>
+            <dd>{two(l.minGpa)}</dd>
+          </div>
+        ))}
+      </dl>
       {(f.low !== null || f.goal !== null) && (
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
           {f.low !== null && f.high !== null && (

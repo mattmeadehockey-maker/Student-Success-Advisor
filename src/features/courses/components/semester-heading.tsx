@@ -36,7 +36,10 @@ export function SemesterHeadingRow({
     onDragStart?: (e: DragEvent<HTMLElement>) => void;
   }) {
   return (
-    <div {...rest} className={cn("group/heading flex items-center gap-2 py-1", rest.className)}>
+    <div
+      {...rest}
+      className={cn("group/heading flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1 sm:flex-nowrap", rest.className)}
+    >
       {grip && (
         <button
           type="button"
@@ -61,8 +64,10 @@ export function SemesterHeadingRow({
         <ChevronRight className={cn("size-4 transition-transform", isOpen && "rotate-90")} aria-hidden />
       </button>
       <div className="min-w-0 shrink text-[15px] font-semibold tracking-tight">{title}</div>
-      <div className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{meta}</div>
-      <span className="h-px min-w-4 flex-1 bg-border" aria-hidden />
+      <div className="text-xs text-muted-foreground tabular-nums max-sm:order-last max-sm:basis-full max-sm:pl-7 sm:shrink-0 sm:whitespace-nowrap">
+        {meta}
+      </div>
+      <span className="h-px min-w-4 flex-1 bg-border max-sm:hidden" aria-hidden />
       {actions}
     </div>
   );
