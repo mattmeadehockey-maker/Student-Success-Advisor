@@ -58,7 +58,7 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           <div className="absolute inset-x-0 top-[3.25rem] h-1.5 rounded-full bg-muted" />
           {f.low !== null && f.high !== null && (
             <div
-              className="absolute top-[3.25rem] h-1.5 rounded-full bg-primary/25"
+              className="absolute top-[3.25rem] h-1.5 rounded-full bg-primary/35"
               style={{ left: at(f.low), width: `calc(${at(f.high)} - ${at(f.low)})` }}
             />
           )}
@@ -70,13 +70,13 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           )}
           {f.now !== null && (
             <span
-              className="absolute top-[2.75rem] h-[1.4rem] w-0.5 -translate-x-1/2 rounded bg-muted-foreground/70"
+              className="absolute top-[2.75rem] h-[1.4rem] w-[3px] -translate-x-1/2 rounded bg-foreground/70"
               style={{ left: at(f.now) }}
             />
           )}
           {f.likely !== null && (
             <span
-              className="absolute top-[2.5rem] h-[2.1rem] w-[3px] -translate-x-1/2 rounded bg-primary"
+              className="absolute top-[2.5rem] h-[2.1rem] w-1 -translate-x-1/2 rounded bg-primary"
               style={{ left: at(f.likely) }}
             />
           )}
@@ -105,49 +105,61 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           </span>
         ))}
       </div>
-      {/* On a phone the names would collide on the bar, so the figures are listed under it instead. */}
-      <dl className="mt-4 space-y-1 text-sm tabular-nums md:hidden">
+      {/* The key doubles as the labels: each row shows the mark as drawn on the bar, with its figure. */}
+      <dl className="mt-4 space-y-1.5 text-sm tabular-nums">
         {f.likely !== null && (
-          <div className="flex justify-between gap-3 font-semibold text-primary">
-            <dt>Expected finish</dt>
-            <dd>{two(f.likely)}</dd>
-          </div>
+          <KeyRow mark={<span className="h-4 w-1 rounded bg-primary" />} name="Expected" value={two(f.likely)} strong />
         )}
         {f.now !== null && (
-          <div className="flex justify-between gap-3">
-            <dt>Today</dt>
-            <dd>{two(f.now)}</dd>
-          </div>
+          <KeyRow mark={<span className="h-4 w-[3px] rounded bg-foreground/70" />} name="Today" value={two(f.now)} />
+        )}
+        {f.low !== null && f.high !== null && (
+          <KeyRow
+            mark={<span className="h-2 w-4 rounded-full bg-primary/35" />}
+            name="Range"
+            value={`${two(f.low)} to ${two(f.high)}`}
+          />
+        )}
+        {f.goal !== null && (
+          <KeyRow
+            mark={<span className="h-4 w-0.5 rounded bg-primary/60" />}
+            name="If you hit your goals"
+            value={two(f.goal)}
+          />
         )}
         {shown.map((l) => (
-          <div key={l.label} className="flex justify-between gap-3">
-            <dt className="min-w-0">{l.label}</dt>
-            <dd>{two(l.minGpa)}</dd>
-          </div>
+          <KeyRow
+            key={l.label}
+            mark={<span className="h-4 border-l-[1.5px] border-dashed border-rule-strong" />}
+            name={l.label}
+            value={two(l.minGpa)}
+          />
         ))}
       </dl>
-      {(f.low !== null || f.goal !== null) && (
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-          {f.low !== null && f.high !== null && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-4 rounded-full bg-primary/25" aria-hidden />
-              Range {two(f.low)}–{two(f.high)}
-            </span>
-          )}
-          {f.goal !== null && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-0.5 rounded bg-primary/45" aria-hidden />
-              If you hit your goals {two(f.goal)}
-            </span>
-          )}
-          {shown.length > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 border-l-[1.5px] border-dashed border-rule-strong" aria-hidden />
-              Your GPA lines
-            </span>
-          )}
-        </p>
-      )}
+    </div>
+  );
+}
+
+function KeyRow({
+  mark,
+  name,
+  value,
+  strong,
+}: {
+  mark: React.ReactNode;
+  name: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className={`flex items-center gap-3 ${strong ? "font-semibold text-primary" : ""}`}>
+      <dt className="flex min-w-0 flex-1 items-center gap-2.5">
+        <span className="flex w-4 shrink-0 justify-center" aria-hidden>
+          {mark}
+        </span>
+        {name}
+      </dt>
+      <dd>{value}</dd>
     </div>
   );
 }

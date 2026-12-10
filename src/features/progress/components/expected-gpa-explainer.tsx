@@ -1,8 +1,6 @@
 import type { CourseExpectation, SemesterRange } from "@/features/progress/lib/gpa-range";
 import { formatPercent } from "@/shared/lib/format";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 function leftText(c: CourseExpectation): string {
   if (c.left.length === 0) return "Nothing left to grade";
   return c.left
@@ -23,7 +21,7 @@ function leftText(c: CourseExpectation): string {
 }
 
 /** Plain words for what Today, Expected, the range and the goals mean, with each course's own numbers. */
-export function ExpectedGpaExplainer({ semester, semesterName }: { semester: SemesterRange; semesterName: string }) {
+export function ExpectedGpaExplainer({ semester }: { semester: SemesterRange }) {
   const rows = semester.expectations;
   return (
     <details className="group mt-4 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
@@ -37,26 +35,24 @@ export function ExpectedGpaExplainer({ semester, semesterName }: { semester: Sem
         <dl className="space-y-2">
           <div>
             <dt className="font-semibold">Today</dt>
-            <dd className="text-muted-foreground">Your GPA using only the grades you have so far.</dd>
+            <dd className="text-muted-foreground">Your GPA from the grades so far.</dd>
           </div>
           <div>
             <dt className="font-semibold">Expected</dt>
             <dd className="text-muted-foreground">
-              Where {semesterName} ends if the rest of the work goes like what you have done so far: each remaining exam
-              at your exam average, each quiz at your quiz average, and so on (or your grade in that course so far when
-              there is little to go on). Each course gets a final grade and letter, and the letters make the GPA.
+              The finish if the work left scores like your averages so far: exams at your exam average, quizzes at your
+              quiz average (your course grade if there is little to go on).
             </dd>
           </div>
           <div>
             <dt className="font-semibold">Range</dt>
             <dd className="text-muted-foreground">
-              The low end counts everything left at the lowest score you have had in that course. The high end counts
-              100% on everything left.
+              Low: everything left at your lowest score so far. High: 100% on everything left.
             </dd>
           </div>
           <div>
             <dt className="font-semibold">If you hit your goals</dt>
-            <dd className="text-muted-foreground">Each course counted at the goal letter you set for it.</dd>
+            <dd className="text-muted-foreground">Every course at the goal letter you set.</dd>
           </div>
         </dl>
         {rows.length > 0 && (
@@ -78,9 +74,7 @@ export function ExpectedGpaExplainer({ semester, semesterName }: { semester: Sem
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Expected can be lower than Today when what is left leans on work you score lower on, such as heavy exams
-              after high homework scores. {plural(rows.length, "course counts", "courses count")} here; pass/fail and
-              finished courses are left out.
+              Expected runs below Today when what is left leans on work you score lower on.
             </p>
           </div>
         )}

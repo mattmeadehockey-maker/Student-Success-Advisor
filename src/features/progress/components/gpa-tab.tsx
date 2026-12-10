@@ -29,13 +29,10 @@ const LEFT_OUT: Record<SemesterRange["leftOut"][number]["reason"], string> = {
 const withArticle = (letter: string) => (/^[AEF]/i.test(letter) ? `an ${letter}` : `a ${letter}`);
 
 function watchText(e: Edge) {
-  if (e.gap < 0.1)
-    return e.side === "above"
-      ? `it's sitting right on the ${e.letter} cutoff, so one weak score could cost a letter.`
-      : `it's a hair short of ${withArticle(e.letter)}.`;
+  if (e.gap < 0.1) return e.side === "above" ? `on the ${e.letter} cutoff` : `a hair under ${withArticle(e.letter)}`;
   return e.side === "above"
-    ? `it's ${e.gap.toFixed(1)}% above the ${e.letter} cutoff, so a rough week could cost a letter.`
-    : `it's ${e.gap.toFixed(1)}% short of ${withArticle(e.letter)}.`;
+    ? `${e.gap.toFixed(1)}% above the ${e.letter} cutoff`
+    : `${e.gap.toFixed(1)}% under ${withArticle(e.letter)}`;
 }
 
 /**
@@ -147,32 +144,26 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               </Link>
             </p>
           ) : (
-            <p className="max-w-4xl text-xl leading-snug tracking-tight sm:text-2xl">
-              {sem && semLikely !== null && cumLikely !== null ? (
-                hasEarlier ? (
-                  <>
-                    If the rest of {semesterName} goes like your work so far, you&apos;ll finish with a{" "}
-                    <b className="font-semibold">{two(semLikely)}</b> GPA for the semester and a{" "}
-                    <b className="font-semibold">{two(cumLikely)}</b> cumulative
-                    {cumNow !== cumLikely ? <> (it&apos;s {two(cumNow)} today)</> : null}.
-                  </>
-                ) : (
-                  <>
-                    If the rest of {semesterName} goes like your work so far, you&apos;ll finish with a{" "}
-                    <b className="font-semibold">{two(semLikely)}</b> GPA.
-                  </>
-                )
-              ) : (
-                <>
-                  Your cumulative GPA is <b className="font-semibold">{two(cumNow)}</b>.
-                </>
-              )}{" "}
-              {edge && (
-                <>
-                  <span className="font-semibold">{edge.code}</span> is the one to watch: {watchText(edge)}
-                </>
+            <div>
+              <p className="label-caps">{sem && cumLikely !== null ? "Expected GPA" : "Cumulative GPA"}</p>
+              <p className="figure mt-1 text-5xl">{two(sem && cumLikely !== null ? cumLikely : cumNow)}</p>
+              {sem && cumLikely !== null && (
+                <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                  {cumNow !== cumLikely ? <>Today {two(cumNow)}</> : "Same as today"}
+                  {hasEarlier && semLikely !== null && (
+                    <>
+                      {" · "}
+                      {semesterName} {two(semLikely)}
+                    </>
+                  )}
+                </p>
               )}
-            </p>
+              {edge && (
+                <p className="mt-2 text-sm">
+                  <span className="font-semibold">Watch {edge.code}:</span> {watchText(edge)}
+                </p>
+              )}
+            </div>
           )}
           {notCounted.length > 0 && (
             <p className="mt-2 text-xs text-muted-foreground">Not counted: {notCounted.join(", ")}.</p>
@@ -190,7 +181,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
               lines={lines}
             />
           )}
-          {sem && cum && <ExpectedGpaExplainer semester={sem} semesterName={semesterName} />}
+          {sem && cum && <ExpectedGpaExplainer semester={sem} />}
         </Panel>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
