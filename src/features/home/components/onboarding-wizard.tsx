@@ -160,6 +160,10 @@ function Connect({ onDone }: { onDone: () => void }) {
         <p className="mt-2 text-muted-foreground">
           Paste the calendar link from your course site and every course and due date comes in.
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          The link covers this term only. Earlier terms and their final grades come from your transcript, which you can
+          add later.
+        </p>
       </div>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Your course site">
         {PLATFORMS.map((p) => (
