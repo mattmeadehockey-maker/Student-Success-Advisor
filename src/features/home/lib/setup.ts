@@ -53,6 +53,24 @@ export function courseStep(steps: SetupStep[]): SetupStep | null {
   return pick.find((s) => !s.done) ?? pick.find((s) => s.key === "syllabus") ?? null;
 }
 
+/**
+ * The one suggestion shown on Home as a chip: the first step not done, leaving out the time zone (it is read from the
+ * browser). Connecting the course site comes first, then the Gemini key, then the first syllabus.
+ */
+export function chipStep(steps: SetupStep[]): { key: SetupStep["key"]; text: string; href: string } | null {
+  const canvas = steps.find((s) => s.key === "canvas");
+  const syllabus = steps.find((s) => s.key === "syllabus");
+  if (canvas && !canvas.done)
+    return { key: "canvas", text: "Finish setup: connect your course site", href: canvas.href };
+  if (syllabus && !syllabus.done) {
+    const needsKey = syllabus.href === "/settings/ai";
+    return needsKey
+      ? { key: "syllabus", text: "Add a free Gemini key to unlock chat and syllabus reading", href: syllabus.href }
+      : { key: "syllabus", text: "Upload a syllabus for exact weights and drop rules", href: syllabus.href };
+  }
+  return null;
+}
+
 /** The step to do next: the first one not done. */
 export function nextStep(steps: SetupStep[]): SetupStep | null {
   return steps.find((s) => !s.done) ?? null;

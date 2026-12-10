@@ -86,7 +86,9 @@ export const students = sqliteTable("students", {
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
   timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
-  /** True once the student closed the first-run checklist (on Home). */
+  /** When the student finished or skipped the quick setup; null means a new account that has not seen it yet. Accounts that existed before it was added are marked done. */
+  onboardingDoneAt: integer("onboarding_done_at", { mode: "timestamp_ms" }),
+  /** True once the student closed the "Finish setup" chip on Home. */
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
   /** Whether the Advisor may search the student's journal notes (on by default; the student can turn it off). */
   advisorUsesJournal: integer("advisor_uses_journal", { mode: "boolean" }).notNull().default(true),

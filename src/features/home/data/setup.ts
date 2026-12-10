@@ -4,7 +4,7 @@ import { canvasConnectionStatus } from "@/features/data/canvas/config";
 import { geminiStatus } from "@/shared/gemini/config";
 import { db } from "@/shared/db/client";
 import { syllabusDocs, type Student } from "@/shared/db/schema";
-import { setupSteps, type SetupStep } from "@/features/home/lib/setup";
+import { chipStep, setupSteps, type SetupStep } from "@/features/home/lib/setup";
 
 /** The three setup steps with what this student has done, shown or not. */
 export function getSetupSteps(student: Student): SetupStep[] {
@@ -22,7 +22,13 @@ export function getSetupSteps(student: Student): SetupStep[] {
   });
 }
 
-/** The first-run checklist for Home, or null once it's finished or closed. */
+/** The one "Finish setup" suggestion for Home, or null once nothing is left or the student closed it. */
+export function getSetupChip(student: Student) {
+  if (student.setupHidden) return null;
+  return chipStep(getSetupSteps(student));
+}
+
+/** The first-run checklist (no longer shown on Home; kept for the tests). */
 export function getSetupChecklist(student: Student): { steps: SetupStep[]; doneCount: number } | null {
   if (student.setupHidden) return null;
   const steps = getSetupSteps(student);

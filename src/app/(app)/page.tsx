@@ -12,9 +12,12 @@ import { db } from "@/shared/db/client";
 import { PulseCard } from "@/features/feedback/components";
 import { GoalPrompt } from "@/features/courses/components/goal-prompt";
 import { getGoalPrompt } from "@/features/courses/data/goal-prompt";
-import { SetupChecklist } from "@/features/home/components/setup-checklist";
-import { getSetupChecklist, getSetupSteps } from "@/features/home/data/setup";
+import { OnboardingWizard } from "@/features/home/components/onboarding-wizard";
+import { SetupChip } from "@/features/home/components/setup-chip";
+import { getSetupChip, getSetupSteps } from "@/features/home/data/setup";
 import { courseStep } from "@/features/home/lib/setup";
+import { needsWizard } from "@/features/home/lib/onboarding";
+import { getProfile } from "@/features/home/lib/profile";
 import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
 
 export const metadata: Metadata = { title: "Advisor" };
@@ -37,9 +40,18 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 async function HomeContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const semesterId = singleSemesterId(await getSemesterChoice(await searchParams));
   const [student, ctx] = await Promise.all([getCurrentStudent(), getStatisticsContext(semesterId)]);
-  const setup = getSetupChecklist(student);
+  const chip = getSetupChip(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   const demo = await isDemoActive();
+  if (needsWizard(student, demo)) {
+    return (
+      <OnboardingWizard
+        firstName={student.firstName ?? ""}
+        lastName={student.lastName ?? ""}
+        school={getProfile(db, student.id).school ?? ""}
+      />
+    );
+  }
   const needsName = !demo && !(student.firstName && student.lastName);
 
   if (!anyCourses) {
@@ -57,8 +69,8 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
             .
           </p>
         )}
-        {setup && <SetupChecklist {...setup} />}
-        <NoCourses step={setup ? courseStep(setup.steps) : courseStep(getSetupSteps(student))} />
+        {chip && <SetupChip text={chip.text} href={chip.href} />}
+        <NoCourses step={courseStep(getSetupSteps(student))} />
       </div>
     );
   }
@@ -69,11 +81,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
     <>
       {askPulse && <PulseCard />}
       {goalsToSet.length > 0 && <GoalPrompt courses={goalsToSet} />}
-      {setup && (
-        <div className="mx-auto mb-4 w-full max-w-3xl">
-          <SetupChecklist {...setup} />
-        </div>
-      )}
+      {chip && <SetupChip text={chip.text} href={chip.href} />}
       <ChatPage student={student} semesterId={semesterId} />
     </>
   );
