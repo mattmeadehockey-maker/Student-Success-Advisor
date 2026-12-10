@@ -16,7 +16,7 @@ const NUDGE_KEY = "ssa_demo_nudged";
 export const TOUR_EVENT = "ssa-start-tour";
 
 /**
- * The demo's guide: a short card that walks a visitor through the best screens (Advisor, the at-risk course, GPA,
+ * The demo's guide: a short strip under the top bar that walks a visitor through the best screens (Advisor, the at-risk course, GPA,
  * Calendar) and ends on "make it yours". It starts by itself the first time, can be replayed from the demo bar, and
  * once they have changed something it offers a gentle "want this with your real grades?".
  */
@@ -80,40 +80,34 @@ export function DemoGuide({
   }, []);
 
   const last = step !== null && step === stops.length - 1;
+  const cta = (
+    <a
+      href={signedIn ? "/demo/exit" : "/signup"}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+    >
+      {signedIn ? "Back to my account" : "Create an account"}
+      <ArrowRight className="size-3.5" />
+    </a>
+  );
   if (step !== null) {
     const stop = stops[step];
     return (
-      <div
-        role="dialog"
-        aria-label="Demo guide"
-        className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-24"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-medium text-muted-foreground">
-            Demo guide · {step + 1} of {stops.length}
-          </p>
-          <button type="button" onClick={close} aria-label="Close the guide" className="text-muted-foreground">
-            <X className="size-4" />
-          </button>
-        </div>
-        <h2 className="mt-1 font-heading text-base font-semibold">{stop.title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{stop.body}</p>
-        <div className="mt-3 flex items-center justify-between gap-2">
-          {step > 0 ? (
+      <Strip label="Demo guide">
+        <p className="min-w-0 flex-1 basis-64 text-sm">
+          <span className="mr-2 text-xs font-medium text-muted-foreground">
+            Guide {step + 1} of {stops.length}
+          </span>
+          <span className="font-semibold">{stop.title}.</span>{" "}
+          <span className="text-muted-foreground">{stop.body}</span>
+        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          {step > 0 && (
             <button type="button" onClick={() => go(step - 1)} className="text-sm text-muted-foreground">
               Back
             </button>
-          ) : (
-            <span />
           )}
           {last ? (
-            <a
-              href={signedIn ? "/demo/exit" : "/signup"}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
-            >
-              {signedIn ? "Back to my account" : "Create an account"}
-              <ArrowRight className="size-3.5" />
-            </a>
+            cta
           ) : (
             <button
               type="button"
@@ -124,39 +118,48 @@ export function DemoGuide({
               <ArrowRight className="size-3.5" />
             </button>
           )}
+          <button type="button" onClick={close} aria-label="Close the guide" className="text-muted-foreground">
+            <X className="size-4" />
+          </button>
         </div>
-      </div>
+      </Strip>
     );
   }
   if (!nudge) return null;
+  const keepExploring = () => {
+    sessionStorage.setItem(NUDGE_KEY, "1");
+    setNudge(false);
+  };
   return (
-    <div
-      role="status"
-      className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-[var(--shadow-float)] md:inset-x-auto md:right-6 md:bottom-24"
-    >
-      <p className="text-sm font-medium">Like how that works?</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        With your own account it uses your real grades, syllabi and due dates.
+    <Strip label="Like how that works?" status>
+      <p className="min-w-0 flex-1 basis-64 text-sm">
+        <span className="font-semibold">Like how that works?</span>{" "}
+        <span className="text-muted-foreground">
+          With your own account it uses your real grades, syllabi and due dates.
+        </span>
       </p>
-      <div className="mt-3 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => {
-            sessionStorage.setItem(NUDGE_KEY, "1");
-            setNudge(false);
-          }}
-          className="text-sm text-muted-foreground"
-        >
+      <div className="flex shrink-0 items-center gap-3">
+        <button type="button" onClick={keepExploring} className="text-sm text-muted-foreground">
           Keep exploring
         </button>
-        <a
-          href={signedIn ? "/demo/exit" : "/signup"}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
-        >
-          {signedIn ? "Back to my account" : "Create an account"}
-          <ArrowRight className="size-3.5" />
-        </a>
+        {cta}
       </div>
+    </Strip>
+  );
+}
+
+/**
+ * The guide sits in a slim strip under the top bar, in the page's flow: it pushes the page down instead of covering
+ * it (a floating card hid the screen it was describing, above all on a phone).
+ */
+function Strip({ label, status = false, children }: { label: string; status?: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      role={status ? "status" : "region"}
+      aria-label={label}
+      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-2.5 md:px-6"
+    >
+      {children}
     </div>
   );
 }

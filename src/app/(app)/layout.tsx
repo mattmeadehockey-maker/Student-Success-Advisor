@@ -48,9 +48,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <DemoBanner />
         </Suspense>
-        <Suspense fallback={null}>
-          <DemoGuideSlot />
-        </Suspense>
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <NavToggle />
           <HomeLogo />
@@ -61,6 +58,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
+        {/* The demo guide: a strip under the top bar, above the page rather than over it. */}
+        <Suspense fallback={null}>
+          <DemoGuideSlot />
+        </Suspense>
         <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
           {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
           <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
