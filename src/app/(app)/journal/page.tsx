@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
@@ -10,6 +11,7 @@ import { listSavedHabits } from "@/features/journal/lib/journal";
 import { MyHabits } from "@/features/habits/components/my-habits";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
+import { formatDay, ymdInTz } from "@/shared/lib/dates";
 
 export const metadata: Metadata = { title: "Journal" };
 
@@ -19,23 +21,63 @@ export const metadata: Metadata = { title: "Journal" };
  * are stored exactly as before; the floating button still adds them from any page. My habits (saved from the Advisor's
  * habit card) sit at the top, apart from the entries and their statistics.
  */
-export default function JournalPage() {
+export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (
     <>
       <PageHeader title="Journal" tip="Note anything that may affect your grades." />
       <Suspense fallback={<Loading label="your journal" />}>
-        <JournalContent />
+        <JournalContent searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function JournalContent() {
-  const [data, payoff, student] = await Promise.all([getJournalPanel(), getJournalPayoff(), getCurrentStudent()]);
-  const habits = listSavedHabits(db, student.id).map((h) => ({ id: h.id, title: h.title, why: h.why }));
+const TABS = [
+  { id: "entries", label: "Entries", blurb: "Notes about your semester: a busy week, a trip, being sick." },
+  { id: "habits", label: "Habits", blurb: "Habits you saved from the Advisor's daily card." },
+] as const;
+
+function TabBar({ tab }: { tab: (typeof TABS)[number]["id"] }) {
   return (
-    <div className="space-y-8">
-      <MyHabits habits={habits} />
+    <nav className="ui-pill-track" aria-label="Journal views">
+      {TABS.map((t) => (
+        <Link
+          key={t.id}
+          href={t.id === "entries" ? "/journal" : `/journal?tab=${t.id}`}
+          title={t.blurb}
+          aria-current={tab === t.id ? "page" : undefined}
+          className="ui-tab"
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+async function JournalContent({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const tab = (await searchParams).tab === "habits" ? "habits" : "entries";
+  const [data, payoff, student] = await Promise.all([getJournalPanel(), getJournalPayoff(), getCurrentStudent()]);
+  const habits = listSavedHabits(db, student.id).map((h) => ({
+    id: h.id,
+    title: h.title,
+    why: h.why,
+    savedOn: formatDay(ymdInTz(h.savedAt, student.timezone), { month: "short", day: "numeric" }),
+  }));
+  if (tab === "habits")
+    return (
+      <div className="space-y-4">
+        <TabBar tab={tab} />
+        <MyHabits habits={habits} />
+      </div>
+    );
+  return (
+    <div className="space-y-6">
+      <TabBar tab={tab} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <JournalQuickAdd
           courses={data.courses}

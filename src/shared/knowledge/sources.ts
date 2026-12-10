@@ -213,7 +213,7 @@ export function refreshStudentIndex(db: Db, studentId: string, opts: RefreshOpti
       if (e.kind === "habit") {
         write(
           passagesFor(
-            { kind: "journal", sourceId: e.id, title: "A habit you saved", href: "/journal" },
+            { kind: "journal", sourceId: e.id, title: "A habit you saved", href: "/journal?tab=habits" },
             `The student saved this study habit to keep: ${e.note}`,
           ),
         );
