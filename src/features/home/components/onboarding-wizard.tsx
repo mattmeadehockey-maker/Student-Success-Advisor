@@ -791,6 +791,11 @@ function SyllabusCardRow({
           ))}
         </select>
       )}
+      {c.state === "failed" && (
+        <a href={`/syllabus/${c.docId}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+          Try again
+        </a>
+      )}
       {c.state === "saved" && (
         <span className="flex items-center gap-1 text-sm font-medium text-primary">
           <Check className="size-4" aria-hidden /> Saved
@@ -802,7 +807,8 @@ function SyllabusCardRow({
 
 function ScoresBlock({ connected }: { connected: boolean }) {
   const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
-  const done = connected || state?.ok;
+  // Saving refreshes the page, so `connected` turns true even when the key didn't work: this try decides.
+  const done = state ? state.ok : connected;
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
