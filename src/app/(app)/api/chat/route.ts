@@ -8,7 +8,8 @@ import {
   MAX_QUESTION_LENGTH,
 } from "@/features/chat/data/messages";
 import { parseVisit, pickForVisit, VISIT_COOKIE } from "@/features/chat/lib/visit";
-import { isDemoActive } from "@/shared/data/demo";
+import { isAnyDemoActive } from "@/shared/data/demo";
+import { demoAnswer } from "@/features/chat/lib/demo-answer";
 import { cookies } from "next/headers";
 import { buildBrief } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
@@ -25,6 +26,7 @@ import { logHealth } from "@/shared/health/log";
 import { search } from "@/shared/knowledge/store";
 import { toTurns } from "@/features/chat/lib/turns";
 import { getCurrentStudent } from "@/shared/data/courses";
+import type { Student } from "@/shared/db/schema";
 import { db } from "@/shared/db/client";
 import {
   callGeminiTools,
@@ -76,7 +78,7 @@ export async function GET(request: Request) {
   const scope = scopeFor(student.id, chosen, text(params.get("courseId")));
   const [{ suggestions, staleNote, semesterId }, demo, jar] = await Promise.all([
     chatContext(student, scope.semesterId),
-    isDemoActive(),
+    isAnyDemoActive(),
     cookies(),
   ]);
   const visit = parseVisit(jar.get(VISIT_COOKIE)?.value);
@@ -86,7 +88,7 @@ export async function GET(request: Request) {
       suggestion: pickForVisit(list, visit),
       visit,
       firstName: demo ? null : student.firstName,
-      keySet: geminiConfigured(student.id),
+      keySet: demo || geminiConfigured(student.id),
       staleNote,
       semesterId: semesterId ?? null,
       courseId: scope.courseId ?? null,
@@ -118,6 +120,9 @@ export async function POST(request: Request) {
   if (!question) return fail("Type a question first.", 400);
   if (question.length > MAX_QUESTION_LENGTH)
     return fail(`Keep questions under ${MAX_QUESTION_LENGTH.toLocaleString()} characters.`, 400);
+
+  // In a demo there is no key: the answer is worked out from the demo's own numbers (see demo-answer.ts).
+  if (await isAnyDemoActive()) return demoReply(student, question, body, request);
 
   const gemini = resolveGemini(student.id);
   if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → AI key to use chat.", 400);
@@ -269,6 +274,45 @@ export async function POST(request: Request) {
     },
   });
 
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Conversation-Id": conversationId,
+    },
+  });
+}
+
+/** The demo's answer: saved like a real one and streamed in small pieces, so it reads like the real thing. */
+async function demoReply(
+  student: Student,
+  question: string,
+  body: { semesterId?: unknown; courseId?: unknown; conversationId?: unknown },
+  request: Request,
+): Promise<Response> {
+  const askedIn = text(body.conversationId);
+  if (askedIn && !getConversation(db, student.id, askedIn))
+    return fail("That chat wasn't found. Start a new one.", 404);
+  const scope = scopeFor(student.id, text(body.semesterId), text(body.courseId));
+  const { brief } = await chatContext(student, scope.semesterId);
+  const answer = demoAnswer(question, brief);
+  const conversationId = askedIn ?? createConversation(db, student.id, { question, courseId: scope.courseId ?? null });
+  addChatMessage(db, student.id, conversationId, "user", question);
+  addChatMessage(db, student.id, conversationId, "assistant", answer);
+
+  const encoder = new TextEncoder();
+  const pieces = answer.match(/\S+\s*/g) ?? [answer];
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      for (let i = 0; i < pieces.length; i += 3) {
+        if (request.signal.aborted) break;
+        controller.enqueue(encoder.encode(pieces.slice(i, i + 3).join("")));
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      controller.close();
+    },
+  });
   return new Response(stream, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",

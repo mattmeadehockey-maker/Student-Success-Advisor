@@ -18,6 +18,9 @@ import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
+import { courses } from "@/shared/db/schema";
+import { eq } from "drizzle-orm";
+import { DemoGuide, TourButton, type TourStop } from "@/features/demo/components/demo-guide";
 import { hiddenKeys } from "@/shared/warnings/store";
 import { getNotifications } from "@/features/notifications/server";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
@@ -44,6 +47,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Suspense fallback={null}>
           <DemoBanner />
+        </Suspense>
+        <Suspense fallback={null}>
+          <DemoGuideSlot />
         </Suspense>
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <NavToggle />
@@ -74,6 +80,49 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** The demo's guide card and sign-up offer, for a demo of the sample student (not the empty new-account view). */
+async function DemoGuideSlot() {
+  const peeking = await isPeekingDemo();
+  if (!peeking && !(await isVisitorDemoActive())) return null;
+  const student = peeking ? await peekDemoStudent() : await visitorDemoStudent();
+  if (!student) return null;
+  const rows = db.select().from(courses).where(eq(courses.studentId, student.id)).all();
+  const isNew = student.onboardingDoneAt == null;
+  const chem = rows.find((c) => c.code.startsWith("CHEM")) ?? rows[0];
+  const stops: TourStop[] = [
+    {
+      href: "/",
+      title: "Ask the Advisor",
+      body: "Tap a suggested question, or type your own. It answers from the grades here, with real numbers.",
+    },
+    ...(chem
+      ? [
+          {
+            href: `/courses/${chem.id}`,
+            title: `${chem.code}: start here`,
+            body: "This course is close to slipping. The What-if panel shows what you would need on the final.",
+          },
+        ]
+      : []),
+    {
+      href: "/gradebook?tab=gpa",
+      title: "Your GPA, with your goals",
+      body: "See where your GPA could end this semester, and what each course's goal does to it.",
+    },
+    {
+      href: "/calendar",
+      title: "Every due date in one list",
+      body: "What is coming, and what is already done, week by week.",
+    },
+    {
+      href: "/",
+      title: "Make it yours",
+      body: "Connect your own course site in about two minutes and this is all your real data. Free.",
+    },
+  ];
+  return <DemoGuide stops={stops} signedIn={peeking} autoStart={!isNew} />;
 }
 
 /** A strip across the top while demo mode is on, with the button that leaves it. */
@@ -110,6 +159,7 @@ async function DemoBanner() {
             </a>
           )}
         </span>
+        {!isNew && <TourButton className={pill} />}
         <a href="/demo/view?mode=reset" className={pill}>
           Reset demo
         </a>

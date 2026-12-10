@@ -67,6 +67,11 @@ export function startEmptyDemo(timezone: string): string {
   return createEmptyVisitorDemo(db, timezone);
 }
 
+/** Whether any demo is on screen: the admin's demo mode, a signed-out visitor's, or a signed-in student's peek. */
+export async function isAnyDemoActive(): Promise<boolean> {
+  return (await isDemoActive()) || (await isVisitorDemoActive());
+}
+
 /** Whether this browser is in demo mode. For the banner and the Admin page; never redirects. */
 export async function isDemoActive(): Promise<boolean> {
   const session = await currentSession();

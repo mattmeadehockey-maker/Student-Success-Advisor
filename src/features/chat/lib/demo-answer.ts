@@ -1,0 +1,43 @@
+/**
+ * The Advisor's answer in the demo, where there is no Gemini key: worked out from the demo student's own numbers with the
+ * same calculators the real Advisor uses, so what it says is true of the sample data. Pure.
+ */
+
+import { runTool } from "./tools";
+import type { BriefInput } from "./brief";
+import type { StatsCourse } from "@/shared/stats/types";
+
+const SIGN_OFF =
+  "\n\n_This is a sample answer, worked out from the demo's made-up grades. With your own account the Advisor answers any question the same way, from your real grades and syllabi._";
+
+function findCourseCode(question: string, courses: readonly StatsCourse[]): string | null {
+  const q = question.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return courses.find((c) => q.includes(c.code.toLowerCase().replace(/[^a-z0-9]+/g, "")))?.code ?? null;
+}
+
+export function demoAnswer(
+  question: string,
+  brief: Pick<BriefInput, "courses" | "now" | "timeZone" | "scaleRows">,
+): string {
+  const ctx = { now: brief.now, timeZone: brief.timeZone, scaleRows: brief.scaleRows };
+  const run = (name: string, args: Record<string, unknown> = {}) => runTool(name, args, brief.courses, ctx);
+  const q = question.toLowerCase();
+  const code = findCourseCode(question, brief.courses);
+
+  const need = q.match(/to get an? ([a-f][+-]?)/i);
+  if (code && need) {
+    const target = need[1].toUpperCase();
+    return `Here is where **${code}** stands, and what it takes.\n\n- ${run("required_average", { course: code, target })}\n- ${run("course_status", { course: code })}\n\nTry the **What-if** panel on the course page to see how a particular score changes this.${SIGN_OFF}`;
+  }
+  if (code && /slip|going well|momentum|trend/.test(q)) {
+    return `Here is **${code}** right now.\n\n- ${run("course_status", { course: code })}\n- ${run("drop_effect", { course: code })}${SIGN_OFF}`;
+  }
+  if (/first|this week|due|work on/.test(q)) {
+    return `Here is what is coming up, soonest first.\n\n${run("next_due")}${SIGN_OFF}`;
+  }
+  if (/gpa|honor|track/.test(q)) {
+    return `Here is where your GPA could end this semester.\n\n${run("semester_projection")}\n\nThe **GPA** tab in the Gradebook shows this with your goals.${SIGN_OFF}`;
+  }
+  const lines = brief.courses.map((c) => `- ${run("course_status", { course: c.code })}`).join("\n");
+  return `Here is each course at a glance.\n\n${lines}${SIGN_OFF}`;
+}

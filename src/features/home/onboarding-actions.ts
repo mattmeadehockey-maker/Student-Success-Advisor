@@ -16,7 +16,7 @@ import {
 } from "./lib/onboarding";
 
 async function requireStudent() {
-  const student = await getCurrentStudent({ sandbox: true });
+  const student = await getCurrentStudent({ sandbox: "quiet" });
   if (!student) throw new Error("You're not signed in.");
   return student;
 }

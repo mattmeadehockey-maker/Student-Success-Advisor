@@ -9,6 +9,9 @@ export const VISITOR_DEMO_COOKIE = "ssa_visit_demo";
 export const DEMO_FULL_COOKIE = "ssa_demo_full";
 export const DEMO_NEW_COOKIE = "ssa_demo_new";
 
+/** Set (readable by the page) once a demo viewer has changed something, so the demo can offer a sign-up. */
+export const DEMO_EDITED_COOKIE = "ssa_demo_edited";
+
 /** Points a signed-in student at the demo they chose to look around (see src/shared/data/demo.ts). */
 export const PEEK_DEMO_COOKIE = "ssa_peek_demo";
 

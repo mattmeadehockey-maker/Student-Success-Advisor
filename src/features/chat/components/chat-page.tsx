@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { db } from "@/shared/db/client";
 import type { Student } from "@/shared/db/schema";
-import { isDemoActive } from "@/shared/data/demo";
+import { isAnyDemoActive } from "@/shared/data/demo";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { geminiConfigured } from "@/shared/gemini/config";
 import { dailyHabit } from "@/features/habits/data/habits";
@@ -19,7 +19,7 @@ import { ChatView } from "./chat-view";
 export async function ChatPage({ student, semesterId }: { student: Student; semesterId?: string }) {
   const [{ suggestions, staleNote }, demo, ctx, jar, sent] = await Promise.all([
     chatContext(student, semesterId),
-    isDemoActive(),
+    isAnyDemoActive(),
     getStatisticsContext(semesterId),
     cookies(),
     headers(),
@@ -36,7 +36,7 @@ export async function ChatPage({ student, semesterId }: { student: Student; seme
       lists={listConversations(db, student.id)}
       visit={visit}
       semesterId={semesterId}
-      keySet={geminiConfigured(student.id)}
+      keySet={demo || geminiConfigured(student.id)}
       staleNote={staleNote}
       maxLength={MAX_QUESTION_LENGTH}
     />

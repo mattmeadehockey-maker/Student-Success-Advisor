@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEMO_FULL_COOKIE, DEMO_NEW_COOKIE, PEEK_DEMO_COOKIE, VISITOR_DEMO_COOKIE } from "@/shared/auth/constants";
+import {
+  DEMO_EDITED_COOKIE,
+  DEMO_FULL_COOKIE,
+  DEMO_NEW_COOKIE,
+  PEEK_DEMO_COOKIE,
+  VISITOR_DEMO_COOKIE,
+} from "@/shared/auth/constants";
 import { clientAddress } from "@/shared/auth/client-ip";
 import { DEMO_STARTS, limitedFor, recordHit } from "@/shared/auth/rate-limit";
 import { currentSession } from "@/shared/auth/session";
@@ -67,10 +73,11 @@ export async function GET(request: NextRequest) {
       full = startVisitorDemo("America/New_York");
     }
     next = full;
-    landing = "/gradebook";
+    landing = "/";
   }
 
   const response = go(landing);
+  if (mode === "reset") response.cookies.delete(DEMO_EDITED_COOKIE);
   const opts = {
     httpOnly: true,
     sameSite: "lax" as const,

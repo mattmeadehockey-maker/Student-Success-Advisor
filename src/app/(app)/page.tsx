@@ -40,9 +40,10 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 async function HomeContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const semesterId = singleSemesterId(await getSemesterChoice(await searchParams));
   const [student, ctx] = await Promise.all([getCurrentStudent(), getStatisticsContext(semesterId)]);
-  const chip = getSetupChip(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   const demo = (await isDemoActive()) || (await isVisitorDemoActive());
+  // The sample demo has courses and nothing to set up, so it shows no "Finish setup" chip.
+  const chip = demo && anyCourses ? null : getSetupChip(student);
   // A demo of a brand-new account (onboardingDoneAt null) shows the wizard too; the sample student never does.
   if (needsWizard(student, false)) {
     return (

@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       });
     recordHit(DEMO_STARTS, who);
     const id = (await peekDemoStudent())?.id ?? startVisitorDemo("America/New_York");
-    const response = go("/gradebook");
+    const response = go("/");
     response.cookies.set(PEEK_DEMO_COOKIE, id, {
       httpOnly: true,
       sameSite: "lax",
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     });
     return response;
   }
-  if (await visitorDemoStudent()) return go("/gradebook");
+  if (await visitorDemoStudent()) return go("/");
 
   const who = await clientAddress();
   if (limitedFor(DEMO_STARTS, who) > 0)
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   recordHit(DEMO_STARTS, who);
 
   const id = startVisitorDemo("America/New_York");
-  const response = go("/gradebook");
+  const response = go("/");
   response.cookies.set(VISITOR_DEMO_COOKIE, id, {
     httpOnly: true,
     sameSite: "lax",

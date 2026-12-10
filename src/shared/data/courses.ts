@@ -9,7 +9,8 @@
 
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { DEMO_EDITED_COOKIE } from "@/shared/auth/constants";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { withCourseLabel } from "@/shared/lib/course-name";
@@ -32,13 +33,13 @@ import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, typ
  * unconfirmed email to /verify-email.
  * Reads cookies, so callers render inside <Suspense>.
  */
-export async function getCurrentStudent(opts: { sandbox?: boolean } = {}): Promise<Student> {
+export async function getCurrentStudent(opts: { sandbox?: boolean | "quiet" } = {}): Promise<Student> {
   const session = await currentSession();
   // A visitor in the public demo (opened from /demo, no account) sees a seeded demo student, read-only.
   if (!session) {
     const visitor = await visitorDemoStudent();
     if (visitor) {
-      await demoRequestGate(opts.sandbox === true);
+      await demoRequestGate(opts.sandbox);
       return visitor;
     }
   }
@@ -76,9 +77,16 @@ export async function getCurrentStudent(opts: { sandbox?: boolean } = {}): Promi
  * rest of its request: after it runs, Next re-renders the page inside the same request, and that render reads the student
  * through here too. Anything else is refused.
  */
-async function demoRequestGate(sandbox: boolean): Promise<void> {
+async function demoRequestGate(sandbox: boolean | "quiet" | undefined): Promise<void> {
   if (!sandbox) return refuseDemoWrites();
   readOnlyRequests.add(await headers());
+  // A real change (not the setup wizard's answers) is remembered in a cookie, so the demo can offer a sign-up.
+  if (sandbox === true)
+    try {
+      (await cookies()).set(DEMO_EDITED_COOKIE, "1", { path: "/", maxAge: 24 * 60 * 60, sameSite: "lax" });
+    } catch {
+      // Not in a place that can set cookies: the offer simply doesn't appear.
+    }
 }
 
 async function refuseDemoWrites(): Promise<void> {
