@@ -9,6 +9,7 @@ import type { Habit } from "@/features/habits/lib/habit-bank";
 import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "../actions";
 import type { ConversationLists } from "../data/messages";
 import { titleFromQuestion } from "../lib/title";
+import { AnimatedGreeting } from "./animated-greeting";
 import { nextVisitCookie } from "../lib/visit";
 import { ChatList, type RowActions } from "./chat-lists";
 import { Composer } from "./composer";
@@ -293,9 +294,13 @@ export function ChatView({
           <div className="flex flex-col gap-4">
             <div className="text-center">
               <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
-                {greeting.hello ?? greeting.line}
+                {greeting.hello ?? <AnimatedGreeting initial={greeting.line} capitalize />}
               </h2>
-              {greeting.hello && <p className="mt-1.5 text-lg text-muted-foreground">{greeting.line}</p>}
+              {greeting.hello && (
+                <p className="mt-1.5 text-lg text-muted-foreground">
+                  <AnimatedGreeting initial={greeting.line} capitalize={false} />
+                </p>
+              )}
             </div>
             {composer(true)}
             {info && (

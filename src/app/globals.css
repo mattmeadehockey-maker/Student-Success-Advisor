@@ -422,3 +422,28 @@ html[data-nav="closed"] [data-slot="app-nav"] {
     }
   }
 }
+
+/* The Advisor's opening line arrives a word at a time. */
+@keyframes greet-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+.greet-word {
+  display: inline-block;
+  white-space: pre;
+  animation: greet-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .greet-word {
+    animation: none;
+  }
+}
