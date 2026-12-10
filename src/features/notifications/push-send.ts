@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import type { PushSender } from "./push";
 
 /** The site's VAPID keys, set as Fly secrets (see docs/running-the-site.md). Null when push isn't set up. */
@@ -19,7 +19,7 @@ export const sendWebPush: PushSender = async (sub, message) => {
   const keys = vapidKeys();
   if (!keys) return true; // not set up: nothing to send, nothing to delete
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(message),
       { vapidDetails: keys, TTL: 60 * 60 * 24 },
