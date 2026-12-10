@@ -145,7 +145,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
             </p>
           ) : (
             <div>
-              <p className="label-caps">{sem && cumLikely !== null ? "Expected GPA" : "Cumulative GPA"}</p>
+              <p className="label-caps">{sem && cumLikely !== null ? "Expected cumulative GPA" : "Cumulative GPA"}</p>
               <p className="figure mt-1 text-5xl">{two(sem && cumLikely !== null ? cumLikely : cumNow)}</p>
               {sem && cumLikely !== null && (
                 <p className="mt-1 text-sm text-muted-foreground tabular-nums">
@@ -153,7 +153,7 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
                   {hasEarlier && semLikely !== null && (
                     <>
                       {" · "}
-                      {semesterName} {two(semLikely)}
+                      {semesterName} alone: {two(semLikely)} expected
                     </>
                   )}
                 </p>

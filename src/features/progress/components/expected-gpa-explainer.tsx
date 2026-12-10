@@ -32,27 +32,35 @@ export function ExpectedGpaExplainer({ semester }: { semester: SemesterRange }) 
         How these numbers are worked out
       </summary>
       <div className="mt-3 space-y-3 text-sm leading-relaxed">
+        <p className="text-muted-foreground">
+          The chart shows your <span className="font-semibold text-foreground">cumulative</span> GPA: earlier semesters
+          plus this one. The semester on its own is the smaller figure under the big number.
+        </p>
         <dl className="space-y-2">
           <div>
             <dt className="font-semibold">Today</dt>
-            <dd className="text-muted-foreground">Your GPA from the grades so far.</dd>
+            <dd className="text-muted-foreground">
+              Your cumulative GPA from the grades so far, counting this semester as it stands.
+            </dd>
           </div>
           <div>
-            <dt className="font-semibold">Expected</dt>
+            <dt className="font-semibold">Expected cumulative</dt>
             <dd className="text-muted-foreground">
-              The finish if the work left scores like your averages so far: exams at your exam average, quizzes at your
-              quiz average (your course grade if there is little to go on).
+              Your cumulative GPA once this semester ends, if the work left scores like your averages so far: exams at
+              your exam average, quizzes at your quiz average (your course grade if there is little to go on).
             </dd>
           </div>
           <div>
             <dt className="font-semibold">Range</dt>
             <dd className="text-muted-foreground">
-              Low: everything left at your lowest score so far. High: 100% on everything left.
+              The cumulative GPA if everything left scores your lowest so far (low) or 100% (high).
             </dd>
           </div>
           <div>
             <dt className="font-semibold">If you hit your goals</dt>
-            <dd className="text-muted-foreground">Every course at the goal letter you set.</dd>
+            <dd className="text-muted-foreground">
+              The cumulative GPA with every course this semester at the goal letter you set.
+            </dd>
           </div>
         </dl>
         {rows.length > 0 && (
@@ -74,7 +82,7 @@ export function ExpectedGpaExplainer({ semester }: { semester: SemesterRange }) 
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Expected runs below Today when what is left leans on work you score lower on.
+              Expected cumulative runs below Today when what is left leans on work you score lower on.
             </p>
           </div>
         )}

@@ -84,7 +84,7 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           {/* Likely and Now each get a row; a label runs away from the nearer edge so it never leaves the box. */}
           {f.likely !== null && (
             <Label v={f.likely} pct={pct} top="4.4rem" className="font-semibold text-primary max-md:hidden">
-              Expected {two(f.likely)}
+              Expected cumulative {two(f.likely)}
             </Label>
           )}
           {f.now !== null && (
@@ -108,10 +108,19 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
       {/* The key doubles as the labels: each row shows the mark as drawn on the bar, with its figure. */}
       <dl className="mt-4 space-y-1.5 text-sm tabular-nums">
         {f.likely !== null && (
-          <KeyRow mark={<span className="h-4 w-1 rounded bg-primary" />} name="Expected" value={two(f.likely)} strong />
+          <KeyRow
+            mark={<span className="h-4 w-1 rounded bg-primary" />}
+            name="Expected cumulative"
+            value={two(f.likely)}
+            strong
+          />
         )}
         {f.now !== null && (
-          <KeyRow mark={<span className="h-4 w-[3px] rounded bg-foreground/70" />} name="Today" value={two(f.now)} />
+          <KeyRow
+            mark={<span className="h-4 w-[3px] rounded bg-foreground/70" />}
+            name="Today (cumulative)"
+            value={two(f.now)}
+          />
         )}
         {f.low !== null && f.high !== null && (
           <KeyRow
