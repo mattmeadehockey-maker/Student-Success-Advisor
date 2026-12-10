@@ -22,6 +22,9 @@ import { hasLiveFeed } from "@/shared/feed/feed";
 import { toggleDigest } from "@/shared/digest/actions";
 import { saveShowStreak } from "@/features/progress/actions";
 import { NOTIFICATION_CHOICES } from "@/features/notifications/due";
+import { listSubscriptions } from "@/features/notifications/push";
+import { PushCard } from "@/features/notifications/push-card";
+import { vapidKeys } from "@/features/notifications/push-send";
 import { saveNotificationChoices } from "@/features/notifications/actions";
 import { isDigestOn } from "@/shared/digest/store";
 import { allTimeZones } from "@/shared/lib/timezone";
@@ -41,6 +44,7 @@ export default function AccountPage() {
 async function AccountDetails() {
   const student = await getCurrentStudent();
   const account = await getAccountSummary(student.id);
+  const vapid = vapidKeys();
   const digestOn = isDigestOn(db, student.id);
   const feedLive = hasLiveFeed(db, student.id);
   const inviteRows = listStudentInvites(db, student.id).map((i) => ({
@@ -139,6 +143,20 @@ async function AccountDetails() {
           </form>
         </CardContent>
       </Card>
+      {vapid && (
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Phone alerts</CardTitle>
+            <CardDescription className="text-xs">
+              A buzz when a new score posts, an exam or big deadline is close, or Canvas keeps failing, using the same
+              words as the Notifications page. It follows the choices above.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PushCard publicKey={vapid.publicKey} saved={listSubscriptions(db, student.id)} />
+          </CardContent>
+        </Card>
+      )}
       <Card size="sm">
         <CardHeader>
           <CardTitle>Weeks on track</CardTitle>

@@ -42,6 +42,11 @@ export default function PrivacyPage() {
               be stopped. The page behind it shows your courses, grades and GPA, read only, to anyone who has the link.
             </li>
             <li>
+              If you turn on phone alerts on a device, the address and keys your browser&apos;s push service gave it,
+              and which kinds you chose. An alert carries the same words as the notification and goes through that push
+              service (Apple, Google or Mozilla). Turn it off in Settings and the device is forgotten.
+            </li>
+            <li>
               Only if you tick &ldquo;Let classmates start from this setup&rdquo; when you import a syllabus: the course
               code, term and your school, with the grading categories, weights, drops and grade scale. It has no PDF,
               scores, names, dates or account ID, so it stays for classmates in the same course and term even if you

@@ -12,6 +12,8 @@ import { kindOfWork } from "@/shared/stats/kind-of-work";
 import { loadFinalGrades } from "@/features/data/transcript/history";
 import { dueNotifications, withoutTurnedOff, type DueInput } from "./due";
 import { examNeed } from "./exam-need";
+import { pushNew } from "./push";
+import { sendWebPush } from "./push-send";
 import { listNotifications, syncNotifications, type SavedNotification } from "./store";
 
 const ymd = (s: string) => new Date(`${s}T12:00:00Z`);
@@ -83,7 +85,7 @@ export const getNotifications = cache(async (): Promise<SavedNotification[]> => 
     .get();
 
   // A kind the student turned off is left out, so any already showing are resolved (and come back if turned on again).
-  syncNotifications(
+  const fresh = syncNotifications(
     db,
     student.id,
     withoutTurnedOff(
@@ -100,5 +102,6 @@ export const getNotifications = cache(async (): Promise<SavedNotification[]> => 
     ),
     now,
   );
+  void pushNew(db, student.id, fresh, sendWebPush);
   return listNotifications(db, student.id);
 });

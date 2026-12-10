@@ -117,6 +117,7 @@ import {
   tasks,
   transcriptCourses,
   transcriptImports,
+  pushSubscriptions,
   usageEvents,
   transcriptTerms,
 } from "@/shared/db/schema";
@@ -457,6 +458,30 @@ describe("src/features/courses/actions.ts", () => {
     );
     expect(r).toMatchObject({ ok: true });
     expect(snapshotOf(B)).toBe(before);
+  });
+});
+
+describe("phone alert devices", () => {
+  it("a student can add, change and remove only their own device, and bad input is refused", async () => {
+    const { enablePush, disablePush, changePushKinds } = await import("@/features/notifications/actions");
+    const dev = { endpoint: "https://push.example/a", p256dh: "p", auth: "a" };
+    const rows = () =>
+      h.db
+        .select()
+        .from(pushSubscriptions)
+        .all()
+        .map((r) => [r.studentId, r.kinds]);
+    expect(await enablePush({ ...dev, endpoint: "http://insecure.example/x" }, ["grade"])).toEqual({ ok: false });
+    expect(await enablePush(dev, ["transcript"])).toEqual({ ok: false });
+    expect(await enablePush(dev, ["grade", "canvas"])).toEqual({ ok: true });
+    expect(rows()).toEqual([[A.studentId, "grade,canvas"]]);
+    h.current = B.studentId;
+    await changePushKinds(dev.endpoint, ["deadline"]);
+    await disablePush(dev.endpoint);
+    expect(rows()).toEqual([[A.studentId, "grade,canvas"]]);
+    h.current = A.studentId;
+    await disablePush(dev.endpoint);
+    expect(rows()).toEqual([]);
   });
 });
 

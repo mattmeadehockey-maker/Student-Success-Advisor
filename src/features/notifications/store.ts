@@ -22,20 +22,35 @@ export const EVENT_KEY_PREFIX = "score:";
 export const EVENT_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Saves a notification about something that happened. Unlike the others it is not resolved when the next pass doesn't list it. */
-export function saveEventNotification(db: Db, studentId: string, n: DueNotification, at = new Date()): void {
-  db.insert(notifications)
+export function saveEventNotification(db: Db, studentId: string, n: DueNotification, at = new Date()): boolean {
+  const out = db
+    .insert(notifications)
     .values({ studentId, key: n.key, kind: n.kind, title: n.title, body: n.body, href: n.href, createdAt: at })
     .onConflictDoNothing()
     .run();
+  return out.changes > 0;
 }
 
 /**
  * Brings the saved notifications in line with what is true now: new ones are added, ones that are still true stay as
  * they are, ones that stopped being true are marked resolved, and one that became true again comes back unread.
+ * Returns the ones that are new to the student (never shown, or back after being resolved), for push alerts.
  */
-export function syncNotifications(db: Db, studentId: string, due: readonly DueNotification[], at = new Date()): void {
+export function syncNotifications(
+  db: Db,
+  studentId: string,
+  due: readonly DueNotification[],
+  at = new Date(),
+): DueNotification[] {
+  const fresh: DueNotification[] = [];
   db.transaction((tx) => {
     for (const n of due) {
+      const had = tx
+        .select({ resolvedAt: notifications.resolvedAt })
+        .from(notifications)
+        .where(and(eq(notifications.studentId, studentId), eq(notifications.key, n.key)))
+        .get();
+      if (!had || had.resolvedAt !== null) fresh.push(n);
       tx.insert(notifications)
         .values({ studentId, key: n.key, kind: n.kind, title: n.title, body: n.body, href: n.href, createdAt: at })
         .onConflictDoUpdate({
@@ -77,6 +92,7 @@ export function syncNotifications(db: Db, studentId: string, due: readonly DueNo
       )
       .run();
   });
+  return fresh;
 }
 
 /** The notifications that are still true, newest first. */

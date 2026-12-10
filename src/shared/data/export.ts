@@ -43,6 +43,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   knowledge_fts_docsize: "the search index's word list",
   knowledge_fts_idx: "the search index's word list",
   library_docs: "school documents added by the site owner",
+  push_subscriptions: "phone alert addresses and keys (secrets); turn them off in Settings",
   sessions: "sign-in sessions (secrets)",
   shared_syllabi: "setups classmates chose to share; they hold no student ID, so none is yours to export",
   site_settings: "site-wide settings",

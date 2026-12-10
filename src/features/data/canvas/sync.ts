@@ -38,6 +38,7 @@ import { CanvasError } from "@/features/data/canvas/errors";
 import { platformName, platformOf, type PlatformId } from "./platforms";
 import { courseSnapshot, scorePostedNotification } from "@/features/notifications/score-posted";
 import { saveEventNotification } from "@/features/notifications/store";
+import type { DueNotification } from "@/features/notifications/due";
 
 export interface CanvasConfig {
   baseUrl?: string;
@@ -311,6 +312,8 @@ export async function syncCanvas(
     fetch?: typeof fetch;
     now?: Date;
     onlyCourseId?: string;
+    /** Called when a "score posted" notification is newly saved (the caller may push it to phones). */
+    onPosted?: (n: DueNotification) => void;
   },
 ): Promise<SyncResult> {
   const { studentId, timezone: tz, config } = input;
@@ -351,7 +354,8 @@ export async function syncCanvas(
     applyPlan(db, studentId, courseId, plan, now);
     // New scores leave one notification for the course saying what they did to the grade (unless turned off).
     const posted = scorePostedNotification(before, courseSnapshot(db, courseId), now);
-    if (posted && !studentTurnedOff(db, studentId, posted.kind)) saveEventNotification(db, studentId, posted, now);
+    if (posted && !studentTurnedOff(db, studentId, posted.kind) && saveEventNotification(db, studentId, posted, now))
+      input.onPosted?.(posted);
     result.coursesSynced++;
     result.added += plan.stats.added;
     result.updated += plan.stats.updated;

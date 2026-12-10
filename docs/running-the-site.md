@@ -61,6 +61,17 @@ Until the domain is verified, Resend's test sender only delivers to the email ad
 
 If emails don't arrive: check `fly logs` for `[email] Resend refused the message` (it gives Resend's reason, such as an unverified domain), and the **Emails** log in Resend's dashboard.
 
+### Phone alerts (VAPID keys)
+
+Phone alerts are signed with a key pair. Make one once, then set it as Fly secrets (the public key is shown to browsers; keep the private one secret):
+
+```powershell
+node -e "const k=require('web-push').generateVAPIDKeys();console.log('VAPID_PUBLIC_KEY='+k.publicKey);console.log('VAPID_PRIVATE_KEY='+k.privateKey)"
+fly secrets set -a ssadvisor VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
+```
+
+Without the keys the Settings card is hidden and nothing is sent. Changing the keys later stops every existing device until its owner turns alerts off and on again.
+
 ## 4. Use your own domain for the site (optional)
 
 ```powershell

@@ -14,6 +14,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/features/courses/actions";
 import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
+import { pushNew } from "@/features/notifications/push";
+import { sendWebPush } from "@/features/notifications/push-send";
 import { syncState, type Student } from "@/shared/db/schema";
 import {
   saveCanvasConnection as storeCanvasConnection,
@@ -52,6 +54,7 @@ function runSync(student: Student, onlyCourseId?: string): Promise<SyncResult> {
     timezone: student.timezone,
     config: resolveCanvasConfig(student.id).config,
     onlyCourseId,
+    onPosted: (n) => void pushNew(db, student.id, [n], sendWebPush),
   })
     .then((r) => {
       logHealth(db, { kind: "sync", ok: r.ok, source: "canvas", detail: r.ok ? null : r.errors.join(" ") });

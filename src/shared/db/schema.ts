@@ -981,6 +981,30 @@ export const sharedSyllabi = sqliteTable(
   (t) => [uniqueIndex("shared_syllabi_unique").on(t.school, t.codeKey, t.termKey)],
 );
 
+/**
+ * A phone or browser that agreed to push notifications (src/features/notifications/push.ts). The endpoint and keys
+ * are what the browser's push service gave it; nothing here is a password. `kinds` is the comma list of notification
+ * kinds this device gets. A subscription the push service says is gone is deleted. Deleted with the student.
+ */
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    kinds: text("kinds").notNull().default("grade,deadline,canvas"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint_unique").on(t.endpoint),
+    index("push_subscriptions_student_idx").on(t.studentId),
+  ],
+);
+
 export const calendarFeeds = sqliteTable(
   "calendar_feeds",
   {

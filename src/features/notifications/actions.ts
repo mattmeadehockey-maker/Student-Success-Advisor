@@ -7,6 +7,7 @@ import { db } from "@/shared/db/client";
 import { students } from "@/shared/db/schema";
 import { eq } from "drizzle-orm";
 import { NOTIFICATION_CHOICES } from "./due";
+import { PUSH_KINDS, removeSubscription, saveSubscription, setSubscriptionKinds } from "./push";
 import { markAllRead, markRead } from "./store";
 
 export async function markNotificationRead(id: string): Promise<void> {
@@ -29,4 +30,41 @@ export async function saveNotificationChoices(formData: FormData): Promise<void>
   const off = NOTIFICATION_CHOICES.map((c) => c.kind).filter((k) => !on.has(k));
   db.update(students).set({ notificationsOff: off }).where(eq(students.id, student.id)).run();
   revalidatePath("/", "layout");
+}
+
+const deviceInput = z.object({
+  endpoint: z.string().url().max(1000).startsWith("https://"),
+  p256dh: z.string().min(1).max(200),
+  auth: z.string().min(1).max(100),
+});
+const kindsInput = z.array(z.enum(PUSH_KINDS)).max(PUSH_KINDS.length);
+
+/** Settings → Account: this device agreed to phone alerts for the kinds given. */
+export async function enablePush(device: unknown, kinds: unknown): Promise<{ ok: boolean }> {
+  const student = await getCurrentStudent();
+  const d = deviceInput.safeParse(device);
+  const k = kindsInput.safeParse(kinds);
+  if (!d.success || !k.success) return { ok: false };
+  saveSubscription(db, student.id, d.data, k.data);
+  revalidatePath("/settings/account");
+  return { ok: true };
+}
+
+export async function disablePush(endpoint: unknown): Promise<{ ok: boolean }> {
+  const student = await getCurrentStudent();
+  const e = z.string().max(1000).safeParse(endpoint);
+  if (!e.success) return { ok: false };
+  removeSubscription(db, student.id, e.data);
+  revalidatePath("/settings/account");
+  return { ok: true };
+}
+
+export async function changePushKinds(endpoint: unknown, kinds: unknown): Promise<{ ok: boolean }> {
+  const student = await getCurrentStudent();
+  const e = z.string().max(1000).safeParse(endpoint);
+  const k = kindsInput.safeParse(kinds);
+  if (!e.success || !k.success) return { ok: false };
+  setSubscriptionKinds(db, student.id, e.data, k.data);
+  revalidatePath("/settings/account");
+  return { ok: true };
 }
