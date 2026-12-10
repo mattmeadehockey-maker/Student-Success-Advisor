@@ -124,12 +124,10 @@ export function AssignmentsList({
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="truncate font-medium">{a.title}</span>
                     {a.isExtraCredit && (
-                      <span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground">
-                        Extra credit
-                      </span>
+                      <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">Extra credit</span>
                     )}
                     {dropped.has(a.id) && (
-                      <span className="rounded-full border px-1.5 text-[11px] text-muted-foreground">Dropped</span>
+                      <span className="rounded-full border px-1.5 text-xs text-muted-foreground">Dropped</span>
                     )}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

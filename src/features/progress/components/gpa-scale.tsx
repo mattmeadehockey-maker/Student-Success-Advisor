@@ -48,7 +48,7 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
             style={{ left: at(l.minGpa), top: l.row === 0 ? "1.1rem" : "2.1rem" }}
           >
             <span
-              className={`absolute -top-[1.1rem] text-[11px] whitespace-nowrap text-muted-foreground ${pct(l.minGpa) > 55 ? "right-1" : "left-1"}`}
+              className={`absolute -top-[1.1rem] text-xs whitespace-nowrap text-muted-foreground ${pct(l.minGpa) > 55 ? "right-1" : "left-1"}`}
             >
               {l.label} {two(l.minGpa)}
             </span>
@@ -92,7 +92,7 @@ export function GpaScale({ f, lines }: { f: ScaleFigures; lines: readonly GpaLin
           </Label>
         )}
       </div>
-      <div className="relative mx-1 mt-1 h-4 text-[11px] text-muted-foreground tabular-nums">
+      <div className="relative mx-1 mt-1 h-4 text-xs text-muted-foreground tabular-nums">
         {f.ticks.map((t, i) => (
           <span
             key={t}

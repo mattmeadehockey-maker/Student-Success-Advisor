@@ -94,7 +94,7 @@ export function SidebarLinks({
                 <span className="truncate">{item.label}</span>
                 {item.id === "notifications" && unread > 0 && (
                   <span
-                    className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] leading-5 font-medium text-primary-foreground"
+                    className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-5 font-medium text-primary-foreground"
                     aria-label={`${unread} unread`}
                   >
                     {unread}

@@ -101,7 +101,7 @@ export function LetterWhatIf({
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               Likely {c.likely ?? "—"} · now {c.percentText}
             </p>
           </li>

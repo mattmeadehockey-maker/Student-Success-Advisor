@@ -70,7 +70,7 @@
   --secondary: #efeff3;
   --secondary-foreground: #1d1d1f;
   --muted: #efeff3;
-  --muted-foreground: #6e6e73;
+  --muted-foreground: #66666b;
   --accent: #f1eadb;
   --accent-foreground: #1d1d1f;
   --destructive: #c4553f;
@@ -216,9 +216,9 @@ html[data-nav="closed"] [data-slot="app-nav"] {
 }
 /* Small labels: column headers, section captions, stat names. */
 @utility label-caps {
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
@@ -259,10 +259,10 @@ html[data-nav="closed"] [data-slot="app-nav"] {
 
 /* A stat box's small title. */
 @utility ui-box-title {
-  font-size: 11px;
+  font-size: 0.75rem;
   line-height: var(--type-caption-leading);
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
@@ -403,4 +403,22 @@ html[data-nav="closed"] [data-slot="app-nav"] {
   color: var(--muted-foreground);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+/*
+ * Touch targets. On a phone (or any touch screen) small buttons and icon links get an invisible 6px of extra hit
+ * area on every side, so a thumb lands on them without the layout changing. Elements that are positioned by a
+ * utility class keep their own position (utilities beat this base layer).
+ */
+@layer base {
+  @media (max-width: 767px), (pointer: coarse) {
+    :where(main, header, aside) :where(button, [role="tab"], a[aria-label]) {
+      position: relative;
+    }
+    :where(main, header, aside) :where(button, [role="tab"], a[aria-label]):not(:disabled)::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+    }
+  }
 }

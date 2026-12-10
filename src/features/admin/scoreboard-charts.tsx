@@ -28,7 +28,7 @@ function Frame({ title, hint, children }: { title: string; hint: string; childre
   );
 }
 
-const axis = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
+const axis = { fontSize: 12, fill: "var(--muted-foreground)" } as const;
 
 /** Growth and activity over the last weeks: total accounts, daily sign-ups, and students who used the site each day. */
 export function ScoreboardCharts({ points }: { points: Point[] }) {

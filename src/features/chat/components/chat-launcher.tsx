@@ -277,7 +277,7 @@ function ChatPopup({
             }
           />
           {opening && !opening.keySet && <KeyNote className="text-xs" />}
-          {opening?.staleNote && <p className="text-center text-[11px] text-muted-foreground">{opening.staleNote}</p>}
+          {opening?.staleNote && <p className="text-center text-xs text-muted-foreground">{opening.staleNote}</p>}
         </footer>
       </section>
     </>

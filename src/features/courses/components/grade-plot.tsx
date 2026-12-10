@@ -78,7 +78,7 @@ export function GradePlot({
           x={x - 8}
           y={below ? y + 15 : y - 8}
           textAnchor="end"
-          fontSize={11}
+          fontSize={12}
           fontWeight={600}
           fill="var(--foreground)"
         >
@@ -113,7 +113,7 @@ export function GradePlot({
           hide={!showAxes}
           ticks={xTicks}
           tickFormatter={fmtDate}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           tickLine={false}
           axisLine={{ stroke: "var(--rule-strong)" }}
           interval="preserveStartEnd"
@@ -124,7 +124,7 @@ export function GradePlot({
           hide={!showAxes}
           width={showAxes ? 52 : 0}
           tickFormatter={(v: number) => `${v}%`}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           tickLine={false}
           axisLine={false}
           label={
@@ -133,7 +133,7 @@ export function GradePlot({
                   value: "Course grade",
                   angle: -90,
                   position: "insideLeft",
-                  fontSize: 11,
+                  fontSize: 12,
                   fill: "var(--muted-foreground)",
                   dy: 40,
                 }
@@ -174,7 +174,7 @@ export function GradePlot({
           label={{
             value: `Goal ${targetLabel ?? `${targetPercent}%`}`,
             position: "insideTopLeft",
-            fontSize: 11,
+            fontSize: 12,
             fill: "var(--foreground)",
           }}
         />
@@ -183,7 +183,7 @@ export function GradePlot({
             x={now}
             stroke="var(--foreground)"
             strokeOpacity={0.3}
-            label={{ value: "Today", position: "insideTopRight", fontSize: 10, fill: "var(--muted-foreground)" }}
+            label={{ value: "Today", position: "insideTopRight", fontSize: 12, fill: "var(--muted-foreground)" }}
           />
         )}
         <Tooltip

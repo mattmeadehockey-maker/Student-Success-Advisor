@@ -46,7 +46,7 @@ export function EntryNumber({ number, className }: { number: number; className?:
   return (
     <span
       className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground tabular-nums",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums",
         className,
       )}
       title={`Journal entry ${number}`}

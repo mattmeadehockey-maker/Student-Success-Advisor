@@ -27,11 +27,7 @@ export function ConfidenceLabel({
   const level = limitedFloor && measured === "hidden" ? "low" : measured;
   return (
     <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap",
-        STYLE[level],
-        className,
-      )}
+      className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap", STYLE[level], className)}
       title={`Based on ${sampleSize} graded score${sampleSize === 1 ? "" : "s"}`}
     >
       {measured === "hidden" && limitedFloor

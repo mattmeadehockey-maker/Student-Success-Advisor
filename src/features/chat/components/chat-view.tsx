@@ -430,7 +430,7 @@ export function ChatView({
           )}
           {composer(false)}
           {keyNote}
-          <p className="text-center text-[11px] text-muted-foreground">
+          <p className="text-center text-xs text-muted-foreground">
             {staleNote ??
               "Answers use your synced grades and syllabus weights. Double-check big decisions on the course page."}
           </p>
