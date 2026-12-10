@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { pastDisplayOrder } from "@/features/data/transcript/past-order";
 import { PastSemesterList } from "@/features/data/transcript/components/past-semester-list";
-import { GradeLetter } from "@/shared/components/grade-letter";
 import { PastCourseRow } from "@/features/data/transcript/components/past-course-row";
 import { AddPastCourse } from "@/features/data/transcript/components/add-past-course";
 import { PastCourseEditor } from "@/features/data/transcript/components/past-course-editor";
@@ -36,7 +35,7 @@ function sourceNote(c: PastCourseView): ReactNode {
   return "From your transcript";
 }
 
-/** A past course as a row, laid out like a current course's row: name, where the numbers came from, final grade, credits. */
+/** A past course as a card, laid out like a current course's card: name, final grade, credits, where the numbers came from. */
 function PastCourseRowView({ c }: { c: PastCourseView }) {
   const { big, note } = finalGrade(c);
   const label = c.displayName ?? c.title;
@@ -44,19 +43,17 @@ function PastCourseRowView({ c }: { c: PastCourseView }) {
     <PastCourseRow
       label={label}
       main={
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_3.5rem] items-center gap-x-4 px-1 py-3 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.3fr)_auto_3.5rem]">
-          <span className="size-2.5 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden />
-          <div className="min-w-0">
-            <PastCourseName id={c.id} label={label} officialTitle={c.title} displayName={c.displayName} />
-            <div className="truncate text-xs text-muted-foreground">{c.officialCode}</div>
+        <div className="flex h-full flex-col pr-7">
+          <PastCourseName id={c.id} label={label} officialTitle={c.title} displayName={c.displayName} />
+          <div className="truncate text-xs text-muted-foreground">
+            {c.officialCode} · {credits(c.creditsEarned)} cr
           </div>
-          <div className="hidden min-w-0 truncate text-xs text-muted-foreground md:block">{sourceNote(c)}</div>
-          <div className="flex flex-col items-end gap-0.5 text-right">
-            <GradeLetter grade={big} className="text-lg" />
-            {note && <div className="text-xs text-muted-foreground">{note}</div>}
+          <div className="mt-4 flex items-baseline gap-3">
+            <span className="text-4xl font-semibold tracking-tight">{big}</span>
+            <span className="text-sm text-muted-foreground">{note ?? "Final grade"}</span>
           </div>
-          <div className="text-right text-sm tabular-nums text-muted-foreground">
-            {credits(c.creditsEarned)} <span className="text-xs">cr</span>
+          <div className="mt-auto pt-4 text-xs text-muted-foreground">
+            <div className="border-t pt-3">{sourceNote(c)}</div>
           </div>
         </div>
       }

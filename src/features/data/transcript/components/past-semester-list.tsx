@@ -139,9 +139,7 @@ export function PastSemesterList({ items, reordered }: { items: PastSemesterItem
                 meta={item.stats}
               />
               {isOpen && (
-                <ul className="mt-1.5 divide-y rounded-[var(--radius-panel)] border bg-card px-5 shadow-[var(--shadow-box)]">
-                  {item.content}
-                </ul>
+                <ul className="mt-1.5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{item.content}</ul>
               )}
             </li>
           );
