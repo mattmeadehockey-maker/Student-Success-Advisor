@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { buildSeedData } from "@/shared/db/seed-data";
 import { buttonVariants } from "@/shared/ui/button";
@@ -12,6 +14,16 @@ export const metadata: Metadata = { title: "Sample syllabus reading" };
  * saved), so it costs no AI and works for anyone in the demo.
  */
 export default function SyllabusSamplePage() {
+  return (
+    <Suspense fallback={null}>
+      <SampleBody />
+    </Suspense>
+  );
+}
+
+async function SampleBody() {
+  // The sample's dates are worked out from today, so the page is built per request, never ahead of time.
+  await connection();
   const course = buildSeedData().courses.find((c) => c.code.startsWith("CHEM")) ?? buildSeedData().courses[0];
   const total = course.categories.reduce((n, c) => n + c.weight, 0);
   return (
