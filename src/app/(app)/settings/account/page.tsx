@@ -26,6 +26,8 @@ import { PushCard } from "@/features/notifications/push-card";
 import { vapidKeys } from "@/features/notifications/push-send";
 import { saveNotificationChoices } from "@/features/notifications/actions";
 import { isDigestOn } from "@/shared/digest/store";
+import type { Student } from "@/shared/db/schema";
+import { isVisitorDemo } from "@/shared/data/demo-store";
 import { allTimeZones } from "@/shared/lib/timezone";
 
 export const metadata: Metadata = { title: "Account" };
@@ -40,8 +42,67 @@ export default function AccountPage() {
   );
 }
 
+function NotificationsCard({ student }: { student: Student }) {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Notifications</CardTitle>
+        <CardDescription className="text-xs">
+          What shows on the Notifications page and in the count next to it in the menu. Untick what you don&apos;t need.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={saveNotificationChoices} className="space-y-3">
+          {NOTIFICATION_CHOICES.map((c) => (
+            <label key={c.kind} className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="on"
+                value={c.kind}
+                defaultChecked={!student.notificationsOff.includes(c.kind)}
+                className="mt-1 size-4"
+              />
+              <span>
+                <span className="font-medium">{c.label}</span>
+                <span className="block text-xs text-muted-foreground">{c.detail}</span>
+              </span>
+            </label>
+          ))}
+          <Button type="submit" variant="outline">
+            Save
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AppearanceCard() {
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Appearance</CardTitle>
+        <CardDescription className="text-xs">
+          Saved on this browser. The moon button in the top bar switches it too.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <AppearanceForm />
+      </CardContent>
+    </Card>
+  );
+}
+
 async function AccountDetails() {
   const student = await getCurrentStudent();
+  // A demo viewer sees only what is safe to play with: the look of the site and which notifications show.
+  if (isVisitorDemo(student))
+    return (
+      <>
+        <NotificationsCard student={student} />
+        <AppearanceCard />
+      </>
+    );
   const account = await getAccountSummary(student.id);
   const vapid = vapidKeys();
   const digestOn = isDigestOn(db, student.id);
@@ -111,37 +172,7 @@ async function AccountDetails() {
           <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
         </CardContent>
       </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Notifications</CardTitle>
-          <CardDescription className="text-xs">
-            What shows on the Notifications page and in the count next to it in the menu. Untick what you don&apos;t
-            need.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={saveNotificationChoices} className="space-y-3">
-            {NOTIFICATION_CHOICES.map((c) => (
-              <label key={c.kind} className="flex items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  name="on"
-                  value={c.kind}
-                  defaultChecked={!student.notificationsOff.includes(c.kind)}
-                  className="mt-1 size-4"
-                />
-                <span>
-                  <span className="font-medium">{c.label}</span>
-                  <span className="block text-xs text-muted-foreground">{c.detail}</span>
-                </span>
-              </label>
-            ))}
-            <Button type="submit" variant="outline">
-              Save
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <NotificationsCard student={student} />
       {vapid && (
         <Card size="sm">
           <CardHeader>
@@ -198,17 +229,7 @@ async function AccountDetails() {
           <FeedCard live={feedLive} />
         </CardContent>
       </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Appearance</CardTitle>
-          <CardDescription className="text-xs">
-            Saved on this browser. The moon button in the top bar switches it too.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AppearanceForm />
-        </CardContent>
-      </Card>
+      <AppearanceCard />
       <PasswordCard />
       <Card size="sm">
         <CardHeader>

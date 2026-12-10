@@ -24,10 +24,13 @@ export function OnboardingWizard({
   firstName,
   lastName,
   school,
+  demo = false,
 }: {
   firstName: string;
   lastName: string;
   school: string;
+  /** In a demo, pasting a link is switched off (it would reach a real course site). */
+  demo?: boolean;
 }) {
   const [step, setStep] = useState<Step>(0);
   const [summary, setSummary] = useState<OnboardingSummary | null>(null);
@@ -75,7 +78,7 @@ export function OnboardingWizard({
           {step === 0 && (
             <Welcome firstName={firstName} lastName={lastName} school={school} onNext={() => setStep(1)} />
           )}
-          {step === 1 && <Connect onDone={toDone} />}
+          {step === 1 && <Connect onDone={toDone} demo={demo} />}
           {step === 2 && <Finished summary={summary} busy={closing} onOpen={leave} />}
         </div>
       </div>
@@ -131,7 +134,8 @@ function Welcome({
   );
 }
 
-function Connect({ onDone }: { onDone: () => void }) {
+function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
+  const [demoNote, setDemoNote] = useState(false);
   const [platform, setPlatform] = useState<PlatformId>("canvas");
   const [manual, setManual] = useState(false);
   const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
@@ -147,6 +151,10 @@ function Connect({ onDone }: { onDone: () => void }) {
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (demo) {
+      setDemoNote(true);
+      return;
+    }
     const fd = new FormData(e.currentTarget);
     startTransition(() => action(fd));
   };
@@ -201,6 +209,12 @@ function Connect({ onDone }: { onDone: () => void }) {
           />
         </div>
         {state && !state.ok && <p className="text-sm text-destructive">{state.message}</p>}
+        {demoNote && (
+          <p role="status" className="text-sm text-muted-foreground">
+            This is the demo, so linking a course site is switched off. In your own account this brings in your courses
+            and due dates. Try &ldquo;I&apos;ll add my courses by hand&rdquo; below.
+          </p>
+        )}
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
           {pending ? (
             <>

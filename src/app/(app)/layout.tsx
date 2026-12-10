@@ -117,6 +117,11 @@ async function DemoGuideSlot() {
       body: "What is coming, and what is already done, week by week.",
     },
     {
+      href: "/demo/syllabus-sample",
+      title: "Syllabus, read for you",
+      body: "Upload a syllabus and it finds the weights, drop rules and exam dates. This is what you would check.",
+    },
+    {
       href: "/",
       title: "Make it yours",
       body: "Connect your own course site in about two minutes and this is all your real data. Free.",

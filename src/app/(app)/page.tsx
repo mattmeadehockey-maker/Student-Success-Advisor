@@ -51,6 +51,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
         firstName={student.firstName ?? ""}
         lastName={student.lastName ?? ""}
         school={getProfile(db, student.id).school ?? ""}
+        demo={demo}
       />
     );
   }

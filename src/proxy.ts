@@ -36,14 +36,18 @@ export function proxy(request: NextRequest) {
   };
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
+  // Server components can't see the path; the Settings layout needs it to decide what a demo viewer may open.
+  const forward = new Headers(request.headers);
+  forward.set("x-ssa-path", request.nextUrl.pathname);
 
   if (!token) {
     const route = signedOutRoute(request.nextUrl.pathname, request.cookies.has(VISITOR_DEMO_COOKIE));
-    if (route.kind === "allow") return noStore(rememberRef(request, NextResponse.next()));
+    if (route.kind === "allow")
+      return noStore(rememberRef(request, NextResponse.next({ request: { headers: forward } })));
     return NextResponse.redirect(new URL(route.to, request.url));
   }
 
-  const response = NextResponse.next();
+  const response = NextResponse.next({ request: { headers: forward } });
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
   return noStore(response);
 }
