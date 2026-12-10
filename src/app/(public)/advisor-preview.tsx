@@ -100,10 +100,19 @@ function Laptop() {
     <div aria-hidden className="w-full text-[max(5.5px,1.55cqw)] leading-snug">
       {/* Lid */}
       <div className="rounded-t-[1.4em] bg-neutral-900 p-[0.7em] pb-[0.9em] shadow-[var(--shadow-float)] ring-1 ring-black/10">
-        <div className="flex aspect-[16/10] overflow-hidden rounded-[0.4em] bg-background">
-          {/* The site's menu, with the logo alone at the top */}
-          <div className="flex w-[11em] shrink-0 flex-col gap-[0.25em] border-r bg-sidebar p-[1em]">
-            <Logo size="2.2em" decorative className="mb-[1em]" />
+        {/* The site on one grid: a top row (logo and name over the menu, the page title beside it) of one height and
+            one rule, then the menu and the page. */}
+        <div className="grid aspect-[16/10] grid-cols-[15em_1fr] grid-rows-[3em_1fr] overflow-hidden rounded-[0.4em] bg-background">
+          <div className="flex items-center gap-[0.6em] border-r border-b bg-sidebar px-[1em]">
+            <Logo size="2em" decorative />
+            <span className="font-semibold whitespace-nowrap">Student Success Advisor</span>
+          </div>
+          <div className="flex items-center gap-[0.5em] border-b px-[1.6em] font-semibold">
+            <Sparkles className="size-[1.1em] text-primary" />
+            Advisor
+          </div>
+
+          <div className="flex flex-col gap-[0.25em] border-r bg-sidebar p-[0.8em]">
             {MENU.map(([Icon, label], i) => (
               <span
                 key={label}
@@ -119,13 +128,9 @@ function Laptop() {
             ))}
           </div>
 
-          {/* The Advisor, with room to breathe */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center gap-[0.5em] border-b px-[1.6em] py-[0.8em] font-semibold">
-              <Sparkles className="size-[1.1em] text-primary" />
-              Advisor
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-[1.2em] px-[2.4em] py-[1.6em]">
+          {/* The Advisor: one centered column, the question box straight under the answer */}
+          <div className="flex min-h-0 items-center justify-center px-[2em]">
+            <div className="flex w-full max-w-[33em] flex-col gap-[1.1em]">
               <p className="ml-auto w-fit rounded-[1em] rounded-br-[0.3em] bg-muted px-[1em] py-[0.5em]">
                 Can I still get a B in CHEM 201?
               </p>
@@ -142,7 +147,7 @@ function Laptop() {
                   <PathCard />
                 </div>
               </div>
-              <div className="mt-auto flex items-center justify-between rounded-full border bg-card py-[0.4em] pr-[0.4em] pl-[1.1em] text-muted-foreground">
+              <div className="flex items-center justify-between rounded-full border bg-card py-[0.4em] pr-[0.4em] pl-[1.1em] text-muted-foreground">
                 Ask a follow-up…
                 <span className="flex size-[1.9em] items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <ArrowUp className="size-[1em]" />
@@ -238,12 +243,19 @@ function Phone() {
     >
       <div className="flex aspect-[9/19] h-full flex-col overflow-hidden rounded-[2em] bg-background">
         <div className="mx-auto mt-[0.8em] h-[1.8em] w-[35%] shrink-0 rounded-full bg-neutral-900" />
-        <div className="flex items-center gap-[0.8em] border-b px-[1.5em] py-[1em] text-[1.2em] font-semibold">
-          <Menu className="size-[1.1em] text-muted-foreground" />
-          Advisor
+        <div className="flex items-center gap-[0.7em] border-b px-[1.3em] py-[0.9em] font-semibold">
+          <Menu className="size-[1.3em] shrink-0 text-muted-foreground" />
+          <Logo size="2em" decorative />
+          <span className="text-[1.1em] whitespace-nowrap">Student Success Advisor</span>
         </div>
         <div className="flex flex-1 flex-col justify-center gap-[1.6em] px-[1.2em] text-center">
-          <p className="font-heading text-[2em] leading-tight font-semibold">Which course is on your mind?</p>
+          <div className="space-y-[0.6em]">
+            <span className="inline-flex items-center gap-[0.4em] rounded-full bg-primary/10 px-[0.8em] py-[0.25em] font-medium text-primary">
+              <Sparkles className="size-[1em]" />
+              Advisor
+            </span>
+            <p className="font-heading text-[2em] leading-tight font-semibold">Which course is on your mind?</p>
+          </div>
           <div className="flex items-center justify-between rounded-[1.4em] border bg-card py-[0.6em] pr-[0.6em] pl-[1.2em] text-left text-muted-foreground">
             Ask about your grades…
             <span className="flex size-[2.2em] shrink-0 items-center justify-center rounded-full bg-muted">
