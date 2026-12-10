@@ -201,7 +201,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] Admin, Scoreboard, "Do they come back?": one row per sign-up week, columns W0 to W8, each cell the share of that week's sign-ups who used a counted feature that week. Percentages are hidden for weeks with fewer than 3 sign-ups (a note says so). Admins are left out. With few students for now, most rows will be blank; it fills in as sign-ups grow.
 
-## Reuse a classmate's syllabus setup (E5)
+## Reuse a classmate's syllabus setup (E5, live v68)
 
 - [ ] On the syllabus review screen, a student with a school on their profile can tick "Let classmates start from this setup" (off by default). Only categories, weights, drops and the grade scale are kept, under school + course code (with section) + term, with no student ID. Another student at the same school who uploads that course and term sees "Use their setup", which fills the draft; they still check it and import. Names are matched, so "Exams" and "exams" meet, and a category only one side has is added or left for them to remove.
 - Privacy page lists it. A repeat of the same setup raises the count; a different one replaces it (latest wins).
