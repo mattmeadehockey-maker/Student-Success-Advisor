@@ -106,7 +106,10 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
           </div>
         ))}
       </div>
-      <div className="grid flex-1" style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(5.5rem, auto))` }}>
+      <div
+        className="grid flex-1 max-md:[grid-template-rows:none] max-md:auto-rows-[3.75rem]"
+        style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(5.5rem, auto))` }}
+      >
         {weeks.map((week) => {
           return (
             <div key={week[0]} className="grid grid-cols-7 border-b last:border-b-0">
@@ -133,12 +136,25 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
                     >
                       {Number(day.slice(8))}
                     </div>
+                    {items.length > 0 && (
+                      <div className="flex flex-wrap gap-0.5 md:hidden" aria-hidden>
+                        {items.slice(0, 4).map((i) => (
+                          <span
+                            key={i.id}
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: i.course.color }}
+                          />
+                        ))}
+                      </div>
+                    )}
                     {shown.map((i) => (
-                      <ItemChip key={i.id} item={i} today={view.today} />
+                      <div key={i.id} className="max-md:hidden">
+                        <ItemChip item={i} today={view.today} />
+                      </div>
                     ))}
                     {hidden.length > 0 && (
                       <span
-                        className="shrink-0 truncate px-1.5 text-xs leading-[18px] text-muted-foreground"
+                        className="shrink-0 truncate px-1.5 text-xs leading-[18px] text-muted-foreground max-md:hidden"
                         title={hidden.map(itemTooltip).join("\n")}
                       >
                         +{hidden.length} more
@@ -151,7 +167,47 @@ export function CalendarView({ view, month }: { view: TimelineView; month: strin
           );
         })}
       </div>
+      <MonthAgenda
+        days={[...byDay.entries()].filter(([d]) => monthOf(d) === month).sort(([a], [b]) => (a < b ? -1 : 1))}
+        today={view.today}
+      />
     </section>
+  );
+}
+
+/** Phones: the cells are too narrow for titles, so the month's items are listed in full under the grid. */
+function MonthAgenda({ days, today }: { days: [string, TimelineItem[]][]; today: string }) {
+  if (days.length === 0)
+    return <p className="border-t p-3 text-sm text-muted-foreground md:hidden">Nothing this month.</p>;
+  return (
+    <ul className="divide-y border-t md:hidden" aria-label="This month in a list">
+      {days.map(([day, items]) => (
+        <li key={day} className={cn("px-3 py-2", day < today && "opacity-75")}>
+          <div className="text-sm font-semibold tabular-nums">
+            {formatDay(day, { weekday: "short", month: "short", day: "numeric" })}
+            {day === today && <span className="ml-2 text-xs font-normal text-primary">Today</span>}
+          </div>
+          <ul className="mt-1 space-y-1">
+            {items.map((i) => (
+              <li key={i.id} className="flex items-start gap-2 text-sm">
+                <span className="mt-1.5 shrink-0">
+                  <CourseDot color={i.course.color} />
+                </span>
+                <Link
+                  href={courseHref(i.course) ?? "/calendar"}
+                  className={cn("min-w-0 flex-1", i.isExam && "font-semibold", i.kind === "key-date" && "italic")}
+                >
+                  {i.title}
+                  <span className="block text-xs text-muted-foreground">
+                    {[i.course.code, i.time, i.status].filter(Boolean).join(" · ")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 
