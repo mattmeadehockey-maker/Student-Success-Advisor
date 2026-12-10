@@ -101,7 +101,7 @@ async function CalendarContent({
             courses={timeline.courses.map((c) => ({ id: c.id, code: c.code }))}
           />
         ) : (
-          <ListView view={timeline} showPast={sp.past === "1"} />
+          <ListView view={timeline} showPast={sp.past === "1"} showEarlierDays={sp.earlier === "1"} />
         )}
       </div>
     </>
