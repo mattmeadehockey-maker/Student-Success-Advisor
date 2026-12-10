@@ -157,10 +157,14 @@ async function CourseDetailContent({
           >
             <summary className="flex cursor-pointer list-none items-center gap-2 text-amber-800 dark:text-amber-300">
               <AlertTriangle className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 font-semibold">
-                {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled — check manually
+              {/* On a phone: just the count and Show, on one line; the rest is a tap away. */}
+              <span className="min-w-0 font-semibold max-sm:flex-1">
+                {d.rules.length} grading rule{d.rules.length === 1 ? "" : "s"} not modeled
+                <span className="max-sm:hidden"> — check manually</span>
               </span>
-              <span className="truncate text-muted-foreground group-open:hidden">{d.rules[0].description}</span>
+              <span className="truncate text-muted-foreground group-open:hidden max-sm:hidden">
+                {d.rules[0].description}
+              </span>
               <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                 <span className="group-open:hidden">Show</span>
                 <span className="hidden group-open:inline">Hide</span>
