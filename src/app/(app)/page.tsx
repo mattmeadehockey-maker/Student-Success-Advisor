@@ -8,7 +8,7 @@ import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { guessSchool } from "@/features/home/lib/school-guess";
 import { getAccountSummary } from "@/shared/data/account";
-import { isDemoActive, isVisitorDemoActive } from "@/shared/data/demo";
+import { isDemoActive, isPeekingDemo, isVisitorDemoActive } from "@/shared/data/demo";
 import { pulseDue } from "@/shared/feedback/feedback";
 import { db } from "@/shared/db/client";
 import { PulseCard } from "@/features/feedback/components";
@@ -65,6 +65,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
         school={getProfile(db, student.id).school ?? ""}
         guessedSchool={guessSchool((await getAccountSummary(student.id))?.email) ?? ""}
         demo={demo}
+        demoWayOut={(await isPeekingDemo()) ? "peek" : (await isVisitorDemoActive()) ? "visitor" : undefined}
         // Picks up where the student stopped; a finished setup opened again starts from the top.
         startAt={student.onboardingStep >= 1 && student.onboardingStep < SETUP_DONE ? student.onboardingStep : 1}
         platform={site.platform}

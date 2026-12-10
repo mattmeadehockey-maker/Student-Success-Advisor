@@ -35,6 +35,9 @@ import { nativeSelectClass } from "@/shared/ui/native-select";
 type Step = 1 | 2 | 3 | 4 | 5;
 
 /** The quick setup for a new account: five short screens over the app. Every screen after the first can be skipped. */
+const demoPill =
+  "rounded-md border border-amber-950/40 bg-white/70 px-2.5 py-0.5 text-xs font-semibold hover:bg-white dark:border-amber-50/40 dark:bg-black/30 dark:hover:bg-black/50";
+
 export function OnboardingWizard({
   firstName,
   lastName,
@@ -46,6 +49,7 @@ export function OnboardingWizard({
   siteConnected = false,
   scoresConnected = false,
   aiReady = true,
+  demoWayOut,
 }: {
   firstName: string;
   lastName: string;
@@ -57,6 +61,11 @@ export function OnboardingWizard({
   /** The screen to open on: where the student stopped last time. */
   startAt?: number;
   platform?: PlatformId;
+  /**
+   * In a demo the setup covers the demo bar, so it carries its own way out: a visitor can sign in or leave, a signed-in
+   * student looking around goes back to their account.
+   */
+  demoWayOut?: "visitor" | "peek";
   siteConnected?: boolean;
   scoresConnected?: boolean;
   /** Whether PDFs can be read for this account (the site's AI or the student's own key). */
@@ -87,6 +96,27 @@ export function OnboardingWizard({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background" role="dialog" aria-label="Quick setup">
+      {demoWayOut && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 bg-amber-100 px-3 py-2 text-sm text-amber-950 dark:bg-amber-900 dark:text-amber-50">
+          <span>Demo · what a new student sees</span>
+          <span className="flex items-center gap-2">
+            {demoWayOut === "visitor" ? (
+              <>
+                <a href="/login" className={demoPill}>
+                  Sign in
+                </a>
+                <a href="/demo/exit" className={demoPill}>
+                  Leave the demo
+                </a>
+              </>
+            ) : (
+              <a href="/demo/exit" className={demoPill}>
+                Back to my account
+              </a>
+            )}
+          </span>
+        </div>
+      )}
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 py-6">
         <div className="flex items-center justify-between gap-3">
           <ol className="flex flex-1 gap-1.5" aria-label="Progress">

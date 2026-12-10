@@ -178,9 +178,17 @@ async function DemoBanner() {
               Leave the demo
             </a>
           ) : (
-            <Link href="/signup" className={pill}>
-              Create an account
-            </Link>
+            <>
+              <Link href="/signup" className={pill}>
+                Create an account
+              </Link>
+              <Link href="/login" className={pill}>
+                Sign in
+              </Link>
+              <a href="/demo/exit" className={pill}>
+                Leave the demo
+              </a>
+            </>
           )}
         </div>
       </div>
