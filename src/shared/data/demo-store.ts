@@ -27,6 +27,15 @@ export function findDemoStudentRow(db: Db, id: string): Student | undefined {
   return hasAccount ? undefined : student;
 }
 
+/** A demo of a brand-new account: no courses, setup not done, so the setup wizard and the empty pages show. */
+export function createEmptyVisitorDemo(db: Db, timezone: string): string {
+  return db
+    .insert(students)
+    .values({ name: DEMO_STUDENT_NAME, lastName: VISITOR_DEMO_MARK, timezone, onboardingDoneAt: null })
+    .returning({ id: students.id })
+    .get().id;
+}
+
 export function isVisitorDemo(student: Student): boolean {
   return student.lastName === VISITOR_DEMO_MARK;
 }

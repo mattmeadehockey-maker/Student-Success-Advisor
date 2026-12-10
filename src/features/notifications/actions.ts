@@ -12,33 +12,33 @@ import { deleteAllRead, deleteNotification, markAllRead, markRead } from "./stor
 
 export async function markNotificationRead(id: string): Promise<void> {
   const parsed = z.string().min(1).max(100).parse(id);
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   markRead(db, student.id, parsed);
   revalidatePath("/", "layout");
 }
 
 export async function deleteNotificationForGood(id: string): Promise<void> {
   const parsed = z.string().min(1).max(100).parse(id);
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   deleteNotification(db, student.id, parsed);
   revalidatePath("/", "layout");
 }
 
 export async function deleteReadNotifications(): Promise<void> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   deleteAllRead(db, student.id);
   revalidatePath("/", "layout");
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   markAllRead(db, student.id);
   revalidatePath("/", "layout");
 }
 
 /** Settings → Account: which kinds of notification to show. Each ticked box is a kind kept on; the rest are turned off. */
 export async function saveNotificationChoices(formData: FormData): Promise<void> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const on = new Set(formData.getAll("on").map(String));
   const off = NOTIFICATION_CHOICES.map((c) => c.kind).filter((k) => !on.has(k));
   db.update(students).set({ notificationsOff: off }).where(eq(students.id, student.id)).run();

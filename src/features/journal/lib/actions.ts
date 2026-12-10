@@ -27,7 +27,7 @@ function refreshStatistics() {
 }
 
 export async function createJournalEntry(input: unknown): Promise<ActionResult & { id?: string }> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const now = new Date();
   const check = checkJournalInput(input, ymdInTz(now, student.timezone));
   if (!check.ok) return { ok: false, message: check.message };
@@ -39,7 +39,7 @@ export async function createJournalEntry(input: unknown): Promise<ActionResult &
 }
 
 export async function updateJournalEntry(entryId: string, input: unknown): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const id = z.string().min(1).max(64).safeParse(entryId);
   if (!id.success) return { ok: false, message: "Entry not found." };
   const check = checkJournalInput(input, ymdInTz(new Date(), student.timezone));
@@ -67,7 +67,7 @@ async function journalTakeaway(): Promise<string | null> {
 }
 
 export async function deleteJournalEntry(entryId: string): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const id = z.string().min(1).max(64).safeParse(entryId);
   if (!id.success) return { ok: false, message: "Entry not found." };
   if (!db.transaction((tx) => removeEntry(tx, student.id, id.data))) return { ok: false, message: "Entry not found." };

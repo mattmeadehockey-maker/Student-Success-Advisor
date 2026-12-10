@@ -33,7 +33,7 @@ function done() {
 }
 
 export async function addCalendarEvent(input: z.input<typeof eventSchema>): Promise<EventResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   if (!student) return { ok: false, message: "You're not signed in." };
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the event details." };
@@ -58,7 +58,7 @@ export async function addCalendarEvent(input: z.input<typeof eventSchema>): Prom
 }
 
 export async function removeCalendarEvent(id: string): Promise<EventResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   if (!student) return { ok: false, message: "You're not signed in." };
   const personal = db
     .select({ id: personalEvents.id })

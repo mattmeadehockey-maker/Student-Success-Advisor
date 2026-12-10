@@ -5,6 +5,10 @@ export const SESSION_COOKIE = "ssa_session";
 /** Points a signed-out visitor at the demo student they opened from /demo (see src/shared/data/demo.ts). */
 export const VISITOR_DEMO_COOKIE = "ssa_visit_demo";
 
+/** The two demos a viewer can switch between: the sample student and a brand-new empty account. */
+export const DEMO_FULL_COOKIE = "ssa_demo_full";
+export const DEMO_NEW_COOKIE = "ssa_demo_new";
+
 /** Points a signed-in student at the demo they chose to look around (see src/shared/data/demo.ts). */
 export const PEEK_DEMO_COOKIE = "ssa_peek_demo";
 

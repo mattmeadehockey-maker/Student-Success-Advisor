@@ -6,7 +6,7 @@ import { currentSession } from "@/shared/auth/session";
 import { db } from "@/shared/db/client";
 import { accounts, students, type Student } from "@/shared/db/schema";
 import { buildSeedData } from "@/shared/db/seed-data";
-import { createVisitorDemo, findDemoStudentRow, isVisitorDemo } from "@/shared/data/demo-store";
+import { createEmptyVisitorDemo, createVisitorDemo, findDemoStudentRow, isVisitorDemo } from "@/shared/data/demo-store";
 import { writeSeed } from "@/shared/db/seed-write";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
@@ -60,6 +60,11 @@ export async function isVisitorDemoActive(): Promise<boolean> {
 /** Seeds a demo for a visitor, leaving every other demo alone, and returns its id. */
 export function startVisitorDemo(timezone: string): string {
   return createVisitorDemo(db, timezone);
+}
+
+/** Seeds a brand-new empty demo account (no courses, setup not done) and returns its id. */
+export function startEmptyDemo(timezone: string): string {
+  return createEmptyVisitorDemo(db, timezone);
 }
 
 /** Whether this browser is in demo mode. For the banner and the Admin page; never redirects. */

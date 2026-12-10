@@ -43,7 +43,8 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const chip = getSetupChip(student);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   const demo = (await isDemoActive()) || (await isVisitorDemoActive());
-  if (needsWizard(student, demo)) {
+  // A demo of a brand-new account (onboardingDoneAt null) shows the wizard too; the sample student never does.
+  if (needsWizard(student, false)) {
     return (
       <OnboardingWizard
         firstName={student.firstName ?? ""}

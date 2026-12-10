@@ -17,7 +17,7 @@ function refreshEverywhere() {
 }
 
 export async function createSemester(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const check = checkSemesterName(db, student.id, String(formData.get("name") ?? ""));
   if (!check.ok) return { ok: false, message: check.message };
   db.transaction((tx) => addSemester(tx, student.id, check.name));
@@ -26,7 +26,7 @@ export async function createSemester(_prev: ActionResult | null, formData: FormD
 }
 
 export async function renameSemester(semesterId: string, name: string): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const id = z.string().min(1).max(64).safeParse(semesterId);
   if (!id.success) return { ok: false, message: "Semester not found." };
   const own = db
@@ -43,7 +43,7 @@ export async function renameSemester(semesterId: string, name: string): Promise<
 }
 
 export async function setSemesterOrder(orderedIds: string[]): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const ids = z.array(z.string().min(1).max(64)).max(500).safeParse(orderedIds);
   if (!ids.success) return { ok: false, message: "Invalid order." };
   const ok = db.transaction((tx) => reorderSemesters(tx, student.id, ids.data));

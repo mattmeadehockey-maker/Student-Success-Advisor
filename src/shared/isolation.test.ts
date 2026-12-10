@@ -1446,10 +1446,12 @@ describe("demo visitor (signed out, holding a demo cookie)", () => {
   it("every action is sent to the demo notice and nothing changes", async () => {
     h.reqHeaders = { "next-action": "abc" }; // what a server action's request carries
     const before = snapshot(h.db);
-    await expect(updateAssignmentGrade({ assignmentId: A.assignmentId, score: 1, status: "graded" })).rejects.toThrow(
-      "NEXT_REDIRECT /demo/read-only",
+    // Grades are sandboxed (a demo student may edit its own), but never another student's: nothing changes.
+    await Promise.resolve(updateAssignmentGrade({ assignmentId: A.assignmentId, score: 1, status: "graded" })).catch(
+      (e: Error) => expect(e.message).not.toContain("NEXT_REDIRECT"),
     );
-    await expect(renameSemester(A.semesterId, "x")).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
+    // Semesters are sandboxed too, and equally unable to reach someone else's.
+    expect(await renameSemester(A.semesterId, "x")).toMatchObject({ ok: false });
     await expect(discardSyllabus(A.docId)).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
     await expect(linkCanvasCourse("501", "none")).rejects.toThrow("NEXT_REDIRECT /demo/read-only");
     expect(snapshot(h.db)).toBe(before);

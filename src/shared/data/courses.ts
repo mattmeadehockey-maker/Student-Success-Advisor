@@ -32,13 +32,13 @@ import { currentGrade, gradeHistory, type CourseGradeInput, type GradeEvent, typ
  * unconfirmed email to /verify-email.
  * Reads cookies, so callers render inside <Suspense>.
  */
-export async function getCurrentStudent(): Promise<Student> {
+export async function getCurrentStudent(opts: { sandbox?: boolean } = {}): Promise<Student> {
   const session = await currentSession();
   // A visitor in the public demo (opened from /demo, no account) sees a seeded demo student, read-only.
   if (!session) {
     const visitor = await visitorDemoStudent();
     if (visitor) {
-      await refuseDemoWrites();
+      await demoRequestGate(opts.sandbox === true);
       return visitor;
     }
   }
@@ -48,7 +48,7 @@ export async function getCurrentStudent(): Promise<Student> {
   if (session) {
     const peek = await peekDemoStudent();
     if (peek) {
-      await refuseDemoWrites();
+      await demoRequestGate(opts.sandbox === true);
       return peek;
     }
   }
@@ -71,6 +71,16 @@ export async function getCurrentStudent(): Promise<Student> {
  * the notice page is rendered inside it too, and its menu reads the student as well (without this it would redirect
  * forever). Requests are told apart by their headers object, which Next keeps for the whole request.
  */
+/**
+ * A sandbox action (one a demo viewer may run, because it only changes their own demo) is let through, and so is the
+ * rest of its request: after it runs, Next re-renders the page inside the same request, and that render reads the student
+ * through here too. Anything else is refused.
+ */
+async function demoRequestGate(sandbox: boolean): Promise<void> {
+  if (!sandbox) return refuseDemoWrites();
+  readOnlyRequests.add(await headers());
+}
+
 async function refuseDemoWrites(): Promise<void> {
   const h = await headers();
   if (!h.get("next-action") || readOnlyRequests.has(h) || refusedRequests.has(h)) return;

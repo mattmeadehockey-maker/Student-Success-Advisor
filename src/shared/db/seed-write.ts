@@ -9,7 +9,8 @@ export function writeSeed(db: Db, data: SeedData): string {
   return db.transaction((tx) => {
     const [student] = tx
       .insert(s.students)
-      .values({ name: data.student.name, timezone: data.student.timezone })
+      // A seeded student is not a new account: no setup wizard.
+      .values({ name: data.student.name, timezone: data.student.timezone, onboardingDoneAt: new Date() })
       .returning()
       .all();
 

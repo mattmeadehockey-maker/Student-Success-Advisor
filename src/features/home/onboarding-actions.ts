@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/features/courses/actions";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
+import { isVisitorDemo } from "@/shared/data/demo-store";
 import {
   addManualCourse,
   markOnboarded,
@@ -15,7 +16,7 @@ import {
 } from "./lib/onboarding";
 
 async function requireStudent() {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   if (!student) throw new Error("You're not signed in.");
   return student;
 }
@@ -25,7 +26,9 @@ export async function saveWelcomeAnswers(_prev: ActionResult | null, formData: F
   const student = await requireStudent();
   const check = parseWelcome(formData);
   if (!check.ok) return { ok: false, message: check.message };
-  saveWelcome(db, student.id, check.value);
+  // A demo student keeps its demo name and mark (they are how a demo is told apart from a real account), so a demo
+  // viewer's answers are accepted but not written.
+  if (!isVisitorDemo(student)) saveWelcome(db, student.id, check.value);
   revalidatePath("/", "layout");
   return { ok: true, message: "Saved" };
 }

@@ -6,6 +6,7 @@ import { DEMO_STUDENT_NAME, buildSeedData } from "@/shared/db/seed-data";
 import { writeSeed } from "@/shared/db/seed-write";
 import {
   VISITOR_DEMO_MAX_AGE_MS,
+  createEmptyVisitorDemo,
   createVisitorDemo,
   deleteStaleVisitorDemos,
   findDemoStudentRow,
@@ -91,5 +92,16 @@ describe("deleteStaleVisitorDemos", () => {
 
   it("does nothing when there are no demos", () => {
     expect(deleteStaleVisitorDemos(db)).toBe(0);
+  });
+});
+
+describe("demo of a brand-new account", () => {
+  it("has no courses, has not finished setup, and is a visitor demo; the sample student is set up", () => {
+    const empty = findDemoStudentRow(db, createEmptyVisitorDemo(db, "America/New_York"))!;
+    expect(isVisitorDemo(empty)).toBe(true);
+    expect(empty.onboardingDoneAt).toBeNull();
+    expect(db.select().from(courses).where(eq(courses.studentId, empty.id)).all()).toHaveLength(0);
+    const sample = findDemoStudentRow(db, createVisitorDemo(db, "America/New_York"))!;
+    expect(sample.onboardingDoneAt).not.toBeNull();
   });
 });

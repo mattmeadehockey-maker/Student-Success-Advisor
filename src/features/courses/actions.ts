@@ -49,7 +49,8 @@ function refreshEverywhere() {
 }
 
 async function requireStudent() {
-  const student = await getCurrentStudent();
+  // Everything here only edits the student's own grades and settings, so a demo student may do it too.
+  const student = await getCurrentStudent({ sandbox: true });
   if (!student) throw new Error("You're not signed in.");
   return student;
 }

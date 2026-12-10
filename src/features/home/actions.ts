@@ -10,7 +10,7 @@ import { parseProfile, saveProfile } from "./lib/profile";
 
 /** Saves the optional "tell us about yourself" answers from Settings. */
 export async function saveProfileAnswers(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const profile = parseProfile(formData);
   saveProfile(db, student.id, profile);
   // Someone who says they are at Babson and has set nothing yet gets the Babson lines and credits filled in.

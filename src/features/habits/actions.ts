@@ -20,7 +20,7 @@ const id = z.string().min(1).max(64);
  * request can only save a real habit, never text of its own.
  */
 export async function saveHabit(habitId: string, semesterId?: string): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const hid = id.safeParse(habitId);
   if (!hid.success) return { ok: false, message: "That habit wasn't found." };
   let habit = bankHabit(hid.data);
@@ -38,7 +38,7 @@ export async function saveHabit(habitId: string, semesterId?: string): Promise<A
 }
 
 export async function removeHabit(entryId: string): Promise<ActionResult> {
-  const student = await getCurrentStudent();
+  const student = await getCurrentStudent({ sandbox: true });
   const eid = id.safeParse(entryId);
   if (!eid.success || !removeSavedHabit(db, student.id, eid.data)) return { ok: false, message: "Habit not found." };
   revalidatePath("/journal");
