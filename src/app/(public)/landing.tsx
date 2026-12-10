@@ -116,7 +116,7 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
 
         <figure className="space-y-2">
           <Image
-            src="/welcome-advisor.png"
+            src="/welcome-advisor-chat.png"
             alt="The Advisor for a sample student: a question about a course, answered from that student's own grades."
             width={1640}
             height={820}
