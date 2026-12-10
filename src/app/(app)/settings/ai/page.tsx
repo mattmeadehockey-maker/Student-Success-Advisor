@@ -31,16 +31,21 @@ const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
 async function KeyCard() {
   const student = await getCurrentStudent();
   const gemini = geminiStatus(student.id);
-  const hasKey = gemini.source !== "none";
+  const hosted = gemini.source === "hosted";
+  const hasKey = gemini.source === "settings" || gemini.source === "env";
   return (
     <>
       <Card size="sm">
         <CardHeader>
-          <CardTitle>{hasKey ? "Your Gemini key" : "Get your free Gemini key"}</CardTitle>
+          <CardTitle>
+            {hasKey ? "Your Gemini key" : hosted ? "Want no limits? Add your own key" : "Get your free Gemini key"}
+          </CardTitle>
           <CardDescription className="text-xs">
             {hasKey
               ? "Use the test button to check that it still works, or paste a new key to replace it."
-              : "Until you add one, the Advisor and the syllabus and transcript uploads stay locked. It's free, needs no card, and takes about a minute."}
+              : hosted
+                ? "The Advisor and the uploads already work with the AI included with your account: 20 messages a day and 5 syllabus or transcript readings a week. A free key of your own removes those limits."
+                : "Until you add one, the Advisor and the syllabus and transcript uploads stay locked. It's free, needs no card, and takes about a minute."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -65,7 +70,7 @@ async function KeyCard() {
               </p>
             </Step>
             <Step n={3} title="Paste it here and test it">
-              <GeminiKeyForm source={gemini.source} model={gemini.model} />
+              <GeminiKeyForm source={hosted ? "none" : gemini.source} model={gemini.model} />
             </Step>
           </ol>
         </CardContent>

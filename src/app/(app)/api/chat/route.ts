@@ -36,7 +36,7 @@ import {
   type StreamChunk,
 } from "@/shared/gemini/client";
 import { runTool, TOOLS } from "@/features/chat/lib/tools";
-import { geminiConfigured, resolveGemini } from "@/shared/gemini/config";
+import { claimAi, geminiConfigured, resolveGemini } from "@/shared/gemini/config";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { recordUse } from "@/shared/usage/usage";
@@ -126,6 +126,8 @@ export async function POST(request: Request) {
 
   const gemini = resolveGemini(student.id);
   if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → AI key to use chat.", 400);
+  const claim = claimAi(student.id, "chat");
+  if (!claim.ok) return fail(claim.message, 429);
 
   // The model sees only the chat being asked in. A chat that isn't the student's is refused outright.
   const askedIn = text(body.conversationId);

@@ -4,8 +4,9 @@ import { serverEnv } from "@/shared/lib/env";
 import { readGeminiKey } from "@/shared/integrations/gemini-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
+import { claimHosted, type HostedAllowance, type HostedKind } from "./hosted";
 
-export type GeminiSource = "settings" | "env" | "none";
+export type GeminiSource = "settings" | "env" | "hosted" | "none";
 
 /**
  * The Gemini key to use for a student: the one they saved in Settings → AI key. The first account (the person
@@ -18,7 +19,18 @@ export function resolveGemini(studentId: string): { apiKey?: string; model: stri
   if (saved) return { apiKey: saved, model: env.geminiModel, source: "settings" };
   if (env.geminiApiKey && isSetupOwner(studentId))
     return { apiKey: env.geminiApiKey, model: env.geminiModel, source: "env" };
+  // Everyone else uses the app's own key, within the allowance (see hosted.ts), when one is set up.
+  if (env.hostedGeminiApiKey) return { apiKey: env.hostedGeminiApiKey, model: env.geminiModel, source: "hosted" };
   return { model: env.geminiModel, source: "none" };
+}
+
+/**
+ * Called once per AI request. An account on the app's own key spends from its allowance (and the site's monthly cap);
+ * an account with its own key is never limited.
+ */
+export function claimAi(studentId: string, kind: HostedKind): HostedAllowance {
+  if (resolveGemini(studentId).source !== "hosted") return { ok: true };
+  return claimHosted(db, studentId, kind, new Date(), serverEnv().hostedMonthlyCap);
 }
 
 /** Safe for the browser: whether a key is set and where it comes from, never the key. */

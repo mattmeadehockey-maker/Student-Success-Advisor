@@ -79,8 +79,12 @@ async function SettingsList() {
         <SettingsRow
           href="/settings/ai"
           title="AI key"
-          description="Your free Gemini key, for the Advisor and for reading PDFs."
-          value={gemini.keySet ? "Added" : "Needed"}
+          description={
+            gemini.source === "hosted"
+              ? "The Advisor and PDF reading are included, with daily limits. Add your own free key for no limits."
+              : "Your free Gemini key, for the Advisor and for reading PDFs."
+          }
+          value={gemini.source === "hosted" ? "Included" : gemini.keySet ? "Added" : "Needed"}
         />
         <SettingsRow
           href="/settings/uploads"

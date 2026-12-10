@@ -22,6 +22,8 @@ export const USAGE_FEATURES = [
   "digest",
   "calendar-feed",
   "invite",
+  "hosted-chat",
+  "hosted-doc",
 ] as const;
 export type UsageFeature = (typeof USAGE_FEATURES)[number];
 
@@ -50,6 +52,8 @@ export const USAGE_LABELS: Record<ReadableFeature, string> = {
   digest: "Weekly email",
   "calendar-feed": "Calendar feed",
   invite: "Invites",
+  "hosted-chat": "Included AI: chat",
+  "hosted-doc": "Included AI: readings",
 };
 
 /** "YYYY-MM-DD" in UTC; the same day boundary for everyone keeps the counts simple. */

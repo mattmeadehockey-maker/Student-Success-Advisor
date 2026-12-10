@@ -61,8 +61,8 @@ export function Landing({ headline, points, schoolNote }: LandingProps) {
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">
-            Your Canvas token is stored encrypted, and the Advisor uses your own Gemini key, so nobody else pays for or
-            reads your questions. Nothing is sold or shared.{" "}
+            Your Canvas token is stored encrypted. The Advisor runs on AI included with your account (with daily
+            limits), or on your own free Gemini key for no limits. Nothing is sold or shared.{" "}
             <Link href="/privacy" className="underline underline-offset-4">
               Read the privacy notice
             </Link>{" "}

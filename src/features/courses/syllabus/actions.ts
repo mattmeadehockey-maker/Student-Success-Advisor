@@ -22,7 +22,7 @@ import { SyllabusDraftSchema } from "./draft-schema";
 import { isPdf, MAX_PDF_BYTES, SyllabusExtractionError } from "./extract";
 import { uploadAllowance } from "./limits";
 import { deleteUpload, readUpload, runExtraction, saveUpload } from "./service";
-import { geminiConfigured } from "@/shared/gemini/config";
+import { claimAi, geminiConfigured } from "@/shared/gemini/config";
 
 async function requireStudent(): Promise<Student> {
   const student = await getCurrentStudent();
@@ -85,6 +85,8 @@ export async function uploadSyllabus(_prev: ActionResult | null, formData: FormD
 
   const allowance = uploadAllowance(db, student.id);
   if (!allowance.ok) return { ok: false, message: allowance.message };
+  const claim = claimAi(student.id, "doc");
+  if (!claim.ok) return { ok: false, message: claim.message };
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a PDF to upload." };
@@ -128,6 +130,8 @@ export async function retryExtraction(docId: string): Promise<ActionResult> {
   const doc = ownedDoc(student.id, docId);
   if (!doc) return { ok: false, message: "Upload not found." };
   if (doc.status === "confirmed") return { ok: false, message: "This syllabus was already imported." };
+  const claim = claimAi(student.id, "doc");
+  if (!claim.ok) return { ok: false, message: claim.message };
   await extractInto(doc, student);
   refresh();
   return { ok: true, message: "Done" };

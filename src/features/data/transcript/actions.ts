@@ -10,7 +10,7 @@ import { recordUse } from "@/shared/usage/usage";
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/features/courses/actions";
-import { geminiConfigured } from "@/shared/gemini/config";
+import { claimAi, geminiConfigured } from "@/shared/gemini/config";
 import { checkDisplayName } from "@/shared/lib/course-name";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getAppValues } from "@/features/data/data/transcript";
@@ -54,6 +54,8 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
     };
   const allowance = transcriptAllowance(db, student.id);
   if (!allowance.ok) return { ok: false, message: allowance.message };
+  const claim = claimAi(student.id, "doc");
+  if (!claim.ok) return { ok: false, message: claim.message };
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a PDF to upload." };

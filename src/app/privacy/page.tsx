@@ -84,16 +84,17 @@ export default function PrivacyPage() {
               courses, due dates and grades in.
             </li>
             <li>
-              Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key, to read
-              out grading rules and dates. <GoogleDataNote /> Skip the upload if you&apos;re not comfortable with that
-              (you can enter a transcript by hand). We don&apos;t sell or share your data with anyone else.
+              Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key or, if
+              you haven&apos;t added one, the AI this site provides, to read out grading rules and dates.{" "}
+              <GoogleDataNote /> Skip the upload if you&apos;re not comfortable with that (you can enter a transcript by
+              hand). We don&apos;t sell or share your data with anyone else.
             </li>
             <li>
               When you ask the Advisor a question, this site first searches your own syllabus text, to-dos, dates,
               grades, earlier chats and (unless you turn it off in Settings) journal notes, plus any school documents
               the site owner has added. Only the passages that match, with your question and your grades, are sent to
-              Gemini with your key to write the answer. The search happens on this server and the search index is
-              deleted with your account.
+              Gemini (with your key, or the site&apos;s own) to write the answer. The search happens on this server and
+              the search index is deleted with your account.
             </li>
             <li>
               Feedback, ideas and one-question surveys you send are shown to the site owner without your name, and are
