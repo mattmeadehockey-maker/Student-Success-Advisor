@@ -40,6 +40,8 @@ export const GRADING_MODES = ["weighted", "points"] as const;
 export const ASSIGNMENT_STATUSES = ["upcoming", "submitted", "graded", "missing", "excused"] as const;
 export const ASSIGNMENT_SOURCES = ["syllabus", "canvas", "ics", "manual"] as const;
 export const KEY_DATE_TYPES = ["exam", "no-class", "other"] as const;
+export const EVENT_REPEATS = ["none", "daily", "weekly", "monthly"] as const;
+export const EVENT_LABELS = ["personal", "work", "club", "appointment", "travel"] as const;
 export const RULE_SOURCES = ["syllabus", "canvas", "manual"] as const;
 export const JOURNAL_IMPACTS = ["positive", "neutral", "negative"] as const;
 /** A journal row is a note the student wrote, or a habit saved from the Advisor's daily habit card. */
@@ -528,6 +530,20 @@ export const personalEvents = sqliteTable(
     /** "YYYY-MM-DD". */
     date: text("date").notNull(),
     type: text("type", { enum: KEY_DATE_TYPES }).notNull().default("other"),
+    /** The course this event is tied to (it takes the course's colour); null for a personal label. */
+    courseId: text("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    /** One of EVENT_LABELS when there is no course; null reads as "personal". */
+    label: text("label", { enum: EVENT_LABELS }),
+    /** The last day of a multi-day event, "YYYY-MM-DD"; null for one day. */
+    endDate: text("end_date"),
+    /** "HH:MM", 24-hour, in the student's time zone; null for an all-day event. */
+    startTime: text("start_time"),
+    endTime: text("end_time"),
+    location: text("location"),
+    notes: text("notes"),
+    repeat: text("repeat", { enum: EVENT_REPEATS }).notNull().default("none"),
+    /** The last day a repeating event can happen; null means about a year ahead. */
+    repeatUntil: text("repeat_until"),
   },
   (t) => [index("personal_events_student_idx").on(t.studentId, t.date)],
 );

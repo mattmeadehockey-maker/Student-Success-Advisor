@@ -2,8 +2,9 @@ import "server-only";
 import { db } from "@/shared/db/client";
 import { eq, inArray } from "drizzle-orm";
 import { keyDates, personalEvents } from "@/shared/db/schema";
-import { PERSONAL_COURSE } from "./personal";
-import { formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
+import { labelCourse } from "./personal";
+import { expandEvent, type Repeat } from "@/features/planner/plan/occurrences";
+import { addDays, formatTime, startOfWeek, ymdInTz } from "@/shared/lib/dates";
 import { weekLoad, type WeekLoad } from "@/features/planner/plan/load";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
 
@@ -14,6 +15,30 @@ export interface CourseRef {
   /** The official code, shown on hover when `code` is a display name. */
   officialCode?: string;
   color: string;
+}
+
+/** What an event the student made carries beyond the basics; null on assignments and syllabus dates. */
+export interface MyEvent {
+  /** The saved event (one row), whichever repeat this item is. */
+  id: string;
+  /** The first day of the occurrence this item belongs to. */
+  startYmd: string;
+  date: string;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  location: string | null;
+  notes: string | null;
+  repeat: Repeat;
+  repeatUntil: string | null;
+  courseId: string;
+  label: string;
+}
+
+/** "9:30 AM" from "09:30". */
+export function clockLabel(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
 export interface TimelineItem {
@@ -27,6 +52,7 @@ export interface TimelineItem {
   pointsPossible: number | null;
   isExam: boolean;
   keyDateType: "exam" | "no-class" | "other" | null;
+  mine: MyEvent | null;
 }
 
 export interface TimelineView {
@@ -70,6 +96,7 @@ export async function getTimelineView(): Promise<TimelineView | null> {
         pointsPossible: a.pointsPossible,
         isExam: /\b(exam|midterm|final)\b/i.test(a.title),
         keyDateType: null,
+        mine: null,
         sortKey: a.dueAt.getTime(),
       });
     }
@@ -97,29 +124,51 @@ export async function getTimelineView(): Promise<TimelineView | null> {
       pointsPossible: null,
       isExam: k.type === "exam",
       keyDateType: k.type,
+      mine: null,
       sortKey: Date.parse(`${k.date}T00:00:00Z`),
     });
   }
 
-  // Events the student added that belong to no course.
+  // Events the student made: tied to a course or wearing a label, with times, repeats and more.
+  const today = ymdInTz(new Date(), tz);
+  const horizon = addDays(today, 400);
   for (const k of db.select().from(personalEvents).where(eq(personalEvents.studentId, student.id)).all()) {
-    if (k.type === "exam") {
-      const week = startOfWeek(k.date);
-      examKeyDates.set(week, (examKeyDates.get(week) ?? 0) + 1);
-    }
-    items.push({
+    const course = (k.courseId && refs.get(k.courseId)) || labelCourse(k.label);
+    const time = k.startTime ? `${clockLabel(k.startTime)}${k.endTime ? ` – ${clockLabel(k.endTime)}` : ""}` : null;
+    const mine: MyEvent = {
       id: k.id,
-      kind: "key-date",
-      title: k.title,
-      ymd: k.date,
-      time: null,
-      course: PERSONAL_COURSE,
-      status: null,
-      pointsPossible: null,
-      isExam: k.type === "exam",
-      keyDateType: k.type,
-      sortKey: Date.parse(`${k.date}T00:00:00Z`),
-    });
+      startYmd: k.date,
+      date: k.date,
+      endDate: k.endDate,
+      startTime: k.startTime,
+      endTime: k.endTime,
+      location: k.location,
+      notes: k.notes,
+      repeat: k.repeat,
+      repeatUntil: k.repeatUntil,
+      courseId: k.courseId ?? "",
+      label: k.label ?? "personal",
+    };
+    for (const o of expandEvent(k, horizon)) {
+      if (k.type === "exam" && o.ymd === o.startYmd) {
+        const week = startOfWeek(o.ymd);
+        examKeyDates.set(week, (examKeyDates.get(week) ?? 0) + 1);
+      }
+      items.push({
+        id: `${k.id}@${o.ymd}`,
+        kind: "key-date",
+        title: k.title,
+        ymd: o.ymd,
+        time,
+        course,
+        status: null,
+        pointsPossible: null,
+        isExam: k.type === "exam",
+        keyDateType: k.type,
+        mine: { ...mine, startYmd: o.startYmd },
+        sortKey: Date.parse(`${o.ymd}T${k.startTime ?? "00:00"}:00Z`),
+      });
+    }
   }
 
   items.sort((a, b) => a.ymd.localeCompare(b.ymd) || a.sortKey - b.sortKey);
