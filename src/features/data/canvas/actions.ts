@@ -25,7 +25,7 @@ import { getSecretKey } from "@/shared/secrets/key";
 import { resolveCanvasConfig } from "./config";
 import { checkCanvasPaste, checkFeedPaste, siteOfFeed } from "./paste";
 import { isPlatformId, platformName, platformOf } from "./platforms";
-import { setCanvasLink, type LinkTarget } from "./links";
+import { addFoundCourses, foundCourses, setCanvasLink, type FoundCourse, type LinkTarget } from "./links";
 import { REVIEW_CHOICES, resolveReviewItem } from "./review";
 import { canvasConfigured, syncCanvas, type SyncResult } from "./sync";
 import { CANVAS_AUTO_SYNC_AFTER_MS, CANVAS_RETRY_MS } from "@/shared/config";
@@ -131,7 +131,7 @@ const text = (fd: FormData, name: string) => {
 };
 
 /**
- * Settings → Canvas & sync: paste the calendar feed link, the Canvas address and/or an access token. Anything
+ * Settings → School site: paste the calendar feed link, the Canvas address and/or an access token. Anything
  * left empty keeps what is saved. Saving connects and syncs right away, so a wrong link shows up at once.
  */
 export interface SaveConnectionResult extends ActionResult {
@@ -189,12 +189,15 @@ export async function saveCanvasConnection(
   if (check.token) patch.token = check.token;
 
   const saved = resolveCanvasConfig(student.id).config;
-  const site = patch.baseUrl ?? saved.baseUrl ?? (patch.icsUrl ? siteOfFeed(patch.icsUrl) : undefined);
+  // A Canvas key needs the site's address: the one pasted, the one saved, or the site of the calendar link.
+  const feed = patch.icsUrl ?? saved.icsUrl;
+  const site = patch.baseUrl ?? saved.baseUrl ?? (feed ? siteOfFeed(feed) : undefined);
   if (check.token && !site) {
     return {
       ok: false,
       saved: false,
-      message: "Your token also needs your Canvas address (like https://school.instructure.com).",
+      message:
+        "Your Canvas key also needs your Canvas web address (like https://school.instructure.com), or paste your calendar link first.",
     };
   }
   // A token needs the site to talk to; a feed alone names its own site.
@@ -259,6 +262,30 @@ export async function linkCanvasCourse(canvasCourseId: string, target: string): 
   refresh();
   const d = describe(r);
   return { ok: d.ok, message: `Linked. ${d.message}` };
+}
+
+const foundSchema = z.array(z.string().min(1).max(120)).max(60);
+
+/** The courses the course site offered and the student hasn't added or set aside yet. */
+export async function getFoundCourses(): Promise<FoundCourse[]> {
+  const student = await requireStudent();
+  return foundCourses(db, student.id);
+}
+
+/** "Add these courses": the ticked ones become courses, the rest are set aside. Then their due dates come in. */
+export async function addFoundCoursesAction(keep: string[]): Promise<ActionResult> {
+  const student = await requireStudent();
+  const parsed = foundSchema.safeParse(keep);
+  if (!parsed.success) return { ok: false, message: "Invalid choice." };
+  let ids: string[];
+  try {
+    ids = addFoundCourses(db, student.id, parsed.data);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Couldn't add those courses." };
+  }
+  if (ids.length > 0) await runSync(student);
+  refreshEverywhere();
+  return { ok: true, message: `Added ${ids.length} course${ids.length === 1 ? "" : "s"}.` };
 }
 
 const reviewSchema = z.object({ reviewId: z.string().min(1).max(64), choice: z.enum(REVIEW_CHOICES) });

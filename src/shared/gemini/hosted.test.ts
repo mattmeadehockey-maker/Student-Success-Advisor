@@ -18,7 +18,7 @@ describe("hosted AI allowance", () => {
     for (let i = 0; i < HOSTED_CHAT_PER_DAY; i++) expect(claimHosted(db, a, "chat", now).ok).toBe(true);
     const over = claimHosted(db, a, "chat", now);
     expect(over.ok).toBe(false);
-    expect(!over.ok && over.message).toContain("own free Gemini key");
+    expect(!over.ok && over.message).toContain("own free Google key");
     expect(claimHosted(db, b, "chat", now).ok).toBe(true);
     expect(claimHosted(db, a, "chat", new Date("2026-12-11T15:00:00Z")).ok).toBe(true);
   });

@@ -50,7 +50,8 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
   if (!geminiConfigured(student.id))
     return {
       ok: false,
-      message: "Add your free Gemini API key in Settings → AI key first, or enter the transcript by hand.",
+      message:
+        "Reading PDFs isn't switched on for your account yet. Add a free Google key in Settings → Advanced, or enter the transcript by hand.",
     };
   const allowance = transcriptAllowance(db, student.id);
   if (!allowance.ok) return { ok: false, message: allowance.message };

@@ -40,13 +40,14 @@ export interface MenuCourse {
 /** The settings pages that have their own address, in the order they appear. Labels match the pages' titles. */
 export const SETTINGS_PAGES: readonly MenuChild[] = [
   { href: "/settings", label: "Overview", exact: true },
-  { href: "/settings/account", label: "Account" },
-  { href: "/settings/canvas", label: "Canvas & sync" },
-  { href: "/settings/ai", label: "AI key" },
-  { href: "/settings/uploads", label: "Uploads" },
-  { href: "/settings/grading", label: "Grades & GPA" },
+  { href: "/settings/account", label: "You" },
+  { href: "/settings/canvas", label: "School site" },
+  { href: "/settings/uploads", label: "Syllabi and transcript" },
+  { href: "/settings/grading", label: "Grades and GPA" },
+  { href: "/settings/alerts", label: "Alerts and sharing" },
   { href: "/settings/privacy", label: "Privacy" },
-  { href: "/settings/data", label: "Data & backups" },
+  { href: "/settings/ai", label: "Your own AI key" },
+  { href: "/settings/data", label: "Checks and backups" },
   { href: "/settings/courses", label: "Course settings", hidden: true },
 ];
 

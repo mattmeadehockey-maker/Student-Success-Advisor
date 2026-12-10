@@ -42,7 +42,7 @@ export const PLATFORMS: PlatformGuide[] = [
       "Click the link to select it, copy it, and paste it below.",
     ],
     example: "https://school.instructure.com/feeds/calendars/user_….ics",
-    gets: "Every due date. Add an access token under “Add grades” to also bring in your scores.",
+    gets: "Every due date. Add your Canvas key under “Bring in your scores” to also get your scores.",
     tips: [
       "If you don't see Calendar Feed, make the Calendar window wider or use the full-size browser, not the phone app.",
       ...COMMON_TIPS,

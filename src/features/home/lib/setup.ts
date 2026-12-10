@@ -5,10 +5,12 @@ export interface SetupFacts {
   canvasConnected: boolean;
   geminiKeySet: boolean;
   syllabusCount: number;
+  /** Courses the school site offered that are not added or left out yet. */
+  foundCount?: number;
 }
 
 export interface SetupStep {
-  key: "timezone" | "canvas" | "syllabus";
+  key: "timezone" | "canvas" | "found" | "syllabus";
   title: string;
   detail: string;
   href: string;
@@ -26,18 +28,25 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     },
     {
       key: "canvas",
-      title: "Connect your course site",
+      title: "Connect your school site",
       detail:
-        "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its feed link to bring in every due date.",
+        "Canvas, Moodle, Blackboard, Brightspace or any calendar: paste its calendar link to bring in your courses and due dates.",
       href: "/settings/canvas",
       done: f.canvasConnected,
     },
     {
+      key: "found",
+      title: `Add the ${f.foundCount ?? 0} course${f.foundCount === 1 ? "" : "s"} we found`,
+      detail: "Your school site lists them. Tick the classes you’re taking and they come in with their due dates.",
+      href: "/settings/canvas#found",
+      done: (f.foundCount ?? 0) === 0,
+    },
+    {
       key: "syllabus",
-      title: "Upload your first syllabus",
+      title: "Add your first syllabus",
       detail: f.geminiKeySet
-        ? "Gemini reads the grading breakdown and dates; you check them before they’re saved."
-        : "First add your free Gemini key (a minute, no card, we walk you through it), then upload: Gemini reads the grading breakdown and dates and you check them before they’re saved.",
+        ? "We read the grading breakdown and dates; you check them before they’re saved."
+        : "Reading PDFs isn’t switched on for your account yet. Add a free Google key in Settings → Advanced, then upload.",
       href: f.geminiKeySet ? "/settings/uploads" : "/settings/ai",
       done: f.syllabusCount > 0,
     },
@@ -49,7 +58,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
  * the checklist). Falls back to the syllabus step when both are done, since that is where a new course comes from.
  */
 export function courseStep(steps: SetupStep[]): SetupStep | null {
-  const pick = steps.filter((s) => s.key === "canvas" || s.key === "syllabus");
+  const pick = steps.filter((s) => s.key === "canvas" || s.key === "found" || s.key === "syllabus");
   return pick.find((s) => !s.done) ?? pick.find((s) => s.key === "syllabus") ?? null;
 }
 
@@ -62,14 +71,16 @@ export function chipStep(
   opts: { transcriptAdded?: boolean } = {},
 ): { key: SetupStep["key"] | "transcript"; text: string; href: string } | null {
   const canvas = steps.find((s) => s.key === "canvas");
+  const found = steps.find((s) => s.key === "found");
   const syllabus = steps.find((s) => s.key === "syllabus");
   if (canvas && !canvas.done)
-    return { key: "canvas", text: "Finish setup: connect your course site", href: canvas.href };
+    return { key: "canvas", text: "Finish setup: connect your school site", href: canvas.href };
+  if (found && !found.done) return { key: "found", text: found.title, href: found.href };
   if (syllabus && !syllabus.done) {
     const needsKey = syllabus.href === "/settings/ai";
     return needsKey
-      ? { key: "syllabus", text: "Add a free Gemini key to unlock chat and syllabus reading", href: syllabus.href }
-      : { key: "syllabus", text: "Upload a syllabus for exact weights and drop rules", href: syllabus.href };
+      ? { key: "syllabus", text: "Add a free Google key to switch on chat and syllabus reading", href: syllabus.href }
+      : { key: "syllabus", text: "Add a syllabus for exact weights and dropped scores", href: syllabus.href };
   }
   // Last: earlier semesters and their final grades come from the transcript.
   if (opts.transcriptAdded === false)

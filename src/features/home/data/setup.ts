@@ -4,6 +4,7 @@ import { canvasConnectionStatus } from "@/features/data/canvas/config";
 import { geminiStatus } from "@/shared/gemini/config";
 import { db } from "@/shared/db/client";
 import { syllabusDocs, transcriptImports, type Student } from "@/shared/db/schema";
+import { foundCourses } from "@/features/data/canvas/links";
 import { chipStep, setupSteps, type SetupStep } from "@/features/home/lib/setup";
 
 /** The three setup steps with what this student has done, shown or not. */
@@ -19,6 +20,7 @@ export function getSetupSteps(student: Student): SetupStep[] {
     canvasConnected: canvas.feedSet || canvas.tokenSet || !!canvas.siteHost,
     geminiKeySet: geminiStatus(student.id).keySet,
     syllabusCount: imported,
+    foundCount: foundCourses(db, student.id).filter((f) => f.suggested).length,
   });
 }
 

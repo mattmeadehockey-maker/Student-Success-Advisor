@@ -6,7 +6,13 @@ export type DemoSettingsAccess = "open" | "explain" | "closed";
 
 export function demoSettingsAccess(pathname: string): DemoSettingsAccess {
   const path = pathname.replace(/\/+$/, "") || "/";
-  if (path === "/settings" || path === "/settings/grading" || path === "/settings/account") return "open";
+  if (
+    path === "/settings" ||
+    path === "/settings/grading" ||
+    path === "/settings/account" ||
+    path === "/settings/alerts"
+  )
+    return "open";
   if (path === "/settings/canvas" || path === "/settings/ai" || path === "/settings/uploads") return "explain";
   return "closed";
 }

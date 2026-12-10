@@ -22,8 +22,8 @@ export async function SyllabusSection({
         <CardHeader>
           <CardTitle>Upload a syllabus</CardTitle>
           <CardDescription className="text-xs">
-            The PDF goes to Google&apos;s Gemini API to be read, using your free key above, and is stored on the server
-            this app runs on.
+            Google&apos;s Gemini AI reads the PDF, and the file is kept on this site&apos;s server so you can open it
+            later.
           </CardDescription>
         </CardHeader>
         <CardContent>

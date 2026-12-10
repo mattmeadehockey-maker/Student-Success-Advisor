@@ -333,7 +333,7 @@ export async function syncCanvas(
     return {
       ...result,
       ok: false,
-      errors: ["Your course site isn't connected yet. Paste your calendar feed link in Settings → Canvas & sync."],
+      errors: ["Your course site isn't connected yet. Paste your calendar link in Settings → School site."],
     };
   }
 

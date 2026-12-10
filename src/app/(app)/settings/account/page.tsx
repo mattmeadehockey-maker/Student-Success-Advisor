@@ -15,65 +15,19 @@ import { signOut } from "@/shared/auth/actions";
 import { signOutEverywhere } from "@/shared/auth/account-actions";
 import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
-import { InviteCard } from "@/shared/auth/invite-card";
-import { listStudentInvites } from "@/shared/auth/invites";
-import { FeedCard } from "@/shared/feed/feed-card";
-import { hasLiveFeed } from "@/shared/feed/feed";
-import { toggleDigest } from "@/shared/digest/actions";
-import { NOTIFICATION_CHOICES } from "@/features/notifications/due";
-import { listSubscriptions } from "@/features/notifications/push";
-import { PushCard } from "@/features/notifications/push-card";
-import { vapidKeys } from "@/features/notifications/push-send";
-import { saveNotificationChoices } from "@/features/notifications/actions";
-import { isDigestOn } from "@/shared/digest/store";
-import type { Student } from "@/shared/db/schema";
 import { isVisitorDemo } from "@/shared/data/demo-store";
+import { reopenSetup } from "@/features/home/onboarding-actions";
 import { allTimeZones } from "@/shared/lib/timezone";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "You" };
 
 export default function AccountPage() {
   return (
-    <SettingsScreen title="Account" tip="Your name, how you sign in, your time zone and how the site looks.">
+    <SettingsScreen title="You" tip="Your name, school, how you sign in, your time zone and how the site looks.">
       <Suspense fallback={<Loading label="your account" />}>
         <AccountDetails />
       </Suspense>
     </SettingsScreen>
-  );
-}
-
-function NotificationsCard({ student }: { student: Student }) {
-  return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>Notifications</CardTitle>
-        <CardDescription className="text-xs">
-          What shows on the Notifications page and in the count next to it in the menu. Untick what you don&apos;t need.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form action={saveNotificationChoices} className="space-y-3">
-          {NOTIFICATION_CHOICES.map((c) => (
-            <label key={c.kind} className="flex items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                name="on"
-                value={c.kind}
-                defaultChecked={!student.notificationsOff.includes(c.kind)}
-                className="mt-1 size-4"
-              />
-              <span>
-                <span className="font-medium">{c.label}</span>
-                <span className="block text-xs text-muted-foreground">{c.detail}</span>
-              </span>
-            </label>
-          ))}
-          <Button type="submit" variant="outline">
-            Save
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -96,22 +50,8 @@ function AppearanceCard() {
 async function AccountDetails() {
   const student = await getCurrentStudent();
   // A demo viewer sees only what is safe to play with: the look of the site and which notifications show.
-  if (isVisitorDemo(student))
-    return (
-      <>
-        <NotificationsCard student={student} />
-        <AppearanceCard />
-      </>
-    );
+  if (isVisitorDemo(student)) return <AppearanceCard />;
   const account = await getAccountSummary(student.id);
-  const vapid = vapidKeys();
-  const digestOn = isDigestOn(db, student.id);
-  const feedLive = hasLiveFeed(db, student.id);
-  const inviteRows = listStudentInvites(db, student.id).map((i) => ({
-    id: i.id,
-    status: i.status,
-    when: i.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: student.timezone }),
-  }));
 
   return (
     <>
@@ -125,15 +65,17 @@ async function AccountDetails() {
       )}
       <Card size="sm">
         <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">You stay signed in on this browser until you sign out.</p>
+          <p className="text-xs text-muted-foreground">
+            You sign in with your email (or your username). You stay signed in on this browser until you sign out.
+          </p>
           <dl className="divide-y text-sm">
+            <div className="flex items-center justify-between gap-4 py-2">
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="font-medium break-all">{account?.email ?? "—"}</dd>
+            </div>
             <div className="flex items-center justify-between gap-4 py-2">
               <dt className="text-muted-foreground">Username</dt>
               <dd className="font-medium">{account?.username ?? "—"}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-4 py-2">
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="font-medium">{account?.email ?? "—"}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap gap-2">
@@ -172,77 +114,36 @@ async function AccountDetails() {
           <TimeZoneForm timezone={student.timezone} zones={allTimeZones()} confirmed={student.timezoneSet} />
         </CardContent>
       </Card>
-      <NotificationsCard student={student} />
-      {vapid && (
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle>Phone alerts</CardTitle>
-            <CardDescription className="text-xs">
-              A buzz when a new score posts, an exam or big deadline is close, or Canvas keeps failing, using the same
-              words as the Notifications page. It follows the choices above.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PushCard publicKey={vapid.publicKey} saved={listSubscriptions(db, student.id)} />
-          </CardContent>
-        </Card>
-      )}
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Weekly email</CardTitle>
+          <CardTitle>
+            Your school and year <span className="font-normal text-muted-foreground">· optional</span>
+          </CardTitle>
           <CardDescription className="text-xs">
-            One email on Sunday evening: what is due this week, new scores, and how your courses moved. Off until you
-            turn it on, and only sent to a confirmed address.
+            Your school sets its grading rules where we know them (Babson today). The rest helps whoever runs this site
+            see who it&apos;s useful for; only they see it. Leave anything blank.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={toggleDigest} className="flex items-center gap-3">
-            <input type="hidden" name="enabled" value={digestOn ? "no" : "yes"} />
-            <Button type="submit" variant={digestOn ? "outline" : "default"}>
-              {digestOn ? "Turn off" : "Turn on"}
-            </Button>
-            <span className="text-sm text-muted-foreground">{digestOn ? "On" : "Off"}</span>
-          </form>
-        </CardContent>
-      </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Invite a classmate</CardTitle>
-          <CardDescription className="text-xs">
-            Make a link and send it to someone. You only see whether it was used, never who used it or anything about
-            them.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InviteCard invites={inviteRows} />
-        </CardContent>
-      </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Calendar feed</CardTitle>
-          <CardDescription className="text-xs">
-            Put your due dates, exams and events in Google or Apple Calendar. It is a private address your calendar app
-            checks every few hours; stop sharing any time and it stops working at once.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FeedCard live={feedLive} />
+          <ProfileForm initial={getProfile(db, student.id)} />
         </CardContent>
       </Card>
       <AppearanceCard />
       <PasswordCard />
       <Card size="sm">
         <CardHeader>
-          <CardTitle>
-            About you <span className="font-normal text-muted-foreground">· optional</span>
-          </CardTitle>
+          <CardTitle>Quick setup</CardTitle>
           <CardDescription className="text-xs">
-            Helps the person running this site see who it&apos;s useful for. Only they can see your answers; leave
-            anything blank.
+            Walk through the setup again: your school site, your courses, syllabi and transcript. Nothing you have is
+            removed.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ProfileForm initial={getProfile(db, student.id)} />
+          <form action={reopenSetup}>
+            <Button type="submit" variant="outline">
+              Re-open setup
+            </Button>
+          </form>
         </CardContent>
       </Card>
     </>

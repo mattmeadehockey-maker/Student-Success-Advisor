@@ -76,7 +76,7 @@ export function BackupCard() {
       <p>
         {latest
           ? `Latest copy: ${formatDay(latest, { month: "short", day: "numeric", year: "numeric" })} (${backups.length} kept).`
-          : "No copy has been made on this computer yet."}{" "}
+          : "No copy has been made yet."}{" "}
         <span className="text-muted-foreground">To restore one, ask whoever runs the app.</span>
       </p>
     </Card>

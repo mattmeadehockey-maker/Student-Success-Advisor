@@ -142,7 +142,7 @@ export function UserActions({ user }: { user: ManagedUser }) {
       </div>
       {user.self ? (
         <p className="text-xs text-muted-foreground">
-          This is you. Use Settings → Account for your own password or to delete your account.
+          This is you. Use Settings → You for your password and Settings → Privacy to delete your account.
         </p>
       ) : (
         <DeleteAccount accountId={user.id} username={user.username} />

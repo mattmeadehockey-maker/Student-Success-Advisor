@@ -90,6 +90,8 @@ export const students = sqliteTable("students", {
   timezoneSet: integer("timezone_set", { mode: "boolean" }).notNull().default(false),
   /** When the student finished or skipped the quick setup; null means a new account that has not seen it yet. Accounts that existed before it was added are marked done. */
   onboardingDoneAt: integer("onboarding_done_at", { mode: "timestamp_ms" }),
+  /** How far the quick setup got (0 = not started, 1–5 = the screen to come back to), so it resumes where it stopped. */
+  onboardingStep: integer("onboarding_step").notNull().default(0),
   /** True once the student closed the "Finish setup" chip on Home. */
   setupHidden: integer("setup_hidden", { mode: "boolean" }).notNull().default(false),
   /** Whether the Advisor may search the student's journal notes (on by default; the student can turn it off). */

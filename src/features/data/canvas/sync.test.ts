@@ -295,7 +295,7 @@ describe("syncCanvas", () => {
     canvas.state.status = 401;
     const r = await sync(canvas);
     expect(r.ok).toBe(false);
-    expect(r.errors[0]).toMatch(/token/i);
+    expect(r.errors[0]).toMatch(/Canvas key/i);
     expect(r.errors[0]).not.toContain('tok"');
     expect(db.select().from(syncState).get()).toMatchObject({ lastSyncedAt: null, lastError: r.errors[0] });
   });

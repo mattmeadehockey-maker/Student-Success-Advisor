@@ -70,7 +70,7 @@ describe("Canvas client", () => {
 
   it("maps HTTP errors to messages without secrets", async () => {
     for (const [status, body, msg] of [
-      [401, "", "rejected the access token"],
+      [401, "", "turned down your Canvas key"],
       [403, "403 Forbidden (Rate Limit Exceeded)", "rate limit"],
       [500, "", "temporary problem"],
     ] as const) {

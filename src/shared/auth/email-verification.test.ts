@@ -210,7 +210,7 @@ describe("sign-up and the verification gate", () => {
     await expect(signUp(null, signUpForm("sam"))).rejects.toThrow(redirectTo("/verify-email"));
     await expect(getCurrentStudent()).rejects.toThrow(redirectTo("/verify-email"));
     await expect(confirmEmail(null, form({ token: lastToken() }))).rejects.toThrow(redirectTo("/"));
-    await expect(getCurrentStudent()).resolves.toMatchObject({ name: "Test Person" });
+    await expect(getCurrentStudent()).resolves.toMatchObject({ firstName: null });
   });
 
   it("confirming on another device (not signed in) says to sign in", async () => {

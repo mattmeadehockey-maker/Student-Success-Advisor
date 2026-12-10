@@ -5,8 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { getCanvasSettings } from "@/features/data/data/canvas";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
+import { FoundCourses } from "@/features/data/canvas/components/found-courses";
+import { foundCourses } from "@/features/data/canvas/links";
+import { db } from "@/shared/db/client";
 
-/** Settings → Canvas & sync: the course-site calendar link, then its sync status and course links. */
+/** Settings → School site: the course-site calendar link, then its sync status and course links. */
 function formatWhen(d: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -25,15 +28,14 @@ export async function CourseSiteSection() {
     <>
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Connection</CardTitle>
-          <CardDescription className="text-xs">
-            Pick your site, follow the steps, and paste the link. Nothing to edit in files or restart.
-          </CardDescription>
+          <CardTitle>Connect your school site</CardTitle>
+          <CardDescription className="text-xs">Pick your site, follow the steps, and paste the link.</CardDescription>
         </CardHeader>
         <CardContent>
           <CanvasConnectionForm view={status} />
         </CardContent>
       </Card>
+      <FoundCoursesCard studentId={student.id} />
       <CanvasSync studentId={student.id} timeZone={student.timezone} />
     </>
   );
@@ -42,7 +44,11 @@ export async function CourseSiteSection() {
 async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone: string }) {
   const view = await getCanvasSettings(studentId);
   if (!view.configured.api && !view.configured.ics) {
-    return <p className="text-sm text-muted-foreground">Paste a calendar feed link above to turn on syncing.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Paste your calendar link above and your courses and due dates come in.
+      </p>
+    );
   }
   const takenBy = new Map(view.localCourses.map((l) => [l.id, l.canvasCourseId]));
   const locals = view.localCourses.map((l) => ({
@@ -56,7 +62,7 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle>Syncing</CardTitle>
+        <CardTitle>Updates</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1 text-sm">
@@ -64,23 +70,23 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
             <p key={s.source} className="flex flex-wrap gap-x-2">
               <span className="font-medium">{s.label}:</span>
               <span className="text-muted-foreground">
-                {s.lastSyncedAt ? `last synced ${formatWhen(s.lastSyncedAt, timeZone)}` : "not synced yet"}
+                {s.lastSyncedAt ? `last checked ${formatWhen(s.lastSyncedAt, timeZone)}` : "not checked yet"}
               </span>
               {s.lastError && (
                 <span role="alert" className="text-destructive">
-                  Last attempt failed: {s.lastError}
+                  Last check didn&apos;t work: {s.lastError}
                 </span>
               )}
             </p>
           ))}
           {!view.configured.api && (
             <p className="text-xs text-muted-foreground">
-              Scores don&apos;t update from your course site (only Canvas with a token can). The calendar feed brings in
-              due dates.
+              Scores don&apos;t come in on their own yet: only Canvas can send them, with your Canvas key. The calendar
+              link brings in due dates.
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Syncs automatically when you open the app and the data is over 6 hours old.
+            Checks for new due dates by itself when you open the app, at most every 6 hours.
           </p>
         </div>
         <SyncNowButton />
@@ -94,10 +100,9 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
         )}
         {view.canvasCourses.length > 0 ? (
           <div>
-            <h3 className="mb-1 text-sm font-medium">Courses found</h3>
+            <h3 className="mb-1 text-sm font-medium">Every course on your school site</h3>
             <p className="mb-2 text-xs text-muted-foreground">
-              Only linked courses sync. Link each course found to one of yours, create a new course from it, or ignore
-              it.
+              Only courses matched to one of yours bring in due dates. Change a match here, or leave a course out.
             </p>
             <ul className="divide-y">
               {view.canvasCourses.map((c) => (
@@ -120,8 +125,32 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
             </ul>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Press Sync now to see the courses in your calendar.</p>
+          <p className="text-xs text-muted-foreground">
+            Press Check for updates to see the courses on your school site.
+          </p>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** "We found these courses": shown while the school site offers courses that aren't added or left out yet. */
+function FoundCoursesCard({ studentId }: { studentId: string }) {
+  const found = foundCourses(db, studentId);
+  if (found.length === 0) return null;
+  return (
+    <Card size="sm" id="found">
+      <CardHeader>
+        <CardTitle>
+          We found {found.length} course{found.length === 1 ? "" : "s"} on your school site
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Untick anything that isn&apos;t a class you&apos;re taking. The ticked ones become your courses and their due
+          dates come in.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <FoundCourses found={found} compact />
       </CardContent>
     </Card>
   );

@@ -3,7 +3,7 @@ import Link from "next/link";
 export function NoData() {
   return (
     <div className="ui-empty-page">
-      Your data couldn&apos;t be loaded. Reload the page, or sign out and back in from Settings → Account.
+      Your data couldn&apos;t be loaded. Reload the page, or sign out and back in from Settings → You.
     </div>
   );
 }

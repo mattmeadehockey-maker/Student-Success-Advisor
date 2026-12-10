@@ -131,9 +131,8 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-semibold">Deleting your data</h2>
           <p>
-            <b>Settings → Account → Delete my account and data</b> removes your account, courses, grades, syllabi and
-            saved keys right away. Copies in backups age out within 30 days. Sign-ups never confirmed are removed after
-            7 days.
+            <b>Settings → Privacy → Delete my account</b> removes your account, courses, grades, syllabi and saved keys
+            right away. Copies in backups age out within 30 days. Sign-ups never confirmed are removed after 7 days.
           </p>
         </section>
 

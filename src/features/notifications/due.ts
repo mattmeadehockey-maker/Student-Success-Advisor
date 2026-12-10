@@ -151,7 +151,7 @@ export function dueNotifications(i: DueInput): DueNotification[] {
         key: "canvas:stale",
         kind: "canvas",
         title: "The last Canvas sync failed",
-        body: "Check your Canvas link in Settings → Canvas & sync.",
+        body: "Check your Canvas link in Settings → School site.",
         href: "/settings/canvas",
       });
     } else if (age !== null && age >= CANVAS_STALE_DAYS) {
@@ -159,7 +159,7 @@ export function dueNotifications(i: DueInput): DueNotification[] {
         key: "canvas:stale",
         kind: "canvas",
         title: `Canvas hasn't synced in ${age} days`,
-        body: "Your grades may be out of date. Open Settings → Canvas & sync to sync now.",
+        body: "Your grades may be out of date. Open Settings → School site to sync now.",
         href: "/settings/canvas",
       });
     }

@@ -13,8 +13,7 @@ export default function ForgotPasswordPage() {
       </Suspense>
       <h1 className="mb-2 font-heading text-xl font-semibold">Forgot your password?</h1>
       <p className="mb-4 text-sm text-muted-foreground">
-        Enter the email you signed up with and we&apos;ll send a link to choose a new one. The email also reminds you of
-        your username.
+        Enter the email you signed up with and we&apos;ll send a link to choose a new one.
       </p>
       <ForgotPasswordForm />
     </>

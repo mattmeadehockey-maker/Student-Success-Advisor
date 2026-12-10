@@ -19,7 +19,7 @@ export type HostedKind = "chat" | "doc";
 export type HostedAllowance = { ok: true } | { ok: false; message: string };
 
 const FEATURE = { chat: "hosted-chat", doc: "hosted-doc" } as const;
-const OWN_KEY = "Add your own free Gemini key in Settings → AI key to keep going without limits.";
+const OWN_KEY = "Add your own free Google key in Settings → Advanced to keep going without limits.";
 
 const DAY_MS = 24 * 60 * 60_000;
 

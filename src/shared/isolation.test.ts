@@ -630,7 +630,8 @@ describe("first-run setup", () => {
   });
 
   it("the checklist starts at 0 of 4 for a new student and follows what they do", async () => {
-    expect(getSetupChecklist(me())).toMatchObject({ doneCount: 0 });
+    // Nothing found on a school site counts as done.
+    expect(getSetupChecklist(me())).toMatchObject({ doneCount: 1 });
     await updateTimeZone(null, fd({ timezone: "America/Chicago" }));
     saveGeminiKey(h.db, A.studentId, getSecretKey(), "AIzaSy-test-aaaaaaaaaaaaaaaaaaaaaaaa");
     h.db.update(syllabusDocs).set({ status: "confirmed" }).where(eq(syllabusDocs.id, A.docId)).run();
@@ -638,6 +639,7 @@ describe("first-run setup", () => {
     expect(list.steps.map((s) => [s.key, s.done])).toEqual([
       ["timezone", true],
       ["canvas", false],
+      ["found", true],
       ["syllabus", true],
     ]);
     storeCanvas(h.db, A.studentId, getSecretKey(), {

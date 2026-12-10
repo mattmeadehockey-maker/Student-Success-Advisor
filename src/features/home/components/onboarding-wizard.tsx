@@ -1,32 +1,51 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
-import { saveCanvasConnection, type SaveConnectionResult } from "@/features/data/canvas/actions";
+import { Check, FileText, Loader2 } from "lucide-react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { saveCanvasConnection, syncNow, type SaveConnectionResult } from "@/features/data/canvas/actions";
+import { CanvasKeySteps } from "@/features/data/canvas/components/canvas-key-steps";
+import { FoundCourses } from "@/features/data/canvas/components/found-courses";
 import { PLATFORMS, platformGuide, type PlatformId } from "@/features/data/canvas/platforms";
+import {
+  confirmSetupSyllabus,
+  fileSetupSyllabus,
+  uploadSetupSyllabus,
+  type SetupSyllabusCard,
+} from "@/features/courses/syllabus/actions";
+import { TranscriptUploadForm } from "@/features/data/transcript/components/upload-form";
 import {
   addCourseByHand,
   finishOnboarding,
-  getOnboardingSummary,
+  getSetupCourses,
+  saveOnboardingStep,
   saveWelcomeAnswers,
+  skipOnboarding,
+  takeClassmateSetup,
+  type SetupCourses,
 } from "@/features/home/onboarding-actions";
-import type { OnboardingSummary } from "@/features/home/lib/onboarding";
+import { SETUP_STEPS } from "@/features/home/lib/setup-steps";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { SecretInput } from "@/shared/ui/secret-input";
+import { nativeSelectClass } from "@/shared/ui/native-select";
 
-type Step = 0 | 1 | 2;
-const STEP_NAMES = ["About you", "Connect", "Done"] as const;
+/** 1–5: About you, School site, Courses, Grades, Past semesters. */
+type Step = 1 | 2 | 3 | 4 | 5;
 
-/** The quick setup for a new account: three screens over the app, each with Skip. */
+/** The quick setup for a new account: five short screens over the app. Every screen after the first can be skipped. */
 export function OnboardingWizard({
   firstName,
   lastName,
   school,
   guessedSchool = "",
   demo = false,
+  startAt = 1,
+  platform: savedPlatform = "canvas",
+  siteConnected = false,
+  scoresConnected = false,
+  aiReady = true,
 }: {
   firstName: string;
   lastName: string;
@@ -35,48 +54,54 @@ export function OnboardingWizard({
   guessedSchool?: string;
   /** In a demo, pasting a link is switched off (it would reach a real course site). */
   demo?: boolean;
+  /** The screen to open on: where the student stopped last time. */
+  startAt?: number;
+  platform?: PlatformId;
+  siteConnected?: boolean;
+  scoresConnected?: boolean;
+  /** Whether PDFs can be read for this account (the site's AI or the student's own key). */
+  aiReady?: boolean;
 }) {
-  const [step, setStep] = useState<Step>(0);
-  const [summary, setSummary] = useState<OnboardingSummary | null>(null);
+  const [step, setStep] = useState<Step>(() => Math.min(Math.max(startAt, 1), 5) as Step);
   const [closing, setClosing] = useState(false);
-  const router = useRouter();
+  const [platform, setPlatform] = useState<PlatformId>(savedPlatform);
+  const [connected, setConnected] = useState(siteConnected);
 
-  const leave = () => {
+  const go = useCallback((next: Step) => {
+    setStep(next);
+    void saveOnboardingStep(next);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const skip = () => {
+    setClosing(true);
+    startTransition(async () => {
+      await skipOnboarding(step);
+    });
+  };
+  const finish = () => {
     setClosing(true);
     startTransition(async () => {
       await finishOnboarding();
     });
-  };
-  /** Finishes the setup, then opens a page (the syllabus or transcript upload). */
-  const leaveTo = (href: string) => {
-    setClosing(true);
-    startTransition(async () => {
-      await finishOnboarding();
-      router.push(href);
-    });
-  };
-  const toDone = async () => {
-    setSummary(await getOnboardingSummary());
-    setStep(2);
   };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background" role="dialog" aria-label="Quick setup">
-      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-5 py-6">
+      <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 py-6">
         <div className="flex items-center justify-between gap-3">
           <ol className="flex flex-1 gap-1.5" aria-label="Progress">
-            {STEP_NAMES.map((n, i) => (
-              <li key={n} className="flex-1" aria-current={i === step ? "step" : undefined}>
-                <div className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
+            {SETUP_STEPS.map((n, i) => (
+              <li key={n} className="flex-1" aria-current={i + 1 === step ? "step" : undefined}>
+                <div className={cn("h-1.5 rounded-full", i + 1 <= step ? "bg-primary" : "bg-muted")} />
                 <span className="sr-only">{n}</span>
               </li>
             ))}
           </ol>
-          {step < 2 && (
+          {step > 1 && (
             <button
               type="button"
               disabled={closing}
-              onClick={leave}
+              onClick={skip}
               className="shrink-0 text-sm text-muted-foreground hover:text-foreground"
             >
               Skip for now
@@ -84,26 +109,62 @@ export function OnboardingWizard({
           )}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Step {step + 1} of 3 · {STEP_NAMES[step]}
+          Step {step} of {SETUP_STEPS.length} · {SETUP_STEPS[step - 1]}
         </p>
 
         <div className="flex flex-1 flex-col justify-center py-8">
-          {step === 0 && (
+          {step === 1 && (
             <Welcome
               firstName={firstName}
               lastName={lastName}
               school={school || guessedSchool}
               guessed={!school && !!guessedSchool}
-              onNext={() => setStep(1)}
+              onNext={() => go(2)}
             />
           )}
-          {step === 1 && <Connect onDone={toDone} demo={demo} />}
-          {step === 2 && <Finished summary={summary} busy={closing} onOpen={leave} onGo={leaveTo} />}
+          {step === 2 && (
+            <Connect
+              demo={demo}
+              platform={platform}
+              setPlatform={setPlatform}
+              connected={connected}
+              onDone={() => {
+                setConnected(true);
+                go(3);
+              }}
+              onByHand={() => go(3)}
+            />
+          )}
+          {step === 3 && <Courses onNext={() => go(4)} onBack={() => go(2)} />}
+          {step === 4 && (
+            <Grades
+              aiReady={aiReady}
+              canvas={platform === "canvas" && connected && !demo}
+              scoresConnected={scoresConnected}
+              onNext={() => go(5)}
+            />
+          )}
+          {step === 5 && <PastSemesters aiReady={aiReady} busy={closing} onFinish={finish} />}
         </div>
       </div>
     </div>
   );
 }
+
+function Heading({ title, sub, optional = false }: { title: string; sub: string; optional?: boolean }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {title}
+        {optional && <span className="ml-2 align-middle text-base font-medium text-muted-foreground">optional</span>}
+      </h1>
+      <p className="mt-2 text-muted-foreground">{sub}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 1. About you
 
 function Welcome({
   firstName,
@@ -129,26 +190,29 @@ function Welcome({
   }, [state, onNext]);
   return (
     <form action={action} className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Welcome. Let&apos;s get you set up.</h1>
-        <p className="mt-2 text-muted-foreground">Two minutes, and your grades and due dates are in one place.</p>
-      </div>
+      <Heading
+        title="Welcome. Let's set you up."
+        sub="About three minutes. You can skip anything after this screen and come back to it."
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="ob-first">First name</Label>
-          <Input id="ob-first" name="firstName" defaultValue={firstName} autoComplete="given-name" required />
+          <Input id="ob-first" name="firstName" defaultValue={firstName} autoComplete="given-name" required autoFocus />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ob-last">Last name</Label>
+          <Label htmlFor="ob-last">
+            Last name <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
           <Input id="ob-last" name="lastName" defaultValue={lastName} autoComplete="family-name" />
         </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="ob-school">School</Label>
-        <Input id="ob-school" name="school" defaultValue={school} placeholder="Where you study (optional)" />
-        {guessed && (
-          <p className="text-xs text-muted-foreground">Guessed from your email. Change it if it&apos;s wrong.</p>
-        )}
+        <Input id="ob-school" name="school" defaultValue={school} placeholder="Where you study" />
+        <p className="text-xs text-muted-foreground">
+          {guessed ? "Guessed from your email. Change it if it's wrong. " : ""}
+          It lets us use your school&apos;s grading rules and classmates&apos; course setups.
+        </p>
       </div>
       <input ref={tz} type="hidden" name="timezone" />
       {state && !state.ok && <p className="text-sm text-destructive">{state.message}</p>}
@@ -159,11 +223,28 @@ function Welcome({
   );
 }
 
-function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
+// ---------------------------------------------------------------------------
+// 2. School site
+
+function Connect({
+  demo,
+  platform,
+  setPlatform,
+  connected,
+  onDone,
+  onByHand,
+}: {
+  demo: boolean;
+  platform: PlatformId;
+  setPlatform: (p: PlatformId) => void;
+  connected: boolean;
+  onDone: () => void;
+  onByHand: () => void;
+}) {
   const [demoNote, setDemoNote] = useState(false);
-  const [platform, setPlatform] = useState<PlatformId>("canvas");
-  const [manual, setManual] = useState(false);
   const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
+  const [retrying, startRetry] = useAsyncPending();
+  const [retryError, setRetryError] = useState<string | null>(null);
   const guide = platformGuide(platform);
 
   const fired = useRef(false);
@@ -183,37 +264,51 @@ function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
     const fd = new FormData(e.currentTarget);
     startTransition(() => action(fd));
   };
+  const retry = () =>
+    startRetry(async () => {
+      setRetryError(null);
+      const r = await syncNow();
+      if (r.ok) onDone();
+      else setRetryError(r.message);
+    });
 
-  if (manual) return <ByHand onBack={() => setManual(false)} onDone={onDone} />;
+  // Saved, but the first look at the link failed: the link is kept, so offer a second try or the way around it.
+  const savedButFailed = state && !state.ok && state.saved;
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Connect your course site</h1>
-        <p className="mt-2 text-muted-foreground">
-          Paste the calendar link from your course site and every course and due date comes in.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          The link covers this term only. Earlier terms and their final grades come from your transcript, which you can
-          add later.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Your course site">
-        {PLATFORMS.map((p) => (
+      <Heading title="Connect your school site" sub="One link brings in every course and due date for this term." />
+      {connected && !state && (
+        <p className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+          <Check className="size-4 text-primary" aria-hidden /> Your school site is already connected.
           <button
-            key={p.id}
             type="button"
-            role="radio"
-            aria-checked={p.id === platform}
-            onClick={() => setPlatform(p.id)}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm",
-              p.id === platform ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground",
-            )}
+            onClick={onDone}
+            className="ml-auto font-medium text-primary underline-offset-4 hover:underline"
           >
-            {p.label}
+            Continue
           </button>
-        ))}
+        </p>
+      )}
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Which site does your school use?</p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Your school site">
+          {PLATFORMS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={p.id === platform}
+              onClick={() => setPlatform(p.id)}
+              className={cn(
+                "min-h-9 rounded-full border px-3.5 py-1.5 text-sm",
+                p.id === platform ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground",
+              )}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
       <ol className="list-decimal space-y-1.5 pl-5 text-sm">
         {guide.steps.map((s) => (
@@ -223,7 +318,7 @@ function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
       <form onSubmit={submit} className="space-y-3">
         <input type="hidden" name="platform" value={platform} />
         <div className="space-y-1.5">
-          <Label htmlFor="ob-feed">Calendar link</Label>
+          <Label htmlFor="ob-feed">Your calendar link</Label>
           <Input
             id="ob-feed"
             name="feedUrl"
@@ -233,11 +328,32 @@ function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
             className="font-mono text-xs"
           />
         </div>
-        {state && !state.ok && <p className="text-sm text-destructive">{state.message}</p>}
+        {state && !state.ok && !state.saved && <p className="text-sm text-destructive">{state.message}</p>}
+        {savedButFailed && (
+          <div
+            role="alert"
+            className="space-y-2 rounded-lg border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+          >
+            <p className="font-medium">We saved your link but couldn&apos;t read it just now.</p>
+            <p>
+              Your school&apos;s site may be slow. Try again, or add your courses by hand and we&apos;ll keep checking
+              the link.
+            </p>
+            {retryError && <p className="text-destructive">{retryError}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={retry} disabled={retrying}>
+                {retrying && <Loader2 className="size-4 animate-spin" aria-hidden />} Try again
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={onByHand}>
+                Add courses by hand
+              </Button>
+            </div>
+          </div>
+        )}
         {demoNote && (
           <p role="status" className="text-sm text-muted-foreground">
-            This is the demo, so linking a course site is switched off. In your own account this brings in your courses
-            and due dates. Try &ldquo;I&apos;ll add my courses by hand&rdquo; below.
+            This is the demo, so connecting a school site is switched off. In your own account this brings in your
+            courses and due dates. Try &ldquo;Add courses by hand&rdquo; below.
           </p>
         )}
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
@@ -251,17 +367,157 @@ function Connect({ onDone, demo }: { onDone: () => void; demo: boolean }) {
         </Button>
       </form>
       <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm">
-        <button
-          type="button"
-          onClick={() => setManual(true)}
-          className="text-primary underline-offset-4 hover:underline"
-        >
-          I&apos;ll add my courses by hand
+        <button type="button" onClick={onByHand} className="text-primary underline-offset-4 hover:underline">
+          No school site? Add courses by hand
         </button>
         {/* A plain link: it starts a demo, so it must not be prefetched. */}
         <a href="/demo?peek=1" className="text-muted-foreground underline-offset-4 hover:underline">
-          Look around a demo first
+          See a demo first
         </a>
+      </div>
+    </div>
+  );
+}
+
+/** A pending flag around one async call (the Connect screen's Try again). */
+function useAsyncPending() {
+  const [pending, setPending] = useState(false);
+  const start = (fn: () => Promise<void>) => {
+    setPending(true);
+    void fn().finally(() => setPending(false));
+  };
+  return [pending, start] as const;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Courses
+
+function Courses({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
+  const [data, setData] = useState<SetupCourses | null>(null);
+  const [handled, setHandled] = useState<Record<string, "used" | "no">>({});
+  const [byHand, setByHand] = useState(false);
+  const load = useCallback(() => {
+    void getSetupCourses().then(setData);
+  }, []);
+  useEffect(load, [load]);
+
+  if (!data)
+    return (
+      <p className="flex items-center gap-2 text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" aria-hidden /> Looking for your courses…
+      </p>
+    );
+
+  if (data.found.length > 0)
+    return (
+      <div className="space-y-5">
+        <Heading
+          title={`We found ${data.found.length} course${data.found.length === 1 ? "" : "s"}`}
+          sub="Untick anything that isn't a class you're taking this term."
+        />
+        <FoundCourses found={data.found} onAdded={load} />
+      </div>
+    );
+
+  if (data.courses.length === 0 || byHand)
+    return (
+      <ByHand
+        onDone={() => {
+          setByHand(false);
+          load();
+        }}
+        onBack={data.courses.length === 0 ? onBack : () => setByHand(false)}
+      />
+    );
+
+  const offers = data.offers.filter((o) => !handled[o.courseId]);
+  return (
+    <div className="space-y-5">
+      <Heading
+        title="Your courses are in"
+        sub={`${data.courses.length} course${data.courses.length === 1 ? "" : "s"}${
+          data.dueDates > 0 ? ` and ${data.dueDates} due date${data.dueDates === 1 ? "" : "s"}` : ""
+        }. Change names, credits and goals any time in Gradebook.`}
+      />
+      <ul className="divide-y rounded-xl border bg-card text-sm">
+        {data.courses.map((c) => (
+          <li key={c.id} className="flex items-baseline gap-2 px-4 py-2.5">
+            <span className="font-medium">{c.code}</span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{c.name}</span>
+            {handled[c.id] === "used" && (
+              <span className="text-xs font-medium text-primary">Classmate&apos;s setup</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {offers.map((o) => (
+        <ClassmateOffer
+          key={o.courseId}
+          code={o.code}
+          summary={o.summary}
+          confirmed={o.confirmed}
+          onUse={async () => {
+            const r = await takeClassmateSetup(o.courseId);
+            setHandled((h) => ({ ...h, [o.courseId]: r.ok ? "used" : "no" }));
+          }}
+          onSkip={() => setHandled((h) => ({ ...h, [o.courseId]: "no" }))}
+        />
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setByHand(true)}
+          className="text-sm text-primary underline-offset-4 hover:underline"
+        >
+          Add another course by hand
+        </button>
+        <Button type="button" size="lg" onClick={onNext}>
+          Continue
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ClassmateOffer({
+  code,
+  summary,
+  confirmed,
+  onUse,
+  onSkip,
+}: {
+  code: string;
+  summary: string;
+  confirmed: number;
+  onUse: () => Promise<void>;
+  onSkip: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="space-y-3 rounded-xl border border-primary/25 bg-accent p-4">
+      <div>
+        <p className="font-medium">
+          {confirmed > 1 ? `${confirmed} classmates` : "A classmate"} already set up {code} for this term.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Use their grading breakdown so you don&apos;t need that syllabus: {summary}.
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void onUse().finally(() => setBusy(false));
+          }}
+        >
+          Use it
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onSkip} disabled={busy}>
+          No thanks
+        </Button>
       </div>
     </div>
   );
@@ -280,12 +536,10 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
   }, [state]);
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Add your courses</h1>
-        <p className="mt-2 text-muted-foreground">
-          One at a time. You can type in grades as you get them, or add a syllabus later.
-        </p>
-      </div>
+      <Heading
+        title="Add your courses"
+        sub="One at a time. You can type in grades as you get them, or add a syllabus on the next screen."
+      />
       <form
         ref={formRef}
         action={action}
@@ -335,68 +589,292 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
   );
 }
 
-function Finished({
-  summary,
-  busy,
-  onOpen,
-  onGo,
+// ---------------------------------------------------------------------------
+// 4. Grades: syllabi, then (Canvas) scores
+
+function Grades({
+  aiReady,
+  canvas,
+  scoresConnected,
+  onNext,
 }: {
-  summary: OnboardingSummary | null;
-  busy: boolean;
-  onOpen: () => void;
-  onGo: (href: string) => void;
+  aiReady: boolean;
+  canvas: boolean;
+  scoresConnected: boolean;
+  onNext: () => void;
 }) {
-  const n = summary?.courses.length ?? 0;
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          {summary === null ? "One moment…" : n > 0 ? "You're all set." : "You're connected."}
-        </h1>
-        {summary && (
-          <p className="mt-2 text-muted-foreground">
-            {n > 0
-              ? `We found ${n} course${n === 1 ? "" : "s"}${summary.dueDates > 0 ? ` and ${summary.dueDates} due date${summary.dueDates === 1 ? "" : "s"}` : ""}.`
-              : "Your courses show up after the first sync, usually within a minute."}
-          </p>
-        )}
+      <Heading
+        title="Make your grades exact"
+        optional
+        sub="Your syllabus says how each course is graded. Drop them all at once and we'll match each to its course."
+      />
+      {aiReady ? (
+        <SyllabusDrop />
+      ) : (
+        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          Reading syllabi isn&apos;t switched on for this site yet. You can type each course&apos;s breakdown in
+          Gradebook instead.
+        </p>
+      )}
+      {canvas && <ScoresBlock connected={scoresConnected} />}
+      <div className="flex justify-end">
+        <Button type="button" size="lg" onClick={onNext}>
+          Continue
+        </Button>
       </div>
-      {summary && n > 0 && (
-        <ul className="divide-y rounded-lg border bg-card text-sm">
-          {summary.courses.slice(0, 8).map((c) => (
-            <li key={c.code + c.name} className="flex items-baseline gap-2 px-4 py-2.5">
-              <span className="font-medium">{c.code}</span>
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">{c.name}</span>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => onGo(`/settings/uploads?course=${c.id}#upload`)}
-                className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
-              >
-                Add syllabus
-              </button>
+    </div>
+  );
+}
+
+type Row = { key: string; file: string } & (
+  | { kind: "reading" }
+  | { kind: "error"; message: string }
+  | { kind: "card"; card: SetupSyllabusCard; busy?: boolean; review?: string; note?: string }
+);
+
+function SyllabusDrop() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [courses, setCourses] = useState<{ id: string; code: string; name: string }[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    void getSetupCourses().then((d) => setCourses(d.courses));
+  }, []);
+
+  const update = (key: string, row: Partial<Row>) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? ({ ...r, ...row } as Row) : r)));
+
+  const take = async (files: File[]) => {
+    const pdfs = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    const added = pdfs.map((f, i) => ({ key: `${Date.now()}-${i}`, file: f.name, kind: "reading" as const }));
+    setRows((rs) => [...rs, ...added]);
+    // One at a time: each reading is a call to the AI, and the site counts them.
+    for (const [i, f] of pdfs.entries()) {
+      const fd = new FormData();
+      fd.set("file", f);
+      const r = await uploadSetupSyllabus(fd);
+      update(added[i].key, "error" in r ? { kind: "error", message: r.error } : { kind: "card", card: r });
+    }
+  };
+
+  const confirm = async (row: Extract<Row, { kind: "card" }>) => {
+    update(row.key, { busy: true });
+    const r = await confirmSetupSyllabus(row.card.docId);
+    if ("error" in r) update(row.key, { busy: false, note: r.error, review: r.review });
+    else update(row.key, { busy: false, card: r });
+  };
+  const file = async (row: Extract<Row, { kind: "card" }>, courseId: string) => {
+    if (!courseId) return;
+    update(row.key, { busy: true });
+    const r = await fileSetupSyllabus(row.card.docId, courseId);
+    if ("error" in r) update(row.key, { busy: false, note: r.error });
+    else update(row.key, { busy: false, card: r });
+  };
+
+  return (
+    <div className="space-y-3">
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          void take([...e.dataTransfer.files]);
+        }}
+        className={cn(
+          "flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center text-sm",
+          dragging ? "border-primary bg-primary/5" : "border-primary/30 bg-accent/50 hover:bg-accent",
+        )}
+      >
+        <FileText className="size-6 text-primary" aria-hidden />
+        <span className="font-medium">Drop your syllabus PDFs here, or click to choose</span>
+        <span className="text-xs text-muted-foreground">
+          Several at once is fine. Each takes under a minute to read.
+        </span>
+        <input
+          ref={input}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          className="sr-only"
+          onChange={(e) => {
+            void take([...(e.currentTarget.files ?? [])]);
+            e.currentTarget.value = "";
+          }}
+        />
+      </label>
+      {rows.length > 0 && (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.key} className="rounded-xl border bg-card p-3 text-sm">
+              {r.kind === "reading" && (
+                <p className="flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" aria-hidden /> Reading {r.file}…
+                </p>
+              )}
+              {r.kind === "error" && (
+                <p className="text-destructive">
+                  {r.file}: {r.message}
+                </p>
+              )}
+              {r.kind === "card" && <SyllabusCardRow row={r} courses={courses} onConfirm={confirm} onFile={file} />}
             </li>
           ))}
         </ul>
       )}
-      {summary && (
-        <p className="text-sm text-muted-foreground">
-          A syllabus makes every grade exact (weights, dropped scores, exam dates). Optional, and you can do it any
-          time.{" "}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onGo("/settings/uploads#upload")}
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            Add your transcript
-          </button>{" "}
-          to bring in earlier semesters.
+    </div>
+  );
+}
+
+function SyllabusCardRow({
+  row,
+  courses,
+  onConfirm,
+  onFile,
+}: {
+  row: Extract<Row, { kind: "card" }>;
+  courses: { id: string; code: string; name: string }[];
+  onConfirm: (row: Extract<Row, { kind: "card" }>) => void;
+  onFile: (row: Extract<Row, { kind: "card" }>, courseId: string) => void;
+}) {
+  const c = row.card;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="min-w-0 flex-1 basis-64 space-y-0.5">
+        <p className="font-medium">
+          {c.state === "pick"
+            ? "Which course is this?"
+            : c.state === "failed"
+              ? "Couldn't read this one"
+              : c.courseCode}
+          {c.state === "read" && <span className="ml-2 text-xs font-normal text-muted-foreground">matched</span>}
         </p>
+        <p className="text-muted-foreground">{c.summary}</p>
+        <p className="truncate text-xs text-muted-foreground">{c.file}</p>
+        {row.note && <p className="text-xs text-amber-700 dark:text-amber-300">{row.note}</p>}
+      </div>
+      {c.state === "read" && !row.review && (
+        <div className="flex gap-2">
+          <Button type="button" size="sm" disabled={row.busy} onClick={() => onConfirm(row)}>
+            {row.busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Looks right
+          </Button>
+          <a href={`/syllabus/${c.docId}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+            Fix
+          </a>
+        </div>
       )}
-      <Button type="button" size="lg" className="w-full" onClick={onOpen} disabled={busy || summary === null}>
-        Open my Advisor
-      </Button>
+      {row.review && (
+        <a href={row.review} className={buttonVariants({ size: "sm", variant: "outline" })}>
+          Open the full check
+        </a>
+      )}
+      {c.state === "pick" && (
+        <select
+          aria-label={`Course for ${c.file}`}
+          className={cn(nativeSelectClass, "w-48")}
+          defaultValue=""
+          disabled={row.busy}
+          onChange={(e) => onFile(row, e.currentTarget.value)}
+        >
+          <option value="" disabled>
+            Pick a course
+          </option>
+          {courses.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.code}
+            </option>
+          ))}
+        </select>
+      )}
+      {c.state === "saved" && (
+        <span className="flex items-center gap-1 text-sm font-medium text-primary">
+          <Check className="size-4" aria-hidden /> Saved
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ScoresBlock({ connected }: { connected: boolean }) {
+  const [state, action, pending] = useActionState(saveCanvasConnection, null as SaveConnectionResult | null);
+  const done = connected || state?.ok;
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
+  if (done)
+    return (
+      <p className="flex items-center gap-2 rounded-xl border bg-card p-4 text-sm">
+        <Check className="size-4 text-primary" aria-hidden /> Your Canvas scores come in by themselves.
+      </p>
+    );
+  return (
+    <details className="group rounded-xl border bg-card p-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+        <span>
+          <span className="block font-medium">Bring in your scores too</span>
+          <span className="block text-xs text-muted-foreground">
+            Canvas only · optional · about 2 minutes. Without it you type scores in yourself.
+          </span>
+        </span>
+        <span className="text-xl text-primary group-open:hidden" aria-hidden>
+          +
+        </span>
+        <span className="hidden text-xl text-primary group-open:inline" aria-hidden>
+          −
+        </span>
+      </summary>
+      <form onSubmit={submit} className="mt-4 space-y-3" autoComplete="off">
+        <CanvasKeySteps />
+        <input type="hidden" name="platform" value="canvas" />
+        <div className="space-y-1.5">
+          <Label htmlFor="ob-key">Canvas key</Label>
+          <SecretInput id="ob-key" name="token" placeholder="Paste the code from Canvas" />
+          <p className="text-xs text-muted-foreground">
+            We only use it to read your scores and how each course is graded. It&apos;s stored encrypted, and you can
+            remove it any time. Some schools switch this off; if you can&apos;t find the button, skip it.
+          </p>
+        </div>
+        {state && !state.ok && <p className="text-sm text-destructive">{state.message}</p>}
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden />} Connect scores
+        </Button>
+      </form>
+    </details>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 5. Earlier semesters
+
+function PastSemesters({ aiReady, busy, onFinish }: { aiReady: boolean; busy: boolean; onFinish: () => void }) {
+  return (
+    <div className="space-y-5">
+      <Heading
+        title="Earlier semesters"
+        optional
+        sub="Not a first-year? Add your unofficial transcript and we'll fill in past semesters and your overall GPA. We read it and don't keep the file."
+      />
+      {aiReady && (
+        // Uploading opens the transcript check, so the setup is finished first.
+        <div onSubmitCapture={() => void finishOnboarding()} className="rounded-xl border bg-card p-4">
+          <TranscriptUploadForm disabled={busy} />
+        </div>
+      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button type="button" variant="outline" size="lg" onClick={onFinish} disabled={busy}>
+          Skip, I&apos;m a first-year
+        </Button>
+        <Button type="button" size="lg" onClick={onFinish} disabled={busy}>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Open my Advisor"}
+        </Button>
+      </div>
     </div>
   );
 }

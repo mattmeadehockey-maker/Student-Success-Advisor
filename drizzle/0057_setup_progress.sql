@@ -1,0 +1,2 @@
+ALTER TABLE `students` ADD `onboarding_step` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+UPDATE `students` SET `onboarding_done_at` = NULL, `setup_hidden` = 0 WHERE `id` IN (SELECT `student_id` FROM `accounts`) AND NOT EXISTS (SELECT 1 FROM `courses` WHERE `courses`.`student_id` = `students`.`id`) AND NOT EXISTS (SELECT 1 FROM `syllabus_docs` WHERE `syllabus_docs`.`student_id` = `students`.`id`) AND NOT EXISTS (SELECT 1 FROM `transcript_imports` WHERE `transcript_imports`.`student_id` = `students`.`id`);

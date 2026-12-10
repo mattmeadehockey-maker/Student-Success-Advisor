@@ -86,3 +86,36 @@ export function validateSignUp(input: SignUpInput): SignUpCheck {
         },
       };
 }
+
+export type EmailSignUpCheck =
+  | { ok: true; value: { email: string; password: string } }
+  | { ok: false; errors: Partial<Record<SignUpField, string>> };
+
+/** The sign-up form: just an email and a password. The name is asked for in the quick setup. */
+export function validateEmailSignUp(input: { email: string; password: string }): EmailSignUpCheck {
+  const errors: Partial<Record<SignUpField, string>> = {};
+  const email = input.email.trim();
+  if (email.length > 254 || !EMAIL.test(email)) errors.email = "Enter a valid email address.";
+  if (input.password.length < PASSWORD_MIN) errors.password = `Use at least ${PASSWORD_MIN} characters.`;
+  else if (input.password.length > PASSWORD_MAX) errors.password = `Use at most ${PASSWORD_MAX} characters.`;
+  else if (input.password.trim().toLowerCase() === email.toLowerCase())
+    errors.password = "Your password can't be your email.";
+  return Object.keys(errors).length > 0
+    ? { ok: false, errors }
+    : { ok: true, value: { email, password: input.password } };
+}
+
+/**
+ * A username made from an email address ("alex.rivera@babson.edu" → "alex.rivera"), for accounts that sign up with
+ * an email only. Always valid: allowed characters, at least USERNAME_MIN long and room left for a number on the end.
+ */
+export function usernameFromEmail(email: string): string {
+  const local = email.trim().split("@")[0] ?? "";
+  let base = local
+    .replace(/[^A-Za-z0-9_.-]+/g, "")
+    .replace(/^[.-]+|[.-]+$/g, "")
+    .toLowerCase();
+  base = base.slice(0, USERNAME_MAX - 4);
+  while (base.length < USERNAME_MIN) base += "0";
+  return base;
+}

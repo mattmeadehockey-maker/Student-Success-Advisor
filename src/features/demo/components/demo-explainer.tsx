@@ -16,7 +16,7 @@ interface Explainer {
 function explainerFor(path: string): Explainer | null {
   if (path.startsWith("/settings/canvas"))
     return {
-      title: "Canvas & sync",
+      title: "School site",
       description: "Link your course site once and your due dates (and your scores) come in by themselves.",
       heading: "What you would do here",
       points: [

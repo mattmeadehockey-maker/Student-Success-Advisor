@@ -12,7 +12,7 @@ import type { CanvasConfig } from "./sync";
 export type CanvasConfigSource = "settings" | "env" | "none";
 
 /**
- * The Canvas connection to use for a student: what they saved in Settings → Canvas & sync. Before anyone has
+ * The Canvas connection to use for a student: what they saved in Settings → School site. Before anyone has
  * saved one, the first account (the person who set the app up) falls back to CANVAS_* in .env.local, so
  * an existing setup keeps working; other accounts never see those values.
  */

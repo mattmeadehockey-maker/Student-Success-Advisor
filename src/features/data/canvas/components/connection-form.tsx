@@ -21,6 +21,7 @@ import {
   saveCanvasConnection,
   type SaveConnectionResult,
 } from "@/features/data/canvas/actions";
+import { CanvasKeySteps } from "@/features/data/canvas/components/canvas-key-steps";
 import { cn } from "@/shared/lib/utils";
 import { PLATFORMS, platformGuide, type PlatformId } from "@/features/data/canvas/platforms";
 
@@ -105,7 +106,7 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
       </fieldset>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">2. Find your calendar feed link</h3>
+        <h3 className="text-sm font-medium">2. Find your calendar link</h3>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
           {guide.steps.map((step) => (
             <li key={step}>{step}</li>
@@ -135,41 +136,43 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
         onRemove={() => remove("icsUrl")}
         busy={busy}
         placeholder={view.feedSet ? "Paste a new link to replace it" : guide.example}
-        help="We read your due dates from this link. It is stored encrypted and never shown again."
+        help="We read your courses and due dates from this link. It is stored encrypted and never shown again."
       />
 
       {isCanvas && (
         <details className="rounded-md border px-3 py-2" open={view.tokenSet || !!view.siteHost}>
-          <summary className="cursor-pointer text-sm font-medium">Add your Canvas scores (optional)</summary>
+          <summary className="cursor-pointer text-sm font-medium">Bring in your scores too (optional)</summary>
           <div className="mt-3 space-y-4">
-            <Field
-              id={`${uid}-site`}
-              name="siteUrl"
-              label="Canvas address"
-              set={!!view.siteHost}
-              setLabel={view.siteHost ? `Saved (${view.siteHost})` : "Saved"}
-              onRemove={() => remove("baseUrl")}
-              busy={busy}
-              placeholder={view.siteHost ? "Paste a new address to replace it" : "https://yourschool.instructure.com"}
-              help="Only needed together with a token. Copy it from your browser's address bar while you're in Canvas."
-            />
+            <p className="text-xs text-muted-foreground">
+              About two minutes. Without it you type scores in yourself. Some schools switch this off; if you can&apos;t
+              find the button, skip it.
+            </p>
+            <CanvasKeySteps />
             <Field
               id={`${uid}-token`}
               name="token"
-              label="Access token"
+              label="Canvas key"
               secret
               set={view.tokenSet}
               setLabel="Saved"
               onRemove={() => remove("token")}
               busy={busy}
-              placeholder={view.tokenSet ? "Paste a new token to replace it" : "Paste a token"}
-              help={
-                <>
-                  Adds your scores and each course&apos;s assignment groups. In Canvas: your picture → <b>Settings</b> →{" "}
-                  <b>New Access Token</b>. It can do what you can do in Canvas, so treat it like a password.
-                </>
-              }
+              placeholder={view.tokenSet ? "Paste a new code to replace it" : "Paste the code from Canvas"}
+              help="We only use it to read your scores and how each course is graded. It's stored encrypted; remove it here any time."
             />
+            {(!view.feedSet || !!view.siteHost) && (
+              <Field
+                id={`${uid}-site`}
+                name="siteUrl"
+                label="Your Canvas web address"
+                set={!!view.siteHost}
+                setLabel={view.siteHost ? `Saved (${view.siteHost})` : "Saved"}
+                onRemove={() => remove("baseUrl")}
+                busy={busy}
+                placeholder={view.siteHost ? "Paste a new address to replace it" : "https://yourschool.instructure.com"}
+                help="Only needed if you didn't paste a calendar link above. Copy it from your browser's address bar while you're in Canvas."
+              />
+            )}
           </div>
         </details>
       )}
@@ -177,7 +180,7 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={busy}>
           {pending && <Loader2 className="animate-spin" aria-hidden />}
-          {pending ? "Saving and syncing…" : "Save and sync"}
+          {pending ? "Saving and checking…" : "Save"}
         </Button>
         {any && (
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => remove("all")}>
@@ -187,8 +190,7 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
         <Message result={pending ? null : (removed ?? state)} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Saved links and tokens are encrypted on the server and never shown here again. Leave a box empty to keep what is
-        saved.
+        Saved links and keys are encrypted and never shown here again. Leave a box empty to keep what is saved.
       </p>
     </form>
   );

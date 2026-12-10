@@ -10,13 +10,13 @@ import { buttonVariants } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { GoogleDataNote } from "@/shared/gemini/google-data-note";
 
-export const metadata: Metadata = { title: "AI key" };
+export const metadata: Metadata = { title: "Your own AI key" };
 
 export default function AiKeyPage() {
   return (
     <SettingsScreen
-      title="AI key"
-      description="Your own free Gemini key powers the Advisor and reads the PDFs you upload. It's stored encrypted and used only for your account."
+      title="Your own AI key"
+      description="The Advisor and syllabus reading run on Google's Gemini AI. Your account includes some each day; your own free Google key removes the limits."
     >
       <Suspense fallback={<Loading label="your key" />}>
         <KeyCard />

@@ -26,7 +26,7 @@ export const PROCESSORS: readonly Processor[] = [
   },
   {
     name: "Google Gemini",
-    role: "reads your PDFs and writes Advisor answers, only with your own key",
+    role: "reads your PDFs and writes Advisor answers, with the site's key or your own if you add one",
     receives:
       "Your Advisor questions, the grade details and notes needed to answer them, and any PDF you upload. Google's own terms apply to it.",
   },

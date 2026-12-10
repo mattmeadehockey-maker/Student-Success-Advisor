@@ -328,11 +328,11 @@ describe("the sign-in action", () => {
 });
 
 describe("names at sign-up", () => {
-  it("refuses a sign-up without a name", async () => {
+  it("refuses a sign-up without an email (the name is asked for in the setup)", async () => {
     const fd = signUpForm("nameless");
-    fd.set("firstName", "");
+    fd.set("email", "");
     const r = await signUp(null, fd);
-    expect(r?.fields?.firstName).toBeTruthy();
+    expect(r?.fields?.email).toBeTruthy();
     expect(countAccounts(h.db)).toBe(0);
   });
 
@@ -356,5 +356,53 @@ describe("names at sign-up", () => {
     setStudentName(h.db, b.studentId, "Bea", "Lee");
     expect(h.db.select().from(students).where(eq(students.id, a.studentId)).get()?.lastName).toBeNull();
     expect(h.db.select().from(students).where(eq(students.id, b.studentId)).get()).toMatchObject({ name: "Bea Lee" });
+  });
+});
+
+describe("email-only sign-up and email sign-in", () => {
+  it("makes the username from the email, unique, and signs in with either", SLOW, async () => {
+    await addAccount("owner");
+    process.env.ALLOW_SIGNUPS = "open";
+    const first = form({ email: "Alex.Rivera@babson.edu", password: "password-1" });
+    await expect(signUp(null, first)).rejects.toThrow("NEXT_REDIRECT");
+    const second = form({ email: "alex.rivera@other.edu", password: "password-1" });
+    await expect(signUp(null, second)).rejects.toThrow("NEXT_REDIRECT");
+    const names = h.db
+      .select({ u: accounts.username })
+      .from(accounts)
+      .all()
+      .map((r) => r.u);
+    expect(names).toEqual(expect.arrayContaining(["alex.rivera", "alex.rivera2"]));
+
+    await expect(signIn(null, form({ username: "ALEX.RIVERA@babson.edu", password: "password-1" }))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    await expect(signIn(null, form({ username: "alex.rivera2", password: "password-1" }))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(await signIn(null, form({ username: "alex.rivera@babson.edu", password: "wrong-pass" }))).toMatchObject({
+      message: "Wrong email or password.",
+    });
+    delete process.env.ALLOW_SIGNUPS;
+  });
+
+  it("refuses a short password and a taken email", async () => {
+    await addAccount("owner");
+    process.env.ALLOW_SIGNUPS = "open";
+    expect((await signUp(null, form({ email: "a@b.edu", password: "short" })))?.fields?.password).toBeTruthy();
+    expect((await signUp(null, form({ email: "owner@example.com", password: "password-1" })))?.fields?.email).toBe(
+      "An account with that email already exists.",
+    );
+    delete process.env.ALLOW_SIGNUPS;
+  });
+});
+
+describe("usernameFromEmail", () => {
+  it("keeps the allowed part of the address and pads short ones", async () => {
+    const { usernameFromEmail } = await import("./validate");
+    expect(usernameFromEmail("Alex.Rivera+x@babson.edu")).toBe("alex.riverax");
+    expect(usernameFromEmail("jo@x.com")).toBe("jo0");
+    expect(usernameFromEmail("..@x.com")).toBe("000");
+    expect(usernameFromEmail(`${"a".repeat(60)}@x.com`).length).toBeLessThanOrEqual(28);
   });
 });

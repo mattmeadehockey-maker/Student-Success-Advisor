@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -29,16 +29,25 @@ function Note({ state }: { state: FlowState }) {
 
 const linkClass = "font-medium text-foreground underline underline-offset-4";
 
-/** On /verify-email: send the link again, or fix the address. */
-export function VerifyEmailActions() {
+/**
+ * On /verify-email: send the link again, or fix the address. Sending again waits a minute at first, since the email
+ * often just takes a moment and a second one only adds to the wait.
+ */
+export function VerifyEmailActions({ waitSeconds = 60 }: { waitSeconds?: number }) {
   const [resent, resend, resending] = useActionState<FlowState>(resendVerification, null);
   const [changed, change, changing] = useActionState<FlowState, FormData>(changeSignupEmail, null);
   const [editing, setEditing] = useState(false);
+  const [left, setLeft] = useState(waitSeconds);
+  useEffect(() => {
+    if (left <= 0) return;
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
   return (
     <div className="space-y-4">
       <form action={resend} className="space-y-2">
-        <Button type="submit" variant="outline" className="w-full" disabled={resending}>
-          {resending ? "Sending…" : "Send the link again"}
+        <Button type="submit" variant="outline" className="w-full" disabled={resending || left > 0}>
+          {resending ? "Sending…" : left > 0 ? `Didn't get it? Send again in ${left}s` : "Send the link again"}
         </Button>
         <Note state={resent} />
       </form>

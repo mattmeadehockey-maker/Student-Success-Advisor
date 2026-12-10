@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { signIn, signUp, type AuthState } from "@/shared/auth/actions";
-import { NAME_MAX, PASSWORD_MIN } from "@/shared/auth/validate";
+import { PASSWORD_MIN } from "@/shared/auth/validate";
 
 /** Submits without React's automatic form reset, so a mistake doesn't wipe what was typed. */
 function submitWithoutReset(action: (fd: FormData) => void) {
@@ -53,25 +53,78 @@ function Field({
   );
 }
 
+/** A password box with a Show / Hide button, so nobody needs to type it twice. */
+function PasswordField({
+  id,
+  error,
+  hint,
+  autoComplete,
+}: {
+  id: string;
+  error?: string;
+  hint?: string;
+  autoComplete: string;
+}) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>Password</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          name={id}
+          type={shown ? "text" : "password"}
+          required
+          autoComplete={autoComplete}
+          className="pr-16"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        />
+        <button
+          type="button"
+          onClick={() => setShown((v) => !v)}
+          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+          aria-label={shown ? "Hide password" : "Show password"}
+          aria-pressed={shown}
+        >
+          {shown ? "Hide" : "Show"}
+        </button>
+      </div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SignInForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, null);
   return (
     <form onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
       <Field
         id="username"
-        label="Username"
+        label="Email"
+        hint="Or your username, if you made one before."
         autoComplete="username"
+        inputMode="email"
         autoFocus
         autoCapitalize="none"
         spellCheck={false}
+        defaultValue={state?.values?.username}
       />
-      <Field id="password" label="Password" type="password" autoComplete="current-password" />
+      <PasswordField id="password" autoComplete="current-password" />
       <p className="-mt-2 text-right text-xs">
         <Link
           href="/forgot-password"
           className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          Forgot password or username?
+          Forgot your password?
         </Link>
       </p>
       {state?.message && (
@@ -111,43 +164,24 @@ export function SignUpForm({ needsInvite = false, inviteCode }: { needsInvite?: 
         />
       )}
       {!needsInvite && inviteCode && <input type="hidden" name="invite" value={inviteCode} />}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          id="firstName"
-          label="First name"
-          error={f.firstName}
-          autoComplete="given-name"
-          maxLength={NAME_MAX}
-          autoFocus={!needsInvite || Boolean(inviteCode)}
-        />
-        <Field id="lastName" label="Last name" error={f.lastName} autoComplete="family-name" maxLength={NAME_MAX} />
-      </div>
-      <Field
-        id="username"
-        label="Username"
-        error={f.username}
-        hint="3 to 32 letters, numbers, dots, dashes or underscores. You sign in with this."
-        autoComplete="username"
-        autoCapitalize="none"
-        spellCheck={false}
-      />
       <Field
         id="email"
         label="Email"
         type="email"
         error={f.email}
-        hint="We'll send a link to confirm it before you can start."
+        hint="Your school email works best. We'll send a link to confirm it; it can take a minute to arrive."
         autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        autoFocus={!needsInvite || Boolean(inviteCode)}
+        defaultValue={state?.values?.email}
       />
-      <Field
+      <PasswordField
         id="password"
-        label="Password"
-        type="password"
         error={f.password}
         hint={`At least ${PASSWORD_MIN} characters.`}
         autoComplete="new-password"
       />
-      <Field id="confirm" label="Confirm password" type="password" error={f.confirm} autoComplete="new-password" />
       {state?.message && (
         <p role="alert" className="text-sm text-destructive">
           {state.message}

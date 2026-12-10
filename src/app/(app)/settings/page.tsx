@@ -3,14 +3,15 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { CourseDot } from "@/shared/components/course-chip";
-import { DismissedWarnings } from "@/shared/warnings/dismissed-warnings";
 import { listDismissed } from "@/shared/warnings/store";
 import { SettingsRow } from "@/shared/settings/parts";
-import { getAccountSummary } from "@/shared/data/account";
 import { getCourseBundles, getCurrentStudent } from "@/shared/data/courses";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
 import { geminiStatus } from "@/shared/gemini/config";
 import { formatDay } from "@/shared/lib/dates";
+import { count, eq } from "drizzle-orm";
+import { syllabusDocs } from "@/shared/db/schema";
+import { foundCourses } from "@/features/data/canvas/links";
 import { isPassTarget } from "@/shared/grades";
 import { db } from "@/shared/db/client";
 import { listSemesters } from "@/shared/semesters/semesters";
@@ -41,7 +42,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 async function SettingsList() {
   const student = await getCurrentStudent();
-  const [account, bundles] = await Promise.all([getAccountSummary(student.id), getCourseBundles(student.id)]);
+  const bundles = await getCourseBundles(student.id);
   // Courses under their semester, in the order the student arranged the semesters. A course is in exactly one.
   const semesterList = listSemesters(db, student.id);
   const known = new Set(semesterList.map((s) => s.id));
@@ -58,66 +59,67 @@ async function SettingsList() {
   const gradeScaleIsDefault = JSON.stringify(studentScale(db, student.id)) === JSON.stringify(DEFAULT_SCALE_ROWS);
 
   const siteConnected = canvas.siteHost || canvas.feedSet;
+  const found = foundCourses(db, student.id).length;
+  const hidden = listDismissed(db, student.id).length;
+  const syllabusCount = db
+    .select({ n: count() })
+    .from(syllabusDocs)
+    .where(eq(syllabusDocs.studentId, student.id))
+    .get()!.n;
 
   return (
     <div className="max-w-3xl space-y-5">
-      <Group title="Account">
+      <Group title="You">
         <SettingsRow
           href="/settings/account"
-          title="Account"
-          description="Your name, sign-in, time zone and light or dark."
-          value={student.firstName && student.lastName ? account?.username : "Add your name"}
+          title="You"
+          description="Your name, school, time zone, sign-in and how the site looks."
+          value={student.firstName ? [student.firstName, student.lastName].filter(Boolean).join(" ") : "Add your name"}
         />
       </Group>
-      <Group title="Connections">
+      <Group title="Your classes">
         <SettingsRow
           href="/settings/canvas"
-          title="Canvas & sync"
-          description="Where your due dates and scores come from."
-          value={siteConnected ? "Linked" : "Not linked yet"}
-        />
-        <SettingsRow
-          href="/settings/ai"
-          title="AI key"
-          description={
-            gemini.source === "hosted"
-              ? "The Advisor and PDF reading are included, with daily limits. Add your own free key for no limits."
-              : "Your free Gemini key, for the Advisor and for reading PDFs."
+          title="School site"
+          description="Where your courses and due dates come from. Canvas can send your scores too."
+          value={
+            found > 0
+              ? `${found} course${found === 1 ? "" : "s"} to add`
+              : siteConnected
+                ? "Connected"
+                : "Not connected"
           }
-          value={gemini.source === "hosted" ? "Included" : gemini.keySet ? "Added" : "Needed"}
         />
         <SettingsRow
           href="/settings/uploads"
-          title="Uploads"
-          description="Syllabi for your courses and your latest transcript."
+          title="Syllabi and transcript"
+          description="A syllabus makes a course's grade exact. A transcript fills in earlier semesters."
+          value={`${syllabusCount} syllab${syllabusCount === 1 ? "us" : "i"}`}
         />
-      </Group>
-      <Group title="Grades">
         <SettingsRow
           href="/settings/grading"
-          title="Grades & GPA"
-          description="Letter cutoffs, earlier grades, your GPA lines and credits to graduate."
+          title="Grades and GPA"
+          description="Letter grades, GPA goals and credits to graduate."
           value={gradeScaleIsDefault ? "Standard scale" : "Your own scale"}
         />
       </Group>
-      <Group title="Privacy & data">
+      <Group title="Alerts and privacy">
+        <SettingsRow
+          href="/settings/alerts"
+          title="Alerts and sharing"
+          description="What we tell you about, calendar apps, and sharing your grades."
+        />
         <SettingsRow
           href="/settings/privacy"
           title="Privacy"
           description="What the Advisor can read, what's kept, and deleting your account."
           value={student.advisorUsesJournal ? "Advisor reads your journal" : "Journal kept private"}
         />
-        <SettingsRow
-          href="/settings/data"
-          title="Data & backups"
-          description="Checks that your courses and scores add up, and the daily backup."
-        />
       </Group>
-
       {bundles.length === 0 && (
         <Group title="Courses">
           <li className="px-4 py-3 text-sm text-muted-foreground">
-            No courses yet. Link Canvas or upload a syllabus to add one.
+            No courses yet. Connect your school site or add a syllabus to add one.
           </li>
         </Group>
       )}
@@ -136,15 +138,30 @@ async function SettingsList() {
         </Group>
       ))}
 
-      <DismissedWarnings
-        items={listDismissed(db, student.id).map((w) => ({
-          key: w.key,
-          title: w.title,
-          detail: w.detail,
-          href: w.href,
-          when: formatDay(w.dismissedAt.toISOString().slice(0, 10), { month: "short", day: "numeric" }),
-        }))}
-      />
+      <details className="group space-y-1.5">
+        <summary className="label-caps cursor-pointer list-none">
+          Advanced{" "}
+          <span className="normal-case tracking-normal text-muted-foreground">· most people never need these</span>
+        </summary>
+        <ul className="mt-1.5 divide-y overflow-hidden rounded-lg border bg-card">
+          <SettingsRow
+            href="/settings/ai"
+            title="AI usage and your own key"
+            description={
+              gemini.source === "hosted"
+                ? "AI is included with daily limits. A free Google key of your own removes them."
+                : "Your own Google AI key, for the Advisor and reading PDFs."
+            }
+            value={gemini.source === "hosted" ? "Included" : gemini.keySet ? "Your key" : "Not set up"}
+          />
+          <SettingsRow
+            href="/settings/data"
+            title="Checks and backups"
+            description="Look for scores or weights that don't add up, warnings you hid, and the daily backup."
+            value={hidden > 0 ? `${hidden} hidden warning${hidden === 1 ? "" : "s"}` : undefined}
+          />
+        </ul>
+      </details>
     </div>
   );
 }

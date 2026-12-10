@@ -14,16 +14,17 @@ import { DEFAULT_SCALE_ROWS } from "@/shared/gpa";
 import { studentScale } from "@/shared/data/gpa-store";
 import { applyBabsonPreset } from "@/shared/settings/preset-actions";
 import { babsonPlan } from "@/shared/settings/preset";
-import { BABSON_PRESET } from "@/shared/gpa/presets";
+import { BABSON_PRESET, isBabsonSchool } from "@/shared/gpa/presets";
+import { getProfile } from "@/features/home/lib/profile";
 import { Button } from "@/shared/ui/button";
 import { loadHistory } from "@/features/data/transcript/history";
 
-export const metadata: Metadata = { title: "Grades & GPA" };
+export const metadata: Metadata = { title: "Grades and GPA" };
 
 export default function GradingSettingsPage() {
   return (
     <SettingsScreen
-      title="Grades & GPA"
+      title="Grades and GPA"
       tip="How letters, GPA points and credits work at your school. It starts on a common US scale; change anything that's different."
     >
       <Suspense fallback={<Loading label="your grade scale" />}>
@@ -38,7 +39,8 @@ async function GradingDetails() {
   const rows = studentScale(db, student.id);
   const isDefault = JSON.stringify(rows) === JSON.stringify(DEFAULT_SCALE_ROWS);
   const hasTranscript = loadHistory(db, student.id, rows) !== null;
-  const plan = babsonPlan(db, student.id);
+  // Only for Babson students: everyone else would just see another school's rules.
+  const plan = isBabsonSchool(getProfile(db, student.id).school) ? babsonPlan(db, student.id) : null;
 
   return (
     <>

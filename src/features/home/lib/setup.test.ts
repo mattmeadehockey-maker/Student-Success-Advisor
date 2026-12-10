@@ -4,13 +4,14 @@ import { courseStep, nextStep, setupSteps } from "./setup";
 const none = { timezoneSet: false, canvasConnected: false, geminiKeySet: false, syllabusCount: 0 };
 
 describe("setupSteps", () => {
-  it("lists the three steps in order", () => {
-    expect(setupSteps(none).map((s) => s.key)).toEqual(["timezone", "canvas", "syllabus"]);
+  it("lists the steps in order", () => {
+    expect(setupSteps(none).map((s) => s.key)).toEqual(["timezone", "canvas", "found", "syllabus"]);
   });
 
   it("marks each step from what the student has done", () => {
     const steps = setupSteps({ timezoneSet: true, canvasConnected: false, geminiKeySet: true, syllabusCount: 2 });
-    expect(steps.map((s) => s.done)).toEqual([true, false, true]);
+    expect(steps.map((s) => s.done)).toEqual([true, false, true, true]);
+    expect(setupSteps({ ...none, foundCount: 3 }).find((s) => s.key === "found")!.done).toBe(false);
   });
 
   it("sends someone without a Gemini key to add one before uploading", () => {

@@ -160,6 +160,30 @@ export function findAccountByUsername(db: Db, username: string) {
   );
 }
 
+export function findAccountByEmail(db: Db, email: string) {
+  return (
+    db
+      .select()
+      .from(accounts)
+      .where(sql`lower(${accounts.email}) = lower(${email.trim()})`)
+      .get() ?? null
+  );
+}
+
+/** Sign-in takes an email or a username: anything with an @ is looked up as an email. */
+export function findAccountByLogin(db: Db, login: string) {
+  return login.includes("@") ? findAccountByEmail(db, login) : findAccountByUsername(db, login);
+}
+
+/** `base`, or `base2`, `base3`… : the first username nobody has (ignoring case). */
+export function freeUsername(db: Db, base: string): string {
+  for (let n = 1; n < 1000; n++) {
+    const name = n === 1 ? base : `${base}${n}`;
+    if (!findAccountByUsername(db, name)) return name;
+  }
+  return `${base}${Date.now().toString(36)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Sessions. The cookie holds a random token; only its hash is stored.
 

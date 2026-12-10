@@ -48,20 +48,21 @@ describe("menu", () => {
       .map((c) => c.label);
     expect(shown).toEqual([
       "Overview",
-      "Account",
-      "Canvas & sync",
-      "AI key",
-      "Uploads",
-      "Grades & GPA",
+      "You",
+      "School site",
+      "Syllabi and transcript",
+      "Grades and GPA",
+      "Alerts and sharing",
       "Privacy",
-      "Data & backups",
+      "Your own AI key",
+      "Checks and backups",
     ]);
   });
 
   it("finds the section and entry for the breadcrumb", () => {
     const found = locate(menu, "/settings/account");
     expect(found?.item.id).toBe("settings");
-    expect(found?.child?.label).toBe("Account");
+    expect(found?.child?.label).toBe("You");
     expect(locate(menu, "/settings/courses/c1")?.child?.label).toBe("Course settings");
     expect(locate(menu, "/nowhere")).toBeUndefined();
   });

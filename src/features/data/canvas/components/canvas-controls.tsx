@@ -35,7 +35,7 @@ export function SyncNowButton() {
         disabled={pending}
       >
         {pending ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
-        {pending ? "Syncing…" : "Sync now"}
+        {pending ? "Checking…" : "Check for updates"}
       </Button>
       <Result result={result} />
     </div>

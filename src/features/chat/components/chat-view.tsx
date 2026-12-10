@@ -46,13 +46,13 @@ function SuggestionChip({ question, onPick }: { question: string; onPick(q: stri
   );
 }
 
-/** The note under the input when there is no Gemini key. */
+/** The note under the input when no AI key reaches this student (not the site's, not their own). */
 export function KeyNote({ className = "text-sm" }: { className?: string }) {
   return (
     <p className={`text-center text-muted-foreground ${className}`}>
-      Chat runs on your free Gemini API key.{" "}
+      Chat isn&apos;t switched on for your account yet.{" "}
       <Link href="/settings/ai" className="font-medium text-primary underline underline-offset-4">
-        Add one in Settings
+        Add a free Google key in Settings
       </Link>
       .
     </p>

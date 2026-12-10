@@ -46,9 +46,8 @@ export async function TranscriptSection({
         <CardHeader>
           <CardTitle>{data.applied ? "Import a newer transcript" : "Import your transcript"}</CardTitle>
           <CardDescription className="text-xs">
-            The PDF goes to Google&apos;s Gemini API to be read, using your own free key. It is read in memory and is
-            not saved here, so your student ID and birth date are never kept. You review every row before anything is
-            imported.
+            Google&apos;s Gemini AI reads the PDF. It is read in memory and is not saved here, so your student ID and
+            birth date are never kept. You review every row before anything is imported.
             {data.applied && " Importing again replaces the old transcript but keeps the names and choices you set."}
           </CardDescription>
         </CardHeader>

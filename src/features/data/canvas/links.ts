@@ -129,3 +129,88 @@ export function setCanvasLink(
     return null;
   });
 }
+
+/** Course-site entries that are usually not a class: orientation shells, sandboxes, advising pages. */
+const NOT_A_CLASS =
+  /orientation|sandbox|training|advis|resource|template|library|community|club|help desk|tutorial|test course/i;
+
+export interface FoundCourse {
+  canvasCourseId: string;
+  code: string;
+  name: string;
+  /** "Fall 2026", "Past term" or "Not a class?": shown beside the box. */
+  note: string;
+  /** Ticked to start with: looks like a class this term. */
+  suggested: boolean;
+  /** The student's own course this one would join (same course code), if any. */
+  joinsCourseId: string | null;
+}
+
+/** Whether a found course looks like a class running now (its start date, else the year in its term or code). */
+function looksCurrent(
+  cc: { name: string; courseCode: string | null; termName: string | null; startDate: string | null; lastSeenAt: Date },
+  now: Date,
+): { current: boolean; note: string } {
+  if (NOT_A_CLASS.test(`${cc.name} ${cc.courseCode ?? ""} ${cc.termName ?? ""}`))
+    return { current: false, note: "Not a class?" };
+  const day = 86_400_000;
+  // A feed only mentions a course while it has events; one not seen for a month is over.
+  if (now.getTime() - cc.lastSeenAt.getTime() > 30 * day) return { current: false, note: "Past term" };
+  if (cc.startDate) {
+    const start = Date.parse(`${cc.startDate}T00:00:00Z`);
+    const current = start <= now.getTime() + 45 * day && start >= now.getTime() - 150 * day;
+    return { current, note: current ? semesterLabel(cc.termName ?? "", cc.startDate) : "Past term" };
+  }
+  const years = `${cc.termName ?? ""} ${cc.courseCode ?? ""} ${cc.name}`.match(/20\d\d/g);
+  if (years && Math.max(...years.map(Number)) < now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0))
+    return { current: false, note: "Past term" };
+  return { current: true, note: cc.termName?.trim() || "This term" };
+}
+
+/** Courses the course site offered that aren't linked, ignored or already one of the student's courses. */
+export function foundCourses(db: Db, studentId: string, now = new Date()): FoundCourse[] {
+  const local = db
+    .select({ id: courses.id, code: courses.code, canvasCourseId: courses.canvasCourseId })
+    .from(courses)
+    .where(eq(courses.studentId, studentId))
+    .all();
+  const linked = new Set(local.map((l) => l.canvasCourseId).filter(Boolean));
+  return db
+    .select()
+    .from(canvasCourses)
+    .where(and(eq(canvasCourses.studentId, studentId), eq(canvasCourses.ignored, false)))
+    .all()
+    .filter((cc) => !linked.has(cc.canvasCourseId))
+    .map((cc) => {
+      const shown = displayCourse(cc.courseCode, cc.name);
+      const { current, note } = looksCurrent(cc, now);
+      return {
+        canvasCourseId: cc.canvasCourseId,
+        code: shown.code,
+        name: shown.name === shown.code ? "" : shown.name,
+        note,
+        suggested: current,
+        joinsCourseId: suggestLink(cc, local),
+      };
+    })
+    .sort((a, b) => Number(b.suggested) - Number(a.suggested) || a.code.localeCompare(b.code));
+}
+
+/**
+ * Turns the ticked found courses into courses (joining a same-code course the student already has) and sets the rest
+ * aside, so they stop being offered. Returns the ids of the courses now linked, for syncing.
+ */
+export function addFoundCourses(db: Db, studentId: string, keep: string[], now = new Date()): string[] {
+  const wanted = new Set(keep);
+  const ids: string[] = [];
+  for (const f of foundCourses(db, studentId, now)) {
+    const target: LinkTarget = !wanted.has(f.canvasCourseId)
+      ? { kind: "ignore" }
+      : f.joinsCourseId
+        ? { kind: "course", courseId: f.joinsCourseId }
+        : { kind: "new" };
+    const id = setCanvasLink(db, { studentId, canvasCourseId: f.canvasCourseId, target, now });
+    if (id) ids.push(id);
+  }
+  return ids;
+}

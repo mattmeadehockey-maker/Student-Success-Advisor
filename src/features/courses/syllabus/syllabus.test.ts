@@ -179,7 +179,7 @@ describe("extractSyllabus", () => {
 
   it("maps API errors without echoing their details", async () => {
     for (const [status, msg] of [
-      [403, "rejected the API key"],
+      [403, "turned down your AI key"],
       [429, "free-tier limit"],
       [503, "Google is busy"],
       [-1, "timed out"],

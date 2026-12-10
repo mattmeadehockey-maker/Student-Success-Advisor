@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/shared/db/client";
 import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
-import { createAccount, deleteStaleUnverified, findAccountById, findAccountByUsername } from "./accounts";
+import { createAccount, deleteStaleUnverified, findAccountById, findAccountByLogin, freeUsername } from "./accounts";
 import { clientAddress } from "./client-ip";
 import { parseRef, REF_COOKIE } from "./ref-code";
 import { decoyHash, hashPassword, verifyPassword } from "./password";
@@ -15,10 +15,10 @@ import { sendVerificationEmail } from "./mailer";
 import { currentSignupPolicy } from "./site-settings";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
 import { logHealth } from "@/shared/health/log";
-import { validateSignUp, type SignUpField } from "./validate";
+import { usernameFromEmail, validateEmailSignUp, type SignUpField } from "./validate";
 
 export type AuthState = {
-  /** A problem with the whole form ("Wrong username or password."). */
+  /** A problem with the whole form ("Wrong email or password."). */
   message?: string;
   /** Problems with single fields. */
   fields?: Partial<Record<SignUpField, string>>;
@@ -37,20 +37,8 @@ function forgetCachedPages() {
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const input = {
-    firstName: text(formData, "firstName"),
-    lastName: text(formData, "lastName"),
-    username: text(formData, "username"),
-    email: text(formData, "email"),
-    password: text(formData, "password"),
-    confirm: text(formData, "confirm"),
-  };
-  const values = {
-    username: input.username.trim(),
-    email: input.email.trim(),
-    firstName: input.firstName.trim(),
-    lastName: input.lastName.trim(),
-  };
+  const input = { email: text(formData, "email"), password: text(formData, "password") };
+  const values = { username: "", email: input.email.trim() };
 
   // Count every attempt before doing anything costly, so guessing invite codes or making accounts in bulk is slow.
   const address = await clientAddress();
@@ -58,7 +46,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (wait > 0) return { message: waitText(wait), values };
   recordHit(SIGN_UPS, address);
 
-  const check = validateSignUp(input);
+  const check = validateEmailSignUp(input);
   if (!check.ok) return { fields: check.errors, values };
 
   // Sign-ups never confirmed within a week give their username and email back.
@@ -67,9 +55,8 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const created = createAccount(
     db,
     {
-      firstName: check.value.firstName,
-      lastName: check.value.lastName,
-      username: check.value.username,
+      // Signing in uses the email; the username is made from it and shown in Settings → You.
+      username: freeUsername(db, usernameFromEmail(check.value.email)),
       email: check.value.email,
       passwordHash: await hashPassword(check.value.password),
       signupRef: parseRef((await cookies()).get(REF_COOKIE)?.value),
@@ -79,7 +66,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   if (!created.ok)
     return created.field === "form"
       ? { message: created.message, values }
-      : { fields: { [created.field]: created.message }, values };
+      : created.field === "username"
+        ? { message: "Something went wrong making your account. Try again.", values }
+        : { fields: { [created.field]: created.message }, values };
 
   (await cookies()).delete(REF_COOKIE);
   await startSession(created.accountId);
@@ -93,10 +82,11 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  // One box takes an email or a username (older accounts may still use their username).
   const username = text(formData, "username").trim();
   const password = text(formData, "password");
   const values = { username, email: "" };
-  if (!username || !password) return { message: "Enter your username and password.", values };
+  if (!username || !password) return { message: "Enter your email and password.", values };
 
   const address = await clientAddress();
   const addressWait = limitedFor(SIGN_IN_FAILURES, address);
@@ -109,14 +99,14 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
       values,
     };
 
-  const account = findAccountByUsername(db, username);
-  // Check against a decoy when there's no such username, so the two cases take the same time.
+  const account = findAccountByLogin(db, username);
+  // Check against a decoy when there's no such account, so the two cases take the same time.
   const ok = await verifyPassword(password, account?.passwordHash ?? (await decoyHash()));
   if (!account || !ok) {
     recordFailure(username);
     recordHit(SIGN_IN_FAILURES, address);
     logHealth(db, { kind: "signin", ok: false, source: "password" });
-    return { message: "Wrong username or password.", values };
+    return { message: "Wrong email or password.", values };
   }
 
   if (account.disabledAt)

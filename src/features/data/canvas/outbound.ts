@@ -61,7 +61,7 @@ export async function assertPublicHost(hostname: string, lookup: Lookup = realLo
   try {
     addresses = net.isIP(hostname) ? [hostname] : await lookup(hostname);
   } catch {
-    throw new CanvasError("Couldn't find that address. Check the link in Settings → Canvas & sync.");
+    throw new CanvasError("Couldn't find that address. Check the link in Settings → School site.");
   }
   if (addresses.length === 0 || addresses.some(isPrivateAddress))
     throw new CanvasError("That address isn't a public Canvas site. Use the address from your school's Canvas.");

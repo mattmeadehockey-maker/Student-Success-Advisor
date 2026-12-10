@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -35,12 +36,21 @@ async function Waiting({ searchParams }: { searchParams: PageProps<"/verify-emai
           Your account was made, but the email couldn&apos;t be sent just now. Try sending it again below.
         </p>
       ) : (
-        <p>
-          We sent a link to <span className="font-medium break-all">{account.email}</span>. Click it to confirm your
-          address and open your account. It may take a minute, and it can land in spam.
-        </p>
+        <>
+          <p>
+            We sent a link to <span className="font-medium break-all">{account.email}</span>. Click it to confirm your
+            address and open your account.
+          </p>
+          <div role="note" className="flex gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3">
+            <Clock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <p>
+              <span className="font-medium">It can take a minute or two to arrive.</span> Keep this page open. If
+              it&apos;s not there after a couple of minutes, check your spam, junk or promotions folder.
+            </p>
+          </div>
+        </>
       )}
-      <VerifyEmailActions />
+      <VerifyEmailActions waitSeconds={unsent ? 0 : 60} />
       <form action={signOut} className="text-center">
         <button type="submit" className="text-sm text-muted-foreground underline underline-offset-4">
           Sign out

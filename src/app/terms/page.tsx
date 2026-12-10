@@ -76,8 +76,8 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-semibold">Deleting your account</h2>
           <p>
-            <b>Settings → Account → Delete my account and data</b> removes your account and everything in it right away.
-            Copies in backups age out within 30 days. See the{" "}
+            <b>Settings → Privacy → Delete my account</b> removes your account and everything in it right away. Copies
+            in backups age out within 30 days. See the{" "}
             <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
               privacy notice
             </Link>{" "}

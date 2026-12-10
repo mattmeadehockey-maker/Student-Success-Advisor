@@ -51,7 +51,7 @@ const fail = (message: string, status: number) =>
 
 function chatError(error: unknown): string {
   if (error instanceof GeminiApiError && error.status === 400)
-    return "Gemini couldn't answer that. Try rephrasing it, or check your key in Settings → AI key.";
+    return "Gemini couldn't answer that. Try rephrasing it, or check your key in Settings → Advanced.";
   return describeGeminiError(error, "your answer", "Getting");
 }
 
@@ -125,7 +125,11 @@ export async function POST(request: Request) {
   if (await isAnyDemoActive()) return demoReply(student, question, body, request);
 
   const gemini = resolveGemini(student.id);
-  if (!gemini.apiKey) return fail("Add a free Gemini API key in Settings → AI key to use chat.", 400);
+  if (!gemini.apiKey)
+    return fail(
+      "The Advisor isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
+      400,
+    );
   const claim = claimAi(student.id, "chat");
   if (!claim.ok) return fail(claim.message, 429);
 

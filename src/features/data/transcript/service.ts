@@ -8,7 +8,9 @@ import { extractTranscript, TranscriptExtractionError, type TranscriptContext } 
 export async function runTranscriptExtraction(studentId: string, pdf: Uint8Array, ctx: TranscriptContext) {
   const { apiKey, docModel: model, docFallbackModel } = resolveGemini(studentId);
   if (!apiKey)
-    throw new TranscriptExtractionError("Add your free Gemini API key in Settings → AI key to read a transcript.");
+    throw new TranscriptExtractionError(
+      "Reading PDFs isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
+    );
   const extraction = await extractTranscript(pdf, ctx, {
     client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
     model,
