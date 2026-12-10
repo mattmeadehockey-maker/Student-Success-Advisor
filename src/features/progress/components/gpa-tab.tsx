@@ -190,6 +190,12 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
           {sem && cum && <ExpectedGpaExplainer semester={sem} />}
         </Panel>
 
+        {whatIf.length > 0 && (
+          <Panel aria-label="Try different letters">
+            <LetterWhatIf courses={whatIf} letters={letters} rows={rows} before={before} />
+          </Panel>
+        )}
+
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <Panel aria-labelledby="gpa-lines">
             <h2 id="gpa-lines" className="label-caps">
@@ -237,12 +243,6 @@ export async function GpaTab({ ctx }: { ctx: StatisticsContext }) {
             )}
           </Panel>
         </div>
-
-        {whatIf.length > 0 && (
-          <Panel aria-label="Try different letters">
-            <LetterWhatIf courses={whatIf} letters={letters} rows={rows} before={before} />
-          </Panel>
-        )}
 
         <p className="max-w-3xl text-xs text-muted-foreground">
           Credit-weighted; finished courses use their transcript grade, and pass/fail courses never count.{" "}
