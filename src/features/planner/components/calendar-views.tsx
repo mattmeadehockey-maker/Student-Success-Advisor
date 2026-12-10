@@ -1,7 +1,6 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { CourseDot } from "@/shared/components/course-chip";
-import { Badge } from "@/shared/ui/badge";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { RemoveEventButton } from "./add-event";
 import { courseHref } from "@/features/planner/data/personal";
@@ -213,12 +212,52 @@ function MonthAgenda({ days, today }: { days: [string, TimelineItem[]][]; today:
 
 // ---------------------------------------------------------------------------
 
+const isDone = (i: TimelineItem) => i.status === "graded" || i.status === "submitted";
+
+/** "This week", "Next week", "Last week", otherwise "Week of Dec 14". */
+function weekName(w: string, thisWeek: string): string {
+  if (w === thisWeek) return "This week";
+  if (w === addDays(thisWeek, 7)) return "Next week";
+  if (w === addDays(thisWeek, -7)) return "Last week";
+  return `Week of ${formatDay(w, { month: "short", day: "numeric" })}`;
+}
+
+/** What shows on the right of a row: done items just say so; the rest give the time and status. */
 function rowStatus(i: TimelineItem): string {
+  if (isDone(i)) return i.status === "graded" ? "Graded" : "Handed in";
   return i.kind === "key-date"
     ? i.keyDateType === "no-class"
       ? "No class"
       : (i.keyDateType ?? "")
     : [i.time, i.status].filter(Boolean).join(" · ");
+}
+
+function WeekHeader({ w, thisWeek, items }: { w: string; thisWeek: string; items: TimelineItem[] }) {
+  const tracked = items.filter((i) => i.kind !== "key-date");
+  const done = tracked.filter(isDone).length;
+  const allDone = tracked.length > 0 && done === tracked.length;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-b bg-muted/40 px-3 py-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <h3 className={cn("text-sm font-semibold", w === thisWeek && "text-primary")}>{weekName(w, thisWeek)}</h3>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {formatDay(w, { month: "short", day: "numeric" })} –{" "}
+          {formatDay(addDays(w, 6), { month: "short", day: "numeric" })}
+        </span>
+      </div>
+      {tracked.length > 0 && (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-xs tabular-nums",
+            allDone ? "font-medium text-primary" : "text-muted-foreground",
+          )}
+        >
+          {allDone && <Check className="size-3.5" aria-hidden />}
+          {allDone ? "All done" : `${done} of ${tracked.length} done`}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function ListView({ view, showPast }: { view: TimelineView; showPast: boolean }) {
@@ -247,24 +286,14 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
       {weeks.map((w) => {
         return (
           <div key={w} className={cn("overflow-hidden rounded-lg border", w < thisWeek && "opacity-70")}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5">
-              <h3 className="text-sm font-semibold">
-                {formatDay(w, { month: "short", day: "numeric" })} –{" "}
-                {formatDay(addDays(w, 6), { month: "short", day: "numeric" })}
-                {w === thisWeek && (
-                  <Badge variant="secondary" className="ml-2">
-                    This week
-                  </Badge>
-                )}
-              </h3>
-            </div>
+            <WeekHeader w={w} thisWeek={thisWeek} items={groups.get(w)!} />
             <ul className="divide-y">
               {groups.get(w)!.map((i) => (
                 <li
                   key={i.id}
                   className={cn(
                     "grid grid-cols-[3.25rem_1fr] items-start gap-x-3 gap-y-0.5 px-3 py-2 text-sm sm:grid-cols-[6.5rem_1fr_auto] sm:items-center sm:py-1.5",
-                    i.ymd < view.today && "text-muted-foreground",
+                    (i.ymd < view.today || isDone(i)) && "text-muted-foreground",
                   )}
                 >
                   <span className="tabular-nums text-muted-foreground">
@@ -286,6 +315,9 @@ export function ListView({ view, showPast }: { view: TimelineView; showPast: boo
                       >
                         {i.title}
                       </Link>
+                      {isDone(i) && (
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-primary sm:mt-0" aria-label="Done" />
+                      )}
                     </span>
                     <span className="shrink-0 pl-4 text-xs text-muted-foreground sm:pl-0">
                       {i.course.code}

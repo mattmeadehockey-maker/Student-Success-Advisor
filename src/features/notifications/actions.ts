@@ -8,12 +8,25 @@ import { students } from "@/shared/db/schema";
 import { eq } from "drizzle-orm";
 import { NOTIFICATION_CHOICES } from "./due";
 import { PUSH_KINDS, removeSubscription, saveSubscription, setSubscriptionKinds } from "./push";
-import { markAllRead, markRead } from "./store";
+import { deleteAllRead, deleteNotification, markAllRead, markRead } from "./store";
 
 export async function markNotificationRead(id: string): Promise<void> {
   const parsed = z.string().min(1).max(100).parse(id);
   const student = await getCurrentStudent();
   markRead(db, student.id, parsed);
+  revalidatePath("/", "layout");
+}
+
+export async function deleteNotificationForGood(id: string): Promise<void> {
+  const parsed = z.string().min(1).max(100).parse(id);
+  const student = await getCurrentStudent();
+  deleteNotification(db, student.id, parsed);
+  revalidatePath("/", "layout");
+}
+
+export async function deleteReadNotifications(): Promise<void> {
+  const student = await getCurrentStudent();
+  deleteAllRead(db, student.id);
   revalidatePath("/", "layout");
 }
 

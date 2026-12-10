@@ -12,7 +12,7 @@ import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { listDismissed } from "@/shared/warnings/store";
+import { hiddenKeys } from "@/shared/warnings/store";
 import { getNotifications } from "@/features/notifications/server";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
@@ -109,7 +109,7 @@ async function AppSidebar() {
 /** Hands the warnings saved to the account to the browser, which hides them. */
 async function DismissedSync() {
   const student = await getCurrentStudent();
-  return <HiddenWarningsSync keys={listDismissed(db, student.id).map((w) => w.key)} />;
+  return <HiddenWarningsSync keys={hiddenKeys(db, student.id)} />;
 }
 
 /** "Courses / CHEM 201" in the top bar. */

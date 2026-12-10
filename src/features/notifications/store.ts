@@ -2,7 +2,7 @@
  * Saved notifications. No `server-only` import, so tests run it on an in-memory database.
  */
 
-import { and, desc, eq, isNull, like, lt, not, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, like, lt, not, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { notifications } from "@/shared/db/schema";
 import type { DueNotification, NotificationKind } from "./due";
@@ -46,10 +46,11 @@ export function syncNotifications(
   db.transaction((tx) => {
     for (const n of due) {
       const had = tx
-        .select({ resolvedAt: notifications.resolvedAt })
+        .select({ resolvedAt: notifications.resolvedAt, deletedAt: notifications.deletedAt })
         .from(notifications)
         .where(and(eq(notifications.studentId, studentId), eq(notifications.key, n.key)))
         .get();
+      if (had?.deletedAt) continue; // deleted for good: neither listed nor raised again
       if (!had || had.resolvedAt !== null) fresh.push(n);
       tx.insert(notifications)
         .values({ studentId, key: n.key, kind: n.kind, title: n.title, body: n.body, href: n.href, createdAt: at })
@@ -100,7 +101,9 @@ export function listNotifications(db: Db, studentId: string): SavedNotification[
   return db
     .select()
     .from(notifications)
-    .where(and(eq(notifications.studentId, studentId), isNull(notifications.resolvedAt)))
+    .where(
+      and(eq(notifications.studentId, studentId), isNull(notifications.resolvedAt), isNull(notifications.deletedAt)),
+    )
     .orderBy(desc(notifications.createdAt), desc(notifications.key))
     .all()
     .map((r) => ({
@@ -118,6 +121,24 @@ export function markRead(db: Db, studentId: string, id: string, at = new Date())
   db.update(notifications)
     .set({ readAt: at })
     .where(and(eq(notifications.studentId, studentId), eq(notifications.id, id), isNull(notifications.readAt)))
+    .run();
+}
+
+/** Deletes one notification for good: it stays out of the list and is never raised again. */
+export function deleteNotification(db: Db, studentId: string, id: string, at = new Date()): void {
+  db.update(notifications)
+    .set({ deletedAt: at, readAt: at })
+    .where(and(eq(notifications.studentId, studentId), eq(notifications.id, id), isNull(notifications.deletedAt)))
+    .run();
+}
+
+/** Deletes every notification you have already read, for good. */
+export function deleteAllRead(db: Db, studentId: string, at = new Date()): void {
+  db.update(notifications)
+    .set({ deletedAt: at })
+    .where(
+      and(eq(notifications.studentId, studentId), isNotNull(notifications.readAt), isNull(notifications.deletedAt)),
+    )
     .run();
 }
 

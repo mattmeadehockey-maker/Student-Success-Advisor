@@ -20,7 +20,6 @@ import { listStudentInvites } from "@/shared/auth/invites";
 import { FeedCard } from "@/shared/feed/feed-card";
 import { hasLiveFeed } from "@/shared/feed/feed";
 import { toggleDigest } from "@/shared/digest/actions";
-import { saveShowStreak } from "@/features/progress/actions";
 import { NOTIFICATION_CHOICES } from "@/features/notifications/due";
 import { listSubscriptions } from "@/features/notifications/push";
 import { PushCard } from "@/features/notifications/push-card";
@@ -157,24 +156,6 @@ async function AccountDetails() {
           </CardContent>
         </Card>
       )}
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Weeks on track</CardTitle>
-          <CardDescription className="text-xs">
-            A quiet line on the Journal page: how many finished weeks in a row everything due was handed in. No badges,
-            nothing lost when a week slips.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={saveShowStreak} className="flex flex-wrap items-center gap-3">
-            <input type="hidden" name="show" value={student.showStreak ? "no" : "yes"} />
-            <Button type="submit" variant={student.showStreak ? "outline" : "default"}>
-              {student.showStreak ? "Hide it" : "Show it"}
-            </Button>
-            <span className="text-sm text-muted-foreground">{student.showStreak ? "Showing" : "Hidden"}</span>
-          </form>
-        </CardContent>
-      </Card>
       <Card size="sm">
         <CardHeader>
           <CardTitle>Weekly email</CardTitle>

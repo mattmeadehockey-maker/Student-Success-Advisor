@@ -1105,6 +1105,8 @@ export const dismissedWarnings = sqliteTable(
     detail: text("detail"),
     href: text("href"),
     dismissedAt: createdAt(),
+    /** Removed from the Settings list for good. The warning stays hidden where it came from. */
+    clearedAt: integer("cleared_at", { mode: "timestamp_ms" }),
   },
   (t) => [uniqueIndex("dismissed_warnings_student_key").on(t.studentId, t.key)],
 );
@@ -1134,6 +1136,8 @@ export const notifications = sqliteTable(
     readAt: integer("read_at", { mode: "timestamp_ms" }),
     /** Set when it stopped being true (the transcript was uploaded, the deadline passed, ...). */
     resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+    /** Deleted by the student: never listed again and never raised again, even if it becomes true once more. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   },
   (t) => [
     uniqueIndex("notifications_student_key").on(t.studentId, t.key),

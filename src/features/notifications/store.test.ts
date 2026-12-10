@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "@/shared/db/connection";
 import { students } from "@/shared/db/schema";
 import type { DueNotification } from "./due";
-import { listNotifications, markAllRead, markRead, syncNotifications } from "./store";
+import {
+  deleteAllRead,
+  deleteNotification,
+  listNotifications,
+  markAllRead,
+  markRead,
+  syncNotifications,
+} from "./store";
 
 const n = (key: string, title = key): DueNotification => ({ key, kind: "canvas", title, body: null, href: "/x" });
 
@@ -54,5 +61,29 @@ describe("notifications store", () => {
     expect(listNotifications(db, b)).toEqual([]);
     markAllRead(db, b);
     expect(listNotifications(db, a)[0].read).toBe(false);
+  });
+
+  it("deleting one is for good: not listed, not raised again, and only for its owner", () => {
+    const { db, a, b } = setup();
+    syncNotifications(db, a, [n("one"), n("two")], new Date(1000));
+    syncNotifications(db, b, [n("one")], new Date(1000));
+    const id = listNotifications(db, a).find((x) => x.title === "one")!.id;
+    deleteNotification(db, b, id);
+    expect(listNotifications(db, a)).toHaveLength(2);
+    deleteNotification(db, a, id);
+    expect(listNotifications(db, a).map((x) => x.title)).toEqual(["two"]);
+    expect(listNotifications(db, b)).toHaveLength(1);
+    expect(syncNotifications(db, a, [n("one"), n("two")], new Date(2000))).toEqual([]);
+    syncNotifications(db, a, [], new Date(3000));
+    expect(syncNotifications(db, a, [n("one")], new Date(4000))).toHaveLength(0);
+    expect(listNotifications(db, a).map((x) => x.title)).toEqual([]);
+  });
+
+  it("delete all read takes out only the read ones", () => {
+    const { db, a } = setup();
+    syncNotifications(db, a, [n("one"), n("two")], new Date(1000));
+    markRead(db, a, listNotifications(db, a).find((x) => x.title === "one")!.id);
+    deleteAllRead(db, a);
+    expect(listNotifications(db, a).map((x) => x.title)).toEqual(["two"]);
   });
 });

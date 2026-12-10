@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Sparkline } from "@/shared/components/sparkline";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { changeWords, gradeChange } from "@/features/courses/lib/grade-change";
+import { cn } from "@/shared/lib/utils";
 import { StandingBadge } from "@/shared/components/standing-badge";
 import { getSemesterGroups, type SemesterCourseCard } from "@/shared/data/courses";
 import { officialLine } from "@/shared/lib/course-name";
@@ -22,6 +24,7 @@ const goalWords = (c: SemesterCourseCard) =>
 function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; timezone: string }) {
   const finished = c.final !== null;
   const letter = finished ? c.final!.grade : c.current.letter;
+  const change = gradeChange(c.history);
   return (
     <li className="min-w-0">
       <Link
@@ -38,9 +41,6 @@ function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; ti
                 .join(" · ")}
             </div>
           </div>
-          {!finished && (
-            <Sparkline points={c.history} color={c.color} width={88} height={30} label={`Grade trend for ${c.code}`} />
-          )}
         </div>
 
         <div className="mt-4 flex items-baseline gap-3">
@@ -51,6 +51,25 @@ function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; ti
             <span className="figure text-2xl text-muted-foreground">{formatPercent(c.current.percent)}</span>
           )}
         </div>
+        {!finished && change && (
+          <p
+            className={cn(
+              "mt-1 flex items-center gap-1 text-xs tabular-nums",
+              change.direction === "up" && "text-emerald-700 dark:text-emerald-400",
+              change.direction === "down" && "text-destructive",
+              change.direction === "steady" && "text-muted-foreground",
+            )}
+          >
+            {change.direction === "up" ? (
+              <TrendingUp className="size-3.5" aria-hidden />
+            ) : change.direction === "down" ? (
+              <TrendingDown className="size-3.5" aria-hidden />
+            ) : (
+              <Minus className="size-3.5" aria-hidden />
+            )}
+            {changeWords(change)}
+          </p>
+        )}
 
         {!finished && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">

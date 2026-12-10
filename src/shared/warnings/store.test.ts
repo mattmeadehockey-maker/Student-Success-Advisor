@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openDb } from "@/shared/db/connection";
 import { students } from "@/shared/db/schema";
-import { dismiss, importKeys, listDismissed, restore, restoreAll } from "./store";
+import { clearAll, clearOne, dismiss, hiddenKeys, importKeys, listDismissed, restore, restoreAll } from "./store";
 
 function setup() {
   const db = openDb(":memory:");
@@ -42,5 +42,22 @@ describe("dismissed warnings", () => {
     const list = listDismissed(db, a);
     expect(list.find((w) => w.key === "k1")?.title).toBe("Kept");
     expect(list.find((w) => w.key === "old")?.title).toBe("A warning you hid earlier");
+  });
+
+  it("clearing for good takes warnings off the list but keeps them hidden, per student", () => {
+    const { db, a, b } = setup();
+    dismiss(db, a, { key: "k1", title: "One" });
+    dismiss(db, a, { key: "k2", title: "Two" });
+    dismiss(db, b, { key: "k1", title: "B one" });
+    clearOne(db, a, "k1");
+    expect(listDismissed(db, a).map((w) => w.key)).toEqual(["k2"]);
+    expect(hiddenKeys(db, a).sort()).toEqual(["k1", "k2"]);
+    restoreAll(db, a);
+    expect(hiddenKeys(db, a)).toEqual(["k1"]);
+    dismiss(db, a, { key: "k3", title: "Three" });
+    clearAll(db, a);
+    expect(listDismissed(db, a)).toEqual([]);
+    expect(hiddenKeys(db, a).sort()).toEqual(["k1", "k3"]);
+    expect(listDismissed(db, b)).toHaveLength(1);
   });
 });

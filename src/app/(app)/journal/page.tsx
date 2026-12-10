@@ -7,8 +7,6 @@ import { JournalQuickAdd } from "@/features/journal/components/journal-quick-add
 import { getJournalPanel } from "@/features/journal/data/journal-panel";
 import { getJournalPayoff } from "@/features/journal/lib/actions";
 import { listSavedHabits } from "@/features/journal/lib/journal";
-import { WeeksOnTrack } from "@/features/progress/components/weeks-on-track";
-import { getWeeksOnTrack } from "@/features/progress/data/weeks-on-track";
 import { MyHabits } from "@/features/habits/components/my-habits";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
@@ -34,11 +32,9 @@ export default function JournalPage() {
 
 async function JournalContent() {
   const [data, payoff, student] = await Promise.all([getJournalPanel(), getJournalPayoff(), getCurrentStudent()]);
-  const weeks = await getWeeksOnTrack(student);
   const habits = listSavedHabits(db, student.id).map((h) => ({ id: h.id, title: h.title, why: h.why }));
   return (
     <div className="space-y-8">
-      {weeks !== null && <WeeksOnTrack weeks={weeks} />}
       <MyHabits habits={habits} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <JournalQuickAdd

@@ -513,18 +513,6 @@ describe("feature-use counts", () => {
   });
 });
 
-describe("Weeks on track setting", () => {
-  it("saveShowStreak changes only the signed-in student", async () => {
-    const { saveShowStreak } = await import("@/features/progress/actions");
-    await saveShowStreak(fd({ show: "no" }));
-    const flag = (id: string) => h.db.select().from(students).where(eq(students.id, id)).get()?.showStreak;
-    expect(flag(A.studentId)).toBe(false);
-    expect(flag(B.studentId)).toBe(true);
-    await saveShowStreak(fd({ show: "yes" }));
-    expect(flag(A.studentId)).toBe(true);
-  });
-});
-
 describe("read-only share links", () => {
   it("A can't end B's link, and a link only ever opens its own owner's grades", async () => {
     const { createShareLink, openShareLink, listLiveShareLinks } = await import("@/shared/share/links");

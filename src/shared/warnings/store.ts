@@ -3,7 +3,7 @@
  * database.
  */
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { dismissedWarnings } from "@/shared/db/schema";
 
@@ -33,7 +33,7 @@ export function listDismissed(db: Db, studentId: string): DismissedWarning[] {
       dismissedAt: dismissedWarnings.dismissedAt,
     })
     .from(dismissedWarnings)
-    .where(eq(dismissedWarnings.studentId, studentId))
+    .where(and(eq(dismissedWarnings.studentId, studentId), isNull(dismissedWarnings.clearedAt)))
     .orderBy(desc(dismissedWarnings.dismissedAt), desc(dismissedWarnings.key))
     .all();
 }
@@ -66,6 +66,34 @@ export function restore(db: Db, studentId: string, key: string): void {
     .run();
 }
 
+/** The keys of every dismissed warning, listed or cleared: the pages hide all of them. */
+export function hiddenKeys(db: Db, studentId: string): string[] {
+  return db
+    .select({ key: dismissedWarnings.key })
+    .from(dismissedWarnings)
+    .where(eq(dismissedWarnings.studentId, studentId))
+    .all()
+    .map((r) => r.key);
+}
+
+/** Takes one warning off the Settings list for good. It stays hidden where it came from. */
+export function clearOne(db: Db, studentId: string, key: string, at = new Date()): void {
+  db.update(dismissedWarnings)
+    .set({ clearedAt: at })
+    .where(and(eq(dismissedWarnings.studentId, studentId), eq(dismissedWarnings.key, key)))
+    .run();
+}
+
+/** Takes every dismissed warning off the Settings list for good. */
+export function clearAll(db: Db, studentId: string, at = new Date()): void {
+  db.update(dismissedWarnings)
+    .set({ clearedAt: at })
+    .where(and(eq(dismissedWarnings.studentId, studentId), isNull(dismissedWarnings.clearedAt)))
+    .run();
+}
+
 export function restoreAll(db: Db, studentId: string): void {
-  db.delete(dismissedWarnings).where(eq(dismissedWarnings.studentId, studentId)).run();
+  db.delete(dismissedWarnings)
+    .where(and(eq(dismissedWarnings.studentId, studentId), isNull(dismissedWarnings.clearedAt)))
+    .run();
 }

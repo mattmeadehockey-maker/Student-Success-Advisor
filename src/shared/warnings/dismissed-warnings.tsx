@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { writeHidden, readHidden } from "@/shared/components/hideable-state";
 import { Button } from "@/shared/ui/button";
-import { restoreAllWarnings, restoreWarning } from "./actions";
+import { clearAllWarnings, clearWarning, restoreAllWarnings, restoreWarning } from "./actions";
 
 export interface DismissedItem {
   key: string;
@@ -28,14 +28,25 @@ export function DismissedWarnings({ items }: { items: DismissedItem[] }) {
       writeHidden([]);
       await restoreAllWarnings();
     });
+  const deleteOne = (key: string) => start(() => clearWarning(key));
+  const deleteAll = () => {
+    if (window.confirm("Delete every dismissed warning from this list? They stay hidden and won't come back.")) {
+      start(() => clearAllWarnings());
+    }
+  };
   return (
     <section aria-label="Dismissed warnings" className="space-y-1.5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="label-caps">Dismissed warnings</h2>
         {items.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={showAll}>
-            Restore all
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={showAll}>
+              Restore all
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={deleteAll}>
+              Delete all
+            </Button>
+          </div>
         )}
       </div>
       <ul className="divide-y overflow-hidden rounded-lg border bg-card">
@@ -57,9 +68,14 @@ export function DismissedWarnings({ items }: { items: DismissedItem[] }) {
                 )}
               </p>
             </div>
-            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => showAgain(w.key)}>
-              Show again
-            </Button>
+            <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+              <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => showAgain(w.key)}>
+                Show again
+              </Button>
+              <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => deleteOne(w.key)}>
+                Delete
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

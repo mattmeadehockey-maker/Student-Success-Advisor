@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getCurrentStudent, withDemoReadsAllowed } from "@/shared/data/courses";
 import { isVisitorDemo } from "@/shared/data/demo-store";
 import { db } from "@/shared/db/client";
-import { dismiss, importKeys, restore, restoreAll } from "./store";
+import { clearAll, clearOne, dismiss, importKeys, restore, restoreAll } from "./store";
 
 const key = z.string().min(1).max(200);
 const dismissInput = z.object({
@@ -32,6 +32,19 @@ export async function restoreWarning(warningKey: string): Promise<void> {
   const student = await getCurrentStudent();
   restore(db, student.id, k);
   revalidatePath("/", "layout");
+}
+
+export async function clearWarning(warningKey: string): Promise<void> {
+  const k = key.parse(warningKey);
+  const student = await getCurrentStudent();
+  clearOne(db, student.id, k);
+  revalidatePath("/settings");
+}
+
+export async function clearAllWarnings(): Promise<void> {
+  const student = await getCurrentStudent();
+  clearAll(db, student.id);
+  revalidatePath("/settings");
 }
 
 export async function restoreAllWarnings(): Promise<void> {
