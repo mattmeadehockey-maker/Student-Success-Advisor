@@ -158,12 +158,12 @@ function PathCard() {
           strokeOpacity="0.5"
           strokeDasharray="4 3"
         />
-        <text x="4" y={y(83) - 4} fontSize="10" fill="var(--foreground)">
+        <text x="4" y={y(83) - 4} fontSize="8.5" fill="var(--foreground)">
           Goal B · 83%
         </text>
         {/* Today */}
         <line x1={lastX} x2={lastX} y1="4" y2="80" stroke="var(--foreground)" strokeOpacity="0.2" />
-        <text x={lastX - 4} y="80" fontSize="10" textAnchor="end" fill="var(--muted-foreground)">
+        <text x={lastX - 4} y="80" fontSize="8.5" textAnchor="end" fill="var(--muted-foreground)">
           Today 79%
         </text>
         {/* The grade so far, and the path to the goal by the final */}
@@ -180,7 +180,7 @@ function PathCard() {
           strokeLinecap="round"
         />
         <circle cx="290" cy={y(83)} r="3" fill="var(--primary)" />
-        <text x="296" y={y(83) + 14} fontSize="10" textAnchor="end" fill="var(--foreground)">
+        <text x="296" y={y(83) - 7} fontSize="8.5" textAnchor="end" fill="var(--foreground)">
           Final · 25%
         </text>
       </svg>
