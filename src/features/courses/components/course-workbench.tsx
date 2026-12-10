@@ -261,15 +261,16 @@ export function CourseWorkbench({
         <TabsList
           aria-label="Course menu"
           variant="default"
-          className="h-auto max-w-full justify-start gap-0.5 overflow-x-auto rounded-full bg-muted p-[3px]"
+          className="ui-pill-track h-auto justify-start max-sm:flex max-sm:w-full"
         >
           {COURSE_MENU.map(({ value, label }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden"
+              className="ui-tab h-auto flex-none rounded-full border-0 px-4 py-1.5 text-sm font-medium text-muted-foreground data-active:bg-card data-active:text-foreground data-active:shadow-[var(--shadow-box)] dark:data-active:bg-card after:hidden max-sm:flex-1 max-sm:justify-center max-sm:px-1 max-sm:text-[0.8125rem]"
             >
-              {value === "assignments" ? `${label} (${assignments.length})` : label}
+              {label}
+              {value === "assignments" && <span className="ml-1 max-sm:hidden">({assignments.length})</span>}
             </TabsTrigger>
           ))}
         </TabsList>
