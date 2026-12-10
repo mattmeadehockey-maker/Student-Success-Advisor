@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
       });
     recordHit(DEMO_STARTS, who);
     const id = (await peekDemoStudent())?.id ?? startVisitorDemo("America/New_York");
-    const response = go("/");
+    // ?mode=new (the Demo page's "New-user setup") goes on to the brand-new account; the cookie set here comes along.
+    const response = go(request.nextUrl.searchParams.get("mode") === "new" ? "/demo/view?mode=new" : "/");
     response.cookies.set(PEEK_DEMO_COOKIE, id, {
       httpOnly: true,
       sameSite: "lax",

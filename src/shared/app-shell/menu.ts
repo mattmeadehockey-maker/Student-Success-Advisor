@@ -4,7 +4,7 @@
  * tested in one place.
  */
 
-export type MenuIcon = "advisor" | "gradebook" | "calendar" | "journal" | "notifications" | "settings";
+export type MenuIcon = "advisor" | "gradebook" | "calendar" | "journal" | "notifications" | "settings" | "demo";
 
 export interface MenuChild {
   /** Where it goes. */
@@ -51,8 +51,12 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
   { href: "/settings/courses", label: "Course settings", hidden: true },
 ];
 
-/** The menu for a student whose current semester has these courses. */
-export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
+/**
+ * The menu for a student whose current semester has these courses. Demo (look around with made-up data) sits below
+ * Settings, except while the student is already in a demo.
+ */
+export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boolean } = {}): MenuItem[] {
+  const demo: MenuItem = { id: "demo", label: "Demo", icon: "demo", href: "/preview", match: ["/preview"] };
   return [
     { id: "advisor", label: "Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
     { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
@@ -84,6 +88,7 @@ export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
       match: ["/settings"],
       children: SETTINGS_PAGES,
     },
+    ...(opts.inDemo ? [] : [demo]),
   ];
 }
 

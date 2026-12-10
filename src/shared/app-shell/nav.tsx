@@ -7,6 +7,7 @@ import {
   ChevronRight,
   GraduationCap,
   Lightbulb,
+  MonitorPlay,
   Menu,
   NotebookPen,
   Settings,
@@ -32,6 +33,7 @@ const ICONS: Record<MenuIcon, LucideIcon> = {
   journal: NotebookPen,
   notifications: Bell,
   settings: Settings,
+  demo: MonitorPlay,
 };
 
 /** An address that keeps the chosen semester when it leads to a semester-aware page. */
@@ -64,6 +66,7 @@ export function SidebarLinks({
   pathname,
   query = null,
   unread = 0,
+  inDemo = false,
 }: {
   courses: readonly MenuCourse[];
   isAdmin: boolean;
@@ -71,8 +74,10 @@ export function SidebarLinks({
   query?: URLSearchParams | null;
   /** Notifications not read yet, shown as a badge on the Notifications entry. */
   unread?: number;
+  /** Already looking at a demo: the Demo entry is left out. */
+  inDemo?: boolean;
 }) {
-  const menu = buildMenu(courses);
+  const menu = buildMenu(courses, { inDemo });
   const [manual, setManual] = useState<Record<string, boolean>>({});
   return (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
@@ -174,17 +179,26 @@ export function Sidebar({
   courses,
   isAdmin,
   unread = 0,
+  inDemo = false,
 }: {
   courses: MenuCourse[];
   isAdmin: boolean;
   unread?: number;
+  inDemo?: boolean;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
   return (
     <>
       <Brand />
-      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={pathname} query={params} unread={unread} />
+      <SidebarLinks
+        courses={courses}
+        isAdmin={isAdmin}
+        pathname={pathname}
+        query={params}
+        unread={unread}
+        inDemo={inDemo}
+      />
       <FeedbackLink pathname={pathname} />
     </>
   );
