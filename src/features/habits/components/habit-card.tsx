@@ -2,12 +2,13 @@
 
 import { Check } from "lucide-react";
 import { useState, useTransition } from "react";
+import { InfoTip } from "@/shared/components/info-button";
 import { saveHabit } from "../actions";
 import type { Habit } from "../lib/habit-bank";
 
 /**
- * The Advisor's daily habit: a soft bronze card with where it comes from (the student's own data or the study-habit
- * bank), a title, why it helps, and Save to Journal (it then shows under Journal → My habits).
+ * The Advisor's daily habit: a thin strip with the title and Save to Journal; where it comes from and why it helps
+ * show in the little "i" (it then shows under Journal → My habits).
  */
 export function HabitCard({ habit, semesterId }: { habit: Habit; semesterId?: string }) {
   const [saved, setSaved] = useState(false);
@@ -18,21 +19,17 @@ export function HabitCard({ habit, semesterId }: { habit: Habit; semesterId?: st
   return (
     <section
       aria-labelledby="daily-habit"
-      className="flex w-full flex-col gap-4 rounded-[var(--radius-panel)] border border-primary/20 bg-gradient-to-b from-accent/70 to-card p-5 sm:flex-row sm:items-start"
+      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-primary/20 bg-accent/40 py-1.5 pr-1.5 pl-4"
     >
-      <div className="min-w-0 flex-1">
-        <p className="label-caps text-primary">Today&apos;s habit · {personal ? "from your data" : "study habit"}</p>
-        <h3 id="daily-habit" className="mt-1.5 text-base font-semibold tracking-tight">
-          {habit.title}
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">{habit.why}</p>
-        {!personal && <p className="mt-1.5 text-xs text-muted-foreground/80">{habit.source}</p>}
-        {error && (
-          <p role="alert" className="mt-1.5 text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+      <p className="label-caps hidden shrink-0 text-primary sm:block">Today&apos;s habit</p>
+      <h3 id="daily-habit" className="min-w-0 flex-1 truncate text-sm font-medium tracking-tight" title={habit.title}>
+        {habit.title}
+      </h3>
+      <InfoTip label="Why this habit" side="bottom">
+        <span className="block font-medium">{personal ? "From your data" : "Study habit"}</span>
+        <span className="block">{habit.why}</span>
+        {!personal && <span className="block opacity-70">{habit.source}</span>}
+      </InfoTip>
       <button
         type="button"
         disabled={saved || saving}
@@ -45,11 +42,11 @@ export function HabitCard({ habit, semesterId }: { habit: Habit; semesterId?: st
             } else setError(result.message);
           })
         }
-        className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-full border bg-card px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-accent/60 disabled:cursor-default disabled:opacity-80"
+        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium transition-colors hover:bg-accent/60 disabled:cursor-default disabled:opacity-80"
       >
         {saved ? (
           <>
-            Saved to Journal <Check className="size-3.5 text-primary" aria-hidden />
+            Saved <Check className="size-3.5 text-primary" aria-hidden />
           </>
         ) : saving ? (
           "Saving…"
@@ -57,6 +54,11 @@ export function HabitCard({ habit, semesterId }: { habit: Habit; semesterId?: st
           "Save to Journal"
         )}
       </button>
+      {error && (
+        <p role="alert" className="basis-full pl-1 text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

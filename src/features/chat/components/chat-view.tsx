@@ -278,6 +278,7 @@ export function ChatView({
     return (
       <div className="flex flex-1 flex-col items-center pt-[6vh] pb-10" aria-busy={opening}>
         <div className="flex w-full max-w-2xl flex-col gap-8">
+          {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
           {/* Greeting, the question box and one question to try: the page's one job. */}
           <div className="flex flex-col gap-4">
             <div className="text-center">
@@ -305,7 +306,6 @@ export function ChatView({
             </div>
           </div>
 
-          {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
 
           {/* The student's chats: Pinned and Recent side by side, the archive note and link once, underneath. */}
           {anyChats ? (
