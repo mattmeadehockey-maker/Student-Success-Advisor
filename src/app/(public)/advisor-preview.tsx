@@ -68,13 +68,13 @@ export function AdvisorPreview() {
                   <span className="font-heading text-2xl font-semibold">C+</span>
                   <span className="text-sm text-muted-foreground tabular-nums">79.0%</span>
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+                <div className="mt-1 flex items-center gap-1.5 text-[11px] whitespace-nowrap">
                   <span className="text-muted-foreground">Goal B</span>
                   <span className="rounded-full bg-red-500/10 px-1.5 py-px font-medium text-red-700 dark:text-red-400">
                     At risk
                   </span>
-                  <span className="text-muted-foreground">· needs 88% on what&apos;s left</span>
                 </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">Needs 88% on what&apos;s left</div>
               </div>
 
               <p>
