@@ -5,7 +5,6 @@ import {
   Bell,
   BookOpenCheck,
   CalendarDays,
-  GraduationCap,
   Info,
   Laptop as LaptopIcon,
   Menu,
@@ -16,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { Logo } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 
 /** CHEM 201's colour in the demo, so the picture matches what the demo shows. */
@@ -103,9 +103,7 @@ function Laptop() {
         <div className="flex aspect-[16/10] overflow-hidden rounded-[0.4em] bg-background">
           {/* The site's menu, with the logo alone at the top */}
           <div className="flex w-[11em] shrink-0 flex-col gap-[0.25em] border-r bg-sidebar p-[1em]">
-            <span className="mb-[1em] flex size-[2.2em] items-center justify-center rounded-[0.5em] bg-rail text-rail-foreground">
-              <GraduationCap className="size-[1.35em]" />
-            </span>
+            <Logo size="2.2em" decorative className="mb-[1em]" />
             {MENU.map(([Icon, label], i) => (
               <span
                 key={label}

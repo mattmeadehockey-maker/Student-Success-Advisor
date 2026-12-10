@@ -564,3 +564,12 @@ ignores Pass / Fail rows (it talks about letters).
   a 10-point and a 100-point quiz, equal points, drop 2 of 5 with mixed points, ties (the earlier item is kept), extra
   credit, excused work, never-drop items, never dropping everything, and 300 random cases checked against trying every
   possible set of drops. The rule in plain words is in the glossary under "drop-lowest rule".
+
+## Logo swap (branch logo-swap)
+
+- Logo swap: `statistics-and-plan` was already merged into master and `docs/progress.md` did not exist, so work is on a new branch `logo-swap` from master and these two files were created.
+- The zip was unzipped one folder deeper (`Downloads\ssa-logo-files\ssa-logo\`); files were taken from there.
+- The Logo component lives in `src/shared/brand/` because the project keeps shared code under `src/shared`.
+- Two images swapped by the `dark` class (not inline currentColor) so the SVG files stay untouched.
+- The remaining cap icons (Babson feature card, demo card) were not logos; replaced with Award and UserRound so no cap is left.
+- Emails and the share image use the 192px PNG icon (SVG is unreliable in email and in the image renderer), with the name as real text.

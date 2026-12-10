@@ -1,8 +1,13 @@
 import { ImageResponse } from "next/og";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 /** The card a shared link shows in a group chat or on social media: the name, one line, a few real figures. */
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 export const SHARE_IMAGE_ALT = "Student Success Advisor: know where every grade stands.";
+
+/** The new logo (the 192px app icon), read from public/ and inlined so the picture needs no web request. */
+const LOGO_DATA_URL = `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public/icons/icon-192.png")).toString("base64")}`;
 
 export function shareImage() {
   return new ImageResponse(
@@ -19,22 +24,8 @@ export function shareImage() {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <div
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-            background: "#7d6035",
-            color: "#ffffff",
-            fontSize: 36,
-            fontWeight: 700,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          S
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- rendered to a picture by ImageResponse, not shown in a page */}
+        <img src={LOGO_DATA_URL} width={64} height={64} alt="" style={{ borderRadius: 14 }} />
         <div style={{ fontSize: 34, fontWeight: 600 }}>Student Success Advisor</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

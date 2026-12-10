@@ -4,6 +4,10 @@ import type { EmailMessage } from "./send";
 
 const APP_NAME = "Student Success Advisor";
 
+/** The logo for the top of each email: a 32px picture with the name beside it (the picture is decorative). */
+const LOGO_URL = `${process.env.APP_URL ?? "https://studentsuccessadvisor.com"}/icons/icon-192.png`;
+const BRAND_ROW = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="padding-right:10px"><img src="${LOGO_URL}" width="32" height="32" alt="" style="display:block;border-radius:7px"></td><td style="font-size:13px;color:#52525b">${APP_NAME}</td></tr></table>`;
+
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -12,7 +16,7 @@ function layout(heading: string, intro: string, button: string, link: string, af
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:8px;border:1px solid #e4e4e7">
 <tr><td style="padding:28px">
-<p style="margin:0 0 4px;font-size:13px;color:#52525b">${APP_NAME}</p>
+${BRAND_ROW}
 <h1 style="margin:0 0 16px;font-size:20px">${heading}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5">${intro}</p>
 <p style="margin:0 0 20px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#18181b;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold">${button}</a></p>
@@ -103,7 +107,7 @@ export function digestMessage(
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:8px;border:1px solid #e4e4e7">
 <tr><td style="padding:28px">
-<p style="margin:0 0 4px;font-size:13px;color:#52525b">${APP_NAME}</p>
+${BRAND_ROW}
 <h1 style="margin:0 0 16px;font-size:20px">Your week</h1>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.5">Hi ${escapeHtml(username)}, here is what the week looks like.</p>
 ${sections

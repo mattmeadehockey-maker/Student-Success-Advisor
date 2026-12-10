@@ -1,4 +1,4 @@
-import { ArrowRight, GraduationCap, ListChecks } from "lucide-react";
+import { ArrowRight, UserRound, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { buttonVariants } from "@/shared/ui/button";
@@ -17,7 +17,7 @@ export default function PreviewPage() {
       <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
         <Card className="flex flex-col">
           <CardHeader>
-            <GraduationCap className="size-6 text-primary" aria-hidden />
+            <UserRound className="size-6 text-primary" aria-hidden />
             <CardTitle className="mt-2">Sample student</CardTitle>
             <CardDescription>
               Four made-up courses with grades, due dates and a GPA. Try the sliders, the calendar and the Advisor.

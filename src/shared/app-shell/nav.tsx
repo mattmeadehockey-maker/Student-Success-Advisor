@@ -5,7 +5,6 @@ import {
   BookOpenCheck,
   CalendarDays,
   ChevronRight,
-  GraduationCap,
   Lightbulb,
   MonitorPlay,
   Menu,
@@ -19,6 +18,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
+import { Logo } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
 import { buildMenu, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
@@ -242,9 +242,7 @@ function Brand() {
       aria-label={`${APP_NAME}: Advisor`}
       className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-        <GraduationCap className="size-[18px]" aria-hidden />
-      </span>
+      <Logo size={30} decorative />
       <span className="text-[13px] leading-tight font-medium">{APP_NAME}</span>
     </Link>
   );
@@ -346,9 +344,9 @@ export function HomeLogo() {
       href="/"
       aria-label={`${APP_NAME}: Advisor home`}
       title="Advisor home"
-      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
+      className="inline-flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <GraduationCap className="size-[18px]" aria-hidden />
+      <Logo size={30} decorative />
     </Link>
   );
 }

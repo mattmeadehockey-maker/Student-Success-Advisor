@@ -1,5 +1,6 @@
-import { GraduationCap, LogIn, type LucideIcon } from "lucide-react";
+import { LogIn, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { Logo } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 
@@ -34,12 +35,7 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center gap-6 px-5 py-6 md:gap-8">
       <header className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
-          <span
-            className="flex size-10 items-center justify-center rounded-lg bg-rail text-rail-foreground"
-            aria-hidden
-          >
-            <GraduationCap className="size-6" />
-          </span>
+          <Logo size={32} decorative />
           {APP_NAME}
         </span>
         {/* A real button, not a faint link: people with an account look here first. */}
