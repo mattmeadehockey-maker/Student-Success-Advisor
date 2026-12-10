@@ -149,44 +149,46 @@ export function EventForm({
       />
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-end gap-3">
-          <Field id="event-date" label="Starts">
-            <input
-              id="event-date"
-              type="date"
-              className={cn(FIELD, "w-auto")}
-              value={d.date}
-              onChange={(e) => set("date", e.target.value)}
-              required
-            />
-          </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="event-date" className="label-caps w-14 shrink-0">
+            Starts
+          </label>
+          <input
+            id="event-date"
+            type="date"
+            className={cn(FIELD, "w-44")}
+            value={d.date}
+            onChange={(e) => set("date", e.target.value)}
+            required
+          />
           {!allDay && (
             <input
               aria-label="Start time"
               type="time"
-              className={cn(FIELD, "w-auto")}
+              className={cn(FIELD, "w-32")}
               value={d.startTime}
               onChange={(e) => set("startTime", e.target.value)}
               required
             />
           )}
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <Field id="event-end" label="Ends">
-            <input
-              id="event-end"
-              type="date"
-              className={cn(FIELD, "w-auto")}
-              value={d.endDate || d.date}
-              min={d.date}
-              onChange={(e) => set("endDate", e.target.value)}
-            />
-          </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="event-end" className="label-caps w-14 shrink-0">
+            Ends
+          </label>
+          <input
+            id="event-end"
+            type="date"
+            className={cn(FIELD, "w-44")}
+            value={d.endDate || d.date}
+            min={d.date}
+            onChange={(e) => set("endDate", e.target.value)}
+          />
           {!allDay && (
             <input
               aria-label="End time"
               type="time"
-              className={cn(FIELD, "w-auto")}
+              className={cn(FIELD, "w-32")}
               value={d.endTime}
               onChange={(e) => set("endTime", e.target.value)}
             />
