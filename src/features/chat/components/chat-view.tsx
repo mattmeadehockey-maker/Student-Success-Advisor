@@ -4,8 +4,6 @@ import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus, Sparkles } from 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { InfoTip } from "@/shared/components/info-button";
-import { HabitCard } from "@/features/habits/components/habit-card";
-import type { Habit } from "@/features/habits/lib/habit-bank";
 import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "../actions";
 import type { ConversationLists } from "../data/messages";
 import { titleFromQuestion } from "../lib/title";
@@ -20,7 +18,6 @@ export interface ChatViewProps {
   greeting: { hello: string | null; line: string };
   /** This visit's suggested question, or null. */
   suggestion: string | null;
-  habit: Habit | null;
   lists: ConversationLists;
   /** The visit counter the server read; the page moves it on once shown. */
   visit: number;
@@ -96,14 +93,13 @@ export function Suggestions({
 const allChats = (l: ConversationLists) => [...l.pinned, ...l.recent, ...l.archived];
 
 /**
- * Advisor. Every visit opens on the empty screen: a greeting, the input, one suggested question, the daily habit and
+ * Advisor. Every visit opens on the empty screen: a greeting, the input, one suggested question and
  * the Pinned and Recent chats (Archive one tap away). An open chat is screen state only, so leaving the page and
  * coming back starts on the empty screen again; the chat itself is saved and listed under Recent.
  */
 export function ChatView({
   greeting,
   suggestion,
-  habit,
   lists: initialLists,
   visit,
   semesterId,
@@ -112,10 +108,6 @@ export function ChatView({
   maxLength,
 }: ChatViewProps) {
   const [lists, setLists] = useState(initialLists);
-  // The habit stays put for the whole visit (saving it takes it out of the rotation, which would otherwise swap it).
-  const [habitFor, setHabitFor] = useState({ visit, habit });
-  if (habitFor.visit !== visit) setHabitFor({ visit, habit });
-  const shownHabit = habitFor.habit;
   const [now, setNow] = useState(() => Date.now());
   const [shownLists, setShownLists] = useState(initialLists);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -153,7 +145,7 @@ export function ChatView({
   const inChat = messages.length > 0 || conversationId !== null;
   const current = conversationId ? allChats(lists).find((c) => c.id === conversationId) : undefined;
 
-  // Move the visit counter on, so the next visit shows another greeting, question and habit.
+  // Move the visit counter on, so the next visit shows another greeting and question.
   useEffect(() => {
     document.cookie = nextVisitCookie(visit);
   }, [visit]);
@@ -278,7 +270,6 @@ export function ChatView({
     return (
       <div className="flex flex-1 flex-col items-center pt-[6vh] pb-10" aria-busy={opening}>
         <div className="flex w-full max-w-2xl flex-col gap-8">
-          {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
           {/* Greeting, the question box and one question to try: the page's one job. */}
           <div className="flex flex-col gap-4">
             <div className="text-center">
@@ -305,7 +296,6 @@ export function ChatView({
               </InfoTip>
             </div>
           </div>
-
 
           {/* The student's chats: Pinned and Recent side by side, the archive note and link once, underneath. */}
           {anyChats ? (

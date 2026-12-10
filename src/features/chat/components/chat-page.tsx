@@ -2,9 +2,7 @@ import { cookies, headers } from "next/headers";
 import { db } from "@/shared/db/client";
 import type { Student } from "@/shared/db/schema";
 import { isAnyDemoActive } from "@/shared/data/demo";
-import { getStatisticsContext } from "@/shared/data/statistics";
 import { geminiConfigured } from "@/shared/gemini/config";
-import { dailyHabit } from "@/features/habits/data/habits";
 import { chatContext } from "../data/context";
 import { listConversations, MAX_QUESTION_LENGTH } from "../data/messages";
 import { greetingParts } from "../lib/greetings";
@@ -13,26 +11,24 @@ import { parseVisit, pickForVisit, VISIT_COOKIE } from "../lib/visit";
 import { ChatView } from "./chat-view";
 
 /**
- * Loads this visit's greeting, suggested question and habit (all picked by the visit counter) and the student's chat
+ * Loads this visit's greeting, suggested question (both picked by the visit counter) and the student's chat
  * lists, then hands over to the client chat. No chat is opened: every visit starts on the empty screen.
  */
 export async function ChatPage({ student, semesterId }: { student: Student; semesterId?: string }) {
-  const [{ suggestions, staleNote }, demo, ctx, jar, sent] = await Promise.all([
+  const [{ suggestions, staleNote }, demo, jar, sent] = await Promise.all([
     chatContext(student, semesterId),
     isAnyDemoActive(),
-    getStatisticsContext(semesterId),
     cookies(),
     headers(),
   ]);
-  // The page moves the counter on as soon as it shows. A redraw after a server action on this page (saving the habit,
-  // a goal; the session cookie renewal makes Next redraw after every action) is the same visit, so it steps back one.
+  // The page moves the counter on as soon as it shows. A redraw after a server action on this page (saving a
+  // goal; the session cookie renewal makes Next redraw after every action) is the same visit, so it steps back one.
   const counted = parseVisit(jar.get(VISIT_COOKIE)?.value);
   const visit = sent.has("next-action") ? Math.max(0, counted - 1) : counted;
   return (
     <ChatView
       greeting={greetingParts(demo ? null : student.firstName, visit)}
       suggestion={pickForVisit(suggestQuestions(suggestions), visit)}
-      habit={dailyHabit(student.id, ctx, visit)}
       lists={listConversations(db, student.id)}
       visit={visit}
       semesterId={semesterId}
