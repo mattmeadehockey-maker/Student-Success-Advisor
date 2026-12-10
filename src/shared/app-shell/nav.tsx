@@ -92,6 +92,11 @@ export function SidebarLinks({
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden />
                 <span className="truncate">{item.label}</span>
+                {item.badge && (
+                  <span className="shrink-0 rounded-full border border-primary/40 px-1.5 text-[0.625rem] font-semibold tracking-wide text-primary uppercase">
+                    {item.badge}
+                  </span>
+                )}
                 {item.id === "notifications" && unread > 0 && (
                   <span
                     className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-5 font-medium text-primary-foreground"

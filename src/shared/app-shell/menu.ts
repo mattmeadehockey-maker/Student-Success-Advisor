@@ -21,6 +21,8 @@ export interface MenuChild {
 export interface MenuItem {
   id: string;
   label: string;
+  /** A small tag beside the label ("Beta") for sections still being improved. */
+  badge?: string;
   icon: MenuIcon;
   /** Where the section's own link goes. */
   href: string;
@@ -51,7 +53,7 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
 /** The menu for a student whose current semester has these courses. */
 export function buildMenu(courses: readonly MenuCourse[]): MenuItem[] {
   return [
-    { id: "advisor", label: "Advisor", icon: "advisor", href: "/", match: ["/"] },
+    { id: "advisor", label: "Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
     { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     {
       id: "gradebook",
