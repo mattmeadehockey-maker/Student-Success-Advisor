@@ -131,4 +131,10 @@ describe("the Finish setup chip", () => {
     });
     expect(chipStep(steps({ canvasConnected: true, geminiKeySet: true, syllabusCount: 1 }))).toBeNull();
   });
+
+  it("suggests the transcript last, until one is added", () => {
+    const done = steps({ canvasConnected: true, geminiKeySet: true, syllabusCount: 1 });
+    expect(chipStep(done, { transcriptAdded: false })?.key).toBe("transcript");
+    expect(chipStep(done, { transcriptAdded: true })).toBeNull();
+  });
 });

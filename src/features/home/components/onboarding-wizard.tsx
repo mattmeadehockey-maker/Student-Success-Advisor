@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { saveCanvasConnection, type SaveConnectionResult } from "@/features/data/canvas/actions";
 import { PLATFORMS, platformGuide, type PlatformId } from "@/features/data/canvas/platforms";
@@ -38,11 +39,20 @@ export function OnboardingWizard({
   const [step, setStep] = useState<Step>(0);
   const [summary, setSummary] = useState<OnboardingSummary | null>(null);
   const [closing, setClosing] = useState(false);
+  const router = useRouter();
 
   const leave = () => {
     setClosing(true);
     startTransition(async () => {
       await finishOnboarding();
+    });
+  };
+  /** Finishes the setup, then opens a page (the syllabus or transcript upload). */
+  const leaveTo = (href: string) => {
+    setClosing(true);
+    startTransition(async () => {
+      await finishOnboarding();
+      router.push(href);
     });
   };
   const toDone = async () => {
@@ -88,7 +98,7 @@ export function OnboardingWizard({
             />
           )}
           {step === 1 && <Connect onDone={toDone} demo={demo} />}
-          {step === 2 && <Finished summary={summary} busy={closing} onOpen={leave} />}
+          {step === 2 && <Finished summary={summary} busy={closing} onOpen={leave} onGo={leaveTo} />}
         </div>
       </div>
     </div>
@@ -325,7 +335,17 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
   );
 }
 
-function Finished({ summary, busy, onOpen }: { summary: OnboardingSummary | null; busy: boolean; onOpen: () => void }) {
+function Finished({
+  summary,
+  busy,
+  onOpen,
+  onGo,
+}: {
+  summary: OnboardingSummary | null;
+  busy: boolean;
+  onOpen: () => void;
+  onGo: (href: string) => void;
+}) {
   const n = summary?.courses.length ?? 0;
   return (
     <div className="space-y-5">
@@ -346,10 +366,33 @@ function Finished({ summary, busy, onOpen }: { summary: OnboardingSummary | null
           {summary.courses.slice(0, 8).map((c) => (
             <li key={c.code + c.name} className="flex items-baseline gap-2 px-4 py-2.5">
               <span className="font-medium">{c.code}</span>
-              <span className="truncate text-muted-foreground">{c.name}</span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{c.name}</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onGo(`/settings/uploads?course=${c.id}#upload`)}
+                className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
+              >
+                Add syllabus
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {summary && (
+        <p className="text-sm text-muted-foreground">
+          A syllabus makes every grade exact (weights, dropped scores, exam dates). Optional, and you can do it any
+          time.{" "}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onGo("/settings/uploads#upload")}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            Add your transcript
+          </button>{" "}
+          to bring in earlier semesters.
+        </p>
       )}
       <Button type="button" size="lg" className="w-full" onClick={onOpen} disabled={busy || summary === null}>
         Open my Advisor

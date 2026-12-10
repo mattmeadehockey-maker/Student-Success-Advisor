@@ -114,7 +114,7 @@ export function addManualCourse(
 }
 
 export interface OnboardingSummary {
-  courses: { code: string; name: string }[];
+  courses: { id: string; code: string; name: string }[];
   dueDates: number;
 }
 
@@ -132,5 +132,5 @@ export function onboardingSummary(db: Db, studentId: string): OnboardingSummary 
     .innerJoin(courses, eq(assignments.courseId, courses.id))
     .where(and(eq(courses.studentId, studentId), isNotNull(assignments.dueAt)))
     .get()!.n;
-  return { courses: rows.map((r) => ({ code: r.code, name: r.name })), dueDates: due };
+  return { courses: rows.map((r) => ({ id: r.id, code: r.code, name: r.name })), dueDates: due };
 }

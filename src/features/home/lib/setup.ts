@@ -57,7 +57,10 @@ export function courseStep(steps: SetupStep[]): SetupStep | null {
  * The one suggestion shown on Home as a chip: the first step not done, leaving out the time zone (it is read from the
  * browser). Connecting the course site comes first, then the Gemini key, then the first syllabus.
  */
-export function chipStep(steps: SetupStep[]): { key: SetupStep["key"]; text: string; href: string } | null {
+export function chipStep(
+  steps: SetupStep[],
+  opts: { transcriptAdded?: boolean } = {},
+): { key: SetupStep["key"] | "transcript"; text: string; href: string } | null {
   const canvas = steps.find((s) => s.key === "canvas");
   const syllabus = steps.find((s) => s.key === "syllabus");
   if (canvas && !canvas.done)
@@ -68,6 +71,13 @@ export function chipStep(steps: SetupStep[]): { key: SetupStep["key"]; text: str
       ? { key: "syllabus", text: "Add a free Gemini key to unlock chat and syllabus reading", href: syllabus.href }
       : { key: "syllabus", text: "Upload a syllabus for exact weights and drop rules", href: syllabus.href };
   }
+  // Last: earlier semesters and their final grades come from the transcript.
+  if (opts.transcriptAdded === false)
+    return {
+      key: "transcript",
+      text: "Add your transcript to fill in earlier semesters",
+      href: "/settings/uploads#upload",
+    };
   return null;
 }
 
