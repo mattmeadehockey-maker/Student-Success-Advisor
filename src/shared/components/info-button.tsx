@@ -18,12 +18,15 @@ export function InfoTip({
   children,
   className,
   side = "top",
+  text,
 }: {
   /** Names what the note is about, for screen readers ("About study time"). */
   label: string;
   children: React.ReactNode;
   className?: string;
   side?: "top" | "bottom";
+  /** A few words beside the "i", for places where the bare icon would look lost. */
+  text?: string;
 }) {
   const [open, setOpen] = useState(false);
   const touch = useRef(false);
@@ -57,7 +60,8 @@ export function InfoTip({
               setOpen(false);
             }}
             className={cn(
-              "inline-grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
+              "inline-grid shrink-0 place-items-center rounded-full text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
+              text ? "inline-flex h-6 items-center gap-1.5 px-1 text-xs" : "size-5",
               open && "text-foreground",
               className,
             )}
@@ -65,6 +69,7 @@ export function InfoTip({
         }
       >
         <Info className="size-4" aria-hidden />
+        {text}
       </TooltipTrigger>
       <TooltipContent side={side} className="max-w-72 text-pretty normal-case tracking-normal">
         {children}

@@ -281,11 +281,8 @@ export function ChatView({
           {/* Greeting, the question box and one question to try: the page's one job. */}
           <div className="flex flex-col gap-4">
             <div className="text-center">
-              <h2 className="inline-flex items-start justify-center gap-2 text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
-                <span>{greeting.hello ?? <AnimatedGreeting initial={greeting.line} capitalize />}</span>
-                <InfoTip label="About the Advisor" side="bottom" className="mt-2.5">
-                  {ABOUT}
-                </InfoTip>
+              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2rem]">
+                {greeting.hello ?? <AnimatedGreeting initial={greeting.line} capitalize />}
               </h2>
               {greeting.hello && (
                 <p className="mt-1.5 text-lg text-muted-foreground">
@@ -301,6 +298,11 @@ export function ChatView({
                 <SuggestionChip question={suggestion} onPick={ask} />
               </div>
             )}
+            <div className="flex justify-center">
+              <InfoTip label="About the Advisor" text="What can I ask?" side="bottom">
+                {ABOUT}
+              </InfoTip>
+            </div>
           </div>
 
           {shownHabit && <HabitCard key={shownHabit.id} habit={shownHabit} semesterId={semesterId} />}
