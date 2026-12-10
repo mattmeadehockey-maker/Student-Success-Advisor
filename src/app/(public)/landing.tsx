@@ -1,4 +1,4 @@
-import { GraduationCap, Laptop, LogIn, Smartphone, type LucideIcon } from "lucide-react";
+import { GraduationCap, LogIn, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
@@ -31,7 +31,7 @@ export interface LandingProps {
  */
 export function Landing({ headline, highlight, lede, points, schoolNote }: LandingProps) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center gap-10 px-5 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col justify-center gap-6 px-5 py-6 md:gap-8">
       <header className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
           <span
@@ -55,8 +55,8 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
         </Link>
       </header>
 
-      <div className="grid items-center gap-10 md:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid items-center gap-8 md:grid-cols-2 md:gap-10">
+        <div className="space-y-5">
           <div className="space-y-3">
             <h1 className="font-heading text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
               {headline}
@@ -114,17 +114,7 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
           </p>
         </div>
 
-        <figure className="space-y-3">
-          <AdvisorPreview />
-          <figcaption className="space-y-1 text-center">
-            <span className="flex items-center justify-center gap-1.5 text-sm font-medium">
-              <Laptop className="size-4 text-primary" aria-hidden />
-              <Smartphone className="size-4 text-primary" aria-hidden />
-              Works on desktop and mobile
-            </span>
-            <span className="block text-xs text-muted-foreground">Sample conversation with a demo student.</span>
-          </figcaption>
-        </figure>
+        <AdvisorPreview />
       </div>
 
       <footer className="text-xs text-muted-foreground">
