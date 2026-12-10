@@ -959,6 +959,28 @@ export const shareLinks = sqliteTable(
   (t) => [uniqueIndex("share_links_token_unique").on(t.tokenHash), index("share_links_student_idx").on(t.studentId)],
 );
 
+/**
+ * A confirmed syllabus setup (categories, weights, drops, scale) a student chose to let classmates start from. Keyed by
+ * school + normalized course code + term. It holds no student id, no PDF, no scores and no names, so it stays when the
+ * student who shared it leaves. See src/features/courses/syllabus/shared-setup.ts.
+ */
+export const sharedSyllabi = sqliteTable(
+  "shared_syllabi",
+  {
+    id: id(),
+    school: text("school").notNull(),
+    codeKey: text("code_key").notNull(),
+    termKey: text("term_key").notNull(),
+    setupJson: text("setup_json").notNull(),
+    confirmedCount: integer("confirmed_count").notNull().default(1),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("shared_syllabi_unique").on(t.school, t.codeKey, t.termKey)],
+);
+
 export const calendarFeeds = sqliteTable(
   "calendar_feeds",
   {

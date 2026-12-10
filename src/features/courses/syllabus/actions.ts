@@ -17,6 +17,7 @@ import { db } from "@/shared/db/client";
 import { courses, semesters, syllabusDocs, type Student, type SyllabusDoc } from "@/shared/db/schema";
 import { applySyllabusDraft } from "./apply";
 import { checkDraft } from "./draft";
+import { shareSetup } from "./shared-setup";
 import { SyllabusDraftSchema } from "./draft-schema";
 import { isPdf, MAX_PDF_BYTES, SyllabusExtractionError } from "./extract";
 import { uploadAllowance } from "./limits";
@@ -146,7 +147,8 @@ export interface ConfirmResult extends ActionResult {
   errors?: string[];
 }
 
-export async function confirmSyllabus(docId: string, draftInput: unknown): Promise<ConfirmResult> {
+/** `share`: the student ticked "Let classmates start from this setup". Off unless it is exactly true. */
+export async function confirmSyllabus(docId: string, draftInput: unknown, share?: unknown): Promise<ConfirmResult> {
   const student = await requireStudent();
   const doc = ownedDoc(student.id, docId);
   if (!doc) return { ok: false, message: "Upload not found." };
@@ -170,5 +172,6 @@ export async function confirmSyllabus(docId: string, draftInput: unknown): Promi
     semesterId: doc.semesterId,
   });
   recordUse(db, student.id, "syllabus");
+  if (share === true) shareSetup(db, student.id, draft);
   redirect(`/courses/${result.courseId}`);
 }

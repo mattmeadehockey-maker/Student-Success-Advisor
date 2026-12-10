@@ -10,6 +10,9 @@ import { courses, syllabusDocs, type SyllabusDoc } from "@/shared/db/schema";
 import { listSemesters } from "@/shared/semesters/semesters";
 import { loadExistingCourse } from "@/features/courses/syllabus/apply";
 import { buildDraft, type SyllabusDraft } from "@/features/courses/syllabus/draft";
+import { offerFor } from "@/features/courses/syllabus/shared-setup";
+import type { SharedOffer } from "@/features/courses/syllabus/shared-setup-apply";
+import { studentSchool } from "@/shared/knowledge/store";
 import { SyllabusExtractionSchema } from "@/features/courses/syllabus/extraction-schema";
 import { geminiConfigured } from "@/shared/gemini/config";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -50,6 +53,10 @@ export interface SyllabusReview {
   /** Null unless status is "ready". */
   draft: SyllabusDraft | null;
   geminiConfigured: boolean;
+  /** A setup classmates shared for this section and term, if any. */
+  offer: SharedOffer | null;
+  /** Whether the student has a school on their profile, which sharing needs. */
+  hasSchool: boolean;
 }
 
 export async function getSyllabusReview(docId: string): Promise<SyllabusReview | null> {
@@ -96,7 +103,14 @@ export async function getSyllabusReview(docId: string): Promise<SyllabusReview |
     uploadedAt: doc.uploadedAt,
     confirmedAt: doc.confirmedAt,
   };
-  return { doc: view, course: shownCourse, draft, geminiConfigured: geminiConfigured(student.id) };
+  return {
+    doc: view,
+    course: shownCourse,
+    draft,
+    geminiConfigured: geminiConfigured(student.id),
+    offer: draft ? offerFor(db, student.id, draft) : null,
+    hasSchool: studentSchool(db, student.id) !== null,
+  };
 }
 
 export interface SyllabusListItem {

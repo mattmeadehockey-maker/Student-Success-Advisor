@@ -71,7 +71,13 @@ async function ReviewContent({ params }: { params: Promise<{ id: string }> }) {
     return (
       <>
         {header}
-        <ReviewWorkbench docId={doc.id} initialDraft={r.draft} courseLabel={course?.code ?? null} />
+        <ReviewWorkbench
+          docId={doc.id}
+          initialDraft={r.draft}
+          courseLabel={course?.code ?? null}
+          offer={r.offer}
+          canShare={r.hasSchool}
+        />
       </>
     );
   }

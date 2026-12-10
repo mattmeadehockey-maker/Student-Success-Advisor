@@ -42,6 +42,12 @@ export default function PrivacyPage() {
               be stopped. The page behind it shows your courses, grades and GPA, read only, to anyone who has the link.
             </li>
             <li>
+              Only if you tick &ldquo;Let classmates start from this setup&rdquo; when you import a syllabus: the course
+              code, term and your school, with the grading categories, weights, drops and grade scale. It has no PDF,
+              scores, names, dates or account ID, so it stays for classmates in the same course and term even if you
+              delete your account. Nothing is shared unless you tick it.
+            </li>
+            <li>
               Simple counts of which features you use each day (for example &ldquo;synced Canvas&rdquo; or &ldquo;added
               a journal entry&rdquo;), so the person running the site can see whether it is useful. The counts hold no
               content, and are removed when your account is deleted.

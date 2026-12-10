@@ -5,7 +5,7 @@
  * that block import (and softer warnings) are recomputed on every edit.
  */
 
-import { AlertTriangle, Loader2, Plus, Sparkles, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, Sparkles, Trash2, Users, XCircle } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -18,6 +18,7 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { PASS_TARGET, isPassTarget, isValidTarget, passingPercentFor } from "@/shared/grades/scale";
 import { confirmSyllabus, discardSyllabus } from "@/features/courses/syllabus/actions";
+import { applySetup, type SharedOffer } from "@/features/courses/syllabus/shared-setup-apply";
 import {
   checkDraft,
   dateNote,
@@ -190,13 +191,21 @@ export function ReviewWorkbench({
   docId,
   initialDraft,
   courseLabel,
+  offer,
+  canShare,
 }: {
   docId: string;
   initialDraft: SyllabusDraft;
+  /** A classmate's setup for this section and term, if one was shared. */
+  offer: SharedOffer | null;
+  /** Whether the student has a school on their profile (sharing is matched by school). */
+  canShare: boolean;
   /** "CHEM 201" when updating an existing course. */
   courseLabel: string | null;
 }) {
   const [draft, setDraft] = useState(initialDraft);
+  const [share, setShare] = useState(false);
+  const [usedOffer, setUsedOffer] = useState(false);
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<"import" | "discard" | null>(null);
   const [serverError, setServerError] = useState<{
@@ -231,7 +240,7 @@ export function ReviewWorkbench({
     setServerError(null);
     setBusy("import");
     startTransition(async () => {
-      const r = await confirmSyllabus(docId, draft);
+      const r = await confirmSyllabus(docId, draft, share);
       // Success redirects to the course; we only get here on failure.
       if (r && !r.ok) setServerError(r);
       setBusy(null);
@@ -249,6 +258,29 @@ export function ReviewWorkbench({
 
   return (
     <div className="flex flex-1 flex-col gap-3">
+      {offer && (
+        <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          <Users className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">
+            {usedOffer
+              ? "A classmate's setup is filled in. Check it against your syllabus before you import."
+              : `${offer.confirmed === 1 ? "A classmate" : `${offer.confirmed} classmates`} shared a setup for this course and term: ${offer.setup.categories.length} categories with weights and drops. Start from it, then check it against your syllabus.`}
+          </span>
+          {!usedOffer && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setDraft((d) => applySetup(d, offer.setup));
+                setUsedOffer(true);
+              }}
+            >
+              Use their setup
+            </Button>
+          )}
+        </div>
+      )}
       {draft.warnings.length > 0 && (
         <Hideable
           id={`syllabus-flags-${docId}`}
@@ -1013,6 +1045,24 @@ export function ReviewWorkbench({
               </p>
             )}
           </ScrollArea>
+          <div className="shrink-0 text-xs text-muted-foreground">
+            {canShare ? (
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={share}
+                  onChange={(e) => setShare(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                />
+                <span>
+                  Let classmates start from this setup. Only the categories, weights, drops and grade scale are shared,
+                  for this course and term at your school: no PDF, scores or names.
+                </span>
+              </label>
+            ) : (
+              <span>Add your school in Settings to let classmates start from your setup (and to see theirs).</span>
+            )}
+          </div>
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" onClick={doDiscard} disabled={pending}>
               Discard
