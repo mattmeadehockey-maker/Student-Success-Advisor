@@ -244,17 +244,20 @@ function Phone() {
           <Menu className="size-[1.1em] text-muted-foreground" />
           Advisor
         </div>
-        <div className="flex flex-1 flex-col justify-center gap-[1.6em] px-[1.8em] text-center">
+        <div className="flex flex-1 flex-col justify-center gap-[1.6em] px-[1.2em] text-center">
           <p className="font-heading text-[2em] leading-tight font-semibold">Which course is on your mind?</p>
           <div className="flex items-center justify-between rounded-[1.4em] border bg-card py-[0.6em] pr-[0.6em] pl-[1.2em] text-left text-muted-foreground">
-            Ask anything about your grades…
+            Ask about your grades…
             <span className="flex size-[2.2em] shrink-0 items-center justify-center rounded-full bg-muted">
               <ArrowUp className="size-[1.1em]" />
             </span>
           </div>
           <div className="flex flex-col items-center gap-[0.7em]">
             {["Can I still get a B in CHEM 201?", "What's due this week?", "Am I on track for cum laude?"].map((q) => (
-              <span key={q} className="flex items-center gap-[0.5em] rounded-full border bg-card px-[1em] py-[0.5em]">
+              <span
+                key={q}
+                className="flex items-center gap-[0.5em] rounded-full border bg-card px-[0.9em] py-[0.5em] whitespace-nowrap"
+              >
                 <Sparkles className="size-[1em] shrink-0 text-primary" />
                 {q}
               </span>
