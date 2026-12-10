@@ -11,7 +11,7 @@ export default function CanvasSettingsPage() {
   return (
     <SettingsScreen
       title="Canvas & sync"
-      description="Link your course site once and your due dates (and, with Canvas, your scores) come in by themselves."
+      description="Link your course site once and your due dates (and, with Canvas, your scores) come in by themselves. The link covers this term only: earlier terms and their final grades come from your transcript."
     >
       <Suspense fallback={<Loading label="your course site" />}>
         <CourseSiteSection />
