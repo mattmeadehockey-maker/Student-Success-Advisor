@@ -1375,3 +1375,90 @@ export const costEntries = sqliteTable(
   },
   (t) => [index("cost_month_idx").on(t.month)],
 );
+
+// ---------------------------------------------------------------------------
+// Email notifications (docs/email-notifications-plan.md)
+
+/**
+ * How one student wants email, one row per student (made the first time anything needs it; no row means the site
+ * defaults). `cadence` is how much non-service email they get; `cadenceSource` says who chose it (the student, the
+ * engagement rules, or an admin). `token` is the key in the unsubscribe and email-settings links, so those work
+ * without signing in.
+ */
+export const emailPreferences = sqliteTable(
+  "email_preferences",
+  {
+    studentId: text("student_id")
+      .primaryKey()
+      .references(() => students.id, { onDelete: "cascade" }),
+    cadence: text("cadence").$type<"normal" | "light" | "minimal" | "off">().notNull().default("normal"),
+    cadenceSource: text("cadence_source").$type<"default" | "user" | "auto" | "admin">().notNull().default("default"),
+    /** Email kinds the student turned off (keys from src/features/email/kinds.ts). */
+    kindsOff: text("kinds_off", { mode: "json" })
+      .notNull()
+      .$type<string[]>()
+      .default(sql`'[]'`),
+    /** Weekly recap day (0 = Sunday) and hour (0-23) in the student's time zone; null means the site default. */
+    recapDay: integer("recap_day"),
+    recapHour: integer("recap_hour"),
+    /** No email except service email until this moment. */
+    pausedUntil: integer("paused_until", { mode: "timestamp_ms" }),
+    /** Set when they unsubscribed from everything; only account and security email still reaches them. */
+    unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
+    token: text("token").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("email_preferences_token_unique").on(t.token)],
+);
+
+/**
+ * One row per email the engine decided about: sent, skipped (with the reason), failed or only pretended (dry run).
+ * `dedupeKey` is unique, so the same fact can never be emailed twice (even after a restart). Facts are the small
+ * summary of what the email said, for the admin log; never message bodies or links that sign people in.
+ */
+export const emailSends = sqliteTable(
+  "email_sends",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    status: text("status").$type<"sent" | "skipped" | "failed" | "dry_run" | "bounced" | "complained">().notNull(),
+    skipReason: text("skip_reason"),
+    subject: text("subject"),
+    facts: text("facts", { mode: "json" }).$type<string[]>(),
+    campaignId: text("campaign_id"),
+    resendId: text("resend_id"),
+    createdAt: createdAt(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    clickedAt: integer("clicked_at", { mode: "timestamp_ms" }),
+    returnedAt: integer("returned_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    uniqueIndex("email_sends_dedupe_unique").on(t.dedupeKey),
+    index("email_sends_student_idx").on(t.studentId, t.createdAt),
+    index("email_sends_kind_idx").on(t.kind, t.createdAt),
+  ],
+);
+
+/** Addresses that bounced or complained; nothing but account security email goes to them (lowercase address). */
+export const emailSuppressions = sqliteTable("email_suppressions", {
+  email: text("email").primaryKey(),
+  reason: text("reason").$type<"bounce" | "complaint" | "manual">().notNull(),
+  createdAt: createdAt(),
+});
+
+/** Admin controls for each kind of email; a kind with no row uses the built-in defaults in kinds.ts. */
+export const emailKindSettings = sqliteTable("email_kind_settings", {
+  kind: text("kind").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  minGapHours: integer("min_gap_hours"),
+  maxPerWindow: integer("max_per_window"),
+  windowDays: integer("window_days"),
+  subjectOverride: text("subject_override"),
+  introOverride: text("intro_override"),
+  updatedAt: updatedAt(),
+});

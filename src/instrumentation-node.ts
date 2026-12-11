@@ -20,6 +20,7 @@ export async function registerNode() {
   if (process.env.NODE_ENV === "production") {
     startAlertChecks();
     startDigestJob();
+    startEmailEngine();
     startLibraryRefresh();
   }
 }
@@ -97,6 +98,33 @@ function startDigestJob() {
   dg.__digestTimer = setInterval(tick, 30 * 60_000);
   dg.__digestTimer.unref();
   setTimeout(tick, 5 * 60_000).unref();
+}
+
+const eg = globalThis as unknown as { __emailEngineTimer?: NodeJS.Timeout };
+
+/**
+ * Every 15 minutes, let the email engine decide what (if anything) each student should get. Admin → Email's mode
+ * switch controls it: "off" (the default) makes this a no-op.
+ */
+function startEmailEngine() {
+  if (eg.__emailEngineTimer) return;
+  const tick = async () => {
+    try {
+      const [{ db }, { runEmailEngine }, { sendEmail }, { emailConfig }] = await Promise.all([
+        import("@/shared/db/client"),
+        import("@/features/email/run"),
+        import("@/shared/email/send"),
+        import("@/shared/email/config"),
+      ]);
+      await runEmailEngine({ db, send: sendEmail, cfg: emailConfig() });
+    } catch {
+      const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+      logHealth(db, { kind: "error", ok: false, source: "email engine", detail: "email engine tick failed" });
+    }
+  };
+  eg.__emailEngineTimer = setInterval(tick, 15 * 60_000);
+  eg.__emailEngineTimer.unref();
+  setTimeout(tick, 7 * 60_000).unref();
 }
 
 const lg = globalThis as unknown as { __libraryTimer?: NodeJS.Timeout };

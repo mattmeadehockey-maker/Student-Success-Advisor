@@ -32,6 +32,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   admin_events: "the site owner's activity log",
   cost_entries: "the site owner's costs",
   daily_stats: "site-wide day counts, not about one student",
+  email_kind_settings: "site-wide email settings set by the site owner",
+  email_suppressions: "addresses that bounced or complained, kept for the whole site",
   email_tokens: "one-time email links (secrets)",
   health_events: "site error log",
   invites: "invite codes (secrets); links you made are listed in the app",
