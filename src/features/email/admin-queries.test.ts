@@ -45,7 +45,7 @@ describe("admin email queries", () => {
       skipReason: "budget",
       at: NOW,
     });
-    expect(recentLog(db).map((r) => r.dedupeKey ?? r.status)[0]).toBe("skipped");
+    expect(recentLog(db).map((r) => r.status)[0]).toBe("skipped");
     expect(recentLog(db, { studentId: sid, limit: 1 })).toHaveLength(1);
     const c = outcomeCounts(db, 7, NOW);
     expect(c.byStatus).toEqual({ sent: 1, skipped: 2 });

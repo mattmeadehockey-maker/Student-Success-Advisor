@@ -215,6 +215,15 @@ async function Console({ searchParams }: Props) {
       </section>
 
       <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Broadcasts</h2>
+        <p className="text-sm">
+          <a className="underline" href="/admin/email/broadcasts">
+            Write and send a one-off announcement
+          </a>
+        </p>
+      </section>
+
+      <section className="space-y-3">
         <h2 className="text-lg font-semibold">Log</h2>
         <LogTable rows={log} showWho />
       </section>
