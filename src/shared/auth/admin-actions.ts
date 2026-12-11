@@ -41,6 +41,10 @@ import {
   setFlyAppName,
 } from "@/shared/connections/store";
 import { getSecretKey } from "@/shared/secrets/key";
+import { siteKey } from "@/shared/gemini/config";
+import { stopUsingSiteKey, adoptAsSiteKey } from "@/shared/gemini/site-key";
+import { verifyGeminiKey } from "@/shared/gemini/verify";
+import { serverEnv } from "@/shared/lib/env";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
@@ -362,7 +366,8 @@ export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormDa
 /** Saves, replaces or removes the key for Fly or Resend (and the Fly app name). The key is never shown again. */
 export async function adminSaveConnection(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
   const admin = await requireAdmin();
-  const provider = PROVIDERS.find((p) => p === text(formData, "provider"));
+  // The site's Gemini key is chosen with its own button (it copies the admin's saved key), never pasted here.
+  const provider = PROVIDERS.find((p) => p !== "gemini" && p === text(formData, "provider"));
   if (!provider) return { ok: false, message: "Unknown service." };
   if (text(formData, "remove")) {
     removeConnection(db, provider);
@@ -431,4 +436,36 @@ export async function adminSetAiPrices(_prev: AdminResult, formData: FormData): 
   log(admin, "set the included-AI prices");
   revalidatePath("/admin/costs");
   return done("Saved.");
+}
+
+/** Makes the admin's own saved Gemini key the site's key (Admin → Site). The key never leaves the server. */
+export async function adminUseMyGeminiKeyForSite(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const me = findAccountById(db, admin.accountId);
+  if (!me) return { ok: false, message: "Your account wasn't found." };
+  const result = await adoptAsSiteKey(db, me.studentId, getSecretKey(), (k) => verifyGeminiKey(k));
+  if (!result.ok) return result;
+  log(admin, "made their Gemini key the site's key");
+  revalidatePath("/", "layout");
+  return done(result.message);
+}
+
+/** Goes back to the HOSTED_GEMINI_API_KEY server setting. */
+export async function adminStopSiteGeminiKey(): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  stopUsingSiteKey(db);
+  log(admin, "stopped using their Gemini key for the site");
+  revalidatePath("/", "layout");
+  return done(serverEnv().hostedGeminiApiKey ? "Back to the server's key." : "The site has no AI key of its own now.");
+}
+
+/** Checks the key the site's AI runs on with Google, without changing anything. */
+export async function adminTestSiteGeminiKey(): Promise<AdminResult> {
+  await requireAdmin();
+  const key = siteKey();
+  if (!key) return { ok: false, message: "The site has no AI key of its own." };
+  const live = await verifyGeminiKey(key);
+  return live.ok
+    ? done("Google accepts the site's key. The site's AI is working.")
+    : { ok: false, message: live.message };
 }

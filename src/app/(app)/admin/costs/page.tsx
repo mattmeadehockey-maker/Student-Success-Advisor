@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { siteKey } from "@/shared/gemini/config";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { COST_LABELS, dollars, monthlyCosts } from "@/shared/costs/costs";
@@ -47,9 +48,9 @@ async function Costs() {
         <CardHeader>
           <CardTitle>Included AI, {ai.month}</CardTitle>
           <CardDescription className="text-xs">
-            {env.hostedGeminiApiKey
+            {siteKey()
               ? "Accounts without their own Gemini key use the site's key, within a daily and weekly allowance each and this monthly cap."
-              : "Not switched on: set HOSTED_GEMINI_API_KEY on the server to give accounts the included AI."}
+              : "Not switched on: on Admin → Site, use your Gemini key for the whole site (or set HOSTED_GEMINI_API_KEY on the server)."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">

@@ -28,6 +28,9 @@ import {
   adminSetSupportText,
   adminSetAiPrices,
   adminSetSignupMode,
+  adminStopSiteGeminiKey,
+  adminTestSiteGeminiKey,
+  adminUseMyGeminiKeyForSite,
 } from "@/shared/auth/admin-actions";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import type { SignupPolicy } from "@/shared/auth/signup-policy";
@@ -522,5 +525,46 @@ export function RemoveCostButton({ id }: { id: string }) {
         Remove
       </Button>
     </form>
+  );
+}
+
+/** One button for one no-input admin action, with its result under it. */
+function OneShot({
+  action,
+  label,
+  busy,
+  variant = "outline",
+}: {
+  action: () => Promise<AdminResult>;
+  label: string;
+  busy: string;
+  variant?: "default" | "outline";
+}) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(() => action(), null);
+  return (
+    <form action={run} className="space-y-1.5">
+      <Button type="submit" size="sm" variant={variant} disabled={pending}>
+        {pending ? busy : label}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** Admin → Site: choose the key the site's own AI runs on, check it, or stop using it. */
+export function SiteGeminiKeyButtons({ usingMine, hasKey }: { usingMine: boolean; hasKey: boolean }) {
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      {!usingMine && (
+        <OneShot
+          action={adminUseMyGeminiKeyForSite}
+          label="Use my Gemini key for the whole site"
+          busy="Checking your key…"
+          variant="default"
+        />
+      )}
+      {hasKey && <OneShot action={adminTestSiteGeminiKey} label="Test" busy="Asking Google…" />}
+      {usingMine && <OneShot action={adminStopSiteGeminiKey} label="Stop using my key" busy="Working…" />}
+    </div>
   );
 }

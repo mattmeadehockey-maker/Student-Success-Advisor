@@ -4,7 +4,8 @@ import { connectionToken, flyAppName, isConnected } from "@/shared/connections/s
 import { db } from "@/shared/db/client";
 import { getSecretKey } from "@/shared/secrets/key";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { ConnectionForm, RestartSiteButton } from "./admin-forms";
+import { siteKeyOrigin } from "@/shared/gemini/config";
+import { ConnectionForm, RestartSiteButton, SiteGeminiKeyButtons } from "./admin-forms";
 
 const Dot = ({ ok }: { ok: boolean }) => (
   <span aria-hidden className={`mr-1.5 inline-block size-2 rounded-full ${ok ? "bg-emerald-500" : "bg-red-500"}`} />
@@ -56,11 +57,30 @@ async function ResendCard() {
   );
 }
 
-/** Fly and Resend at a glance, with where to paste their keys. Rendered only for admins. */
+const SITE_KEY_TEXT = {
+  admin: "Your own Gemini key runs the site's AI: every account without its own key, and the school library.",
+  env: "The site's AI runs on the server's key (HOSTED_GEMINI_API_KEY). If it stops working, use your own key instead.",
+  none: "The site has no AI key of its own, so accounts without their own key get no Advisor and the library can't be read.",
+} as const;
+
+/** Fly, Resend and the site's Gemini key at a glance, with where to set them. Rendered only for admins. */
 export function ProviderCards() {
   const flyApp = flyAppName(db);
+  const origin = siteKeyOrigin();
   return (
     <>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Site AI key (Gemini)</CardTitle>
+          <CardDescription className="text-xs">
+            {SITE_KEY_TEXT[origin]} Your key is copied on the server and stored encrypted; nobody sees it. On a free
+            Google key, all students share its daily limits; a paid key can replace it any time.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SiteGeminiKeyButtons usingMine={origin === "admin"} hasKey={origin !== "none"} />
+        </CardContent>
+      </Card>
       <Card size="sm">
         <CardHeader>
           <CardTitle>Fly (the server)</CardTitle>
