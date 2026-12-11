@@ -421,6 +421,13 @@
       "when": 1800200000000,
       "tag": "0060_email_segments",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1800300000000,
+      "tag": "0061_email_letters",
+      "breakpoints": true
     }
   ]
 }

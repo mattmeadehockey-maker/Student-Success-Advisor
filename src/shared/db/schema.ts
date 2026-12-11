@@ -1489,6 +1489,11 @@ export const studentSegments = sqliteTable("student_segments", {
   signals: text("signals", { mode: "json" }).$type<string[]>().notNull(),
   betweenTerms: integer("between_terms", { mode: "boolean" }).notNull().default(false),
   engagement: integer("engagement").notNull().default(0),
+  /** Each course's letter and percent at this refresh, and at the one before, so a letter change can be noticed. */
+  letters: text("letters", { mode: "json" }).$type<Record<string, { letter: string | null; percent: number | null }>>(),
+  prevLetters: text("prev_letters", { mode: "json" }).$type<
+    Record<string, { letter: string | null; percent: number | null }>
+  >(),
   computedAt: integer("computed_at", { mode: "timestamp_ms" }).notNull(),
 });
 

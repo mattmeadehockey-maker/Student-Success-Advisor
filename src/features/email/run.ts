@@ -36,6 +36,7 @@ import {
   takeLock,
   type EngineMode,
 } from "./settings";
+import { loadStudentData } from "./data";
 import { refreshAllSegmentsDaily } from "./segments";
 import { loadStudentSignals } from "./signals";
 import type { Candidate, Detector } from "./types";
@@ -102,6 +103,8 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
         const signals = loadStudentSignals(db, p.studentId, now);
         const lastActiveAt = p.lastActive ? new Date(p.lastActive) : null;
         const firstName = p.firstName?.trim() || p.name.split(" ")[0] || "there";
+        let loaded: ReturnType<typeof loadStudentData> | null = null;
+        const data = () => (loaded ??= loadStudentData(db, p.studentId, now));
         const candidates: Candidate[] = detectors.flatMap((d) =>
           d({
             db,
@@ -112,6 +115,9 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
             signedUpAt: p.signedUpAt,
             lastActiveAt,
             stage: signals.stage,
+            segment: signals.segment,
+            prefs: toPolicyPrefs(prefsRow),
+            data,
             cfg,
           }),
         );
@@ -204,6 +210,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
         if (res.ok) {
           run.sent += 1;
           if (res.id) setResendId(db, chosen.dedupeKey, res.id);
+          chosen.afterSend?.(db, now);
         } else {
           run.failed += 1;
           markFailed(db, chosen.dedupeKey, now);

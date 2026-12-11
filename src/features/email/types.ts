@@ -2,6 +2,9 @@
 
 import type { Db } from "@/shared/db/connection";
 import type { EmailConfig } from "@/shared/email/config";
+import type { StudentData } from "./data";
+import type { PolicyPrefs } from "./policy";
+import type { Segment } from "./segments";
 
 /** What the engine tells a template about the person it is writing to. */
 export interface BuildCtx {
@@ -34,6 +37,8 @@ export interface Candidate {
   pushDelivered?: boolean;
   /** Writes the email, or returns null when there turns out to be nothing worth saying (then nothing is sent). */
   build: (ctx: BuildCtx) => BuiltEmail | null;
+  /** Runs after a real send went out (not in a dry run): bookkeeping such as the recap's "since" marker. */
+  afterSend?: (db: Db, now: Date) => void;
 }
 
 /** What a detector can see about one student. */
@@ -46,6 +51,10 @@ export interface DetectCtx {
   signedUpAt: Date;
   lastActiveAt: Date | null;
   stage: string | null;
+  segment: Segment;
+  prefs: PolicyPrefs;
+  /** The student's courses, deadlines and so on, loaded once per tick the first time a detector asks. */
+  data: () => StudentData;
   cfg: EmailConfig;
 }
 

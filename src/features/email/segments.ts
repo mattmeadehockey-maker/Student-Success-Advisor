@@ -69,11 +69,16 @@ export function engagementScore(i: { activeDays30: number; features30: number; e
   return Math.round(days + features + email);
 }
 
+export type Letters = Record<string, { letter: string | null; percent: number | null }>;
+
 export interface Segment {
   stage: Stage;
   signals: Signal[];
   betweenTerms: boolean;
   engagement: number;
+  /** Each course's standing now, and at the refresh before this one (null the first time). */
+  letters: Letters;
+  prevLetters: Letters | null;
 }
 
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
@@ -94,7 +99,7 @@ export function computeSegment(db: Db, studentId: string, now: Date): Segment {
     .innerJoin(accounts, eq(accounts.studentId, students.id))
     .where(eq(students.id, studentId))
     .get();
-  if (!acct) return { stage: "new", signals: [], betweenTerms: false, engagement: 0 };
+  if (!acct) return { stage: "new", signals: [], betweenTerms: false, engagement: 0, letters: {}, prevLetters: null };
   const lastActiveAt = acct.lastActive ? new Date(acct.lastActive) : null;
   const stage = classifyStage({ now, signedUpAt: acct.signedUpAt, setupDone: !!acct.setupDone, lastActiveAt });
 
@@ -135,8 +140,10 @@ export function computeSegment(db: Db, studentId: string, now: Date): Segment {
   let below = 0;
   const today = dayStr(now);
   let inProgress = false;
+  const letters: Letters = {};
   for (const b of bundles) {
     const s = summarizeCourse(b, now);
+    letters[b.id] = { letter: s.current.letter, percent: s.current.percent };
     if (s.current.percent !== null && s.goalState === "chosen") {
       graded += 1;
       if (s.current.percent < s.targetPercent) below += 1;
@@ -163,12 +170,19 @@ export function computeSegment(db: Db, studentId: string, now: Date): Segment {
   if (below > 0) signals.push("below_target");
   if (dueThisWeek >= 4) signals.push("heavy_week");
   if (graded > 0 && below === 0) signals.push("on_track");
-  return { stage, signals, betweenTerms: bundles.length > 0 && !inProgress, engagement };
+  return { stage, signals, betweenTerms: bundles.length > 0 && !inProgress, engagement, letters, prevLetters: null };
 }
 
 /** Recomputes one student's segment and stores it. */
 export function refreshSegment(db: Db, studentId: string, now: Date = new Date()): Segment {
   const seg = computeSegment(db, studentId, now);
+  // What the last refresh saw becomes "before", so the engine can tell a course changed letter in between.
+  seg.prevLetters =
+    db
+      .select({ l: studentSegments.letters })
+      .from(studentSegments)
+      .where(eq(studentSegments.studentId, studentId))
+      .get()?.l ?? null;
   db.insert(studentSegments)
     .values({
       studentId,
@@ -176,6 +190,8 @@ export function refreshSegment(db: Db, studentId: string, now: Date = new Date()
       signals: seg.signals,
       betweenTerms: seg.betweenTerms,
       engagement: seg.engagement,
+      letters: seg.letters,
+      prevLetters: seg.prevLetters,
       computedAt: now,
     })
     .onConflictDoUpdate({
@@ -185,6 +201,8 @@ export function refreshSegment(db: Db, studentId: string, now: Date = new Date()
         signals: seg.signals,
         betweenTerms: seg.betweenTerms,
         engagement: seg.engagement,
+        letters: seg.letters,
+        prevLetters: seg.prevLetters,
         computedAt: now,
       },
     })
@@ -201,6 +219,8 @@ export function getSegment(db: Db, studentId: string, now: Date = new Date(), ma
       signals: row.signals as Signal[],
       betweenTerms: row.betweenTerms,
       engagement: row.engagement,
+      letters: row.letters ?? {},
+      prevLetters: row.prevLetters ?? null,
     };
   return refreshSegment(db, studentId, now);
 }

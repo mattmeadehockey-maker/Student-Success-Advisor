@@ -4,7 +4,7 @@
  */
 
 import type { Db } from "@/shared/db/connection";
-import { getSegment } from "./segments";
+import { getSegment, type Segment } from "./segments";
 import { listTags } from "./tags";
 
 export interface StudentSignals {
@@ -12,6 +12,7 @@ export interface StudentSignals {
   tags: string[];
   betweenTerms: boolean;
   engagement: number;
+  segment: Segment;
 }
 
 export function loadStudentSignals(db: Db, studentId: string, now: Date): StudentSignals {
@@ -21,5 +22,6 @@ export function loadStudentSignals(db: Db, studentId: string, now: Date): Studen
     tags: listTags(db, studentId),
     betweenTerms: seg.betweenTerms,
     engagement: seg.engagement,
+    segment: seg,
   };
 }
