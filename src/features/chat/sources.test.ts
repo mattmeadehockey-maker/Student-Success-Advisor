@@ -23,12 +23,18 @@ describe("citations", () => {
       known,
     )}`;
     const r = parseReply(raw);
-    expect(r.text).toBe("You were sick [1] and late work costs 10% [2], again [1].");
+    // Marks sit against the word before them; a source cited twice on one line keeps only its last mark.
+    expect(r.text).toBe("You were sick and late work costs 10%[2], again[1].");
     expect(r.sources).toEqual([
       { n: 1, title: "Journal, 2026-10-10", href: "/journal" },
       { n: 2, title: "CHEM 201 syllabus", href: "/syllabus/d1/pdf" },
     ]);
     expect(r.followUps).toEqual(["What now?"]);
+  });
+
+  it("keeps one mark per source per line, but each line of a list its own", () => {
+    const raw = `- LAW 3504 [[src:S1]]\n- LAW 3560 [[src:S1]] and [[src:S2]]${refsTail("[[src:S1]][[src:S2]]", known)}`;
+    expect(parseReply(raw).text).toBe("- LAW 3504[1]\n- LAW 3560[1] and[2]");
   });
 
   it("hides markers while they are still arriving, and unknown ones", () => {

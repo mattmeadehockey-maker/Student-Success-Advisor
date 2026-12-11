@@ -171,7 +171,7 @@ export function AssistantMessage({
           <div
             className={`flex flex-col gap-3 text-[15px] leading-7 break-words ${error ? "text-destructive" : "text-foreground/90"}`}
           >
-            <Markdown source={content} />
+            <Markdown source={content} citations={sources} />
             {streaming && (
               <span aria-hidden className="-mt-2 inline-block h-4 w-[3px] animate-pulse rounded-full bg-primary/70" />
             )}
