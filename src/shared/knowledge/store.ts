@@ -7,7 +7,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accountProfiles, knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
-import { searchWords } from "./chunk";
+import { courseCodeTerms, searchWords } from "./chunk";
 
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
 
@@ -155,8 +155,9 @@ const HIT_COLUMNS = "c.id, c.kind, c.source_id AS sourceId, c.course_id AS cours
 
 /** The best passages for a question by keyword: this student's own passages, plus library passages for their school. */
 export function search(db: Db, studentId: string, query: string, opts: SearchOptions = {}): Hit[] {
-  const ws = searchWords(query);
-  if (ws.length === 0) return [];
+  // Course codes count in both spellings ("law3560" and the phrase "law 3560"), next to the plain words.
+  const terms = [...new Set([...courseCodeTerms(query), ...searchWords(query)])];
+  if (terms.length === 0) return [];
   const { clauses, params } = visibleTo(db, studentId, opts);
   const rows = db.$client
     .prepare(
@@ -165,7 +166,7 @@ export function search(db: Db, studentId: string, query: string, opts: SearchOpt
         WHERE knowledge_fts MATCH @match AND ${clauses.join(" AND ")}
         ORDER BY score LIMIT @limit`,
     )
-    .all({ ...params, match: ws.map((w) => `"${w}"`).join(" OR "), limit: Math.min(opts.limit ?? 8, 30) }) as Hit[];
+    .all({ ...params, match: terms.map((w) => `"${w}"`).join(" OR "), limit: Math.min(opts.limit ?? 8, 30) }) as Hit[];
   return rows;
 }
 
@@ -234,27 +235,53 @@ export function fuseRanks<T extends { id: string }>(lists: T[][], limit: number,
 export type Embedder = (texts: string[], task: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY") => Promise<Float32Array[]>;
 
 /**
+ * Picks the passages that best answer `query` from `candidates`, best first, by their ids (a cheap model in the app;
+ * a fake in tests). It may return fewer than asked, or ids it wasn't given; both are handled by the caller.
+ */
+export type Reranker = (query: string, candidates: readonly Hit[], want: number) => Promise<string[]>;
+
+/** How many passages the second pass chooses among. */
+export const RERANK_POOL = 24;
+
+/**
  * Keyword and meaning search together. The question's vector comes from `embed`; when there is no embedder, or it
- * fails, this is the keyword search alone, so a question never fails because of it.
+ * fails, this is the keyword search alone. With `rerank`, a wider pool is gathered and the reranker's picks come
+ * first, topped up in the first pass's order; if it fails, the first pass's order stands. A question never fails
+ * because of either.
  */
 export async function hybridSearch(
   db: Db,
   studentId: string,
   query: string,
-  opts: SearchOptions & { embed?: Embedder | null; model?: string } = {},
+  opts: SearchOptions & { embed?: Embedder | null; model?: string; rerank?: Reranker | null } = {},
 ): Promise<Hit[]> {
   const limit = Math.min(opts.limit ?? 8, 30);
-  const wide = { ...opts, limit: Math.max(limit * 3, 20) };
-  const keyword = search(db, studentId, query, wide);
-  if (!opts.embed || !opts.model || !query.trim()) return keyword.slice(0, limit);
-  let meaning: Hit[] = [];
-  try {
-    const [q] = await opts.embed([query], "RETRIEVAL_QUERY");
-    if (q) meaning = vectorSearch(db, studentId, q, opts.model, wide);
-  } catch {
-    return keyword.slice(0, limit);
+  const pool = opts.rerank ? Math.max(limit, RERANK_POOL) : limit;
+  const wide = { ...opts, limit: Math.max(limit * 3, 20, pool) };
+  const lists: Hit[][] = [search(db, studentId, query, wide)];
+  if (opts.embed && opts.model && query.trim()) {
+    try {
+      const [q] = await opts.embed([query], "RETRIEVAL_QUERY");
+      if (q) lists.push(vectorSearch(db, studentId, q, opts.model, wide));
+    } catch {
+      // Keyword order alone.
+    }
   }
-  return fuseRanks([keyword, meaning], limit, 60, 3);
+  // The first pass at `n` passages: each method's top 3 always make the cut (see fuseRanks).
+  const firstPass = (n: number) => (lists.length > 1 ? fuseRanks(lists, n, 60, 3) : lists[0].slice(0, n));
+  const candidates = firstPass(pool);
+  if (!opts.rerank || candidates.length <= limit) return firstPass(limit);
+  try {
+    const byId = new Map(candidates.map((h) => [h.id, h]));
+    const picked = [...new Set(await opts.rerank(query, candidates, limit))].filter((id) => byId.has(id));
+    if (picked.length === 0) return firstPass(limit);
+    const chosen = new Set(picked.slice(0, limit));
+    for (const h of firstPass(limit)) if (chosen.size < limit) chosen.add(h.id);
+    for (const h of candidates) if (chosen.size < limit) chosen.add(h.id);
+    return [...chosen].map((id) => byId.get(id) as Hit);
+  } catch {
+    return firstPass(limit);
+  }
 }
 
 /** The text a passage is embedded as: its title says what it is from, which helps the match. */

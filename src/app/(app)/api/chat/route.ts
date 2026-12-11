@@ -26,6 +26,7 @@ import { logHealth } from "@/shared/health/log";
 import { hybridSearch } from "@/shared/knowledge/store";
 import { embedderFor, embedModel } from "@/shared/knowledge/embedder";
 import { searchQueryFor, REWRITE_SCHEMA } from "@/features/chat/lib/search-query";
+import { makeReranker, RERANK_SCHEMA } from "@/features/chat/lib/rerank";
 import { toTurns } from "@/features/chat/lib/turns";
 import { getCurrentStudent } from "@/shared/data/courses";
 import type { Student } from "@/shared/db/schema";
@@ -168,11 +169,26 @@ export async function POST(request: Request) {
       return r.text;
     }),
   );
+  // A cheap second pass picks the 8 passages that best answer it from ~24 candidates (falls back to the first pass).
+  const rerank = makeReranker((system, userText) =>
+    withAiScope({ studentId: student.id, feature: "chat-rerank" }, async () => {
+      const r = await rewriter.generateJson({
+        model: gemini.model,
+        system,
+        userText,
+        schema: toGeminiSchema(RERANK_SCHEMA),
+        maxOutputTokens: 80,
+        timeoutMs: 6_000,
+      });
+      return r.text;
+    }),
+  );
   const hits = await hybridSearch(db, student.id, searchText, {
     courseId: scope.courseId,
     limit: 8,
     embed: embedderFor(apiKey),
     model: embedModel(),
+    rerank,
   });
   // A search that finds nothing is counted (never the question) so the Admin page can show how often search misses.
   if (hits.length === 0) logHealth(db, { kind: "ai", ok: true, source: "advisor-miss" });

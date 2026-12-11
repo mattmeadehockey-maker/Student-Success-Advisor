@@ -7,13 +7,23 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /** What the tokens were spent on; shown on the Admin page's AI cost card. */
-export const AI_FEATURES = ["chat", "chat-tools", "chat-rewrite", "doc", "embed", "library", "other"] as const;
+export const AI_FEATURES = [
+  "chat",
+  "chat-tools",
+  "chat-rewrite",
+  "chat-rerank",
+  "doc",
+  "embed",
+  "library",
+  "other",
+] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_FEATURE_LABELS: Record<AiFeature, string> = {
   chat: "Advisor answers",
   "chat-tools": "Advisor calculations",
   "chat-rewrite": "Advisor search rewrite",
+  "chat-rerank": "Advisor search ranking",
   doc: "Reading PDFs",
   embed: "Search embeddings",
   library: "School pages",

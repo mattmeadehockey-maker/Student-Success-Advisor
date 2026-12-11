@@ -179,4 +179,59 @@ describe("hybridSearch", () => {
     expect((await hybridSearch(db, a, "late work", { embed: broken, model: "m1" }))[0]?.sourceId).toBe("doc1");
     expect((await hybridSearch(db, a, "late work"))[0]?.sourceId).toBe("doc1");
   });
+
+  it("matches a course code written either way", async () => {
+    const { db, a } = twoStudents();
+    writeSource(db, a, [p({ sourceId: "catalog", text: "Legal Studies: choose from LAW3560 International Law." })]);
+    writeSource(db, a, [p({ sourceId: "transcript", text: "Fall 2025: LAW 3573 Building Contracts, B+." })]);
+    expect((await hybridSearch(db, a, "What is LAW 3560?"))[0]?.sourceId).toBe("catalog");
+    expect((await hybridSearch(db, a, "grade in law3573?"))[0]?.sourceId).toBe("transcript");
+  });
+});
+
+describe("hybridSearch with a second pass", () => {
+  function tenPassages() {
+    const { db, a } = twoStudents();
+    for (let i = 0; i < 10; i++) writeSource(db, a, [p({ sourceId: `d${i}`, text: `Late work rule number ${i}.` })]);
+    return { db, a };
+  }
+  const ids = (hits: { sourceId: string }[]) => hits.map((h) => h.sourceId);
+
+  it("puts the reranker's picks first and tops up from the first pass", async () => {
+    const { db, a } = tenPassages();
+    let pool = 0;
+    const hits = await hybridSearch(db, a, "late work", {
+      limit: 4,
+      rerank: async (_q, candidates, want) => {
+        pool = candidates.length;
+        expect(want).toBe(4);
+        const d7 = candidates.find((c) => c.sourceId === "d7")!;
+        const d2 = candidates.find((c) => c.sourceId === "d2")!;
+        return [d7.id, d2.id, d7.id, "not-a-candidate"];
+      },
+    });
+    expect(pool).toBe(10);
+    expect(ids(hits).slice(0, 2)).toEqual(["d7", "d2"]);
+    expect(hits).toHaveLength(4);
+    expect(new Set(ids(hits)).size).toBe(4);
+  });
+
+  it("keeps the first pass when the reranker fails, says nothing, or isn't needed", async () => {
+    const { db, a } = tenPassages();
+    const plain = ids(await hybridSearch(db, a, "late work", { limit: 4 }));
+    const failing = async () => {
+      throw new Error("down");
+    };
+    expect(ids(await hybridSearch(db, a, "late work", { limit: 4, rerank: failing }))).toEqual(plain);
+    expect(ids(await hybridSearch(db, a, "late work", { limit: 4, rerank: async () => [] }))).toEqual(plain);
+    let called = false;
+    await hybridSearch(db, a, "late work", {
+      limit: 20,
+      rerank: async () => {
+        called = true;
+        return [];
+      },
+    });
+    expect(called).toBe(false); // 10 candidates fit in 20: nothing to choose between
+  });
 });

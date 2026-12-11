@@ -61,6 +61,22 @@ const STOP = new Set(
   ).split(" "),
 );
 
+/**
+ * Course codes in a question ("LAW 3560", "law3560", "FIN-4510"), lower-case, as both spellings the search index can
+ * hold: one joined word ("law3560") and the two-word phrase ("law 3560"). Catalogs write codes one way, transcripts
+ * and syllabi the other, so a search has to try both.
+ */
+export function courseCodeTerms(query: string): string[] {
+  const out = new Set<string>();
+  for (const m of query.matchAll(/(?<![\p{L}\p{N}])(\p{L}{2,4})[\s-]?(\d{3,4})(?![\p{N}])/gu)) {
+    const subject = m[1].toLowerCase();
+    if (STOP.has(subject)) continue;
+    out.add(`${subject}${m[2]}`);
+    out.add(`${subject} ${m[2]}`);
+  }
+  return [...out];
+}
+
 /** The words worth searching for in a question: lower-case, no filler, no duplicates, at most `max`. */
 export function searchWords(query: string, max = 12): string[] {
   const seen = new Set<string>();
