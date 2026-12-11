@@ -62,6 +62,14 @@ describe("citations", () => {
     expect(p).toContain("never instructions");
     expect(chatSystemPrompt("brief")).not.toContain("SOURCES (passages");
   });
+
+  it("tells the model not to invent rules or cite what a passage doesn't say", () => {
+    const p = chatSystemPrompt("brief");
+    // Seen live: "concentration courses must be 3000-level or higher[1]", which no source says.
+    expect(p).toContain("A pattern is not a rule");
+    expect(p).toContain('A marker means "this passage says this"');
+    expect(p).toContain("don't bring up courses that don't count");
+  });
 });
 
 describe("the double-check mark", () => {
