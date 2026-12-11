@@ -36,6 +36,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   health_events: "site error log",
   invites: "invite codes (secrets); links you made are listed in the app",
   knowledge_chunks: "the Advisor's search index, rebuilt from the data that is exported",
+  knowledge_vectors:
+    "the Advisor's search index (numbers for searching by meaning), rebuilt from the data that is exported",
   knowledge_fts: "the search index's word list",
   knowledge_fts_config: "the search index's word list",
   knowledge_fts_content: "the search index's word list",
@@ -43,6 +45,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   knowledge_fts_docsize: "the search index's word list",
   knowledge_fts_idx: "the search index's word list",
   library_docs: "school documents added by the site owner",
+  school_dates: "dates from school calendars added by the site owner",
   push_subscriptions: "phone alert addresses and keys (secrets); turn them off in Settings",
   page_visits: "site-wide visit counts, not about one student",
   sessions: "sign-in sessions (secrets)",

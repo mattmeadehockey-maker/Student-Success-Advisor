@@ -11,6 +11,7 @@ import {
   adminCreateInvite,
   adminDeleteAccount,
   adminDeleteLibraryDoc,
+  adminRefreshLibraryDoc,
   adminMarkVerified,
   adminOneTimePassword,
   adminResendVerification,
@@ -313,6 +314,7 @@ const LIBRARY_KIND_LABELS = [
   ["policy", "Policy"],
   ["catalog", "Course catalog or requirements"],
   ["guide", "Study guide"],
+  ["calendar", "Academic calendar (dates are read for the Advisor)"],
 ] as const;
 
 export function AddLibraryDocForm({ schools }: { schools: string[] }) {
@@ -381,6 +383,20 @@ export function DeleteLibraryDocButton({ docId, title }: { docId: string; title:
       <input type="hidden" name="title" value={title} />
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
         {pending ? "Removing…" : "Remove"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** Reads a web document's pages again now (they are also read again monthly), or a calendar's dates. */
+export function RefreshLibraryDocButton({ docId }: { docId: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminRefreshLibraryDoc, null);
+  return (
+    <form action={run} className="space-y-1">
+      <input type="hidden" name="docId" value={docId} />
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? "Reading…" : "Refresh"}
       </Button>
       <Result state={state} />
     </form>

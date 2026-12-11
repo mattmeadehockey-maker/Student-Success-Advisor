@@ -4,7 +4,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { supportText } from "@/shared/auth/site-settings";
 import { db } from "@/shared/db/client";
-import { courses, type Student } from "@/shared/db/schema";
+import { accountProfiles, courses, type Student } from "@/shared/db/schema";
+import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { loadHistoryTerms } from "@/features/data/transcript/history";
 import { effectiveRow, honorLevels } from "@/shared/gpa";
@@ -42,6 +43,8 @@ export async function chatContext(
     }),
   }));
   const note = staleNote(ctx.gradesNotice, ctx.timeZone);
+  const p = db.select().from(accountProfiles).where(eq(accountProfiles.studentId, student.id)).get();
+  const school = p?.school?.trim() || null;
   return {
     brief: {
       firstName: student.firstName,
@@ -59,6 +62,14 @@ export async function chatContext(
       scaleRows: ctx.scaleRows,
       gradesStale: note,
       supportResources: supportText(db),
+      profile: {
+        school,
+        major: p?.major?.trim() || null,
+        classYear: p?.classYear ?? null,
+        expectedGraduation: p?.expectedGraduation?.trim() || null,
+        creditsRequired: student.creditsRequired ?? null,
+      },
+      schoolDates: upcomingSchoolDates(db, school, ymdInTz(now, ctx.timeZone)),
     },
     suggestions: {
       courses: ctx.courses,

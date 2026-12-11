@@ -7,6 +7,9 @@ import { listDaily } from "@/shared/health/daily";
 import { AddCostForm, AiPricesForm, RemoveCostButton } from "@/features/admin/admin-forms";
 import { HOSTED_MONTHLY_CAP_DEFAULT } from "@/shared/gemini/hosted";
 import { aiPrices, hostedStats } from "@/shared/gemini/hosted-stats";
+import { aiCostSummary, type AiCostSummary } from "@/shared/gemini/cost";
+import { AI_FEATURE_LABELS } from "@/shared/gemini/usage-scope";
+import { accounts } from "@/shared/db/schema";
 import { serverEnv } from "@/shared/lib/env";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -29,8 +32,17 @@ async function Costs() {
   const cap = env.hostedMonthlyCap ?? HOSTED_MONTHLY_CAP_DEFAULT;
   const share = Math.min(100, Math.round((ai.used / cap) * 100));
   const peak = Math.max(1, ...ai.daily.map((d) => d.chat + d.docs));
+  const measured = aiCostSummary(db);
+  const names = new Map(
+    db
+      .select()
+      .from(accounts)
+      .all()
+      .map((a) => [a.studentId, a.username]),
+  );
   return (
     <div className="space-y-4">
+      <MeasuredAiCost cost={measured} names={names} />
       <Card size="sm">
         <CardHeader>
           <CardTitle>Included AI, {ai.month}</CardTitle>
@@ -147,5 +159,112 @@ async function Costs() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Small amounts need more than cents: $0.0042 a question is the number that matters. */
+function usd(n: number): string {
+  if (n === 0) return "$0";
+  if (n < 0.01) return `$${n.toFixed(4)}`;
+  if (n < 1) return `$${n.toFixed(3)}`;
+  return `$${n.toFixed(2)}`;
+}
+
+/** What Gemini actually cost, from the tokens Google reported on each call (see src/shared/gemini/cost.ts). */
+function MeasuredAiCost({ cost, names }: { cost: AiCostSummary; names: Map<string, string> }) {
+  const peak = Math.max(...cost.daily.map((d) => d.usd), 0.000001);
+  const unpriced = cost.byModel.filter((m) => !m.priced);
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Measured AI cost, last {cost.days} days</CardTitle>
+        <CardDescription className="text-xs">
+          From the tokens Google reports on every Gemini call (every key, the site&apos;s and students&apos; own),
+          priced with the table in src/shared/gemini/pricing.ts. Use it to set the Premium price.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {cost.calls === 0 ? (
+          <p className="text-muted-foreground">
+            No calls measured yet. Ask the Advisor something to see the first ones.
+          </p>
+        ) : (
+          <>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ["Spent", usd(cost.totalUsd)],
+                ["At this rate, a month", usd(cost.projectedMonthUsd)],
+                ["Per Advisor question", cost.usdPerQuestion === null ? "–" : usd(cost.usdPerQuestion)],
+                [`Per active student (${cost.activeStudents})`, usd(cost.usdPerActiveStudent)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-base font-semibold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div>
+              <h3 className="label-caps mb-1">Per day</h3>
+              <div className="flex h-16 items-end gap-0.5" role="img" aria-label="Measured AI cost per day">
+                {cost.daily.map((d) => (
+                  <div
+                    key={d.day}
+                    title={`${d.day}: ${usd(d.usd)}`}
+                    className="flex-1 rounded-t-sm bg-primary/70"
+                    style={{ height: `${Math.max(2, (d.usd / peak) * 100)}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <h3 className="label-caps mb-1">By feature</h3>
+                <ul className="divide-y">
+                  {cost.byFeature.map((f) => (
+                    <li key={f.feature} className="flex items-center justify-between gap-3 py-1">
+                      <span>{AI_FEATURE_LABELS[f.feature]}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {usd(f.usd)} · {f.calls.toLocaleString()} calls
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="label-caps mb-1">By model</h3>
+                <ul className="divide-y">
+                  {cost.byModel.map((m) => (
+                    <li key={m.model} className="flex items-center justify-between gap-3 py-1">
+                      <span className="min-w-0 truncate font-mono text-xs">{m.model}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {usd(m.usd)} · {m.calls.toLocaleString()} calls
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {unpriced.length > 0 && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No price on file for {unpriced.map((m) => m.model).join(", ")}; counted at the dearest Flash price.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div>
+              <h3 className="label-caps mb-1">Dearest students</h3>
+              <ul className="divide-y">
+                {cost.topStudents.map((t) => (
+                  <li key={t.studentId} className="flex items-center justify-between gap-3 py-1">
+                    <span>{names.get(t.studentId) ?? "(no account)"}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {usd(t.usd)} · {t.calls.toLocaleString()} calls
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

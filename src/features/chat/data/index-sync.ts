@@ -12,14 +12,31 @@ import { courses, knowledgeChunks, syllabusDocs, type Student } from "@/shared/d
 import { courseLabel } from "@/shared/lib/course-name";
 import { pdfText } from "@/shared/knowledge/pdf-text";
 import { indexSyllabusText, refreshStudentIndex } from "@/shared/knowledge/sources";
-import { dropMissing } from "@/shared/knowledge/store";
+import { embedderFor, embedModel } from "@/shared/knowledge/embedder";
+import { dropMissing, embedMissing } from "@/shared/knowledge/store";
 
 // Files already tried this run (a scanned PDF has no text; don't re-read it on every question).
 const g = globalThis as unknown as { __syllabusTried?: Set<string> };
 const tried = (g.__syllabusTried ??= new Set<string>());
 
-/** `openChat`: the chat being asked in, left out of the search (its messages go to the model directly). */
-export async function ensureIndex(student: Student, openChat?: string | null): Promise<void> {
+/**
+ * `openChat`: the chat being asked in, left out of the search (its messages go to the model directly). With an
+ * `apiKey`, passages that have no vector yet (the student's, then the school library's) are embedded too, a few
+ * hundred at a time; a failure there only means this question is searched by keyword alone.
+ */
+export async function ensureIndex(student: Student, openChat?: string | null, apiKey?: string): Promise<void> {
+  await refreshText(student, openChat);
+  if (!apiKey) return;
+  try {
+    const embed = embedderFor(apiKey);
+    await embedMissing(db, student.id, embed, embedModel());
+    await embedMissing(db, null, embed, embedModel(), 200);
+  } catch {
+    // Searched by keyword until the next question tries again.
+  }
+}
+
+async function refreshText(student: Student, openChat?: string | null): Promise<void> {
   try {
     refreshStudentIndex(db, student.id, {
       timeZone: student.timezone,

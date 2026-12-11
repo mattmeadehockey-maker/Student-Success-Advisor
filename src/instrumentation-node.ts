@@ -5,16 +5,22 @@
  */
 
 export async function registerNode() {
-  const [{ db }, { logHealth }, { setGeminiObserver }] = await Promise.all([
-    import("@/shared/db/client"),
-    import("@/shared/health/log"),
-    import("@/shared/gemini/client"),
-  ]);
+  const [{ db }, { logHealth }, { setGeminiObserver, setGeminiUsageObserver }, { recordAiUsage }, { currentAiScope }] =
+    await Promise.all([
+      import("@/shared/db/client"),
+      import("@/shared/health/log"),
+      import("@/shared/gemini/client"),
+      import("@/shared/gemini/cost"),
+      import("@/shared/gemini/usage-scope"),
+    ]);
   setGeminiObserver((e) => logHealth(db, { kind: "ai", ok: e.ok, source: e.source, detail: e.detail }));
+  // The cost meter: each call's tokens, filed under the student and feature it was made for.
+  setGeminiUsageObserver((u) => recordAiUsage(db, currentAiScope(), u));
   await sweepStuckReads();
   if (process.env.NODE_ENV === "production") {
     startAlertChecks();
     startDigestJob();
+    startLibraryRefresh();
   }
 }
 
@@ -91,6 +97,25 @@ function startDigestJob() {
   dg.__digestTimer = setInterval(tick, 30 * 60_000);
   dg.__digestTimer.unref();
   setTimeout(tick, 5 * 60_000).unref();
+}
+
+const lg = globalThis as unknown as { __libraryTimer?: NodeJS.Timeout };
+
+/** Once a day, read again the school library's web pages that are a month old (a few at a time). */
+function startLibraryRefresh() {
+  if (lg.__libraryTimer) return;
+  const tick = async () => {
+    try {
+      const { refreshStaleLibraryDocs } = await import("@/shared/knowledge/library-sync");
+      await refreshStaleLibraryDocs();
+    } catch {
+      const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+      logHealth(db, { kind: "error", ok: false, source: "library refresh", detail: "refresh job failed" });
+    }
+  };
+  lg.__libraryTimer = setInterval(tick, 24 * 60 * 60_000);
+  lg.__libraryTimer.unref();
+  setTimeout(tick, 15 * 60_000).unref();
 }
 
 export async function reportRequestError(err: unknown, request: { path: string }) {

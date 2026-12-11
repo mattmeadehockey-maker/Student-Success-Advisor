@@ -4,7 +4,8 @@ import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { countBySource } from "@/shared/health/log";
 import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
-import { AddLibraryDocForm, DeleteLibraryDocButton } from "@/features/admin/admin-forms";
+import { AddLibraryDocForm, DeleteLibraryDocButton, RefreshLibraryDocButton } from "@/features/admin/admin-forms";
+import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 function hostOf(url: string): string {
@@ -29,6 +30,8 @@ async function Library() {
   const schools = knownSchools(db);
   const misses7 = countBySource(db, "advisor-miss", 7);
   const misses30 = countBySource(db, "advisor-miss", 30);
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = schools.map((school) => ({ school, dates: upcomingSchoolDates(db, school, today, 120, 8) }));
   return (
     <div className="space-y-4">
       <Card>
@@ -44,6 +47,37 @@ async function Library() {
           <AddLibraryDocForm schools={schools} />
         </CardContent>
       </Card>
+      {dates.some((s) => s.dates.length > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>School dates the Advisor knows</CardTitle>
+            <CardDescription>
+              Read from academic calendars in the library; the next ones go on each student&apos;s fact sheet. Refresh a
+              calendar if these look wrong.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {dates
+              .filter((s) => s.dates.length > 0)
+              .map((s) => (
+                <div key={s.school}>
+                  <h3 className="label-caps mb-1">{s.school}</h3>
+                  <ul className="divide-y">
+                    {s.dates.map((d) => (
+                      <li key={`${d.date}-${d.title}`} className="flex justify-between gap-3 py-1">
+                        <span>{d.title}</span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {d.date}
+                          {d.endDate ? ` to ${d.endDate}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Questions the Advisor found nothing for</CardTitle>
@@ -71,9 +105,13 @@ async function Library() {
                     <p className="text-xs text-muted-foreground">
                       {d.kind} · {d.school ?? "every school"}
                       {d.sourceUrl ? ` · from ${hostOf(d.sourceUrl)}` : ""} · added {d.createdAt.toLocaleDateString()}
+                      {d.fetchedAt ? ` · last read ${d.fetchedAt.toLocaleDateString()}` : ""}
                     </p>
                   </div>
-                  <DeleteLibraryDocButton docId={d.id} title={d.title} />
+                  <div className="flex items-start gap-2">
+                    {(d.sourceUrl || d.kind === "calendar") && <RefreshLibraryDocButton docId={d.id} />}
+                    <DeleteLibraryDocButton docId={d.id} title={d.title} />
+                  </div>
                 </li>
               ))}
             </ul>

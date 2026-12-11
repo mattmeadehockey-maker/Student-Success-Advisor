@@ -178,6 +178,61 @@ export async function callGeminiTools(
   return { calls };
 }
 
+export interface EmbedRequest {
+  model: string;
+  texts: string[];
+  /** Passages being stored, or a question being searched with; Google tunes the vectors for each. */
+  task: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
+  /** Shorter vectors take less room; Google allows 128 to 3072. */
+  dimensions: number;
+  timeoutMs?: number;
+}
+
+/** Google takes at most 100 texts in one batch request. */
+export const EMBED_BATCH = 100;
+
+/**
+ * Turns texts into vectors (one per text, in order, scaled to length 1 so a dot product is the cosine). Sends them in
+ * batches of EMBED_BATCH. Throws GeminiApiError like the other calls.
+ */
+export async function embedTexts(apiKey: string, req: EmbedRequest): Promise<Float32Array[]> {
+  const out: Float32Array[] = [];
+  for (let i = 0; i < req.texts.length; i += EMBED_BATCH) {
+    const batch = req.texts.slice(i, i + EMBED_BATCH);
+    const body = {
+      requests: batch.map((text) => ({
+        model: `models/${req.model}`,
+        content: { parts: [{ text }] },
+        taskType: req.task,
+        outputDimensionality: req.dimensions,
+      })),
+    };
+    const json = (await call(
+      apiKey,
+      `/models/${encodeURIComponent(req.model)}:batchEmbedContents`,
+      { method: "POST", body: JSON.stringify(body) },
+      req.timeoutMs ?? 60_000,
+    )) as { embeddings?: { values?: number[] }[] };
+    const got = json.embeddings ?? [];
+    if (got.length !== batch.length) throw new GeminiApiError("Gemini sent the wrong number of vectors.", 200);
+    for (const e of got) out.push(unitVector(e.values ?? []));
+    // Embedding responses carry no token counts; about 4 characters a token is Google's own rule of thumb.
+    const chars = batch.reduce((n, t) => n + t.length, 0);
+    noteUsage({ model: req.model, promptTokens: Math.ceil(chars / 4), outputTokens: 0, thinkingTokens: 0 });
+  }
+  return out;
+}
+
+/** Scales a vector to length 1 (Google only does this itself at the full 3072 size). */
+export function unitVector(values: number[]): Float32Array {
+  const v = Float32Array.from(values);
+  let sum = 0;
+  for (const x of v) sum += x * x;
+  const len = Math.sqrt(sum);
+  if (len > 0) for (let i = 0; i < v.length; i++) v[i] /= len;
+  return v;
+}
+
 /** Lists one model: the cheap call used to check a pasted key. Throws GeminiApiError. */
 export async function probeGeminiKey(apiKey: string): Promise<void> {
   await call(apiKey, "/models?pageSize=1", { method: "GET" }, 20_000);
@@ -195,6 +250,49 @@ function note(source: string, ok: boolean, detail?: string) {
   } catch {
     // Observing must never break a call.
   }
+}
+
+/** The tokens one call used, as Google counted them (for the cost meter). */
+export interface GeminiUsage {
+  model: string;
+  promptTokens: number;
+  /** The answer itself, not counting thinking. */
+  outputTokens: number;
+  thinkingTokens: number;
+}
+/** Told the tokens each call used (set once at start-up, like the observer above). */
+export type GeminiUsageObserver = (u: GeminiUsage) => void;
+let usageObserver: GeminiUsageObserver | null = null;
+export function setGeminiUsageObserver(fn: GeminiUsageObserver | null): void {
+  usageObserver = fn;
+}
+export function noteUsage(u: GeminiUsage): void {
+  if (u.promptTokens + u.outputTokens + u.thinkingTokens <= 0) return;
+  try {
+    usageObserver?.(u);
+  } catch {
+    // Metering must never break a call.
+  }
+}
+
+type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+
+/** A response's usageMetadata as a GeminiUsage; null when the response has none. */
+export function readUsage(model: string, json: unknown): GeminiUsage | null {
+  const m = (json as { usageMetadata?: UsageMetadata } | null)?.usageMetadata;
+  if (!m) return null;
+  return {
+    model,
+    promptTokens: m.promptTokenCount ?? 0,
+    outputTokens: m.candidatesTokenCount ?? 0,
+    thinkingTokens: m.thoughtsTokenCount ?? 0,
+  };
+}
+
+/** "/models/gemini-3.6-flash:generateContent" → "gemini-3.6-flash". */
+function modelFromPath(path: string): string | null {
+  const m = /^\/models\/([^:?]+):/.exec(path);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: number): Promise<unknown> {
@@ -219,6 +317,9 @@ async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: 
   try {
     const body = await res.json();
     if (!isKeyCheck) note("generate", true);
+    const model = modelFromPath(path);
+    const usage = model ? readUsage(model, body) : null;
+    if (usage) noteUsage(usage);
     return body;
   } catch {
     if (!isKeyCheck) note("generate", false, "unreadable response");
@@ -354,6 +455,17 @@ export async function* streamGeminiText(apiKey: string, req: StreamTextRequest):
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
+  // Each event carries the running token count; the last one seen is what the answer cost (also when stopped early).
+  let usage: GeminiUsage | null = null;
+  const read = (data: string) => {
+    const chunk = parseStreamChunk(data);
+    try {
+      usage = readUsage(req.model, JSON.parse(data)) ?? usage;
+    } catch {
+      // Unreadable events are skipped by parseStreamChunk too.
+    }
+    return chunk;
+  };
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -362,16 +474,17 @@ export async function* streamGeminiText(apiKey: string, req: StreamTextRequest):
       const { events, rest } = splitSseEvents(buffer);
       buffer = rest;
       for (const data of events) {
-        const chunk = parseStreamChunk(data);
+        const chunk = read(data);
         if (chunk) yield chunk;
       }
     }
     const { events } = splitSseEvents(`${buffer}\n\n`);
     for (const data of events) {
-      const chunk = parseStreamChunk(data);
+      const chunk = read(data);
       if (chunk) yield chunk;
     }
   } finally {
     reader.releaseLock();
+    if (usage) noteUsage(usage);
   }
 }

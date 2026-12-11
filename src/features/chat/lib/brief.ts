@@ -47,6 +47,32 @@ export interface BriefInput {
   supportResources?: string;
   /** The course page the student is on, when they ask from there. */
   focusCourseId?: string | null;
+  /** What the student told us about themselves (all optional). */
+  profile?: BriefProfile | null;
+  /** Their school's dates coming up (registration, add/drop, breaks), from the school library's calendar. */
+  schoolDates?: readonly { date: string; endDate: string | null; title: string }[];
+}
+
+export interface BriefProfile {
+  school: string | null;
+  major: string | null;
+  classYear: string | null;
+  expectedGraduation: string | null;
+  /** Credits the degree needs, when the student set it. */
+  creditsRequired: number | null;
+}
+
+/** One line about who the student is; null when they told us nothing. */
+export function profileLine(p: BriefProfile | null | undefined): string | null {
+  if (!p) return null;
+  const parts = [
+    p.school && `studies at ${p.school}`,
+    p.major && `major or concentration: ${p.major}`,
+    p.classYear && `year: ${p.classYear}`,
+    p.expectedGraduation && `expects to graduate ${p.expectedGraduation}`,
+    p.creditsRequired && `degree needs ${p.creditsRequired} credits`,
+  ].filter(Boolean);
+  return parts.length ? `About the student: ${parts.join("; ")}.` : null;
 }
 
 /** How many graded items per course go into the sheet (the newest). */
@@ -220,6 +246,8 @@ export function buildBrief(input: BriefInput): string {
   const out: string[] = [];
   out.push(`Today is ${formatDay(today, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.`);
   if (input.firstName) out.push(`Student's first name: ${input.firstName}.`);
+  const about = profileLine(input.profile);
+  if (about) out.push(about);
   if (input.gradesStale) out.push(`Note: ${input.gradesStale}`);
   const focus = input.focusCourseId ? input.courses.find((c) => c.id === input.focusCourseId) : undefined;
   if (focus)
@@ -231,6 +259,17 @@ export function buildBrief(input: BriefInput): string {
     out.push("");
     out.push("## Support contacts (share these only if the student is in distress; see the care rule)");
     out.push(input.supportResources);
+  }
+
+  if (input.schoolDates?.length) {
+    out.push("");
+    out.push("## School dates coming up (from the school's academic calendar)");
+    for (const d of input.schoolDates)
+      out.push(
+        `- ${formatDay(d.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}${
+          d.endDate ? ` to ${formatDay(d.endDate, { month: "short", day: "numeric" })}` : ""
+        }: ${d.title}`,
+      );
   }
 
   const semGpa = computeGpa(input.courses.map(toGpaCourse), input.scaleRows);

@@ -6,6 +6,7 @@
 import "server-only";
 import { resolveGemini } from "@/shared/gemini/config";
 import { createGeminiClient } from "@/shared/gemini/client";
+import { withAiScope } from "@/shared/gemini/usage-scope";
 import { extractSyllabus, SyllabusExtractionError, type ExtractionContext } from "./extract";
 
 export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: ExtractionContext) {
@@ -15,10 +16,12 @@ export async function runExtraction(studentId: string, pdf: Uint8Array, ctx: Ext
       "Reading PDFs isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
     );
   }
-  const extraction = await extractSyllabus(pdf, ctx, {
-    client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
-    model,
-  });
+  const extraction = await withAiScope({ studentId, feature: "doc" }, () =>
+    extractSyllabus(pdf, ctx, {
+      client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
+      model,
+    }),
+  );
   return { extraction, model };
 }
 

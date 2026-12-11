@@ -4,7 +4,7 @@
  * documents plus the ones tagged for every school. No Next imports, so tests run it on an in-memory database.
  */
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accountProfiles, knowledgeChunks, libraryDocs, type LIBRARY_KINDS } from "@/shared/db/schema";
 import { splitText } from "./chunk";
@@ -17,10 +17,21 @@ export const MAX_LIBRARY_CHARS = 200_000;
 
 const cleanSchool = (s: string | null | undefined) => s?.trim().replace(/\s+/g, " ") || null;
 
-/** Adds a document and indexes it. Returns its id, or null if there was no usable text. */
+/**
+ * Adds a document and indexes it. Returns its id, or null if there was no usable text. A web document remembers
+ * whether its links were followed, so it can be read again the same way.
+ */
 export function addLibraryDoc(
   db: Db,
-  input: { title: string; kind: LibraryKind; school?: string | null; sourceUrl?: string | null; text: string },
+  input: {
+    title: string;
+    kind: LibraryKind;
+    school?: string | null;
+    sourceUrl?: string | null;
+    text: string;
+    followLinks?: boolean;
+    fetchedAt?: Date | null;
+  },
 ): string | null {
   const text = input.text.trim().slice(0, MAX_LIBRARY_CHARS);
   const title = input.title.trim();
@@ -28,14 +39,57 @@ export function addLibraryDoc(
   const school = cleanSchool(input.school);
   const row = db
     .insert(libraryDocs)
-    .values({ title, kind: input.kind, school, sourceUrl: input.sourceUrl?.trim() || null })
+    .values({
+      title,
+      kind: input.kind,
+      school,
+      sourceUrl: input.sourceUrl?.trim() || null,
+      followLinks: input.followLinks ?? false,
+      fetchedAt: input.fetchedAt ?? null,
+    })
     .returning({ id: libraryDocs.id })
     .get();
-  const passages = passagesFor({ kind: "library", sourceId: row.id, title, href: `/library/${row.id}` }, text).map(
-    (p) => ({ ...p, school }),
-  );
-  writeSource(db, null, passages);
+  indexLibraryText(db, { id: row.id, title, school }, text);
   return row.id;
+}
+
+function indexLibraryText(db: Db, doc: { id: string; title: string; school: string | null }, text: string): boolean {
+  const passages = passagesFor(
+    { kind: "library", sourceId: doc.id, title: doc.title, href: `/library/${doc.id}` },
+    text,
+  ).map((p) => ({ ...p, school: doc.school }));
+  return writeSource(db, null, passages);
+}
+
+/**
+ * Puts a document's freshly read text in place of the old (the passages are only rewritten if the text changed) and
+ * notes when it was read. Returns whether the text changed; an empty new text keeps the old one.
+ */
+export function replaceLibraryText(db: Db, docId: string, text: string, now: Date = new Date()): boolean {
+  const doc = db.select().from(libraryDocs).where(eq(libraryDocs.id, docId)).get();
+  if (!doc) return false;
+  const clean = text.trim().slice(0, MAX_LIBRARY_CHARS);
+  if (splitText(clean).length === 0) return false;
+  const changed = indexLibraryText(db, doc, clean);
+  db.update(libraryDocs).set({ fetchedAt: now }).where(eq(libraryDocs.id, docId)).run();
+  return changed;
+}
+
+export const REFRESH_AFTER_DAYS = 30;
+
+/** Web documents last read more than REFRESH_AFTER_DAYS ago (or never noted), oldest first. */
+export function staleWebDocs(db: Db, now: Date = new Date()) {
+  const cutoff = new Date(now.getTime() - REFRESH_AFTER_DAYS * 86_400_000);
+  return db
+    .select()
+    .from(libraryDocs)
+    .where(and(isNotNull(libraryDocs.sourceUrl), or(isNull(libraryDocs.fetchedAt), lt(libraryDocs.fetchedAt, cutoff))))
+    .orderBy(asc(libraryDocs.fetchedAt))
+    .all();
+}
+
+export function getLibraryDoc(db: Db, docId: string) {
+  return db.select().from(libraryDocs).where(eq(libraryDocs.id, docId)).get() ?? null;
 }
 
 export function deleteLibraryDoc(db: Db, docId: string): boolean {
@@ -69,15 +123,19 @@ export function libraryDocFor(db: Db, studentId: string, docId: string, asAdmin 
   if (!doc) return null;
   const mine = studentSchool(db, studentId);
   if (!asAdmin && doc.school && !schoolsMatch(doc.school, mine)) return null;
-  const text = db
+  return { doc, text: libraryText(db, doc.id) };
+}
+
+/** A document's passages joined in order (what the Advisor searches, and what a calendar's dates are read from). */
+export function libraryText(db: Db, docId: string): string {
+  return db
     .select({ t: knowledgeChunks.text })
     .from(knowledgeChunks)
     .where(
-      and(isNull(knowledgeChunks.studentId), eq(knowledgeChunks.kind, "library"), eq(knowledgeChunks.sourceId, doc.id)),
+      and(isNull(knowledgeChunks.studentId), eq(knowledgeChunks.kind, "library"), eq(knowledgeChunks.sourceId, docId)),
     )
     .orderBy(knowledgeChunks.position)
     .all()
     .map((r) => r.t)
     .join("\n\n");
-  return { doc, text };
 }

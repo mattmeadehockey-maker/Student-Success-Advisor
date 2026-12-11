@@ -18,7 +18,7 @@ import {
   type TranscriptGradeType,
   type TranscriptTotals,
 } from "@/features/data/transcript/types";
-import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
   text("id")
@@ -929,6 +929,31 @@ export const usageEvents = sqliteTable(
 );
 
 /**
+ * The AI cost meter: tokens Gemini used, one row per day, feature, model and student (`studentKey` is the student's id,
+ * or "site" for calls made for no one in particular, such as reading the school's pages). Counts only, never what was
+ * asked or answered. For the Admin page's AI cost card; a student's rows go with them.
+ */
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    id: id(),
+    studentKey: text("student_key").notNull(),
+    studentId: text("student_id").references(() => students.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    feature: text("feature").notNull(),
+    model: text("model").notNull(),
+    calls: integer("calls").notNull().default(0),
+    promptTokens: integer("prompt_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    thinkingTokens: integer("thinking_tokens").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("ai_usage_key_idx").on(t.studentKey, t.day, t.feature, t.model),
+    index("ai_usage_day_idx").on(t.day),
+  ],
+);
+
+/**
  * The opt-in weekly email digest, one row per student (made when they first turn it on). `token` is the key in the
  * unsubscribe link, so it works without signing in. `snapshot` is each course's percent and letter when the last digest
  * went out, so the next one can say how each course moved.
@@ -1219,7 +1244,22 @@ export const knowledgeChunks = sqliteTable(
   (t) => [index("knowledge_student_source_idx").on(t.studentId, t.kind, t.sourceId)],
 );
 
-export const LIBRARY_KINDS = ["handbook", "policy", "catalog", "guide"] as const;
+/**
+ * A passage's meaning as a vector (Gemini embeddings, scaled to length 1), for searching by meaning next to the
+ * keyword index. One per passage; it goes when the passage is rewritten. `model` says which embedding made it, so a
+ * change of model re-embeds.
+ */
+export const knowledgeVectors = sqliteTable("knowledge_vectors", {
+  chunkId: text("chunk_id")
+    .primaryKey()
+    .references(() => knowledgeChunks.id, { onDelete: "cascade" }),
+  model: text("model").notNull(),
+  /** Float32 values, little-endian. */
+  vector: blob("vector", { mode: "buffer" }).notNull(),
+});
+
+/** "calendar" is the school's academic calendar: its dates are also read into `school_dates`. */
+export const LIBRARY_KINDS = ["handbook", "policy", "catalog", "guide", "calendar"] as const;
 
 /** A document in the shared school library (admin-curated). Its passages live in `knowledge_chunks` (kind "library"). */
 export const libraryDocs = sqliteTable("library_docs", {
@@ -1229,8 +1269,46 @@ export const libraryDocs = sqliteTable("library_docs", {
   title: text("title").notNull(),
   kind: text("kind", { enum: LIBRARY_KINDS }).notNull(),
   sourceUrl: text("source_url"),
+  /** Web documents: whether the linked pages were read too, so a refresh reads the same pages. */
+  followLinks: integer("follow_links", { mode: "boolean" }).notNull().default(false),
+  /** Web documents: when the pages were last read (a monthly job reads them again). */
+  fetchedAt: integer("fetched_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
+
+export const SCHOOL_DATE_KINDS = [
+  "term",
+  "registration",
+  "add-drop",
+  "withdraw",
+  "pass-fail",
+  "exams",
+  "break",
+  "holiday",
+  "other",
+] as const;
+
+/**
+ * Dates read from a school's academic calendar (a library document of kind "calendar"), so the Advisor knows when
+ * registration opens or the add/drop deadline is. Rebuilt whenever the document is read again.
+ */
+export const schoolDates = sqliteTable(
+  "school_dates",
+  {
+    id: id(),
+    docId: text("doc_id")
+      .notNull()
+      .references(() => libraryDocs.id, { onDelete: "cascade" }),
+    /** Copied from the document. */
+    school: text("school"),
+    /** "YYYY-MM-DD". */
+    date: text("date").notNull(),
+    endDate: text("end_date"),
+    title: text("title").notNull(),
+    kind: text("kind", { enum: SCHOOL_DATE_KINDS }).notNull(),
+  },
+  (t) => [index("school_dates_date_idx").on(t.date)],
+);
 
 /**
  * One row per day (UTC) of site-wide counts for the Admin scoreboard: how many accounts, new sign-ups, students who used

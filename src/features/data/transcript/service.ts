@@ -2,6 +2,7 @@
 
 import "server-only";
 import { createGeminiClient } from "@/shared/gemini/client";
+import { withAiScope } from "@/shared/gemini/usage-scope";
 import { resolveGemini } from "@/shared/gemini/config";
 import { extractTranscript, TranscriptExtractionError, type TranscriptContext } from "./extract";
 
@@ -11,9 +12,11 @@ export async function runTranscriptExtraction(studentId: string, pdf: Uint8Array
     throw new TranscriptExtractionError(
       "Reading PDFs isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
     );
-  const extraction = await extractTranscript(pdf, ctx, {
-    client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
-    model,
-  });
+  const extraction = await withAiScope({ studentId, feature: "doc" }, () =>
+    extractTranscript(pdf, ctx, {
+      client: createGeminiClient(apiKey, { fallbackModel: docFallbackModel }),
+      model,
+    }),
+  );
   return { extraction, model };
 }

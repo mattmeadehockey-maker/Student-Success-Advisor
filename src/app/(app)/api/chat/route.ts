@@ -23,14 +23,18 @@ import {
 } from "@/features/chat/lib/prompt";
 import { unbackedNumbers } from "@/features/chat/lib/number-check";
 import { logHealth } from "@/shared/health/log";
-import { search } from "@/shared/knowledge/store";
+import { hybridSearch } from "@/shared/knowledge/store";
+import { embedderFor, embedModel } from "@/shared/knowledge/embedder";
+import { searchQueryFor, REWRITE_SCHEMA } from "@/features/chat/lib/search-query";
 import { toTurns } from "@/features/chat/lib/turns";
 import { getCurrentStudent } from "@/shared/data/courses";
 import type { Student } from "@/shared/db/schema";
 import { db } from "@/shared/db/client";
 import {
   callGeminiTools,
+  createGeminiClient,
   describeGeminiError,
+  toGeminiSchema,
   GeminiApiError,
   streamGeminiText,
   type StreamChunk,
@@ -40,6 +44,7 @@ import { claimAi, geminiConfigured, resolveGemini } from "@/shared/gemini/config
 import { singleSemesterId } from "@/shared/semester/choice";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { recordUse } from "@/shared/usage/usage";
+import { enterAiScope, withAiScope } from "@/shared/gemini/usage-scope";
 
 /** The model the chat prefers; GEMINI_CHAT_MODEL overrides it. */
 const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL?.trim() || "gemini-3.6-flash";
@@ -132,6 +137,9 @@ export async function POST(request: Request) {
     );
   const claim = claimAi(student.id, "chat");
   if (!claim.ok) return fail(claim.message, 429);
+  // Every Gemini call from here on (and in the stream below) is metered as this student's chat.
+  enterAiScope({ studentId: student.id, feature: "chat" });
+  const apiKey = gemini.apiKey;
 
   // The model sees only the chat being asked in. A chat that isn't the student's is refused outright.
   const askedIn = text(body.conversationId);
@@ -144,11 +152,28 @@ export async function POST(request: Request) {
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
   // Passages that may help: the student's syllabi, notes, to-dos, older courses and chats, and the school library.
-  // A short follow-up ("what about the final?") is searched together with the question before it.
-  await ensureIndex(student, askedIn);
-  const lastAsked = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
-  const searchText = question.split(/\s+/).length < 8 ? `${question} ${lastAsked}` : question;
-  const hits = search(db, student.id, searchText, { courseId: scope.courseId, limit: 8 });
+  // Searched by keyword and by meaning; a short follow-up ("what about the final?") is first rewritten to stand alone.
+  await ensureIndex(student, askedIn, apiKey);
+  const rewriter = createGeminiClient(apiKey);
+  const searchText = await searchQueryFor(question, history, (system, userText) =>
+    withAiScope({ studentId: student.id, feature: "chat-rewrite" }, async () => {
+      const r = await rewriter.generateJson({
+        model: gemini.model,
+        system,
+        userText,
+        schema: toGeminiSchema(REWRITE_SCHEMA),
+        maxOutputTokens: 120,
+        timeoutMs: 6_000,
+      });
+      return r.text;
+    }),
+  );
+  const hits = await hybridSearch(db, student.id, searchText, {
+    courseId: scope.courseId,
+    limit: 8,
+    embed: embedderFor(apiKey),
+    model: embedModel(),
+  });
   // A search that finds nothing is counted (never the question) so the Admin page can show how often search misses.
   if (hits.length === 0) logHealth(db, { kind: "ai", ok: true, source: "advisor-miss" });
   const sources: SourceLine[] = hits.map((h, i) => ({ tag: `S${i + 1}`, title: h.title, text: h.text }));
@@ -158,14 +183,16 @@ export async function POST(request: Request) {
   const calculations: string[] = [];
   if (brief.courses.length > 0) {
     try {
-      const planned = await callGeminiTools(gemini.apiKey, {
-        model: gemini.model,
-        system:
-          "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course (course_status, required_average, what_if), for GPA questions (gpa_what_if for chosen letters, semester_projection for where the GPA could end), for drop-lowest questions (drop_effect), and for what is due soon (next_due). Otherwise reply with nothing. Courses: " +
-          brief.courses.map((c) => c.code).join(", "),
-        turns: toTurns(history.slice(-4), question),
-        tools: TOOLS,
-      });
+      const planned = await withAiScope({ studentId: student.id, feature: "chat-tools" }, () =>
+        callGeminiTools(apiKey, {
+          model: gemini.model,
+          system:
+            "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course (course_status, required_average, what_if), for GPA questions (gpa_what_if for chosen letters, semester_projection for where the GPA could end), for drop-lowest questions (drop_effect), and for what is due soon (next_due). Otherwise reply with nothing. Courses: " +
+            brief.courses.map((c) => c.code).join(", "),
+          turns: toTurns(history.slice(-4), question),
+          tools: TOOLS,
+        }),
+      );
       for (const c of planned.calls.slice(0, 4))
         calculations.push(
           runTool(c.name, c.args, brief.courses, {
@@ -182,7 +209,7 @@ export async function POST(request: Request) {
   const system = chatSystemPrompt(briefText, sources, calculations);
   const turns = toTurns(history, question);
   const open = (model: string) =>
-    streamGeminiText(gemini.apiKey as string, {
+    streamGeminiText(apiKey, {
       model,
       system,
       turns,

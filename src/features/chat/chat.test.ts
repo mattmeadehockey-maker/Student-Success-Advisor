@@ -117,6 +117,36 @@ describe("suggestCourseQuestions", () => {
   });
 });
 
+describe("buildBrief school facts", () => {
+  it("says who the student is and which school dates are coming up", () => {
+    const brief = buildBrief(
+      briefInput({
+        profile: {
+          school: "Babson College",
+          major: "Finance",
+          classYear: null,
+          expectedGraduation: "May 2028",
+          creditsRequired: null,
+        },
+        schoolDates: [
+          { date: "2027-01-27", endDate: null, title: "Add/drop ends" },
+          { date: "2027-03-13", endDate: "2027-03-21", title: "Spring break" },
+        ],
+      }),
+    );
+    expect(brief).toContain("About the student: studies at Babson College; major or concentration: Finance;");
+    expect(brief).toContain("## School dates coming up");
+    expect(brief).toMatch(/Jan 27, 2027: Add\/drop ends/);
+    expect(brief).toMatch(/Mar 13, 2027 to Mar 21: Spring break/);
+  });
+
+  it("leaves both out when there is nothing to say", () => {
+    const brief = buildBrief(briefInput());
+    expect(brief).not.toContain("About the student");
+    expect(brief).not.toContain("School dates coming up");
+  });
+});
+
 describe("buildBrief focus course", () => {
   it("says which course the student is looking at", () => {
     const c = courses[1];

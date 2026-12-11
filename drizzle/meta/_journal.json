@@ -400,6 +400,13 @@
       "when": 1799900000000,
       "tag": "0057_setup_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1800000000000,
+      "tag": "0058_advisor_rag",
+      "breakpoints": true
     }
   ]
 }

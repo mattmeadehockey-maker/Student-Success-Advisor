@@ -28,7 +28,8 @@ import { appLink, emailConfig } from "@/shared/email/config";
 import { testEmailMessage } from "@/shared/email/templates";
 import { pdfText } from "@/shared/knowledge/pdf-text";
 import { readWebAddress, WebReadError } from "@/shared/knowledge/web-text";
-import { addLibraryDoc, deleteLibraryDoc } from "@/shared/knowledge/library";
+import { addLibraryDoc, deleteLibraryDoc, getLibraryDoc } from "@/shared/knowledge/library";
+import { afterLibraryChange, refreshLibraryDoc, siteGeminiKey } from "@/shared/knowledge/library-sync";
 import { LIBRARY_KINDS } from "@/shared/db/schema";
 import { flyRestart } from "@/shared/connections/providers";
 import {
@@ -302,12 +303,52 @@ export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData)
       return { ok: false, message: "That web address couldn't be read. Paste the page's text instead." };
     }
   }
-  const id = addLibraryDoc(db, { title, kind, school, sourceUrl, text: body });
+  const fromWeb = !!webAddress && !(file instanceof File && file.size > 0) && !!readNote;
+  const id = addLibraryDoc(db, {
+    title,
+    kind,
+    school,
+    sourceUrl,
+    text: body,
+    followLinks: fromWeb && formData.get("followLinks") === "on",
+    fetchedAt: fromWeb ? new Date() : null,
+  });
   recordUse(db, (await getCurrentStudent()).id, "library");
   if (!id)
     return { ok: false, message: "There was no text to save. Choose a PDF, enter a web address or paste some text." };
   log(admin, "added a library document", title);
-  return done(`Added "${title}" for ${school ?? "every school"}.${readNote} The Advisor can use it right away.`);
+  // Vectors for searching by meaning, and a calendar's dates for the fact sheet.
+  const { dates } = await afterLibraryChange(id);
+  const dateNote =
+    kind === "calendar"
+      ? dates === null
+        ? " Its dates couldn't be read yet (no site AI key, or Gemini failed); Refresh to try again."
+        : ` Found ${dates} calendar date${dates === 1 ? "" : "s"}.`
+      : "";
+  return done(
+    `Added "${title}" for ${school ?? "every school"}.${readNote}${dateNote} The Advisor can use it right away.`,
+  );
+}
+
+/** Reads a web document again (its pages may have changed), or a calendar's dates again. */
+export async function adminRefreshLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const docId = text(formData, "docId");
+  const doc = getLibraryDoc(db, docId);
+  if (!doc) return { ok: false, message: "That document is gone." };
+  if (!doc.sourceUrl) {
+    if (doc.kind !== "calendar")
+      return { ok: false, message: "Nothing to read again: it wasn't added from a web address." };
+    if (!siteGeminiKey())
+      return { ok: false, message: "The site has no AI key (HOSTED_GEMINI_API_KEY), so the dates can't be read." };
+    const { dates } = await afterLibraryChange(doc.id);
+    return dates === null
+      ? { ok: false, message: "Gemini couldn't read the dates just now. Try again in a minute." }
+      : done(`Read ${dates} dates from "${doc.title}" again.`);
+  }
+  const r = await refreshLibraryDoc(doc.id);
+  if (r.ok) log(admin, "refreshed a library document", doc.title);
+  return r.ok ? done(r.message) : { ok: false, message: r.message };
 }
 
 export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
