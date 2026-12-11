@@ -8,7 +8,10 @@ import { CLASS_YEAR_LABELS, HEARD_FROM_LABELS } from "@/features/home/lib/profil
 import { USAGE_LABELS } from "@/shared/usage/usage";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { db } from "@/shared/db/client";
-import { UserActions } from "@/features/admin/admin-forms";
+import { EmailControls, UserActions } from "@/features/admin/admin-forms";
+import { getEmailView } from "@/features/email/preferences";
+import { getSegment, SIGNAL_LABELS, STAGE_LABELS } from "@/features/email/segments";
+import { tagsByStudent } from "@/features/email/tags";
 import { UserRow } from "@/features/admin/user-row";
 import { Badge } from "@/shared/ui/badge";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -57,6 +60,9 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin">["sear
   }
   const schools = [...schoolByKey.values()].sort((a, b) => a.localeCompare(b));
   const users = listUsers(db, filter);
+  const tags = tagsByStudent(db);
+  const now = new Date();
+  const segments = new Map(users.map((u) => [u.studentId, getSegment(db, u.studentId, now)]));
   const filtered = Boolean(search || filter.school || filter.classYear || filter.heardFrom);
   const selectClass = `${nativeSelectClass} h-8`;
 
@@ -159,6 +165,14 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin">["sear
                         <Badge variant="outline">Unconfirmed</Badge>
                       )}
                       {u.isAdmin && <Badge>Admin</Badge>}
+                      {segments.get(u.studentId) && (
+                        <Badge variant="outline">{STAGE_LABELS[segments.get(u.studentId)!.stage]}</Badge>
+                      )}
+                      {(tags.get(u.studentId) ?? []).map((t) => (
+                        <Badge key={t} variant="outline" className="font-normal">
+                          {t}
+                        </Badge>
+                      ))}
                     </div>
                   </td>
                   <td className="p-2 text-sm">{when(u.lastActive, timezone)}</td>
@@ -171,7 +185,15 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin">["sear
                   <td className="hidden p-2 text-right tabular-nums lg:table-cell">{u.activeDays30}</td>
                 </>
               }
-              detail={<UserDetail u={u} timezone={timezone} self={u.id === me.accountId} />}
+              detail={
+                <UserDetail
+                  u={u}
+                  timezone={timezone}
+                  self={u.id === me.accountId}
+                  tags={tags.get(u.studentId) ?? []}
+                  segment={segments.get(u.studentId)!}
+                />
+              }
             />
           ))}
         </Table>
@@ -193,7 +215,20 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /** Everything about one account that doesn't fit the row: who they are, setup, activity and the admin actions. */
-function UserDetail({ u, timezone, self }: { u: AdminUser; timezone: string; self: boolean }) {
+function UserDetail({
+  u,
+  timezone,
+  self,
+  tags,
+  segment,
+}: {
+  u: AdminUser;
+  timezone: string;
+  self: boolean;
+  tags: string[];
+  segment: ReturnType<typeof getSegment>;
+}) {
+  const email = getEmailView(db, u.studentId);
   const about = [
     u.profile.school,
     u.profile.classYear && CLASS_YEAR_LABELS[u.profile.classYear as keyof typeof CLASS_YEAR_LABELS],
@@ -259,6 +294,26 @@ function UserDetail({ u, timezone, self }: { u: AdminUser; timezone: string; sel
           )}
         </Block>
       </div>
+      <Block title="Email">
+        <p>
+          {STAGE_LABELS[segment.stage]} · engagement {segment.engagement}/100 ·{" "}
+          {email.unsubscribedAt
+            ? "unsubscribed"
+            : email.pausedUntil
+              ? `paused until ${when(email.pausedUntil, timezone)}`
+              : `${email.cadence} cadence${email.cadenceSource === "default" ? "" : ` (set by ${email.cadenceSource === "user" ? "them" : email.cadenceSource})`}`}
+        </p>
+        {segment.signals.length > 0 && (
+          <p className="text-muted-foreground">{segment.signals.map((s) => SIGNAL_LABELS[s]).join(" · ")}</p>
+        )}
+        {segment.betweenTerms && <p className="text-muted-foreground">No semester in progress</p>}
+        {email.recent.length > 0 && (
+          <p className="text-muted-foreground">
+            Last email: {email.recent[0].subject} ({when(email.recent[0].at, timezone)})
+          </p>
+        )}
+        <EmailControls accountId={u.id} tags={tags} cadence={email.cadence} paused={email.pausedUntil !== null} />
+      </Block>
       <Block title="Manage">
         <UserActions
           user={{

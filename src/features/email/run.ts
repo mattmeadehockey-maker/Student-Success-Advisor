@@ -36,6 +36,7 @@ import {
   takeLock,
   type EngineMode,
 } from "./settings";
+import { refreshAllSegmentsDaily } from "./segments";
 import { loadStudentSignals } from "./signals";
 import type { Candidate, Detector } from "./types";
 
@@ -70,6 +71,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
   if (!takeLock(db, now)) return run;
 
   try {
+    refreshAllSegmentsDaily(db, now);
     const overrides = getKindOverrides(db);
     const weeklyBudget = getWeeklyBudget(db);
     const minGapHours = getMinGapHours(db);

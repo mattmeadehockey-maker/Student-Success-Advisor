@@ -1462,3 +1462,41 @@ export const emailKindSettings = sqliteTable("email_kind_settings", {
   introOverride: text("intro_override"),
   updatedAt: updatedAt(),
 });
+
+/** Admin tags on a student ("test", "beta", "vip", "do_not_email", or your own). Lowercase, a-z 0-9 _ -. */
+export const studentTags = sqliteTable(
+  "student_tags",
+  {
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    tag: text("tag").notNull(),
+    createdBy: text("created_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.studentId, t.tag] }), index("student_tags_tag_idx").on(t.tag)],
+);
+
+/**
+ * What the email engine worked out about a student, recomputed about daily (src/features/email/segments.ts): the
+ * lifecycle stage, a few plain-fact signals, and an engagement score from 0 to 100. Never typed in by hand.
+ */
+export const studentSegments = sqliteTable("student_segments", {
+  studentId: text("student_id")
+    .primaryKey()
+    .references(() => students.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull(),
+  signals: text("signals", { mode: "json" }).$type<string[]>().notNull(),
+  betweenTerms: integer("between_terms", { mode: "boolean" }).notNull().default(false),
+  engagement: integer("engagement").notNull().default(0),
+  computedAt: integer("computed_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/** A saved filter over students (stage, signals, tags, school, year, cadence), used for the admin list and announcements. */
+export const adminSegments = sqliteTable("admin_segments", {
+  id: id(),
+  name: text("name").notNull(),
+  filter: text("filter", { mode: "json" }).$type<Record<string, string>>().notNull(),
+  createdBy: text("created_by"),
+  createdAt: createdAt(),
+});

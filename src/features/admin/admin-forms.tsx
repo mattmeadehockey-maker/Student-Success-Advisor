@@ -6,6 +6,10 @@ import { Input } from "@/shared/ui/input";
 import type { AdminResult } from "@/shared/auth/admin-actions";
 import {
   adminAddCost,
+  adminAddTag,
+  adminPauseEmail,
+  adminRemoveTag,
+  adminSetEmailCadence,
   adminAddLibraryDoc,
   adminBackupNow,
   adminCreateInvite,
@@ -566,5 +570,100 @@ export function SiteGeminiKeyButtons({ usingMine, hasKey }: { usingMine: boolean
       {hasKey && <OneShot action={adminTestSiteGeminiKey} label="Test" busy="Asking Google…" />}
       {usingMine && <OneShot action={adminStopSiteGeminiKey} label="Stop using my key" busy="Working…" />}
     </div>
+  );
+}
+
+const CADENCE_OPTIONS = ["normal", "light", "minimal", "off"] as const;
+const SUGGESTED_TAGS = ["test", "beta", "vip", "do_not_email", "friends_family"];
+
+/** One student's email controls in the Admin list: tags, cadence and pause. */
+export function EmailControls({
+  accountId,
+  tags,
+  cadence,
+  paused,
+}: {
+  accountId: string;
+  tags: string[];
+  cadence: string;
+  paused: boolean;
+}) {
+  const [tagState, addTag, tagPending] = useActionState<AdminResult, FormData>(adminAddTag, null);
+  const [cadState, setCad, cadPending] = useActionState<AdminResult, FormData>(adminSetEmailCadence, null);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {tags.length === 0 && <span className="text-xs text-muted-foreground">No tags</span>}
+        {tags.map((t) => (
+          <TagChip key={t} accountId={accountId} tag={t} />
+        ))}
+      </div>
+      <form action={addTag} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="accountId" value={accountId} />
+        <Input
+          name="tag"
+          list={`tags-${accountId}`}
+          placeholder="Add a tag"
+          autoComplete="off"
+          className="h-8 w-40"
+          aria-label="Tag to add"
+        />
+        <datalist id={`tags-${accountId}`}>
+          {SUGGESTED_TAGS.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
+        <Button type="submit" size="sm" variant="outline" disabled={tagPending}>
+          Add tag
+        </Button>
+        <Result state={tagState} />
+      </form>
+      <form action={setCad} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="accountId" value={accountId} />
+        <select name="cadence" defaultValue={cadence} className={`${nativeSelectClass} h-8`} aria-label="Email cadence">
+          {CADENCE_OPTIONS.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" size="sm" variant="outline" disabled={cadPending}>
+          Set cadence
+        </Button>
+        <Result state={cadState} />
+      </form>
+      <div className="flex flex-wrap gap-2">
+        {paused ? (
+          <ActionButton action={adminPauseEmail} accountId={accountId} label="Resume email" fields={{ days: "0" }} />
+        ) : (
+          <ActionButton
+            action={adminPauseEmail}
+            accountId={accountId}
+            label="Pause email 30 days"
+            fields={{ days: "30" }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TagChip({ accountId, tag }: { accountId: string; tag: string }) {
+  const [, run, pending] = useActionState<AdminResult, FormData>(adminRemoveTag, null);
+  return (
+    <form action={run} className="inline-flex">
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="tag" value={tag} />
+      <button
+        type="submit"
+        disabled={pending}
+        title={`Remove the ${tag} tag`}
+        className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-xs hover:bg-muted/60"
+      >
+        {tag}
+        <span aria-hidden>×</span>
+        <span className="sr-only">Remove {tag}</span>
+      </button>
+    </form>
   );
 }

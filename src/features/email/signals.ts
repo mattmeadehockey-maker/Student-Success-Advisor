@@ -1,16 +1,25 @@
 /**
- * What the engine knows about a student beyond their settings: their lifecycle stage, admin tags and whether a
- * semester is in progress. Phase 0 returns the neutral answers; the classification phase fills them in.
+ * What the engine knows about a student beyond their settings: lifecycle stage, admin tags and whether a semester
+ * is in progress (src/features/email/segments.ts, tags.ts).
  */
 
 import type { Db } from "@/shared/db/connection";
+import { getSegment } from "./segments";
+import { listTags } from "./tags";
 
 export interface StudentSignals {
   stage: string | null;
   tags: string[];
   betweenTerms: boolean;
+  engagement: number;
 }
 
-export function loadStudentSignals(_db: Db, _studentId: string, _now: Date): StudentSignals {
-  return { stage: null, tags: [], betweenTerms: false };
+export function loadStudentSignals(db: Db, studentId: string, now: Date): StudentSignals {
+  const seg = getSegment(db, studentId, now);
+  return {
+    stage: seg.stage,
+    tags: listTags(db, studentId),
+    betweenTerms: seg.betweenTerms,
+    engagement: seg.engagement,
+  };
 }

@@ -48,6 +48,8 @@ import { serverEnv } from "@/shared/lib/env";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
+import { isCadence, pauseFor, resume, setCadence } from "@/features/email/preferences";
+import { addTag, removeTag } from "@/features/email/tags";
 import {
   checkMonitorLink,
   checkSupportText,
@@ -468,4 +470,44 @@ export async function adminTestSiteGeminiKey(): Promise<AdminResult> {
   return live.ok
     ? done("Google accepts the site's key. The site's AI is working.")
     : { ok: false, message: live.message };
+}
+
+/** Email: put a tag on one student ("test", "beta", "vip", "do_not_email" or your own). */
+export async function adminAddTag(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  const r = addTag(db, t.account.studentId, text(formData, "tag"), t.admin.username);
+  if (!r.ok) return { ok: false, message: r.message };
+  log(t.admin, `tagged ${r.tag}`, t.account.username);
+  return done(`Tagged ${r.tag}.`);
+}
+
+export async function adminRemoveTag(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  removeTag(db, t.account.studentId, text(formData, "tag"));
+  log(t.admin, `untagged ${text(formData, "tag").slice(0, 24)}`, t.account.username);
+  return done("Tag removed.");
+}
+
+/** Email: set how much email one student gets (recorded as an admin choice, so the engine won't change it). */
+export async function adminSetEmailCadence(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  const cadence = text(formData, "cadence");
+  if (!isCadence(cadence)) return { ok: false, message: "Pick normal, light, minimal or off." };
+  setCadence(db, t.account.studentId, cadence, "admin");
+  log(t.admin, `set email cadence ${cadence}`, t.account.username);
+  return done(`${t.account.username} is on ${cadence}.`);
+}
+
+/** Email: pause one student's email for some days (0 ends a pause). */
+export async function adminPauseEmail(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const t = await target(formData, false);
+  if (!t.ok) return { ok: false, message: t.error };
+  const days = Number(text(formData, "days"));
+  if (Number.isInteger(days) && days > 0) pauseFor(db, t.account.studentId, days);
+  else resume(db, t.account.studentId);
+  log(t.admin, days > 0 ? `paused email ${days}d` : "resumed email", t.account.username);
+  return done(days > 0 ? `Email paused for ${days} days.` : "Email resumed.");
 }
