@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { InfoTip } from "@/shared/components/info-button";
@@ -40,7 +41,7 @@ function SuggestionChip({ question, onPick }: { question: string; onPick(q: stri
       onClick={() => onPick(question)}
       className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-left text-sm text-foreground/85 transition-colors hover:border-primary/30 hover:bg-accent/50"
     >
-      <Sparkles className="size-3.5 shrink-0 text-primary" aria-hidden />
+      <AdvisorIcon className="size-4 shrink-0 text-primary" />
       <span className="min-w-0">{question}</span>
     </button>
   );

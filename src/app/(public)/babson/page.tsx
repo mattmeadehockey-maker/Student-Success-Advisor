@@ -1,4 +1,5 @@
-import { Award, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Award, SlidersHorizontal } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import type { Metadata } from "next";
 import { DEFAULT_SCALE_ROWS } from "@/shared/gpa/scale";
 import { Landing } from "../landing";
@@ -21,7 +22,7 @@ export default function BabsonPage() {
       highlight="Babson students."
       lede="An AI advisor that knows your Canvas grades, your syllabi and Babson's scale."
       points={[
-        { icon: Sparkles, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
+        { icon: AdvisorIcon, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
         { icon: Award, title: "Babson's GPA scale", body: "A B+ counts what Babson says, with honors lines." },
         {
           icon: SlidersHorizontal,

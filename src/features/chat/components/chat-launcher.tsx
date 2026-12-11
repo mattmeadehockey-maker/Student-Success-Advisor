@@ -1,6 +1,7 @@
 "use client";
 
-import { Maximize2, PenSquare, Sparkles, X } from "lucide-react";
+import { Maximize2, PenSquare, X } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -94,7 +95,7 @@ export function ChatLauncher() {
         title="Ask Advisor"
         className="fixed right-4 bottom-20 z-40 inline-flex size-12 items-center justify-center rounded-full border border-primary/25 bg-card text-primary shadow-md transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:hidden"
       >
-        {open ? <X className="size-5" /> : <Sparkles className="size-5" strokeWidth={1.75} />}
+        {open ? <X className="size-5" /> : <AdvisorIcon className="size-6" />}
       </button>
     </>
   );

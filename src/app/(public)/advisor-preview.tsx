@@ -1,34 +1,34 @@
 "use client";
 
+import { ArrowUp, Info, Laptop as LaptopIcon, Menu, Smartphone } from "lucide-react";
 import {
-  ArrowUp,
-  Bell,
-  BookOpenCheck,
-  CalendarDays,
-  Info,
-  Laptop as LaptopIcon,
-  Menu,
-  NotebookPen,
-  Settings,
-  Smartphone,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
-import { useState } from "react";
+  BellRinging,
+  BookBookmark,
+  CalendarDots,
+  ChalkboardTeacher,
+  NotePencil,
+  SlidersHorizontal,
+} from "@phosphor-icons/react/dist/ssr";
+import type { IconProps } from "@phosphor-icons/react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
+import { useState, type ComponentType } from "react";
 import { Logo } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 
 /** CHEM 201's colour in the demo, so the picture matches what the demo shows. */
 const CHEM = "#a7463c";
 
-const MENU: [LucideIcon, string][] = [
-  [Sparkles, "Advisor"],
-  [CalendarDays, "Calendar"],
-  [BookOpenCheck, "Gradebook"],
-  [NotebookPen, "Journal"],
-  [Bell, "Notifications"],
-  [Settings, "Settings"],
+/** The real menu: the main four, a line, then Settings and Notifications. */
+const MENU: [ComponentType<IconProps>, string][] = [
+  [ChalkboardTeacher, "Advisor"],
+  [BookBookmark, "Gradebook"],
+  [CalendarDots, "Calendar"],
+  [NotePencil, "Journal"],
+  [SlidersHorizontal, "Settings"],
+  [BellRinging, "Notifications"],
 ];
+/** The line goes above this entry. */
+const LINE_BEFORE = "Settings";
 
 const VIEWS = [
   {
@@ -107,24 +107,29 @@ function Laptop() {
             <Logo size="2em" decorative />
             <span className="font-semibold whitespace-nowrap">Student Success Advisor</span>
           </div>
-          <div className="flex items-center gap-[0.5em] border-b px-[1.6em] font-semibold">
-            <Sparkles className="size-[1.1em] text-primary" />
-            Advisor
+          <div className="flex items-center gap-[0.9em] border-b px-[1em]">
+            <Menu className="size-[1.4em] text-muted-foreground" />
+            <Logo size="2em" decorative />
           </div>
 
           <div className="flex flex-col gap-[0.25em] border-r bg-sidebar p-[0.8em]">
             {MENU.map(([Icon, label], i) => (
-              <span
-                key={label}
-                className={
-                  i === 0
-                    ? "flex items-center gap-[0.6em] rounded-[0.5em] bg-accent px-[0.6em] py-[0.45em] font-medium"
-                    : "flex items-center gap-[0.6em] px-[0.6em] py-[0.45em] text-muted-foreground"
-                }
-              >
-                <Icon className="size-[1.15em] shrink-0" />
-                {label}
-              </span>
+              <div key={label} className="contents">
+                {label === LINE_BEFORE && <span className="my-[0.4em] h-px bg-border" />}
+                <span
+                  className={
+                    i === 0
+                      ? "flex items-center gap-[0.6em] rounded-[0.5em] bg-accent px-[0.6em] py-[0.45em] font-medium"
+                      : "flex items-center gap-[0.6em] px-[0.6em] py-[0.45em] text-muted-foreground"
+                  }
+                >
+                  <Icon
+                    weight="duotone"
+                    className={i === 0 ? "size-[1.4em] shrink-0 text-primary" : "size-[1.4em] shrink-0"}
+                  />
+                  {label}
+                </span>
+              </div>
             ))}
           </div>
 
@@ -136,7 +141,7 @@ function Laptop() {
               </p>
               <div className="flex gap-[0.8em]">
                 <span className="flex size-[1.9em] shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Sparkles className="size-[1em]" />
+                  <AdvisorIcon className="size-[1.2em]" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-[0.9em]">
                   <p>
@@ -251,7 +256,7 @@ function Phone() {
         <div className="flex flex-1 flex-col justify-center gap-[1.6em] px-[1.2em] text-center">
           <div className="space-y-[0.6em]">
             <span className="inline-flex items-center gap-[0.4em] rounded-full bg-primary/10 px-[0.8em] py-[0.25em] font-medium text-primary">
-              <Sparkles className="size-[1em]" />
+              <AdvisorIcon className="size-[1.2em]" />
               Advisor
             </span>
             <p className="font-heading text-[2em] leading-tight font-semibold">Which course is on your mind?</p>
@@ -268,7 +273,7 @@ function Phone() {
                 key={q}
                 className="flex items-center gap-[0.5em] rounded-full border bg-card px-[0.9em] py-[0.5em] whitespace-nowrap"
               >
-                <Sparkles className="size-[1em] shrink-0 text-primary" />
+                <AdvisorIcon className="size-[1.2em] shrink-0 text-primary" />
                 {q}
               </span>
             ))}

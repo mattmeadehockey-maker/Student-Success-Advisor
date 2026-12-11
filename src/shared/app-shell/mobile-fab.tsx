@@ -1,6 +1,7 @@
 "use client";
 
-import { NotebookPen, Plus, Sparkles } from "lucide-react";
+import { NotebookPen, Plus } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CHAT_OPEN_EVENT } from "@/features/chat/lib/open-event";
@@ -44,7 +45,7 @@ export function MobileFab() {
           <div role="group" aria-label="Choose what to do" className="flex flex-col items-end gap-2">
             {!onAdvisorPage && (
               <button type="button" className={cn(item, "text-primary")} onClick={() => choose(CHAT_OPEN_EVENT)}>
-                <Sparkles className="size-4" aria-hidden />
+                <AdvisorIcon className="size-5" />
                 Ask the Advisor
               </button>
             )}

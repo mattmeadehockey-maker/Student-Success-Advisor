@@ -1,6 +1,7 @@
 "use client";
 
-import { Calculator, Check, Copy, Plus, RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Calculator, Check, Copy, Plus, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import Link from "next/link";
 import { useState } from "react";
 import { Markdown } from "../lib/markdown";
@@ -106,7 +107,7 @@ export function ChatMark({ className = "size-7" }: { className?: string }) {
       aria-hidden
       className={`grid shrink-0 place-items-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/15 ${className}`}
     >
-      <Sparkles className="size-[55%]" strokeWidth={1.75} />
+      <AdvisorIcon className="size-[60%]" />
     </span>
   );
 }

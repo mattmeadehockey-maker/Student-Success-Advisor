@@ -1,4 +1,5 @@
-import { LogIn, type LucideIcon } from "lucide-react";
+import { LogIn } from "lucide-react";
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { Logo } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
@@ -7,7 +8,7 @@ import { AdvisorPreview } from "./advisor-preview";
 const APP_NAME = "Student Success Advisor";
 
 export interface LandingPoint {
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Two to four words, the selling point itself. */
   title: string;
   /** One short line under it. */

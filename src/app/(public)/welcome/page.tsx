@@ -1,4 +1,5 @@
-import { Plug, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Plug, SlidersHorizontal } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import type { Metadata } from "next";
 import { Landing } from "../landing";
 
@@ -15,7 +16,7 @@ export default function WelcomePage() {
       highlight="stands."
       lede="An AI advisor that knows your grades, your syllabi and what's due."
       points={[
-        { icon: Sparkles, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
+        { icon: AdvisorIcon, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
         {
           icon: SlidersHorizontal,
           title: "Try a score first",
