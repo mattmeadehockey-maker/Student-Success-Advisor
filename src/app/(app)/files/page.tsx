@@ -47,9 +47,9 @@ async function FilesContent() {
   const items = listAllFiles(student.id);
   const hosted = geminiStatus(student.id).source === "hosted";
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-6">
       <FilesDrop />
-      <FileList items={items} hosted={hosted} />
+      <FileList items={items} hosted={hosted} timeZone={student.timezone} />
     </div>
   );
 }
