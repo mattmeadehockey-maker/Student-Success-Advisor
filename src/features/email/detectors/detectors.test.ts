@@ -31,6 +31,8 @@ const D = 86_400_000;
 const H = 3_600_000;
 const WED = new Date("2026-12-09T20:00:00Z"); // Wednesday 3 pm in New York
 const SUN = new Date("2026-12-13T23:30:00Z"); // Sunday 6:30 pm in New York
+/** Links in the email go through /e/<id>?to=%2Fpath, so undo the percent-escapes before looking for a path. */
+const unescapeLinks = (h: string) => h.replace(/%2F/gi, "/");
 const cfg = emailConfig({ APP_URL: "https://example.test" });
 
 let db: Db;
@@ -83,7 +85,7 @@ describe("weekly recap", () => {
     await tick(SUN);
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe("Your week: 1 due");
-    expect(sent[0].html).toContain("Lab report");
+    expect(unescapeLinks(sent[0].html)).toContain("Lab report");
     expect(sent[0].text).toContain("CHEM 201");
     const state = db.select().from(digestSettings).where(eq(digestSettings.studentId, sid)).get()!;
     expect(state.lastSentAt?.getTime()).toBe(SUN.getTime());
@@ -177,7 +179,7 @@ describe("service emails", () => {
       .run();
     await tick(WED);
     expect(sent.map((m) => m.subject)).toEqual(["Your grades stopped updating"]);
-    expect(sent[0].html).toContain("/settings/canvas");
+    expect(unescapeLinks(sent[0].html)).toContain("/settings/canvas");
   });
 
   it("not on a fresh failure, a never-worked connection, or a healthy one", async () => {
@@ -210,7 +212,7 @@ describe("service emails", () => {
       .get();
     await tick(WED);
     expect(sent.map((m) => m.subject)).toEqual(["Your syllabus is read. Confirm the weights"]);
-    expect(sent[0].html).toContain(`/syllabus/${doc.id}`);
+    expect(unescapeLinks(sent[0].html)).toContain(`/syllabus/${doc.id}`);
     sent = [];
     await tick(new Date(WED.getTime() + 60_000)); // same tier: no repeat
     expect(sent).toHaveLength(0);
@@ -247,7 +249,7 @@ describe("academic emails", () => {
     await tick(WED);
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toMatch(/^CHEM 201 exam (Thu|Fri)/);
-    expect(sent[0].html).toContain(`/courses/${c.id}`);
+    expect(unescapeLinks(sent[0].html)).toContain(`/courses/${c.id}`);
   });
 
   it("not when they were here yesterday, or the exam is a week out, or it's a small assignment", async () => {

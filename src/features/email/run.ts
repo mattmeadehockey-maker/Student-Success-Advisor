@@ -10,7 +10,7 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, sessions, students } from "@/shared/db/schema";
-import { appLink, type EmailConfig } from "@/shared/email/config";
+import type { EmailConfig } from "@/shared/email/config";
 import { logHealth } from "@/shared/health/log";
 import type { EmailMessage, SendResult } from "@/shared/email/send";
 import { ALL_DETECTORS } from "./detectors";
@@ -37,6 +37,7 @@ import {
   type EngineMode,
 } from "./settings";
 import { loadStudentData } from "./data";
+import { attributeReturns, backOffIfIgnored, trackedLink } from "./tracking";
 import { refreshAllSegmentsDaily } from "./segments";
 import { loadStudentSignals } from "./signals";
 import type { Candidate, Detector } from "./types";
@@ -73,6 +74,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
 
   try {
     refreshAllSegmentsDaily(db, now);
+    attributeReturns(db, now);
     const overrides = getKindOverrides(db);
     const weeklyBudget = getWeeklyBudget(db);
     const minGapHours = getMinGapHours(db);
@@ -99,6 +101,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
       if (mode === "admins_only" && !p.isAdmin) continue;
       run.considered += 1;
       const tickStudent = async () => {
+        backOffIfIgnored(db, p.studentId, now);
         const prefsRow = ensurePrefs(db, p.studentId);
         const signals = loadStudentSignals(db, p.studentId, now);
         const lastActiveAt = p.lastActive ? new Date(p.lastActive) : null;
@@ -158,13 +161,14 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
         if (!chosen) return;
         if (recentFailures(db, chosen.dedupeKey, now) >= 3) return;
 
+        const sendId = crypto.randomUUID();
         const built = chosen.build({
           to: p.email,
           firstName,
           cfg,
           token: prefsRow.token,
           settingsLink: emailSettingsLink(cfg, prefsRow.token),
-          link: (path, query) => appLink(cfg, path, query),
+          link: (path, query) => trackedLink(cfg, sendId, path, query),
         });
         if (!built) {
           if (
@@ -184,6 +188,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
 
         // The row goes in first (the dedupe key is unique), so a restart or a second tick cannot send it twice.
         const claimed = insertSend(db, {
+          id: sendId,
           studentId: p.studentId,
           kind: chosen.kind,
           dedupeKey: chosen.dedupeKey,

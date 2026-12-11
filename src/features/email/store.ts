@@ -68,6 +68,8 @@ export function suppress(db: Db, email: string, reason: "bounce" | "complaint" |
 }
 
 export interface SendRow {
+  /** Chosen up front so the links inside the email can name this send. */
+  id?: string;
   studentId: string;
   kind: string;
   dedupeKey: string;
@@ -84,6 +86,7 @@ export function insertSend(db: Db, r: SendRow): boolean {
   const res = db
     .insert(emailSends)
     .values({
+      ...(r.id ? { id: r.id } : {}),
       studentId: r.studentId,
       kind: r.kind,
       dedupeKey: r.dedupeKey,
