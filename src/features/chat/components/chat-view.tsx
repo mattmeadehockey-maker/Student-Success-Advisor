@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDown, ArrowLeft, ArrowUpRight, Pin, PinOff, Plus } from "lucide-react";
-import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { InfoTip } from "@/shared/components/info-button";
@@ -39,10 +38,13 @@ function SuggestionChip({ question, onPick }: { question: string; onPick(q: stri
     <button
       type="button"
       onClick={() => onPick(question)}
-      className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-left text-sm text-foreground/85 transition-colors hover:border-primary/30 hover:bg-accent/50"
+      className="group inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1.5 pr-3 pl-3.5 text-left text-sm text-foreground/85 transition-colors hover:border-primary/30 hover:bg-accent/50"
     >
-      <AdvisorIcon className="size-4 shrink-0 text-primary" />
       <span className="min-w-0">{question}</span>
+      <ArrowUpRight
+        className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+        aria-hidden
+      />
     </button>
   );
 }
