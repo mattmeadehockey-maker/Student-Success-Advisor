@@ -24,7 +24,6 @@ import { DemoGuide, TourButton, type TourStop } from "@/features/demo/components
 import { hiddenKeys } from "@/shared/warnings/store";
 import { hasAnyFile } from "@/features/files/store";
 import { getNotifications } from "@/features/notifications/server";
-import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
 /**
  * The app shell: a light sidebar down the left edge (sections with sub-menus, and a jump-to search), and beside it a
@@ -34,49 +33,49 @@ import { ThemeToggle } from "@/shared/theme/theme-toggle";
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-dvh">
+    <div className="flex h-dvh flex-col">
       <NavBackdrop />
-      <aside
-        id="app-nav"
-        data-slot="app-nav"
-        className="flex w-60 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-4 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-[var(--shadow-float)] max-md:transition-[transform,visibility] max-md:duration-250 max-md:in-data-[nav=closed]:invisible max-md:in-data-[nav=closed]:-translate-x-full md:in-data-[nav=rail]:w-[4.125rem]"
-      >
-        <Suspense fallback={<SidebarFallback courses={[]} isAdmin={false} />}>
-          <AppSidebar />
-        </Suspense>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Suspense fallback={null}>
-          <DemoBanner />
-        </Suspense>
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
-          <NavToggle />
-          <HomeLogo />
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-          </div>
-        </header>
-        {/* The demo guide: a strip under the top bar, above the page rather than over it. */}
-        <Suspense fallback={null}>
-          <DemoGuideSlot />
-        </Suspense>
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-          {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
-          <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
-          <AutoSync />
-          <Suspense fallback={null}>
-            <JournalFab />
+      <Suspense fallback={null}>
+        <DemoBanner />
+      </Suspense>
+      {/* One top bar across the whole width, so its line runs straight over the menu and the page. */}
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b pr-3 pl-[17px]">
+        <NavToggle />
+        <HomeLogo />
+      </header>
+      <div className="flex min-h-0 flex-1">
+        <aside
+          id="app-nav"
+          data-slot="app-nav"
+          className="flex w-60 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-3 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:py-4 max-md:shadow-[var(--shadow-float)] max-md:transition-[transform,visibility] max-md:duration-250 max-md:in-data-[nav=closed]:invisible max-md:in-data-[nav=closed]:-translate-x-full md:in-data-[nav=rail]:w-[4.125rem]"
+        >
+          <Suspense fallback={<SidebarFallback courses={[]} isAdmin={false} />}>
+            <AppSidebar />
           </Suspense>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* The demo guide: a strip under the top bar, above the page rather than over it. */}
           <Suspense fallback={null}>
-            <ChatLauncher />
+            <DemoGuideSlot />
           </Suspense>
-          <Suspense fallback={null}>
-            <MobileFab />
-          </Suspense>
-          <Suspense fallback={null}>
-            <DismissedSync />
-          </Suspense>
-        </main>
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+            {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
+            <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
+            <AutoSync />
+            <Suspense fallback={null}>
+              <JournalFab />
+            </Suspense>
+            <Suspense fallback={null}>
+              <ChatLauncher />
+            </Suspense>
+            <Suspense fallback={null}>
+              <MobileFab />
+            </Suspense>
+            <Suspense fallback={null}>
+              <DismissedSync />
+            </Suspense>
+          </main>
+        </div>
       </div>
     </div>
   );

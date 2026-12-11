@@ -323,7 +323,6 @@ export function Sidebar({
   const params = useSearchParams();
   return (
     <>
-      <Brand />
       <SidebarLinks
         courses={courses}
         isAdmin={isAdmin}
@@ -359,25 +358,9 @@ function FeedbackLink({ pathname }: { pathname: string | null }) {
 export function SidebarFallback({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
   return (
     <>
-      <Brand />
       <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={null} />
       <FeedbackLink pathname={null} />
     </>
-  );
-}
-
-function Brand() {
-  return (
-    <Link
-      href="/"
-      aria-label={`${APP_NAME}: Advisor`}
-      className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <Logo size={30} decorative />
-      <span className="text-[13px] leading-tight font-medium whitespace-nowrap in-data-[nav=rail]:hidden!">
-        {APP_NAME}
-      </span>
-    </Link>
   );
 }
 

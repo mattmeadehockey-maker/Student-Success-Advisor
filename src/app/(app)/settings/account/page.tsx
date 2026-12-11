@@ -37,7 +37,7 @@ function AppearanceCard() {
       <CardHeader>
         <CardTitle>Appearance</CardTitle>
         <CardDescription className="text-xs">
-          Saved on this browser. The moon button in the top bar switches it too.
+          Saved on this browser.
         </CardDescription>
       </CardHeader>
       <CardContent>
