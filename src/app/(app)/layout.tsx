@@ -38,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <aside
         id="app-nav"
         data-slot="app-nav"
-        className="flex w-60 shrink-0 flex-col overflow-y-auto border-r bg-sidebar px-3 py-4 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-[var(--shadow-float)]"
+        className="flex w-60 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-4 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-[var(--shadow-float)] max-md:transition-[transform,visibility] max-md:duration-250 max-md:in-data-[nav=closed]:invisible max-md:in-data-[nav=closed]:-translate-x-full md:in-data-[nav=rail]:w-[4.125rem]"
       >
         <Suspense fallback={<SidebarFallback courses={[]} isAdmin={false} />}>
           <AppSidebar />

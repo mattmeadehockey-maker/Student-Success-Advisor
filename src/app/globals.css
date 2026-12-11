@@ -191,11 +191,6 @@
   --color-emerald-950: #03200f;
 }
 
-/* Menu hidden with the hamburger button (see NavToggle). */
-html[data-nav="closed"] [data-slot="app-nav"] {
-  display: none;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

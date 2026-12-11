@@ -24,6 +24,8 @@ export interface MenuItem {
   /** A small tag beside the label ("Beta") for sections still being improved. */
   badge?: string;
   icon: MenuIcon;
+  /** A line is drawn above this entry, setting it apart from the group before it. */
+  separatorBefore?: boolean;
   /** Where the section's own link goes. */
   href: string;
   /** Path prefixes that make the section active. "/" matches only the home page. */
@@ -74,19 +76,20 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
     { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
     {
-      id: "notifications",
-      label: "Notifications",
-      icon: "notifications",
-      href: "/notifications",
-      match: ["/notifications"],
-    },
-    {
       id: "settings",
+      separatorBefore: true,
       label: "Settings",
       icon: "settings",
       href: "/settings",
       match: ["/settings"],
       children: SETTINGS_PAGES,
+    },
+    {
+      id: "notifications",
+      label: "Notifications",
+      icon: "notifications",
+      href: "/notifications",
+      match: ["/notifications"],
     },
     ...(opts.inDemo ? [] : [demo]),
   ];

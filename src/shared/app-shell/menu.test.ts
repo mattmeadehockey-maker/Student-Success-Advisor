@@ -31,14 +31,14 @@ describe("menu", () => {
     expect(isChildActive("/courses/c1", chem)).toBe(true);
   });
 
-  it("has Advisor, Gradebook, Calendar, Journal, Notifications, Settings and Demo in that order", () => {
+  it("has Advisor, Gradebook, Calendar, Journal, Settings, Notifications and Demo in that order", () => {
     expect(menu.map((m) => m.label)).toEqual([
       "Advisor",
       "Gradebook",
       "Calendar",
       "Journal",
-      "Notifications",
       "Settings",
+      "Notifications",
       "Demo",
     ]);
   });
@@ -68,8 +68,8 @@ describe("menu", () => {
     expect(locate(menu, "/nowhere")).toBeUndefined();
   });
 
-  it("puts Demo right below Settings, and leaves it out while already in a demo", () => {
-    expect(menu.map((m) => m.id).slice(-2)).toEqual(["settings", "demo"]);
+  it("puts Demo right below Notifications, and leaves it out while already in a demo", () => {
+    expect(menu.map((m) => m.id).slice(-2)).toEqual(["notifications", "demo"]);
     expect(locate(menu, "/preview")?.item.id).toBe("demo");
     expect(buildMenu(courses, { inDemo: true }).some((m) => m.id === "demo")).toBe(false);
   });

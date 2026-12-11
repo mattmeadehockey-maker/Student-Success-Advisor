@@ -35,7 +35,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved menu state before first paint (see NavToggle). A phone always starts with the menu closed.
-const restoreNav = `try{var v=localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)});if(v==="closed"||window.innerWidth<768)document.documentElement.dataset.nav="closed"}catch(e){}`;
+const restoreNav = `try{var v=localStorage.getItem(${JSON.stringify(NAV_STORAGE_KEY)});var d=document.documentElement;if(window.innerWidth<768)d.dataset.nav="closed";else if(v==="rail"||v==="closed")d.dataset.nav="rail"}catch(e){}`;
 
 /** The bare page. The app shell (masthead and menu) is in (app)/layout.tsx; sign-in pages have their own. */
 export default function RootLayout({ children }: LayoutProps<"/">) {

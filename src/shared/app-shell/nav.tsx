@@ -1,22 +1,21 @@
 "use client";
 
+import { ChevronRight, Menu } from "lucide-react";
 import {
-  Bell,
-  BookOpenCheck,
-  CalendarDays,
-  ChevronRight,
-  Lightbulb,
-  MonitorPlay,
-  Menu,
-  NotebookPen,
-  Settings,
+  BellRinging,
+  BookBookmark,
+  CalendarDots,
+  ChalkboardTeacher,
+  ChatTeardropText,
+  NotePencil,
+  PlayCircle,
   ShieldCheck,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+  SlidersHorizontal,
+  type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
 import { Logo } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
@@ -26,14 +25,15 @@ import { NAV_STORAGE_KEY } from "./nav-state";
 
 const APP_NAME = "Student Success Advisor";
 
-const ICONS: Record<MenuIcon, LucideIcon> = {
-  advisor: Sparkles,
-  gradebook: BookOpenCheck,
-  calendar: CalendarDays,
-  journal: NotebookPen,
-  notifications: Bell,
-  settings: Settings,
-  demo: MonitorPlay,
+/** Two-tone icons: the page you're on turns bronze. An advisor is a person at a board, not a sparkle. */
+const ICONS: Record<MenuIcon, PhosphorIcon> = {
+  advisor: ChalkboardTeacher,
+  gradebook: BookBookmark,
+  calendar: CalendarDots,
+  journal: NotePencil,
+  notifications: BellRinging,
+  settings: SlidersHorizontal,
+  demo: PlayCircle,
 };
 
 /** An address that keeps the chosen semester when it leads to a semester-aware page. */
@@ -56,9 +56,16 @@ function closeOnPhone() {
 const linkClass =
   "flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
+/** A label that fades out as the menu narrows to the rail, so it never shows squashed. */
+const labelClass = "truncate whitespace-nowrap transition-opacity duration-150 in-data-[nav=rail]:opacity-0";
+
+/** Pieces that have no place in the narrow rail (counts, tags, chevrons, sub-lists). */
+const hideInRail = "in-data-[nav=rail]:hidden!";
+
 /**
  * The menu body. Pure render: `pathname` null = nothing active (the static fallback while the address loads).
- * A section opens by itself while you are in it, and its chevron opens or closes it by hand.
+ * A section opens by itself while you are in it, and its chevron opens or closes it by hand. In the slim icon rail
+ * the labels go and a section with sub-pages opens a small flyout beside it instead.
  */
 export function SidebarLinks({
   courses,
@@ -79,36 +86,87 @@ export function SidebarLinks({
 }) {
   const menu = buildMenu(courses, { inDemo });
   const [manual, setManual] = useState<Record<string, boolean>>({});
+  const [flyout, setFlyout] = useState<{ id: string; top: number; left: number } | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  // The flyout closes on Escape, a click anywhere else, or when the menu changes shape.
+  useEffect(() => {
+    if (!flyout) return;
+    const close = () => setFlyout(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as Element | null)?.closest("[data-flyout-zone]")) close();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener(NAV_EVENT, close);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener(NAV_EVENT, close);
+    };
+  }, [flyout]);
+
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
+    <nav ref={navRef} aria-label="Main" className="flex flex-col gap-0.5">
       {menu.map((item) => {
         const Icon = ICONS[item.icon];
         const active = isItemActive(pathname, item);
         const open = manual[item.id] ?? active;
         const submenuId = `submenu-${item.id}`;
+        const flyoutOpen = flyout?.id === item.id;
         return (
-          <div key={item.id}>
+          <div key={item.id} data-flyout-zone>
+            {item.separatorBefore && <div className="my-2 h-px bg-border" aria-hidden />}
             <div className="flex items-center gap-1">
               <Link
                 href={target(item.href, query)}
                 aria-current={active && !item.children ? "page" : undefined}
-                onClick={closeOnPhone}
-                className={cn(linkClass, active && "bg-accent font-medium text-foreground hover:bg-accent")}
+                title={item.label}
+                onClick={(e) => {
+                  // In the rail a section with sub-pages opens its flyout instead of leaving the page.
+                  if (item.children && navState() === "rail") {
+                    e.preventDefault();
+                    const box = e.currentTarget.getBoundingClientRect();
+                    setFlyout(flyoutOpen ? null : { id: item.id, top: box.top, left: box.right + 20 });
+                    return;
+                  }
+                  closeOnPhone();
+                }}
+                className={cn(linkClass, "relative", active && "bg-accent font-medium text-foreground hover:bg-accent")}
               >
-                <Icon className="size-[18px] shrink-0" aria-hidden />
-                <span className="truncate">{item.label}</span>
+                <Icon
+                  weight="duotone"
+                  className={cn("size-[22px] shrink-0 transition-colors", active && "text-primary")}
+                  aria-hidden
+                />
+                <span className={labelClass}>{item.label}</span>
                 {item.badge && (
-                  <span className="shrink-0 rounded-full border border-primary/40 px-1.5 text-[0.625rem] font-semibold tracking-wide text-primary uppercase">
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border border-primary/40 px-1.5 text-[0.625rem] font-semibold tracking-wide text-primary uppercase",
+                      hideInRail,
+                    )}
+                  >
                     {item.badge}
                   </span>
                 )}
                 {item.id === "notifications" && unread > 0 && (
-                  <span
-                    className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-5 font-medium text-primary-foreground"
-                    aria-label={`${unread} unread`}
-                  >
-                    {unread}
-                  </span>
+                  <>
+                    <span
+                      className={cn(
+                        "ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-5 font-medium text-primary-foreground",
+                        hideInRail,
+                      )}
+                      aria-label={`${unread} unread`}
+                    >
+                      {unread}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="absolute top-1.5 left-[1.6rem] hidden size-2 rounded-full bg-primary in-data-[nav=rail]:block!"
+                    />
+                  </>
                 )}
               </Link>
               {item.children && (
@@ -118,14 +176,17 @@ export function SidebarLinks({
                   aria-controls={submenuId}
                   aria-label={`${open ? "Hide" : "Show"} ${item.label} pages`}
                   onClick={() => setManual((m) => ({ ...m, [item.id]: !open }))}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className={cn(
+                    "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                    hideInRail,
+                  )}
                 >
                   <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} aria-hidden />
                 </button>
               )}
             </div>
             {item.children && open && (
-              <ul id={submenuId} className="mt-0.5 mb-1.5 ml-6 flex flex-col gap-px border-l pl-3">
+              <ul id={submenuId} className={cn("mt-0.5 mb-1.5 ml-6 flex flex-col gap-px border-l pl-3", hideInRail)}>
                 {item.children
                   .filter((child) => !child.hidden)
                   .map((child) => {
@@ -149,6 +210,40 @@ export function SidebarLinks({
                   })}
               </ul>
             )}
+            {item.children && flyoutOpen && flyout && (
+              <div
+                role="menu"
+                aria-label={`${item.label} pages`}
+                style={{ top: flyout.top, left: flyout.left }}
+                className="fixed z-50 flex w-52 flex-col gap-px rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-float)]"
+              >
+                <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-foreground">{item.label}</p>
+                {item.children
+                  .filter((child) => !child.hidden)
+                  .map((child) => {
+                    const here = isChildActive(pathname, child);
+                    return (
+                      <Link
+                        key={child.href}
+                        href={target(child.href, query)}
+                        role="menuitem"
+                        aria-current={here ? "page" : undefined}
+                        onClick={() => {
+                          setFlyout(null);
+                          closeOnPhone();
+                        }}
+                        className={cn(
+                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                          here && "bg-muted font-medium text-foreground",
+                        )}
+                      >
+                        {child.color && <CourseDot color={child.color} />}
+                        <span className="truncate">{child.label}</span>
+                      </Link>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         );
       })}
@@ -158,6 +253,7 @@ export function SidebarLinks({
           <Link
             href="/admin"
             aria-current={pathname !== null && pathname.startsWith("/admin") ? "page" : undefined}
+            title="Admin"
             onClick={closeOnPhone}
             className={cn(
               linkClass,
@@ -165,8 +261,12 @@ export function SidebarLinks({
               pathname?.startsWith("/admin") && "bg-accent font-medium text-foreground hover:bg-accent",
             )}
           >
-            <ShieldCheck className="size-[18px] shrink-0" aria-hidden />
-            Admin
+            <ShieldCheck
+              weight="duotone"
+              className={cn("size-[22px] shrink-0", pathname?.startsWith("/admin") && "text-primary")}
+              aria-hidden
+            />
+            <span className={labelClass}>Admin</span>
           </Link>
         </>
       )}
@@ -211,15 +311,12 @@ function FeedbackLink({ pathname }: { pathname: string | null }) {
     <Link
       href="/feedback"
       aria-current={here ? "page" : undefined}
+      title="Feedback & ideas"
       onClick={closeOnPhone}
-      className={cn(
-        linkClass,
-        "mt-auto flex-none pt-2",
-        here && "bg-accent font-medium text-foreground hover:bg-accent",
-      )}
+      className={cn(linkClass, "mt-auto flex-none", here && "bg-accent font-medium text-foreground hover:bg-accent")}
     >
-      <Lightbulb className="size-[18px] shrink-0" aria-hidden />
-      Feedback &amp; ideas
+      <ChatTeardropText weight="duotone" className="size-[22px] shrink-0" aria-hidden />
+      <span className={labelClass}>Feedback &amp; ideas</span>
     </Link>
   );
 }
@@ -243,7 +340,9 @@ function Brand() {
       className="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Logo size={30} decorative />
-      <span className="text-[13px] leading-tight font-medium">{APP_NAME}</span>
+      <span className="text-[13px] leading-tight font-medium whitespace-nowrap in-data-[nav=rail]:hidden!">
+        {APP_NAME}
+      </span>
     </Link>
   );
 }
@@ -274,23 +373,28 @@ export function Crumb({ courses }: { courses: MenuCourse[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Show/hide the menu. The state lives on <html data-nav="open|closed"> (CSS in
-// globals.css hides the menu). On a computer it is also kept in localStorage and a
-// tiny script in the root layout applies it before first paint, so there's no
-// flicker. On a phone the menu covers the page, so it always starts closed and
-// its open/closed state is never saved (it would otherwise close the computer's).
+// Show/hide the menu. The state lives on <html data-nav="open|rail|closed"> (CSS in the app layout and globals.css
+// does the sliding). On a computer the menu is "open" (full) or "rail" (slim icons); the choice is kept in
+// localStorage and a tiny script in the root layout applies it before first paint, so there's no flicker. On a phone the
+// menu is a drawer over the page, "open" or "closed": it always starts closed and is never saved (it would otherwise
+// change the computer's).
 
 const NAV_EVENT = "nav-toggle";
+type NavState = "open" | "rail" | "closed";
 
-const isOpen = () => document.documentElement.dataset.nav !== "closed";
+const navState = (): NavState => {
+  const v = document.documentElement.dataset.nav;
+  return v === "rail" || v === "closed" ? v : "open";
+};
+const isOpen = () => navState() !== "closed";
 const subscribe = (onChange: () => void) => {
   window.addEventListener(NAV_EVENT, onChange);
   return () => window.removeEventListener(NAV_EVENT, onChange);
 };
 
-function setNav(next: "open" | "closed") {
+function setNav(next: NavState) {
   document.documentElement.dataset.nav = next;
-  if (!window.matchMedia(PHONE).matches) {
+  if (!window.matchMedia(PHONE).matches && next !== "closed") {
     try {
       localStorage.setItem(NAV_STORAGE_KEY, next);
     } catch {
@@ -318,7 +422,12 @@ export function NavBackdrop() {
       } catch {
         // Nothing saved.
       }
-      document.documentElement.dataset.nav = phone.matches || saved === "closed" ? "closed" : "open";
+      // A computer keeps the saved full/rail choice (an old "closed" becomes the rail); a phone starts closed.
+      document.documentElement.dataset.nav = phone.matches
+        ? "closed"
+        : saved === "rail" || saved === "closed"
+          ? "rail"
+          : "open";
       window.dispatchEvent(new Event(NAV_EVENT));
     };
     window.addEventListener("keydown", onKey);
@@ -332,7 +441,10 @@ export function NavBackdrop() {
     <div
       aria-hidden
       onClick={() => setNav("closed")}
-      className={cn("fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px] md:hidden", !open && "hidden")}
+      className={cn(
+        "fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none md:hidden",
+        !open && "pointer-events-none opacity-0",
+      )}
     />
   );
 }
@@ -352,14 +464,19 @@ export function HomeLogo() {
 }
 
 export function NavToggle() {
-  const open = useSyncExternalStore(subscribe, isOpen, () => true);
+  const state = useSyncExternalStore(subscribe, navState, () => "open" as NavState);
+  const phone = () => window.matchMedia(PHONE).matches;
+  const expanded = state === "open";
   return (
     <button
       type="button"
-      onClick={() => setNav(isOpen() ? "closed" : "open")}
-      aria-expanded={open}
+      onClick={() => {
+        if (phone()) setNav(navState() === "closed" ? "open" : "closed");
+        else setNav(navState() === "open" ? "rail" : "open");
+      }}
+      aria-expanded={expanded}
       aria-controls="app-nav"
-      aria-label={open ? "Hide menu" : "Show menu"}
+      aria-label={expanded ? "Hide menu" : "Show menu"}
       className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Menu className="size-5" aria-hidden />
