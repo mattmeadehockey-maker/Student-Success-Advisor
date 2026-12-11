@@ -31,11 +31,11 @@ describe("menu", () => {
     expect(isChildActive("/courses/c1", chem)).toBe(true);
   });
 
-  it("has Advisor, Calendar, Gradebook, Journal, Notifications, Settings and Demo in that order", () => {
+  it("has Advisor, Gradebook, Calendar, Journal, Notifications, Settings and Demo in that order", () => {
     expect(menu.map((m) => m.label)).toEqual([
       "Advisor",
-      "Calendar",
       "Gradebook",
+      "Calendar",
       "Journal",
       "Notifications",
       "Settings",

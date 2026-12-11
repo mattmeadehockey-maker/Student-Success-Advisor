@@ -59,7 +59,6 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
   const demo: MenuItem = { id: "demo", label: "Demo", icon: "demo", href: "/preview", match: ["/preview"] };
   return [
     { id: "advisor", label: "Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
-    { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     {
       id: "gradebook",
       label: "Gradebook",
@@ -72,6 +71,7 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
         ...courses.map((c) => ({ href: `/courses/${c.id}`, label: c.code, color: c.color })),
       ],
     },
+    { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
     {
       id: "notifications",
