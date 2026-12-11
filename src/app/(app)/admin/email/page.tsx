@@ -89,6 +89,19 @@ async function Console({ searchParams }: Props) {
         </form>
       </section>
 
+      <section className="space-y-2 text-sm">
+        <h2 className="text-lg font-semibold">Rollout</h2>
+        <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+          <li>Dry run for about 3 days. Check the log below: is the mix of sent and held back what you would want?</li>
+          <li>Admins only for a week (tag a few friendly students beta and use broadcasts to them first).</li>
+          <li>Live. After 30 days compare return rates by type and turn off anything under about 5%.</li>
+        </ol>
+        <p className="text-muted-foreground">
+          Before going live: set the RESEND_WEBHOOK_SECRET secret and add the webhook in Resend so bounces and spam
+          complaints stop further email, and decide on a postal address for the footer.
+        </p>
+      </section>
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Email types</h2>
         <p className="text-sm text-muted-foreground">
