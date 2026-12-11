@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { whatIfGpa } from "@/features/progress/lib/gpa-insight";
 import type { GradeScaleRow } from "@/shared/gpa";
+import { InfoTitle } from "@/shared/components/info-button";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 
@@ -53,12 +54,13 @@ export function LetterWhatIf({
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="label-caps">Try different letters</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Each course starts at its likely letter. Tap to try another; nothing is saved.
-          </p>
-        </div>
+        <InfoTitle
+          className="label-caps"
+          label="About trying different letters"
+          note="Each course starts at its likely letter. Tap to try another; nothing is saved."
+        >
+          Try different letters
+        </InfoTitle>
         <div className="flex items-end gap-5" aria-live="polite">
           <Figure
             label="Semester"
