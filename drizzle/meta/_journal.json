@@ -428,6 +428,13 @@
       "when": 1800300000000,
       "tag": "0061_email_letters",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1800400000000,
+      "tag": "0062_email_campaigns",
+      "breakpoints": true
     }
   ]
 }

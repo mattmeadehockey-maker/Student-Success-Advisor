@@ -13,6 +13,7 @@ const ADMIN_TABS = [
   { href: "/admin/scoreboard", label: "Scoreboard" },
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/library", label: "Library" },
+  { href: "/admin/email", label: "Email" },
   { href: "/admin/costs", label: "Costs" },
   { href: "/admin/site", label: "Site" },
 ] as const;

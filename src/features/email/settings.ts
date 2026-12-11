@@ -78,3 +78,15 @@ export function takeLock(db: Db, now: Date, ms = 10 * 60_000): boolean {
 export function releaseLock(db: Db): void {
   write(db, LOCK_KEY, "0");
 }
+
+/** Saves one kind's admin overrides (on/off, and optional own gap and cap; null or empty falls back to the default). */
+export function setKindOverride(db: Db, kind: string, o: KindOverride): void {
+  const values = {
+    kind,
+    enabled: o.enabled ?? true,
+    minGapHours: o.minGapHours ?? null,
+    maxPerWindow: o.maxPerWindow ?? null,
+    windowDays: o.windowDays ?? null,
+  };
+  db.insert(emailKindSettings).values(values).onConflictDoUpdate({ target: emailKindSettings.kind, set: values }).run();
+}

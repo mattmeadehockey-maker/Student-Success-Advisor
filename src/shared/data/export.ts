@@ -33,6 +33,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   cost_entries: "the site owner's costs",
   daily_stats: "site-wide day counts, not about one student",
   admin_segments: "the site owner's saved filters",
+  email_campaigns: "announcements the site owner wrote",
   student_tags: "labels the site owner put on accounts",
   student_segments: "what the email engine worked out (stage and engagement); recomputed daily",
   email_kind_settings: "site-wide email settings set by the site owner",

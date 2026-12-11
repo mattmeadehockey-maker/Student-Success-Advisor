@@ -1444,6 +1444,26 @@ export const emailSends = sqliteTable(
   ],
 );
 
+/** A one-off announcement the owner writes and sends to a chosen audience (never to people who opted out). */
+export const emailCampaigns = sqliteTable("email_campaigns", {
+  id: id(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  preheader: text("preheader").notNull().default(""),
+  body: text("body").notNull(),
+  ctaLabel: text("cta_label").notNull(),
+  ctaPath: text("cta_path").notNull().default("/"),
+  /** Who gets it: lifecycle stages and tags to include (empty = everyone), and tags to leave out. */
+  audience: text("audience", { mode: "json" })
+    .notNull()
+    .$type<{ stages: string[]; tags: string[]; excludeTags: string[] }>(),
+  status: text("status").$type<"draft" | "sending" | "sent">().notNull().default("draft"),
+  createdBy: text("created_by"),
+  createdAt: createdAt(),
+  sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+  recipientCount: integer("recipient_count"),
+});
+
 /** Addresses that bounced or complained; nothing but account security email goes to them (lowercase address). */
 export const emailSuppressions = sqliteTable("email_suppressions", {
   email: text("email").primaryKey(),
