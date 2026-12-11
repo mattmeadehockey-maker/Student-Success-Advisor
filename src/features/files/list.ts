@@ -16,6 +16,7 @@ export type FileItem =
       status: string;
       error: string | null;
       course: string | null;
+      courseId: string | null;
     }
   | { type: "transcript"; id: string; name: string; at: number; status: string; error: string | null }
   | { type: "file"; id: string; name: string; at: number; file: StudentFile };
@@ -29,6 +30,7 @@ export function listAllFiles(studentId: string): FileItem[] {
       status: syllabusDocs.status,
       error: syllabusDocs.error,
       code: courses.code,
+      courseId: syllabusDocs.courseId,
     })
     .from(syllabusDocs)
     .leftJoin(courses, eq(courses.id, syllabusDocs.courseId))
@@ -42,6 +44,7 @@ export function listAllFiles(studentId: string): FileItem[] {
       status: d.status,
       error: d.error,
       course: d.code,
+      courseId: d.courseId,
     }));
   const transcripts = db
     .select()

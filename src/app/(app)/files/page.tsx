@@ -9,6 +9,9 @@ import { buttonVariants } from "@/shared/ui/button";
 import { FilesDrop } from "@/features/files/components/files-drop";
 import { FileList } from "@/features/files/components/file-list";
 import { listAllFiles } from "@/features/files/list";
+import { asc, eq } from "drizzle-orm";
+import { db } from "@/shared/db/client";
+import { courses } from "@/shared/db/schema";
 import { geminiStatus } from "@/shared/gemini/config";
 
 export const metadata: Metadata = { title: "Files" };
@@ -45,11 +48,17 @@ async function FilesContent() {
   const student = await getCurrentStudent();
   if (!student) return null;
   const items = listAllFiles(student.id);
+  const ownCourses = db
+    .select({ id: courses.id, code: courses.code })
+    .from(courses)
+    .where(eq(courses.studentId, student.id))
+    .orderBy(asc(courses.code))
+    .all();
   const hosted = geminiStatus(student.id).source === "hosted";
   return (
     <div className="max-w-3xl space-y-6">
       <FilesDrop />
-      <FileList items={items} hosted={hosted} timeZone={student.timezone} />
+      <FileList items={items} hosted={hosted} timeZone={student.timezone} courses={ownCourses} />
     </div>
   );
 }

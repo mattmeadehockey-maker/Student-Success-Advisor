@@ -5,6 +5,7 @@ import { InfoTitle } from "@/shared/components/info-button";
 import { cn } from "@/shared/lib/utils";
 import { FileRowActions } from "./file-row-actions";
 import { KindIcon } from "./kind-icon";
+import { SyllabusCourseSelect } from "./syllabus-course-select";
 
 type Tone = "good" | "wait" | "bad" | "busy";
 
@@ -122,7 +123,17 @@ function Empty() {
 }
 
 /** Everything the student has dropped, grouped by what it is; syllabi and transcripts open their own check. */
-export function FileList({ items, hosted, timeZone }: { items: FileItem[]; hosted: boolean; timeZone: string }) {
+export function FileList({
+  items,
+  hosted,
+  timeZone,
+  courses,
+}: {
+  items: FileItem[];
+  hosted: boolean;
+  timeZone: string;
+  courses: { id: string; code: string }[];
+}) {
   const day = (at: number) =>
     new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone }).format(new Date(at));
   const syllabi = items.filter((i) => i.type === "syllabus");
@@ -183,7 +194,11 @@ export function FileList({ items, hosted, timeZone }: { items: FileItem[]; hoste
                 status={<Status tone={s.tone}>{s.text}</Status>}
                 href={`/syllabus/${it.id}`}
                 action={s.action}
-              />
+              >
+                {it.status === "ready" && (
+                  <SyllabusCourseSelect docId={it.id} courseId={it.courseId} courses={courses} />
+                )}
+              </Row>
             );
           })}
         </Group>

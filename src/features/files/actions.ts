@@ -7,10 +7,10 @@
 
 import crypto from "node:crypto";
 import { refresh, revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { studentFiles, type Student } from "@/shared/db/schema";
+import { courses, studentFiles, syllabusDocs, type Student } from "@/shared/db/schema";
 import { isPdf, MAX_PDF_BYTES } from "@/features/courses/syllabus/extract";
 import { deleteUpload, readUpload, saveUpload } from "@/features/courses/syllabus/uploads";
 import { uploadSetupSyllabus, type SetupSyllabusCard } from "@/features/courses/syllabus/actions";
@@ -132,6 +132,33 @@ export async function readScannedFile(fileId: string): Promise<{ ok: boolean; me
     touched();
     return { ok: false, message };
   }
+}
+
+/** Files a read syllabus under one of the student's classes, or back to "a new class" (null); the review follows it. */
+export async function setSyllabusCourse(
+  docId: string,
+  courseId: string | null,
+): Promise<{ ok: boolean; message: string }> {
+  const student = await requireStudent();
+  if (typeof docId !== "string" || docId.length > 64) return { ok: false, message: "Syllabus not found." };
+  const doc = db
+    .select()
+    .from(syllabusDocs)
+    .where(and(eq(syllabusDocs.id, docId), eq(syllabusDocs.studentId, student.id)))
+    .get();
+  if (!doc || doc.status !== "ready") return { ok: false, message: "That syllabus can't be changed now." };
+  if (courseId !== null) {
+    if (typeof courseId !== "string" || courseId.length > 64) return { ok: false, message: "Class not found." };
+    const own = db
+      .select({ id: courses.id })
+      .from(courses)
+      .where(and(eq(courses.id, courseId), eq(courses.studentId, student.id)))
+      .get();
+    if (!own) return { ok: false, message: "Class not found." };
+  }
+  db.update(syllabusDocs).set({ courseId }).where(eq(syllabusDocs.id, docId)).run();
+  touched();
+  return { ok: true, message: "Filed." };
 }
 
 export async function setFileKind(fileId: string, kind: string): Promise<{ ok: boolean }> {
