@@ -10,6 +10,7 @@ import { db } from "@/shared/db/client";
 import { createGeminiClient, toGeminiSchema } from "@/shared/gemini/client";
 import { withAiScope } from "@/shared/gemini/usage-scope";
 import { serverEnv } from "@/shared/lib/env";
+import { siteKey } from "@/shared/gemini/config";
 import { embedderFor, embedModel } from "./embedder";
 import { getLibraryDoc, libraryText, replaceLibraryText, staleWebDocs } from "./library";
 import { readSchoolDates, replaceSchoolDates } from "./school-dates";
@@ -18,8 +19,7 @@ import { readWebAddress } from "./web-text";
 
 /** The key the site's own AI work runs on; null when neither key is set. */
 export function siteGeminiKey(): string | null {
-  const env = serverEnv();
-  return env.hostedGeminiApiKey ?? env.geminiApiKey ?? null;
+  return siteKey() ?? serverEnv().geminiApiKey ?? null;
 }
 
 /** Embeds the library's new passages and, for a calendar, reads its dates again. Returns how many dates were found. */

@@ -5,6 +5,16 @@ import { readGeminiKey } from "@/shared/integrations/gemini-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
 import { claimHosted, type HostedAllowance, type HostedKind } from "./hosted";
+import { siteKeyFrom, siteKeySource, type SiteKeySource } from "./site-key";
+
+/** The site's own key (an admin's chosen key first, else HOSTED_GEMINI_API_KEY); see site-key.ts. */
+export function siteKey(): string | null {
+  return siteKeyFrom(db, getSecretKey(), serverEnv().hostedGeminiApiKey);
+}
+
+export function siteKeyOrigin(): SiteKeySource {
+  return siteKeySource(db, serverEnv().hostedGeminiApiKey);
+}
 
 export type GeminiSource = "settings" | "env" | "hosted" | "none";
 
@@ -27,7 +37,8 @@ export function resolveGemini(studentId: string): {
   if (saved) return { apiKey: saved, ...m, source: "settings" };
   if (env.geminiApiKey && isSetupOwner(studentId)) return { apiKey: env.geminiApiKey, ...m, source: "env" };
   // Everyone else uses the app's own key, within the allowance (see hosted.ts), when one is set up.
-  if (env.hostedGeminiApiKey) return { apiKey: env.hostedGeminiApiKey, ...m, source: "hosted" };
+  const site = siteKey();
+  if (site) return { apiKey: site, ...m, source: "hosted" };
   return { ...m, source: "none" };
 }
 

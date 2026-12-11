@@ -9,7 +9,7 @@ import type { Db } from "@/shared/db/connection";
 import { siteSettings } from "@/shared/db/schema";
 import { decryptSecret, encryptSecret } from "@/shared/secrets/crypto";
 
-export const PROVIDERS = ["fly", "resend"] as const;
+export const PROVIDERS = ["fly", "resend", "gemini"] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
 const keyName = (p: Provider) => `conn:${p}`;
