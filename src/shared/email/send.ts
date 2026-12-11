@@ -14,6 +14,10 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  /** Extra headers, such as List-Unsubscribe on email that is not about the account. */
+  headers?: Record<string, string>;
+  /** Replies go here instead of the From address. */
+  replyTo?: string;
 }
 
 export type SendResult = { ok: true } | { ok: false; message: string };
@@ -27,7 +31,15 @@ export const resendTransport: Transport = async (msg, cfg) => {
     const res = await fetch(RESEND_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${cfg.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: cfg.from, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+      body: JSON.stringify({
+        from: cfg.from,
+        to: [msg.to],
+        subject: msg.subject,
+        html: msg.html,
+        text: msg.text,
+        ...(msg.headers ? { headers: msg.headers } : {}),
+        ...((msg.replyTo ?? cfg.replyTo) ? { reply_to: msg.replyTo ?? cfg.replyTo } : {}),
+      }),
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });

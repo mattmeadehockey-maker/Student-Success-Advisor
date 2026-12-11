@@ -8,6 +8,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, siteSettings } from "@/shared/db/schema";
 import type { EmailMessage, SendResult } from "@/shared/email/send";
+import { adminAlertMessage } from "@/shared/email/templates";
 import type { Tile } from "./status";
 
 /** Problems worth waking someone for. (Email trouble is left out: the alert would be sent by the thing that is broken.) */
@@ -56,20 +57,9 @@ export async function sendUrgentAlerts(
   const to = adminEmails(db);
   if (to.length === 0) return 0;
 
-  const lines = due.map((t) => `- ${t.label}: ${t.headline}. ${t.hint}`);
-  const text = `Something needs attention on your site:\n\n${lines.join("\n")}\n\nOpen ${siteUrl}/admin to see more.\n`;
-  const html = `<p>Something needs attention on your site:</p><ul>${due
-    .map((t) => `<li><strong>${t.label}:</strong> ${t.headline}. ${t.hint}</li>`)
-    .join("")}</ul><p><a href="${siteUrl}/admin">Open the Admin page</a></p>`;
-
   let sent = 0;
   for (const address of to) {
-    const r = await send({
-      to: address,
-      subject: `Needs attention: ${due.map((t) => t.label).join(", ")}`,
-      html,
-      text,
-    });
+    const r = await send(adminAlertMessage(address, due, siteUrl));
     if (r.ok) sent++;
   }
   // Only note it as sent when someone actually got it, so a failed send is tried again next check.
