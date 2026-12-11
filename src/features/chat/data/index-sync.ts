@@ -14,6 +14,8 @@ import { pdfText } from "@/shared/knowledge/pdf-text";
 import { indexSyllabusText, refreshStudentIndex } from "@/shared/knowledge/sources";
 import { embedderFor, embedModel } from "@/shared/knowledge/embedder";
 import { dropMissing, embedMissing } from "@/shared/knowledge/store";
+import { GeminiApiError } from "@/shared/gemini/client";
+import { logHealth } from "@/shared/health/log";
 
 // Files already tried this run (a scanned PDF has no text; don't re-read it on every question).
 const g = globalThis as unknown as { __syllabusTried?: Set<string> };
@@ -31,8 +33,11 @@ export async function ensureIndex(student: Student, openChat?: string | null, ap
     const embed = embedderFor(apiKey);
     await embedMissing(db, student.id, embed, embedModel());
     await embedMissing(db, null, embed, embedModel(), 200);
-  } catch {
-    // Searched by keyword until the next question tries again.
+  } catch (e) {
+    // Searched by keyword until the next question tries again; logged so a lasting failure shows on the Admin page.
+    const detail =
+      e instanceof GeminiApiError ? `status ${e.status}` : e instanceof Error ? e.message.slice(0, 120) : null;
+    logHealth(db, { kind: "ai", ok: false, source: "embed", detail });
   }
 }
 

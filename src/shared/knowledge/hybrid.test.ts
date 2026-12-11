@@ -83,6 +83,17 @@ describe("fuseRanks", () => {
     expect(fused.map((h) => h.id)).toContain("d");
     expect(fused).toHaveLength(4);
   });
+
+  it("keeps each list's best even when passages found by both crowd the top", () => {
+    const x = (id: string) => ({ id });
+    // The keyword list's best (a library passage with no vector yet) appears in only one list.
+    const keyword = [x("lib1"), x("lib2"), x("s1"), x("s2"), x("s3"), x("s4")];
+    const meaning = [x("s1"), x("s2"), x("s3"), x("s4"), x("s5"), x("s6")];
+    expect(fuseRanks([keyword, meaning], 4).map((h) => h.id)).not.toContain("lib1");
+    const kept = fuseRanks([keyword, meaning], 4, 60, 2).map((h) => h.id);
+    expect(kept).toEqual(expect.arrayContaining(["lib1", "lib2", "s1", "s2"]));
+    expect(kept).toHaveLength(4);
+  });
 });
 
 describe("embedMissing and vectorSearch", () => {

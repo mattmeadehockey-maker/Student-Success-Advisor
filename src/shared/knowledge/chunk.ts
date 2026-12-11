@@ -6,6 +6,15 @@ export const hashText = (s: string) => createHash("sha256").update(s).digest("he
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
 
+/** Text cut into runs of at most `maxWords` words (the last resort for one very long line). */
+function cutWords(text: string, maxWords: number): string[] {
+  const w = words(text);
+  if (w.length <= maxWords) return [text.trim()];
+  const parts: string[] = [];
+  for (let i = 0; i < w.length; i += maxWords) parts.push(w.slice(i, i + maxWords).join(" "));
+  return parts;
+}
+
 /**
  * Splits long text into passages of about `maxWords` words, breaking at paragraph ends (blank lines) where it can and
  * carrying the last `overlap` words into the next passage so a sentence on a boundary is still found whole.
@@ -22,10 +31,11 @@ export function splitText(text: string, maxWords = 350, overlap = 40): string[] 
   const paragraphs = clean.split(/\n{2,}/).flatMap((p) => {
     const w = words(p);
     if (w.length <= maxWords) return [p.trim()];
-    // One huge paragraph: cut it into runs of maxWords.
-    const parts: string[] = [];
-    for (let i = 0; i < w.length; i += maxWords) parts.push(w.slice(i, i + maxWords).join(" "));
-    return parts;
+    // One huge paragraph: cut it at line breaks where it has them (a list of rules keeps each line whole), and only
+    // a single line longer than maxWords into runs of words.
+    const lines = p.split("\n").filter((l) => l.trim());
+    if (lines.length > 1) return lines.flatMap((l) => cutWords(l, maxWords));
+    return cutWords(p, maxWords);
   });
 
   const out: string[] = [];

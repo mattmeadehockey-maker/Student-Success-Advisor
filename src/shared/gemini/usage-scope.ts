@@ -25,7 +25,10 @@ export interface AiScope {
   feature: AiFeature;
 }
 
-const storage = new AsyncLocalStorage<AiScope>();
+// One store for the whole server (on globalThis): start-up code is bundled apart from routes, and both must see the same
+// scope, or the cost meter files every call under nobody.
+const g = globalThis as unknown as { __aiScope?: AsyncLocalStorage<AiScope> };
+const storage = (g.__aiScope ??= new AsyncLocalStorage<AiScope>());
 
 /** Runs fn with every Gemini call inside it filed under this student and feature. */
 export function withAiScope<T>(scope: AiScope, fn: () => T): T {

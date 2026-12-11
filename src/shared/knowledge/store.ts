@@ -213,7 +213,7 @@ export function vectorSearch(
  * Reciprocal-rank fusion: merges ranked lists (best first) into one, so a passage both searches liked rises to the top
  * and one only a single search found still gets in. `k` damps how much the very top ranks count (60 is the usual).
  */
-export function fuseRanks<T extends { id: string }>(lists: T[][], limit: number, k = 60): T[] {
+export function fuseRanks<T extends { id: string }>(lists: T[][], limit: number, k = 60, keep = 0): T[] {
   const score = new Map<string, number>();
   const item = new Map<string, T>();
   for (const list of lists)
@@ -221,10 +221,13 @@ export function fuseRanks<T extends { id: string }>(lists: T[][], limit: number,
       score.set(h.id, (score.get(h.id) ?? 0) + 1 / (k + rank + 1));
       if (!item.has(h.id)) item.set(h.id, h);
     });
-  return [...score.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id]) => item.get(id) as T);
+  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  // Each list's best `keep` always make the cut: a passage only one method can see (library text with no vector yet,
+  // a rare exact word) mustn't be crowded out by middling passages that merely show up in both lists.
+  const chosen = new Set<string>();
+  for (const list of lists) for (const h of list.slice(0, keep)) if (chosen.size < limit) chosen.add(h.id);
+  for (const id of ranked) if (chosen.size < limit) chosen.add(id);
+  return ranked.filter((id) => chosen.has(id)).map((id) => item.get(id) as T);
 }
 
 /** Turns texts into vectors for a question or for stored passages (Gemini in the app; a fake in tests). */
@@ -251,7 +254,7 @@ export async function hybridSearch(
   } catch {
     return keyword.slice(0, limit);
   }
-  return fuseRanks([keyword, meaning], limit);
+  return fuseRanks([keyword, meaning], limit, 60, 3);
 }
 
 /** The text a passage is embedded as: its title says what it is from, which helps the match. */

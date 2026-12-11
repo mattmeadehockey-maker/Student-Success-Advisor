@@ -34,6 +34,16 @@ describe("splitText and searchWords", () => {
     for (const part of parts) expect(part.split(/\s+/).length).toBeLessThan(330);
     expect(splitText("   ")).toEqual([]);
   });
+
+  it("cuts a long list of lines between lines, never mid-line", () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `Finance: rule ${i} ${"word ".repeat(10).trim()}`);
+    const parts = splitText(lines.join("\n"), 200, 20);
+    expect(parts.length).toBeGreaterThan(1);
+    // After the overlap tail carried from the previous part, every part goes on with a whole "Finance:" line.
+    expect(parts[0].startsWith("Finance: rule 0 ")).toBe(true);
+    for (const part of parts.slice(1)) expect(part.split("\n\n")[1]).toMatch(/^Finance: rule \d+ /);
+  });
+
   it("drops filler words and duplicates", () => {
     expect(searchWords("What is the late policy for the late homework?")).toEqual(["late", "policy", "homework"]);
   });

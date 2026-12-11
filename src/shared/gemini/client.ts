@@ -240,13 +240,18 @@ export async function probeGeminiKey(apiKey: string): Promise<void> {
 
 /** Told how each Gemini call went (set once at start-up); the client itself knows nothing about the database. */
 export type GeminiObserver = (e: { source: string; ok: boolean; detail?: string }) => void;
-let observer: GeminiObserver | null = null;
+// Kept on globalThis: start-up code (instrumentation) is bundled apart from pages and routes, so a plain module variable
+// set there would be a different copy from the one the chat's calls read.
+const shared = globalThis as unknown as {
+  __geminiObserver?: GeminiObserver | null;
+  __geminiUsage?: GeminiUsageObserver | null;
+};
 export function setGeminiObserver(fn: GeminiObserver | null): void {
-  observer = fn;
+  shared.__geminiObserver = fn;
 }
 function note(source: string, ok: boolean, detail?: string) {
   try {
-    observer?.({ source, ok, detail });
+    shared.__geminiObserver?.({ source, ok, detail });
   } catch {
     // Observing must never break a call.
   }
@@ -262,14 +267,13 @@ export interface GeminiUsage {
 }
 /** Told the tokens each call used (set once at start-up, like the observer above). */
 export type GeminiUsageObserver = (u: GeminiUsage) => void;
-let usageObserver: GeminiUsageObserver | null = null;
 export function setGeminiUsageObserver(fn: GeminiUsageObserver | null): void {
-  usageObserver = fn;
+  shared.__geminiUsage = fn;
 }
 export function noteUsage(u: GeminiUsage): void {
   if (u.promptTokens + u.outputTokens + u.thinkingTokens <= 0) return;
   try {
-    usageObserver?.(u);
+    shared.__geminiUsage?.(u);
   } catch {
     // Metering must never break a call.
   }

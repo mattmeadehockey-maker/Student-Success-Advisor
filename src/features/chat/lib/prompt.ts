@@ -51,7 +51,8 @@ export interface SourceLine {
   text: string;
 }
 
-const SOURCE_CHARS = 1400;
+// A passage is at most ~350 words (see chunk.ts): show it whole, or rules near its end are lost.
+const SOURCE_CHARS = 3200;
 
 /** The SOURCES block of the prompt (empty when nothing was found). */
 export function sourcesBlock(sources: readonly SourceLine[]): string {
