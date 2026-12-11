@@ -1214,7 +1214,7 @@ export const healthEvents = sqliteTable(
   (t) => [index("health_kind_created_idx").on(t.kind, t.createdAt)],
 );
 
-export const KNOWLEDGE_KINDS = ["syllabus", "journal", "task", "event", "plan", "chat", "course", "library"] as const;
+export const KNOWLEDGE_KINDS = ["syllabus", "journal", "task", "event", "plan", "chat", "course", "library", "file"] as const;
 
 /**
  * What the Advisor can search: one row per passage of a syllabus, a journal note, a task, a past chat exchange, a
@@ -1275,6 +1275,39 @@ export const libraryDocs = sqliteTable("library_docs", {
   fetchedAt: integer("fetched_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
+
+export const STUDENT_FILE_KINDS = ["policy", "handbook", "requirements", "other"] as const;
+export const STUDENT_FILE_STATUSES = ["ready", "needs_ocr", "failed"] as const;
+
+/**
+ * A PDF a student dropped on the Files page that is neither a syllabus nor a transcript (those keep their own tables
+ * and review steps): a school policy, a handbook, concentration requirements. The text is read on this server and
+ * indexed as that student's own passages (kind "file"), so only their Advisor can search it. `shareable` lets the
+ * admin consider adding it to the shared school library; `promotedLibraryDocId` marks one that was.
+ */
+export const studentFiles = sqliteTable(
+  "student_files",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    /** Path relative to the project root, in the student's own upload folder. */
+    filePath: text("file_path").notNull(),
+    originalName: text("original_name").notNull(),
+    kind: text("kind", { enum: STUDENT_FILE_KINDS }).notNull().default("other"),
+    status: text("status", { enum: STUDENT_FILE_STATUSES }).notNull().default("ready"),
+    /** User-facing failure reason. */
+    error: text("error"),
+    textChars: integer("text_chars").notNull().default(0),
+    shareable: integer("shareable", { mode: "boolean" }).notNull().default(true),
+    promotedLibraryDocId: text("promoted_library_doc_id"),
+    uploadedAt: createdAt(),
+  },
+  (t) => [index("student_files_student_idx").on(t.studentId)],
+);
+
+export type StudentFile = typeof studentFiles.$inferSelect;
 
 export const SCHOOL_DATE_KINDS = [
   "term",

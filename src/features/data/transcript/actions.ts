@@ -46,6 +46,15 @@ function refreshEverywhere() {
 }
 
 export async function uploadTranscript(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const made = await uploadTranscriptFile(formData);
+  if (!made.ok) return made;
+  redirect(`/transcript/${made.id}`);
+}
+
+/** Reads one transcript PDF and returns the import's id (the review is at /transcript/<id>); never redirects. */
+export async function uploadTranscriptFile(
+  formData: FormData,
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
   const student = await requireStudent();
   if (!geminiConfigured(student.id))
     return {
@@ -64,7 +73,7 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!isPdf(bytes)) return { ok: false, message: "That file isn't a PDF." };
 
-  const fileName = (file.name || "transcript.pdf").replace(/[\\/]/g, "_").slice(0, 200);
+  const fileName = (file.name || "transcript.pdf").replace(/[\/]/g, "_").slice(0, 200);
   const row = db
     .insert(transcriptImports)
     .values({ studentId: student.id, fileName, status: "extracting" })
@@ -88,7 +97,7 @@ export async function uploadTranscript(_prev: ActionResult | null, formData: For
       .where(eq(transcriptImports.id, row.id))
       .run();
   }
-  redirect(`/transcript/${row.id}`);
+  return { ok: true, id: row.id };
 }
 
 /** For a student with no Gemini key (or a transcript Gemini couldn't read): an empty draft to fill in by hand. */

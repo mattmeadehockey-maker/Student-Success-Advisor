@@ -30,7 +30,10 @@ import { pdfText } from "@/shared/knowledge/pdf-text";
 import { readWebAddress, WebReadError } from "@/shared/knowledge/web-text";
 import { addLibraryDoc, deleteLibraryDoc, getLibraryDoc } from "@/shared/knowledge/library";
 import { afterLibraryChange, refreshLibraryDoc, siteGeminiKey } from "@/shared/knowledge/library-sync";
-import { LIBRARY_KINDS } from "@/shared/db/schema";
+import { eq } from "drizzle-orm";
+import { accountProfiles, LIBRARY_KINDS, studentFiles } from "@/shared/db/schema";
+import { readUpload } from "@/features/courses/syllabus/uploads";
+import { indexedFileText } from "@/features/files/store";
 import { flyRestart } from "@/shared/connections/providers";
 import {
   connectionToken,
@@ -334,6 +337,41 @@ export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData)
   return done(
     `Added "${title}" for ${school ?? "every school"}.${readNote}${dateNote} The Advisor can use it right away.`,
   );
+}
+
+const PROMOTED_KIND = { policy: "policy", handbook: "handbook", requirements: "catalog", other: "guide" } as const;
+
+/** Copies a student's shareable document into the shared school library, under that student's school (nothing names the student). */
+export async function adminPromoteFile(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const file = db
+    .select()
+    .from(studentFiles)
+    .where(eq(studentFiles.id, text(formData, "fileId")))
+    .get();
+  if (!file || !file.shareable || file.promotedLibraryDocId)
+    return { ok: false, message: "That file isn't available to add." };
+  let body = "";
+  try {
+    body = await pdfText(await readUpload(file.studentId, file.filePath));
+  } catch {
+    body = "";
+  }
+  if (!body) body = indexedFileText(db, file.studentId, file.id);
+  const school =
+    db
+      .select({ s: accountProfiles.school })
+      .from(accountProfiles)
+      .where(eq(accountProfiles.studentId, file.studentId))
+      .get()
+      ?.s?.trim() || null;
+  const title = (text(formData, "title").trim() || file.originalName.replace(/.pdf$/i, "")).slice(0, 160);
+  const id = addLibraryDoc(db, { title, kind: PROMOTED_KIND[file.kind], school, sourceUrl: "", text: body });
+  if (!id) return { ok: false, message: "There was no text to add." };
+  db.update(studentFiles).set({ promotedLibraryDocId: id }).where(eq(studentFiles.id, file.id)).run();
+  log(admin, "added a student file to the library", title);
+  await afterLibraryChange(id);
+  return done(`Added "${title}" for ${school ?? "every school"}. Every student at that school can now find it.`);
 }
 
 /** Reads a web document again (its pages may have changed), or a calendar's dates again. */

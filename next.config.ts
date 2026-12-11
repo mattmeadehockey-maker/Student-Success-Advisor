@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
   async headers() {
     // The syllabus PDF route is left out of the policy: browsers' built-in PDF viewers don't cope with a
     // locked-down Content-Security-Policy, and the route sets its own nosniff and no-store headers.
-    return [{ source: "/((?!syllabus/[^/]+/pdf).*)", headers: securityHeaders(process.env.NODE_ENV === "production") }];
+    return [{ source: "/((?!(?:syllabus|files)/[^/]+/pdf).*)", headers: securityHeaders(process.env.NODE_ENV === "production") }];
   },
   experimental: {
     // Syllabus PDFs are uploaded through a server action (limit checked again

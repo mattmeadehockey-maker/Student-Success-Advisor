@@ -15,6 +15,7 @@ import {
   adminCreateInvite,
   adminDeleteAccount,
   adminDeleteLibraryDoc,
+  adminPromoteFile,
   adminRefreshLibraryDoc,
   adminMarkVerified,
   adminOneTimePassword,
@@ -374,6 +375,26 @@ export function AddLibraryDocForm({ schools }: { schools: string[] }) {
           placeholder="Paste the page or policy text here"
         />
       </label>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? "Adding…" : "Add to library"}
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** One student document offered to the library: the admin may rename it, then add it for that student's school. */
+export function PromoteFileButton({ fileId, title }: { fileId: string; title: string }) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminPromoteFile, null);
+  return (
+    <form action={run} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="fileId" value={fileId} />
+      <input
+        name="title"
+        defaultValue={title}
+        aria-label="Library title"
+        className="h-8 w-64 rounded-md border bg-background px-2 text-sm"
+      />
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Adding…" : "Add to library"}
       </Button>

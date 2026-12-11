@@ -4,8 +4,16 @@ import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { countBySource } from "@/shared/health/log";
 import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
-import { AddLibraryDocForm, DeleteLibraryDocButton, RefreshLibraryDocButton } from "@/features/admin/admin-forms";
+import {
+  AddLibraryDocForm,
+  DeleteLibraryDocButton,
+  PromoteFileButton,
+  RefreshLibraryDocButton,
+} from "@/features/admin/admin-forms";
 import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
+import { promotableFiles } from "@/features/files/store";
+import { accountProfiles } from "@/shared/db/schema";
+import { inArray } from "drizzle-orm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 function hostOf(url: string): string {
@@ -30,6 +38,17 @@ async function Library() {
   const schools = knownSchools(db);
   const misses7 = countBySource(db, "advisor-miss", 7);
   const misses30 = countBySource(db, "advisor-miss", 30);
+  const offered = promotableFiles(db, 50);
+  const schoolOf = new Map(
+    offered.length
+      ? db
+          .select({ id: accountProfiles.studentId, s: accountProfiles.school })
+          .from(accountProfiles)
+          .where(inArray(accountProfiles.studentId, [...new Set(offered.map((f) => f.studentId))]))
+          .all()
+          .map((r) => [r.id, r.s] as const)
+      : [],
+  );
   const today = new Date().toISOString().slice(0, 10);
   const dates = schools.map((school) => ({ school, dates: upcomingSchoolDates(db, school, today, 120, 8) }));
   return (
@@ -86,6 +105,33 @@ async function Library() {
             number means the library or the search needs to cover more.
           </CardDescription>
         </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Documents students dropped ({offered.length})</CardTitle>
+          <CardDescription>
+            Private to each student unless you add one here, and only files they left marked &ldquo;may help other
+            students&rdquo;. Adding copies the text into the library for that student&apos;s school; nothing names the
+            student. Skim the file first.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {offered.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing waiting.</p>
+          ) : (
+            <ul className="divide-y">
+              {offered.map((f) => (
+                <li key={f.id} className="space-y-1.5 py-2 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    {f.kind} · {schoolOf.get(f.studentId) ?? "no school on profile"} ·{" "}
+                    {f.textChars.toLocaleString("en-US")} characters · {f.uploadedAt.toLocaleDateString()}
+                  </p>
+                  <PromoteFileButton fileId={f.id} title={f.originalName.replace(/.pdf$/i, "")} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
       </Card>
       <Card>
         <CardHeader>
