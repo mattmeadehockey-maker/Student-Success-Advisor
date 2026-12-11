@@ -10,8 +10,8 @@ import { InviteCard } from "@/shared/auth/invite-card";
 import { listStudentInvites } from "@/shared/auth/invites";
 import { FeedCard } from "@/shared/feed/feed-card";
 import { hasLiveFeed } from "@/shared/feed/feed";
-import { toggleDigest } from "@/shared/digest/actions";
-import { isDigestOn } from "@/shared/digest/store";
+import { EmailCard } from "@/features/email/email-card";
+import { getEmailView } from "@/features/email/preferences";
 import { NOTIFICATION_CHOICES } from "@/features/notifications/due";
 import { listSubscriptions } from "@/features/notifications/push";
 import { PushCard } from "@/features/notifications/push-card";
@@ -74,7 +74,7 @@ async function AlertsDetails() {
   // A demo viewer can only try the notification choices; the rest sends email or makes real links.
   if (isVisitorDemo(student)) return <NotificationsCard student={student} />;
   const vapid = vapidKeys();
-  const digestOn = isDigestOn(db, student.id);
+  const emailView = getEmailView(db, student.id);
   const feedLive = hasLiveFeed(db, student.id);
   const day = (d: Date) =>
     new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: student.timezone }).format(d);
@@ -108,20 +108,13 @@ async function AlertsDetails() {
       )}
       <Card size="sm">
         <CardHeader>
-          <CardTitle>Sunday summary email</CardTitle>
+          <CardTitle>Email</CardTitle>
           <CardDescription className="text-xs">
-            One email on Sunday evening: what is due this week, new scores, and how your courses moved. Off until you
-            turn it on.
+            We only email when there&apos;s something specific to tell you, and never more than you choose here.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={toggleDigest} className="flex items-center gap-3">
-            <input type="hidden" name="enabled" value={digestOn ? "no" : "yes"} />
-            <Button type="submit" variant={digestOn ? "outline" : "default"}>
-              {digestOn ? "Turn off" : "Turn on"}
-            </Button>
-            <span className="text-sm text-muted-foreground">{digestOn ? "On" : "Off"}</span>
-          </form>
+          <EmailCard view={emailView} timeZone={student.timezone} />
         </CardContent>
       </Card>
       <Card size="sm">

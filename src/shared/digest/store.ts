@@ -13,6 +13,7 @@ import { withCourseLabel } from "@/shared/lib/course-name";
 import { appLink, type EmailConfig } from "@/shared/email/config";
 import { digestMessage } from "@/shared/email/templates";
 import type { EmailMessage, SendResult } from "@/shared/email/send";
+import { listUnsubscribeHeaders } from "@/features/email/unsubscribe-headers";
 import { buildDigest, isDigestHour, snapshotOf, type DigestCourse } from "./digest";
 
 const DAY = 24 * 60 * 60_000;
@@ -111,15 +112,14 @@ export async function sendDueDigests(
       run.skipped += 1;
       continue;
     }
-    const result = await send(
-      digestMessage(
-        r.email,
-        r.username,
-        digest,
-        appLink(cfg, "/gradebook"),
-        appLink(cfg, "/unsubscribe", { t: r.token }),
-      ),
+    const msg = digestMessage(
+      r.email,
+      r.username,
+      digest,
+      appLink(cfg, "/gradebook"),
+      appLink(cfg, "/unsubscribe", { t: r.token }),
     );
+    const result = await send({ ...msg, headers: listUnsubscribeHeaders(cfg, r.token) });
     if (result.ok) run.sent += 1;
     else {
       // Give the week back so the next tick tries again.

@@ -80,6 +80,37 @@ describe("runEmailEngine", () => {
     expect(rows().filter((r) => r.status === "sent")).toHaveLength(1);
   });
 
+  it("adds one-click unsubscribe headers and a reply-to to non-account email, not to service email", async () => {
+    person("ann");
+    setEngineMode(db, "live");
+    const withReply = emailConfig({ APP_URL: "https://example.test", EMAIL_REPLY_TO: "help@example.test" });
+    await runEmailEngine({ db, send, cfg: withReply, now: NOW, detectors: [gradeDetector()] });
+    expect(sent[0].headers?.["List-Unsubscribe"]).toMatch(
+      /^<https:\/\/example\.test\/unsubscribe\/one-click\?t=[0-9a-f]{48}>$/,
+    );
+    expect(sent[0].headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(sent[0].replyTo).toBe("help@example.test");
+    const service: Detector = (ctx) => [
+      {
+        kind: "canvas_broken",
+        dedupeKey: `cb:${ctx.studentId}`,
+        facts: ["x"],
+        build: () => ({ subject: "s", html: "h", text: "t" }),
+      },
+    ];
+    await runEmailEngine({ db, send, cfg: withReply, now: new Date(NOW.getTime() + 60_000), detectors: [service] });
+    expect(sent[1].headers).toBeUndefined();
+    expect(sent[1].replyTo).toBeUndefined();
+  });
+
+  it("remembers the provider's message id so the webhook can find the row", async () => {
+    person("ann");
+    setEngineMode(db, "live");
+    result = { ok: true, id: "re_abc" };
+    await runEmailEngine({ db, send, cfg, now: NOW, detectors: [gradeDetector()] });
+    expect(rows()[0].resendId).toBe("re_abc");
+  });
+
   it("admins_only skips everyone else", async () => {
     person("ann");
     person("boss", { admin: true });

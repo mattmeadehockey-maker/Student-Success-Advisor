@@ -14,8 +14,19 @@ import { appLink, type EmailConfig } from "@/shared/email/config";
 import { logHealth } from "@/shared/health/log";
 import type { EmailMessage, SendResult } from "@/shared/email/send";
 import { ALL_DETECTORS } from "./detectors";
+import { kindDef } from "./kinds";
 import { decide, QUIET_REASONS } from "./policy";
-import { ensurePrefs, insertSend, isSuppressed, loadHistory, markFailed, recentFailures, toPolicyPrefs } from "./store";
+import { emailSettingsLink, listUnsubscribeHeaders } from "./unsubscribe-headers";
+import {
+  ensurePrefs,
+  insertSend,
+  isSuppressed,
+  loadHistory,
+  markFailed,
+  recentFailures,
+  setResendId,
+  toPolicyPrefs,
+} from "./store";
 import {
   getEngineMode,
   getKindOverrides,
@@ -144,6 +155,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
           firstName,
           cfg,
           token: prefsRow.token,
+          settingsLink: emailSettingsLink(cfg, prefsRow.token),
           link: (path, query) => appLink(cfg, path, query),
         });
         if (!built) {
@@ -177,9 +189,20 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
           run.dryRun += 1;
           return;
         }
-        const res = await send({ to: p.email, subject: built.subject, html: built.html, text: built.text });
-        if (res.ok) run.sent += 1;
-        else {
+        // Anything that is not about the account carries one-click unsubscribe headers and a reply-to address.
+        const service = kindDef(chosen.kind)?.class === "service";
+        const res = await send({
+          to: p.email,
+          subject: built.subject,
+          html: built.html,
+          text: built.text,
+          ...(service ? {} : { headers: listUnsubscribeHeaders(cfg, prefsRow.token) }),
+          ...(!service && cfg.replyTo ? { replyTo: cfg.replyTo } : {}),
+        });
+        if (res.ok) {
+          run.sent += 1;
+          if (res.id) setResendId(db, chosen.dedupeKey, res.id);
+        } else {
           run.failed += 1;
           markFailed(db, chosen.dedupeKey, now);
         }

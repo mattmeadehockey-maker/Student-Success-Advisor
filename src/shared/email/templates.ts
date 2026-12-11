@@ -144,7 +144,7 @@ export function digestMessage(
       blocks,
       footer: {
         reason: "You get this once a week because you turned it on.",
-        links: [...extraFooterLinks, { label: "Unsubscribe in one click", url: unsubscribe }],
+        links: [...extraFooterLinks, { label: "Change how often or unsubscribe", url: unsubscribe }],
       },
     },
     site,

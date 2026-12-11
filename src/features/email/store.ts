@@ -124,3 +124,8 @@ export function recentFailures(db: Db, dedupeKey: string, now: Date): number {
       .get()?.n ?? 0
   );
 }
+
+/** Remembers the provider's id for a sent message, so the delivery webhook can find the row. */
+export function setResendId(db: Db, dedupeKey: string, resendId: string): void {
+  db.update(emailSends).set({ resendId }).where(eq(emailSends.dedupeKey, dedupeKey)).run();
+}

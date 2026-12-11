@@ -10,6 +10,8 @@ export interface BuildCtx {
   cfg: EmailConfig;
   /** The student's email-settings token: it opens the settings and unsubscribe pages without signing in. */
   token: string;
+  /** The no-sign-in page where they choose how much email they get (also where "Unsubscribe" goes). */
+  settingsLink: string;
   /** The finished email's link to a page on the site, already tracked when tracking is on. */
   link: (path: string, query?: Record<string, string>) => string;
 }

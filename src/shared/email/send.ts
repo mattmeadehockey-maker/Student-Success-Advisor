@@ -20,7 +20,8 @@ export interface EmailMessage {
   replyTo?: string;
 }
 
-export type SendResult = { ok: true } | { ok: false; message: string };
+/** `id` is the provider's id for the message when it gives one (the Resend webhook refers to it). */
+export type SendResult = { ok: true; id?: string } | { ok: false; message: string };
 
 export type Transport = (msg: EmailMessage, cfg: EmailConfig) => Promise<SendResult>;
 
@@ -38,12 +39,15 @@ export const resendTransport: Transport = async (msg, cfg) => {
         html: msg.html,
         text: msg.text,
         ...(msg.headers ? { headers: msg.headers } : {}),
-        ...((msg.replyTo ?? cfg.replyTo) ? { reply_to: msg.replyTo ?? cfg.replyTo } : {}),
+        ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
       }),
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    if (res.ok) return { ok: true };
+    if (res.ok) {
+      const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+      return { ok: true, id: typeof body?.id === "string" ? body.id : undefined };
+    }
     // Resend explains what went wrong (unverified domain, bad key); log the status and its words, not the message.
     const detail = await res.text().catch(() => "");
     console.error(`[email] Resend refused the message: ${res.status} ${detail.slice(0, 300)}`);
