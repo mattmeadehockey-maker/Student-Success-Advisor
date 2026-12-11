@@ -45,7 +45,10 @@ export type AddFileResult =
   | { ok: true; name: string; kind: "transcript"; importId: string; guessed: boolean }
   | { ok: true; name: string; kind: FileKind; fileId: string; status: "ready" | "needs_ocr"; guessed: boolean };
 
+/** The setup wizard adds files with quiet=1: its own screen shows the result, and a refresh would redraw it. */
+let quiet = false;
 function touched() {
+  if (quiet) return;
   revalidatePath("/files");
   refresh();
 }
@@ -53,6 +56,7 @@ function touched() {
 /** One PDF from the drop zone. The type is guessed from the text unless the student chose one. */
 export async function addFile(formData: FormData): Promise<AddFileResult> {
   const student = await requireStudent();
+  quiet = formData.get("quiet") === "1";
   const file = formData.get("file");
   const name =
     file instanceof File ? (file.name || "document.pdf").replace(/[\\/]/g, "_").slice(0, 200) : "document.pdf";

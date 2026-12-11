@@ -3,6 +3,7 @@ import { db } from "@/shared/db/client";
 import type { Student } from "@/shared/db/schema";
 import { isAnyDemoActive } from "@/shared/data/demo";
 import { geminiConfigured } from "@/shared/gemini/config";
+import { hasAnyFile } from "@/features/files/store";
 import { chatContext } from "../data/context";
 import { listConversations, MAX_QUESTION_LENGTH } from "../data/messages";
 import { greetingParts } from "../lib/greetings";
@@ -28,11 +29,16 @@ export async function ChatPage({ student, semesterId }: { student: Student; seme
   return (
     <ChatView
       greeting={greetingParts(demo ? null : student.firstName, visit)}
-      suggestion={pickForVisit(suggestQuestions(suggestions), visit)}
+      suggestion={pickForVisit(
+        // In the demo one of the questions shows the Advisor answering from a (sample) school handbook.
+        demo ? [...suggestQuestions(suggestions), "Can I take a class pass/fail?"] : suggestQuestions(suggestions),
+        visit,
+      )}
       lists={listConversations(db, student.id)}
       visit={visit}
       semesterId={semesterId}
       keySet={demo || geminiConfigured(student.id)}
+      filesEmpty={!demo && !hasAnyFile(db, student.id)}
       staleNote={staleNote}
       maxLength={MAX_QUESTION_LENGTH}
     />

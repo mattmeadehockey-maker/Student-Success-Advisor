@@ -95,7 +95,7 @@ describe("setup progress", () => {
     expect(me().onboardingStep).toBe(3);
     expect(setupProgress(me())).toBeNull(); // still open
     pauseSetup(db, a, 3, NOW);
-    expect(setupProgress(me())).toEqual({ done: 2, next: "Courses", total: 5 });
+    expect(setupProgress(me())).toEqual({ done: 2, next: "Courses", total: 4 });
     reopenSetupFor(db, a);
     expect(me().onboardingDoneAt).toBeNull();
     finishSetup(db, a, NOW);
@@ -103,7 +103,7 @@ describe("setup progress", () => {
     expect(setupProgress(me())).toBeNull();
   });
 
-  it("shows no bar to accounts that never saw the five-step setup, or that closed it", () => {
+  it("shows no bar to accounts that never saw the setup, or that closed it", () => {
     expect(setupProgress({ onboardingDoneAt: NOW, onboardingStep: 0, setupHidden: false })).toBeNull();
     expect(setupProgress({ onboardingDoneAt: NOW, onboardingStep: 2, setupHidden: true })).toBeNull();
   });

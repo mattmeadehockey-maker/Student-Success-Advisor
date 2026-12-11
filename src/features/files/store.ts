@@ -124,3 +124,10 @@ export function indexedFileText(db: Db, studentId: string, fileId: string): stri
     .map((r) => r.t)
     .join("\n\n");
 }
+
+/** Whether the student has dropped anything at all (a syllabus, a transcript or another document); the menu's "new" dot hides after. */
+export function hasAnyFile(db: Db, studentId: string): boolean {
+  const q = (table: string) =>
+    db.$client.prepare(`SELECT 1 FROM ${table} WHERE student_id = ? LIMIT 1`).get(studentId) !== undefined;
+  return q("student_files") || q("syllabus_docs") || q("transcript_imports");
+}

@@ -75,6 +75,7 @@ export function SidebarLinks({
   pathname,
   query = null,
   unread = 0,
+  filesEmpty = false,
   inDemo = false,
 }: {
   courses: readonly MenuCourse[];
@@ -83,6 +84,8 @@ export function SidebarLinks({
   query?: URLSearchParams | null;
   /** Notifications not read yet, shown as a badge on the Notifications entry. */
   unread?: number;
+  /** Nothing dropped on the Files page yet: its entry shows a small "new" dot until there is. */
+  filesEmpty?: boolean;
   /** Already looking at a demo: the Demo entry is left out. */
   inDemo?: boolean;
 }) {
@@ -135,11 +138,21 @@ export function SidebarLinks({
                   }
                   closeOnPhone();
                 }}
-                className={cn(linkClass, "relative", active && "bg-accent font-medium text-foreground hover:bg-accent")}
+                className={cn(
+                  linkClass,
+                  "relative",
+                  // The Advisor is the product: it reads a little stronger than the pages around it.
+                  item.id === "advisor" && "bg-primary/5 font-semibold text-foreground hover:bg-primary/10",
+                  active && "bg-accent font-medium text-foreground hover:bg-accent",
+                  active && item.id === "advisor" && "font-semibold",
+                )}
               >
                 <Icon
                   weight="duotone"
-                  className={cn("size-[22px] shrink-0 transition-colors", active && "text-primary")}
+                  className={cn(
+                    "size-[22px] shrink-0 transition-colors",
+                    (active || item.id === "advisor") && "text-primary",
+                  )}
                   aria-hidden
                 />
                 <span className={labelClass}>{item.label}</span>
@@ -152,6 +165,22 @@ export function SidebarLinks({
                   >
                     {item.badge}
                   </span>
+                )}
+                {item.id === "files" && filesEmpty && (
+                  <>
+                    <span
+                      className={cn(
+                        "ml-auto shrink-0 rounded-full bg-primary/10 px-1.5 text-[0.625rem] font-semibold tracking-wide text-primary uppercase",
+                        hideInRail,
+                      )}
+                    >
+                      Add yours
+                    </span>
+                    <span
+                      aria-hidden
+                      className="absolute top-1.5 left-[1.6rem] hidden size-2 rounded-full bg-primary in-data-[nav=rail]:block!"
+                    />
+                  </>
                 )}
                 {item.id === "notifications" && unread > 0 && (
                   <>
@@ -281,11 +310,13 @@ export function Sidebar({
   courses,
   isAdmin,
   unread = 0,
+  filesEmpty = false,
   inDemo = false,
 }: {
   courses: MenuCourse[];
   isAdmin: boolean;
   unread?: number;
+  filesEmpty?: boolean;
   inDemo?: boolean;
 }) {
   const pathname = usePathname();
@@ -299,6 +330,7 @@ export function Sidebar({
         pathname={pathname}
         query={params}
         unread={unread}
+        filesEmpty={filesEmpty}
         inDemo={inDemo}
       />
       <FeedbackLink pathname={pathname} />

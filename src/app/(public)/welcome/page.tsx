@@ -6,7 +6,7 @@ import { Landing } from "../landing";
 export const metadata: Metadata = {
   title: "Know where every grade stands",
   description:
-    "Link Canvas, add your syllabi, and see every grade, what is due, and what it takes to reach your target.",
+    "Link Canvas, drop in your syllabi, transcript and school handbook, and see every grade, what is due, and what it takes to reach your target.",
 };
 
 export default function WelcomePage() {
@@ -14,7 +14,7 @@ export default function WelcomePage() {
     <Landing
       headline="Know where every grade"
       highlight="stands."
-      lede="An AI advisor that knows your grades, your syllabi and what's due."
+      lede="An AI advisor that knows your grades, your syllabi, your school's handbook and what's due."
       points={[
         { icon: AdvisorIcon, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
         {

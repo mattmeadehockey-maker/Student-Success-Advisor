@@ -162,6 +162,11 @@ describe("coach prompt and reply markers", () => {
     expect(p).toContain("[[math]]");
     expect(p).toContain("[[next]]");
   });
+  it("points to the Files page when a school document is missing", () => {
+    const p = chatSystemPrompt("FACTS");
+    expect(p).toContain("Files page");
+    expect(p).toContain("never fill a gap with what colleges usually do");
+  });
   it("strips the markers and returns the math flag and follow-ups", () => {
     const r = parseReply("You need **84%**.\n[[math]]\n[[next]]\nWhat if I skip the quiz?\n- Study plan?\n");
     expect(r.text).toBe("You need **84%**.");

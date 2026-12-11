@@ -23,6 +23,8 @@ export interface ChatViewProps {
   visit: number;
   semesterId?: string;
   keySet: boolean;
+  /** Nothing on the Files page yet: the home screen invites the student to add their documents. */
+  filesEmpty?: boolean;
   staleNote: string | null;
   maxLength: number;
 }
@@ -107,6 +109,7 @@ export function ChatView({
   visit,
   semesterId,
   keySet,
+  filesEmpty = false,
   staleNote,
   maxLength,
 }: ChatViewProps) {
@@ -293,10 +296,19 @@ export function ChatView({
                 <SuggestionChip question={suggestion} onPick={ask} />
               </div>
             )}
-            <div className="flex justify-center">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               <InfoTip label="About the Advisor" text="What can I ask?" side="bottom">
                 {ABOUT}
               </InfoTip>
+              {filesEmpty && (
+                <Link
+                  href="/files"
+                  className="inline-flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Teach your Advisor: add your syllabi and school handbook
+                  <ArrowUpRight className="size-3.5" aria-hidden />
+                </Link>
+              )}
             </div>
           </div>
 

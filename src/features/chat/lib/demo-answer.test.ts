@@ -14,3 +14,16 @@ describe("demoAnswer", () => {
       expect(demoAnswer(q, brief)).toContain("sample answer");
   });
 });
+
+describe("demo handbook answer", () => {
+  it("answers a policy question from a sample handbook and says it is made up", () => {
+    const out = demoAnswer("Can I take a class pass/fail?", {
+      courses: [],
+      now: new Date(),
+      timeZone: "UTC",
+      scaleRows: [],
+    } as never);
+    expect(out).toContain("Student Handbook.pdf (sample)");
+    expect(out).toContain("made-up handbook");
+  });
+});

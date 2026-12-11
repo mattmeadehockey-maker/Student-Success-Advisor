@@ -6,13 +6,8 @@ import { saveCanvasConnection, syncNow, type SaveConnectionResult } from "@/feat
 import { CanvasKeySteps } from "@/features/data/canvas/components/canvas-key-steps";
 import { FoundCourses } from "@/features/data/canvas/components/found-courses";
 import { PLATFORMS, platformGuide, type PlatformId } from "@/features/data/canvas/platforms";
-import {
-  confirmSetupSyllabus,
-  fileSetupSyllabus,
-  uploadSetupSyllabus,
-  type SetupSyllabusCard,
-} from "@/features/courses/syllabus/actions";
-import { TranscriptUploadForm } from "@/features/data/transcript/components/upload-form";
+import { confirmSetupSyllabus, fileSetupSyllabus, type SetupSyllabusCard } from "@/features/courses/syllabus/actions";
+import { addFile } from "@/features/files/actions";
 import {
   addCourseByHand,
   finishOnboarding,
@@ -32,7 +27,7 @@ import { SecretInput } from "@/shared/ui/secret-input";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 
 /** 1–5: About you, School site, Courses, Grades, Past semesters. */
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4;
 
 /** The quick setup for a new account: five short screens over the app. Every screen after the first can be skipped. */
 const demoPill =
@@ -168,14 +163,14 @@ export function OnboardingWizard({
           )}
           {step === 3 && <Courses onNext={() => go(4)} onBack={() => go(2)} />}
           {step === 4 && (
-            <Grades
+            <YourFiles
               aiReady={aiReady}
               canvas={platform === "canvas" && connected && !demo}
               scoresConnected={scoresConnected}
-              onNext={() => go(5)}
+              busy={closing}
+              onFinish={finish}
             />
           )}
-          {step === 5 && <PastSemesters aiReady={aiReady} busy={closing} onFinish={finish} />}
         </div>
       </div>
     </div>
@@ -623,38 +618,40 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
 }
 
 // ---------------------------------------------------------------------------
-// 4. Grades: syllabi, then (Canvas) scores
+// 4. Your files: syllabi, transcript, school documents; then (Canvas) scores
 
-function Grades({
+function YourFiles({
   aiReady,
   canvas,
   scoresConnected,
-  onNext,
+  busy,
+  onFinish,
 }: {
   aiReady: boolean;
   canvas: boolean;
   scoresConnected: boolean;
-  onNext: () => void;
+  busy: boolean;
+  onFinish: () => void;
 }) {
   return (
     <div className="space-y-5">
       <Heading
-        title="Make your grades exact"
+        title="Teach your Advisor"
         optional
-        sub="Your syllabus says how each course is graded. Drop them all at once and we'll match each to its course."
+        sub="Drop your syllabi, your transcript and your school's handbook or policies. We read each one, tell them apart, and your Advisor answers from them. You check anything before it counts."
       />
       {aiReady ? (
-        <SyllabusDrop />
+        <SetupDrop />
       ) : (
         <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-          Reading syllabi isn&apos;t switched on for this site yet. You can type each course&apos;s breakdown in
-          Gradebook instead.
+          Reading files isn&apos;t switched on for this site yet. You can type each course&apos;s breakdown in Gradebook
+          instead.
         </p>
       )}
       {canvas && <ScoresBlock connected={scoresConnected} />}
-      <div className="flex justify-end">
-        <Button type="button" size="lg" onClick={onNext}>
-          Continue
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button type="button" size="lg" onClick={onFinish} disabled={busy}>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Open my Advisor"}
         </Button>
       </div>
     </div>
@@ -665,9 +662,11 @@ type Row = { key: string; file: string } & (
   | { kind: "reading" }
   | { kind: "error"; message: string }
   | { kind: "card"; card: SetupSyllabusCard; busy?: boolean; review?: string; note?: string }
+  | { kind: "transcript"; importId: string }
+  | { kind: "added"; text: string }
 );
 
-function SyllabusDrop() {
+function SetupDrop() {
   const [rows, setRows] = useState<Row[]>([]);
   const [courses, setCourses] = useState<{ id: string; code: string; name: string }[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -687,8 +686,25 @@ function SyllabusDrop() {
     for (const [i, f] of pdfs.entries()) {
       const fd = new FormData();
       fd.set("file", f);
-      const r = await uploadSetupSyllabus(fd);
-      update(added[i].key, "error" in r ? { kind: "error", message: r.error } : { kind: "card", card: r });
+      fd.set("quiet", "1");
+      let r: Awaited<ReturnType<typeof addFile>>;
+      try {
+        r = await addFile(fd);
+      } catch {
+        update(added[i].key, { kind: "error", message: "That didn't go through. Try again." });
+        continue;
+      }
+      if (!r.ok) update(added[i].key, { kind: "error", message: r.message });
+      else if (r.kind === "syllabus") update(added[i].key, { kind: "card", card: r.card });
+      else if (r.kind === "transcript") update(added[i].key, { kind: "transcript", importId: r.importId });
+      else
+        update(added[i].key, {
+          kind: "added",
+          text:
+            r.status === "ready"
+              ? "Added. Your Advisor can use it now."
+              : "Added, but it's a scan with no text yet. Open Files later to read it.",
+        });
     }
   };
 
@@ -725,9 +741,9 @@ function SyllabusDrop() {
         )}
       >
         <FileText className="size-6 text-primary" aria-hidden />
-        <span className="font-medium">Drop your syllabus PDFs here, or click to choose</span>
+        <span className="font-medium">Drop your PDFs here, or click to choose</span>
         <span className="text-xs text-muted-foreground">
-          Several at once is fine. Each takes under a minute to read.
+          Syllabi, your transcript, school handbook or policies. Several at once is fine.
         </span>
         <input
           ref={input}
@@ -756,6 +772,27 @@ function SyllabusDrop() {
                 </p>
               )}
               {r.kind === "card" && <SyllabusCardRow row={r} courses={courses} onConfirm={confirm} onFile={file} />}
+              {r.kind === "transcript" && (
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="min-w-0 flex-1 basis-56">
+                    <span className="font-medium">Transcript read.</span>{" "}
+                    <span className="text-muted-foreground">{r.file}. Check it to fill in your past semesters.</span>
+                  </span>
+                  {/* The check is its own page, so the setup is finished first. */}
+                  <a
+                    href={`/transcript/${r.importId}`}
+                    onClick={() => void finishOnboarding()}
+                    className={buttonVariants({ size: "sm", variant: "outline" })}
+                  >
+                    Open the check
+                  </a>
+                </p>
+              )}
+              {r.kind === "added" && (
+                <p>
+                  <span className="font-medium">{r.file}</span> <span className="text-muted-foreground">{r.text}</span>
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -886,34 +923,5 @@ function ScoresBlock({ connected }: { connected: boolean }) {
         </Button>
       </form>
     </details>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 5. Earlier semesters
-
-function PastSemesters({ aiReady, busy, onFinish }: { aiReady: boolean; busy: boolean; onFinish: () => void }) {
-  return (
-    <div className="space-y-5">
-      <Heading
-        title="Earlier semesters"
-        optional
-        sub="Not a first-year? Add your unofficial transcript and we'll fill in past semesters and your overall GPA. We read it and don't keep the file."
-      />
-      {aiReady && (
-        // Uploading opens the transcript check, so the setup is finished first.
-        <div onSubmitCapture={() => void finishOnboarding()} className="rounded-xl border bg-card p-4">
-          <TranscriptUploadForm disabled={busy} />
-        </div>
-      )}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" size="lg" onClick={onFinish} disabled={busy}>
-          Skip, I&apos;m a first-year
-        </Button>
-        <Button type="button" size="lg" onClick={onFinish} disabled={busy}>
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Open my Advisor"}
-        </Button>
-      </div>
-    </div>
   );
 }

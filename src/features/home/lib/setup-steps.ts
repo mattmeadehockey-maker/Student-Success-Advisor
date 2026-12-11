@@ -1,7 +1,7 @@
 /** The quick setup's screens and the "Finish setup" bar. Pure, so the browser can use it too. */
 
 /** The setup's screens, in order. The saved step is the one to come back to; DONE means it was finished. */
-export const SETUP_STEPS = ["About you", "School site", "Courses", "Grades", "Past semesters"] as const;
+export const SETUP_STEPS = ["About you", "School site", "Courses", "Your files"] as const;
 export const SETUP_DONE = SETUP_STEPS.length + 1;
 
 export const clampStep = (n: unknown): number => {

@@ -20,7 +20,7 @@ export default function BabsonPage() {
     <Landing
       headline="Built for"
       highlight="Babson students."
-      lede="An AI advisor that knows your Canvas grades, your syllabi and Babson's scale."
+      lede="An AI advisor that knows your Canvas grades, your syllabi, your handbook and Babson's scale."
       points={[
         { icon: AdvisorIcon, title: "Ask your Advisor", body: "Plain answers, worked out from your own grades." },
         { icon: Award, title: "Babson's GPA scale", body: "A B+ counts what Babson says, with honors lines." },

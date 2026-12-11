@@ -115,8 +115,7 @@ const STEP_HINT: Record<string, string> = {
   "About you": "Tell us your school and year so the Advisor can be specific.",
   "School site": "Connect Canvas so grades and due dates fill in on their own.",
   Courses: "Check your courses and set a goal for each.",
-  Grades: "Add each course's grading breakdown from its syllabus.",
-  "Past semesters": "Add past semesters so your GPA is right.",
+  "Your files": "Drop your syllabi, transcript and school handbook so the Advisor can use them.",
 };
 
 export function renderSetupNudge(ctx: BuildCtx, d: { step: string; done: number; total: number }): BuiltEmail {

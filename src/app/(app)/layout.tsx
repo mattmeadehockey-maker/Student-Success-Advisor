@@ -22,6 +22,7 @@ import { courses } from "@/shared/db/schema";
 import { eq } from "drizzle-orm";
 import { DemoGuide, TourButton, type TourStop } from "@/features/demo/components/demo-guide";
 import { hiddenKeys } from "@/shared/warnings/store";
+import { hasAnyFile } from "@/features/files/store";
 import { getNotifications } from "@/features/notifications/server";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
 
@@ -95,6 +96,11 @@ async function DemoGuideSlot() {
       href: "/",
       title: "Ask the Advisor",
       body: "Tap a suggested question, or type your own. It answers from the grades here, with real numbers.",
+    },
+    {
+      href: "/files",
+      title: "Files: teach your Advisor",
+      body: "Drop syllabi, your transcript and school policies in one place. They are read for you, and the Advisor answers from them.",
     },
     ...(chem
       ? [
@@ -215,7 +221,18 @@ async function AppSidebar() {
     getNotifications(),
     inAnyDemo(),
   ]);
-  return <Sidebar courses={courses} isAdmin={isAdmin} unread={notes.filter((n) => !n.read).length} inDemo={inDemo} />;
+  // A new account's Files entry carries a small dot until something has been dropped there.
+  const student = inDemo ? null : await getCurrentStudent();
+  const filesEmpty = student ? !hasAnyFile(db, student.id) : false;
+  return (
+    <Sidebar
+      courses={courses}
+      isAdmin={isAdmin}
+      unread={notes.filter((n) => !n.read).length}
+      filesEmpty={filesEmpty}
+      inDemo={inDemo}
+    />
+  );
 }
 
 /** Whether this browser is looking at a demo of any kind (then the menu's Demo entry is left out). */

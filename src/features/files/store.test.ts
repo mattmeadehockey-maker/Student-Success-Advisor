@@ -5,6 +5,7 @@ import { search } from "@/shared/knowledge/store";
 import {
   addStudentFile,
   fileCounts,
+  hasAnyFile,
   indexedFileText,
   listFiles,
   ownedFile,
@@ -85,5 +86,15 @@ describe("student files", () => {
     expect(promotableFiles(db).map((f) => f.id)).toEqual(["f1"]);
     db.update(studentFiles).set({ promotedLibraryDocId: "d1" }).where(eq(studentFiles.id, "f1")).run();
     expect(promotableFiles(db)).toEqual([]);
+  });
+});
+
+describe("hasAnyFile", () => {
+  it("is false for a new account and true once anything is dropped, for that student only", () => {
+    const { db, ann, bob } = setup();
+    expect(hasAnyFile(db, ann)).toBe(false);
+    addStudentFile(db, ann, { id: "f1", filePath: "x", originalName: "a.pdf", kind: "policy", text: TEXT });
+    expect(hasAnyFile(db, ann)).toBe(true);
+    expect(hasAnyFile(db, bob)).toBe(false);
   });
 });

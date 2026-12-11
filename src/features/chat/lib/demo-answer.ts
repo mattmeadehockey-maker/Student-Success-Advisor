@@ -32,6 +32,15 @@ export function demoAnswer(
   if (code && /slip|going well|momentum|trend/.test(q)) {
     return `Here is **${code}** right now.\n\n- ${run("course_status", { course: code })}\n- ${run("drop_effect", { course: code })}${SIGN_OFF}`;
   }
+  if (/pass\s*\/?\s*fail|withdraw|handbook|policy|appeal|\blate\b/.test(q)) {
+    return `**Yes, with limits: the sample handbook allows one pass/fail course a semester, outside your concentration.**
+
+From **Student Handbook.pdf (sample)**: "A student may elect pass/fail for one elective course per semester, by the end of the third week. Courses counting toward a concentration must be taken for a letter grade."
+
+This answer comes from a made-up handbook. With your own account, drop your school's real handbook on the **Files** page and the Advisor answers from it, naming the file each time.
+
+**Next step:** open Files to see where a handbook goes.${SIGN_OFF}`;
+  }
   if (/first|this week|due|work on/.test(q)) {
     return `Here is what is coming up, soonest first.\n\n${run("next_due")}${SIGN_OFF}`;
   }

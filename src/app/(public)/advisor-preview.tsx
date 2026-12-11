@@ -6,6 +6,7 @@ import {
   BookBookmark,
   CalendarDots,
   ChalkboardTeacher,
+  FolderOpen,
   NotePencil,
   SlidersHorizontal,
 } from "@phosphor-icons/react/dist/ssr";
@@ -18,12 +19,13 @@ import { cn } from "@/shared/lib/utils";
 /** CHEM 201's colour in the demo, so the picture matches what the demo shows. */
 const CHEM = "#a7463c";
 
-/** The real menu: the main four, a line, then Settings and Notifications. */
+/** The real menu: the main five, a line, then Settings and Notifications. */
 const MENU: [ComponentType<IconProps>, string][] = [
   [ChalkboardTeacher, "Advisor"],
   [BookBookmark, "Gradebook"],
   [CalendarDots, "Calendar"],
   [NotePencil, "Journal"],
+  [FolderOpen, "Files"],
   [SlidersHorizontal, "Settings"],
   [BellRinging, "Notifications"],
 ];
