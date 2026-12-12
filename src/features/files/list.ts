@@ -5,6 +5,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/shared/db/client";
 import { courses, syllabusDocs, transcriptImports, type StudentFile } from "@/shared/db/schema";
+import { listDegreeReports } from "@/features/data/degree/store";
 import { listFiles } from "./store";
 
 export type FileItem =
@@ -19,6 +20,7 @@ export type FileItem =
       courseId: string | null;
     }
   | { type: "transcript"; id: string; name: string; at: number; status: string; error: string | null }
+  | { type: "progress"; id: string; name: string; at: number; status: string; error: string | null }
   | { type: "file"; id: string; name: string; at: number; file: StudentFile };
 
 export function listAllFiles(studentId: string): FileItem[] {
@@ -67,5 +69,13 @@ export function listAllFiles(studentId: string): FileItem[] {
     at: f.uploadedAt.getTime(),
     file: f,
   }));
-  return [...syllabi, ...transcripts, ...files].sort((a, b) => b.at - a.at);
+  const reports = listDegreeReports(db, studentId).map((r): FileItem => ({
+    type: "progress",
+    id: r.id,
+    name: r.fileName,
+    at: r.uploadedAt.getTime(),
+    status: r.status,
+    error: r.error,
+  }));
+  return [...syllabi, ...transcripts, ...reports, ...files].sort((a, b) => b.at - a.at);
 }

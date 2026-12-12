@@ -8,11 +8,12 @@ import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { CoursesTab } from "@/features/courses/components/courses-tab";
 import { GpaTab } from "@/features/progress/components/gpa-tab";
+import { DegreeTab } from "@/features/data/degree/components/degree-tab";
 import { GRADEBOOK_TABS, gradebookTabOf, type GradebookTabId } from "@/features/gradebook/routes";
 
 export const metadata: Metadata = { title: "Gradebook" };
 
-/** Gradebook: your courses and your GPA, as tabs on one page. */
+/** Gradebook: your courses, your GPA and your degree progress, as tabs on one page. */
 export default function GradebookPage({ searchParams }: PageProps<"/gradebook">) {
   return (
     <>
@@ -38,6 +39,10 @@ async function GradebookBody({
       {tab === "courses" ? (
         <Suspense fallback={<Loading label="your courses" />}>
           <CoursesTab />
+        </Suspense>
+      ) : tab === "degree" ? (
+        <Suspense fallback={<Loading label="your degree progress" />}>
+          <DegreeTab />
         </Suspense>
       ) : (
         <Suspense fallback={<Loading label="your GPA" />}>

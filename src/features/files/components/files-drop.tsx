@@ -12,6 +12,7 @@ const CHOICES = [
   ["auto", "Detect it for me"],
   ["syllabus", "Syllabus"],
   ["transcript", "Transcript"],
+  ["progress", "Degree progress report"],
   ["policy", "School policy"],
   ["handbook", "Handbook"],
   ["requirements", "Degree requirements"],
@@ -34,6 +35,7 @@ function doneText(r: AddFileResult): string {
     return `${how} a syllabus${r.card.courseCode ? ` for ${r.card.courseCode}` : ""}. Check it below, then save it.`;
   }
   if (r.kind === "transcript") return `${how} a transcript. Check what was read below, then apply it.`;
+  if (r.kind === "progress") return `${how} a degree progress report. See it in Gradebook → Degree.`;
   if (r.status === "needs_ocr") return `${how} ${WHAT[r.kind]}, but it's a scan with no text to read. See below.`;
   return `${how} ${WHAT[r.kind]}. Your Advisor can use it now.`;
 }
@@ -115,7 +117,8 @@ export function FilesDrop() {
             <span className="md:hidden">Tap to add PDFs</span>
           </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            Syllabi, your transcript, school policies, a handbook, degree requirements. Several at once is fine.
+            Syllabi, your transcript, your degree progress report, school policies, degree requirements. Several at once
+            is fine.
           </span>
         </span>
         <input

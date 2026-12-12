@@ -3,7 +3,7 @@
  * school documents the Advisor can read. A guess only; the student can correct it. Pure, so tests can feed it text.
  */
 
-export type GuessedKind = "syllabus" | "transcript" | "policy" | "handbook" | "requirements" | "other";
+export type GuessedKind = "syllabus" | "transcript" | "progress" | "policy" | "handbook" | "requirements" | "other";
 
 export interface Guess {
   kind: GuessedKind;
@@ -27,6 +27,12 @@ const SIGNS: Record<Exclude<GuessedKind, "other">, [RegExp, number][]> = {
     [/\bcredits? (attempted|earned)\b|\bearned hours\b|\bquality points\b/i, 3],
     [/\b(fall|spring|summer|winter) (term |semester )?20\d{2}\b/i, 1],
     [/\bacademic standing|dean'?s list|degree (awarded|conferred)\b/i, 2],
+  ],
+  progress: [
+    [/\b(academic|degree) progress\b|\bdegree audit\b/i, 5],
+    [/\bnot satisfied\b/i, 4],
+    [/\bregistrations used\b|\bcourses used\b/i, 4],
+    [/\bremaining:?\s*\d+(\.\d+)?\s*(credits?|units?|courses?)\b/i, 2],
   ],
   handbook: [
     [/\bhandbook\b/i, 5],
@@ -65,6 +71,7 @@ export function classifyText(text: string): Guess {
 export const FILE_KIND_LABELS: Record<GuessedKind, string> = {
   syllabus: "Syllabus",
   transcript: "Transcript",
+  progress: "Degree progress report",
   policy: "School policy",
   handbook: "Handbook",
   requirements: "Degree requirements",

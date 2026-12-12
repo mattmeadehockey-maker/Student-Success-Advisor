@@ -18,6 +18,7 @@ import {
   type TranscriptGradeType,
   type TranscriptTotals,
 } from "@/features/data/transcript/types";
+import { DEGREE_REPORT_STATUSES, type DegreeProgress } from "@/features/data/degree/types";
 import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
@@ -1214,7 +1215,17 @@ export const healthEvents = sqliteTable(
   (t) => [index("health_kind_created_idx").on(t.kind, t.createdAt)],
 );
 
-export const KNOWLEDGE_KINDS = ["syllabus", "journal", "task", "event", "plan", "chat", "course", "library", "file"] as const;
+export const KNOWLEDGE_KINDS = [
+  "syllabus",
+  "journal",
+  "task",
+  "event",
+  "plan",
+  "chat",
+  "course",
+  "library",
+  "file",
+] as const;
 
 /**
  * What the Advisor can search: one row per passage of a syllabus, a journal note, a task, a past chat exchange, a
@@ -1308,6 +1319,31 @@ export const studentFiles = sqliteTable(
 );
 
 export type StudentFile = typeof studentFiles.$inferSelect;
+
+/**
+ * A degree progress report the student uploaded (Workday "Academic Progress"), read into requirements. The newest
+ * ready one is the student's current degree progress. The PDF itself is not kept, and the stored reading holds no
+ * student ID, birth date or name.
+ */
+export const degreeReports = sqliteTable(
+  "degree_reports",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull().default("academic-progress.pdf"),
+    status: text("status", { enum: DEGREE_REPORT_STATUSES }).notNull().default("extracting"),
+    /** User-facing failure reason (never contains secrets). */
+    error: text("error"),
+    model: text("model"),
+    progressJson: text("progress_json", { mode: "json" }).$type<DegreeProgress>(),
+    uploadedAt: createdAt(),
+  },
+  (t) => [index("degree_reports_student_idx").on(t.studentId)],
+);
+
+export type DegreeReport = typeof degreeReports.$inferSelect;
 
 export const SCHOOL_DATE_KINDS = [
   "term",

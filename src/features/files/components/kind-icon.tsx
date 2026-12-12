@@ -1,9 +1,10 @@
-import { BookOpen, FileText, GraduationCap, ListChecks, ScrollText, BookMarked } from "lucide-react";
+import { BookOpen, FileText, GraduationCap, ListChecks, Milestone, ScrollText, BookMarked } from "lucide-react";
 import type { GuessedKind } from "@/features/files/classify";
 
 const ICONS: Record<GuessedKind, typeof FileText> = {
   syllabus: BookOpen,
   transcript: GraduationCap,
+  progress: Milestone,
   policy: ScrollText,
   handbook: BookMarked,
   requirements: ListChecks,

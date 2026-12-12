@@ -3,6 +3,7 @@ import { FILE_KIND_LABELS, type GuessedKind } from "@/features/files/classify";
 import type { FileItem } from "@/features/files/list";
 import { InfoTitle } from "@/shared/components/info-button";
 import { cn } from "@/shared/lib/utils";
+import { RemoveReportButton } from "@/features/data/degree/components/remove-report-button";
 import { FileRowActions } from "./file-row-actions";
 import { KindIcon } from "./kind-icon";
 import { SyllabusCourseSelect } from "./syllabus-course-select";
@@ -138,6 +139,7 @@ export function FileList({
     new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone }).format(new Date(at));
   const syllabi = items.filter((i) => i.type === "syllabus");
   const transcripts = items.filter((i) => i.type === "transcript");
+  const reports = items.filter((i) => i.type === "progress");
   const docs = items.filter((i) => i.type === "file");
   return (
     <section aria-label="Your files" className="space-y-4">
@@ -219,6 +221,37 @@ export function FileList({
                 href={`/transcript/${it.id}`}
                 action={s.action}
               />
+            );
+          })}
+        </Group>
+      )}
+      {reports.length > 0 && (
+        <Group title="Degree progress" count={reports.length}>
+          {reports.map((it, i) => {
+            if (it.type !== "progress") return null;
+            const status =
+              it.status === "extracting" ? (
+                <Status tone="busy">Reading…</Status>
+              ) : it.status === "failed" ? (
+                <Status tone="bad">{it.error ?? "Couldn't read it"}</Status>
+              ) : (
+                <Status tone="good">
+                  {i === reports.findIndex((r) => r.status === "ready") ? "Current" : "Older"}
+                </Status>
+              );
+            return (
+              <Row
+                key={`p-${it.id}`}
+                name={it.name}
+                kind="progress"
+                label="Degree progress report"
+                date={day(it.at)}
+                status={status}
+                href="/gradebook?tab=degree"
+                action="Open"
+              >
+                <RemoveReportButton id={it.id} name={it.name} />
+              </Row>
             );
           })}
         </Group>

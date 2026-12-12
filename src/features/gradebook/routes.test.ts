@@ -7,8 +7,9 @@ const root = path.resolve(__dirname, "../../..");
 const config = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
 
 describe("Gradebook tabs", () => {
-  it("has Courses and GPA, with Courses as the default", () => {
-    expect(GRADEBOOK_TABS.map((t) => t.id)).toEqual(["courses", "gpa"]);
+  it("has Courses, GPA and Degree, with Courses as the default", () => {
+    expect(GRADEBOOK_TABS.map((t) => t.id)).toEqual(["courses", "gpa", "degree"]);
+    expect(gradebookTabOf("degree")).toBe("degree");
     expect(gradebookTabOf(undefined)).toBe("courses");
     expect(gradebookTabOf("nonsense")).toBe("courses");
     expect(gradebookTabOf(["gpa", "courses"])).toBe("gpa");

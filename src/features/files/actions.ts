@@ -15,6 +15,7 @@ import { isPdf, MAX_PDF_BYTES } from "@/features/courses/syllabus/extract";
 import { deleteUpload, readUpload, saveUpload } from "@/features/courses/syllabus/uploads";
 import { uploadSetupSyllabus, type SetupSyllabusCard } from "@/features/courses/syllabus/actions";
 import { uploadTranscriptFile } from "@/features/data/transcript/actions";
+import { uploadDegreeReportFile } from "@/features/data/degree/actions";
 import { claimAi, geminiConfigured } from "@/shared/gemini/config";
 import { pdfText } from "@/shared/knowledge/pdf-text";
 import { classifyText, type GuessedKind } from "./classify";
@@ -36,13 +37,14 @@ async function requireStudent(): Promise<Student> {
   return student;
 }
 
-const KINDS = ["auto", "syllabus", "transcript", "policy", "handbook", "requirements", "other"] as const;
+const KINDS = ["auto", "syllabus", "transcript", "progress", "policy", "handbook", "requirements", "other"] as const;
 type Choice = (typeof KINDS)[number];
 
 export type AddFileResult =
   | { ok: false; name: string; message: string }
   | { ok: true; name: string; kind: "syllabus"; card: SetupSyllabusCard; guessed: boolean }
   | { ok: true; name: string; kind: "transcript"; importId: string; guessed: boolean }
+  | { ok: true; name: string; kind: "progress"; reportId: string; guessed: boolean }
   | { ok: true; name: string; kind: FileKind; fileId: string; status: "ready" | "needs_ocr"; guessed: boolean };
 
 /** The setup wizard adds files with quiet=1: its own screen shows the result, and a refresh would redraw it. */
@@ -84,6 +86,12 @@ export async function addFile(formData: FormData): Promise<AddFileResult> {
     touched();
     if (!made.ok) return fail(made.message);
     return { ok: true, name, kind: "transcript", importId: made.id, guessed };
+  }
+  if (guess === "progress") {
+    const made = await uploadDegreeReportFile(formData);
+    touched();
+    if (!made.ok) return fail(made.message);
+    return { ok: true, name, kind: "progress", reportId: made.id, guessed };
   }
 
   const counts = fileCounts(db, student.id);

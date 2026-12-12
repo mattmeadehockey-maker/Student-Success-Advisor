@@ -733,6 +733,8 @@ function SetupDrop() {
       if (!r.ok) update(added[i].key, { kind: "error", message: r.message });
       else if (r.kind === "syllabus") update(added[i].key, { kind: "card", card: r.card });
       else if (r.kind === "transcript") update(added[i].key, { kind: "transcript", importId: r.importId });
+      else if (r.kind === "progress")
+        update(added[i].key, { kind: "added", text: "Added. See your requirements in Gradebook → Degree." });
       else
         update(added[i].key, {
           kind: "added",

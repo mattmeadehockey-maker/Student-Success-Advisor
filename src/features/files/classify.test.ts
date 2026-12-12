@@ -12,6 +12,11 @@ describe("classifyText", () => {
       "Unofficial Academic Transcript. Fall 2025. Credits attempted 16, credits earned 16. Term GPA 3.4. Cumulative GPA 3.5. Dean's List.";
     expect(classifyText(t).kind).toBe("transcript");
   });
+  it("spots a Workday academic progress report, even though it names requirements and terms", () => {
+    const t =
+      "View My Academic Progress. Program of Study: Business Administration. Requirement: Foundation Requirements. Status: Satisfied. Requirement: Finance Concentration Requirements. Status: Not Satisfied. Remaining: 8 Credits. Registrations Used: FIN 3500 Fall 2025 A-. Cumulative GPA 3.5";
+    expect(classifyText(t)).toEqual({ kind: "progress", confidence: "sure" });
+  });
   it("spots a handbook", () => {
     expect(
       classifyText("Undergraduate Student Handbook 2026. Table of contents. Student life and student conduct.").kind,

@@ -21,6 +21,8 @@ import { courseFullName } from "@/shared/lib/course-name";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import { toGpaCourse } from "@/shared/stats/gpa-course";
 import type { StatsCourse } from "@/shared/stats/types";
+import { degreeFactLines } from "@/features/data/degree/summary";
+import type { DegreeProgress } from "@/features/data/degree/types";
 
 export interface BriefTranscriptTerm {
   name: string;
@@ -51,6 +53,8 @@ export interface BriefInput {
   profile?: BriefProfile | null;
   /** Their school's dates coming up (registration, add/drop, breaks), from the school library's calendar. */
   schoolDates?: readonly { date: string; endDate: string | null; title: string }[];
+  /** Their newest degree progress report (Workday "Academic Progress"), with the day it was uploaded. */
+  degree?: { progress: DegreeProgress; readOn: string } | null;
 }
 
 export interface BriefProfile {
@@ -318,6 +322,11 @@ export function buildBrief(input: BriefInput): string {
         out.push(`- ${c.code} ${courseFullName(c)}: ${letter} (${pct(g.percent)}), ${c.gradedCredits ?? "?"} credits`);
       }
     }
+  }
+
+  if (input.degree) {
+    out.push("");
+    out.push(...degreeFactLines(input.degree.progress, input.degree.readOn));
   }
 
   if (input.transcript.length) {

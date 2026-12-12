@@ -141,6 +141,14 @@ import {
 import { extractionToDraft } from "@/features/data/transcript/draft";
 import { linkTranscriptToApp } from "@/features/data/transcript/match";
 import { fakeExtraction, fakeTranscriptPdf } from "@/features/data/transcript/test-fixtures";
+import { removeDegreeReport } from "@/features/data/degree/actions";
+import {
+  currentDegreeReport,
+  finishDegreeReport,
+  listDegreeReports,
+  startDegreeReport,
+} from "@/features/data/degree/store";
+import { EMPTY_PROGRESS } from "@/features/data/degree/test-fixtures";
 import { createSemester, renameSemester, setSemesterOrder } from "@/shared/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/features/courses/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/features/courses/syllabus/actions";
@@ -1408,6 +1416,30 @@ describe("readers that take an id", () => {
   });
 });
 
+describe("src/features/data/degree/actions.ts", () => {
+  const report = (who: Who) => startDegreeReport(h.db, who.studentId, `${who.title} progress.pdf`);
+
+  it("removeDegreeReport: A can't remove B's report, and B's degree progress is unchanged", async () => {
+    const theirs = report(B);
+    const before = snapshotOf(B);
+    expect(await expectNoChange(() => removeDegreeReport(theirs.id))).toMatchObject({ ok: false });
+    expect(snapshotOf(B)).toBe(before);
+  });
+  it("removeDegreeReport: control, A removes their own", async () => {
+    const mine = report(A);
+    expect(await removeDegreeReport(mine.id)).toMatchObject({ ok: true });
+    expect(listDegreeReports(h.db, A.studentId)).toHaveLength(0);
+  });
+  it("currentDegreeReport never returns another student's report", () => {
+    const theirs = report(B);
+    finishDegreeReport(h.db, B.studentId, theirs.id, { ...EMPTY_PROGRESS, program: B.title }, "test-model");
+    expect(currentDegreeReport(h.db, A.studentId)).toBeNull();
+    // Finishing with the wrong student leaves the row as it was.
+    finishDegreeReport(h.db, A.studentId, theirs.id, { ...EMPTY_PROGRESS, program: A.title }, "test-model");
+    expect(currentDegreeReport(h.db, B.studentId)?.progressJson.program).toBe(B.title);
+  });
+});
+
 describe("signed out", () => {
   it("every action redirects to sign-in instead of acting", async () => {
     h.current = "";
@@ -1517,5 +1549,6 @@ function snapshotOf(who: Who): string {
     rows("select * from transcript_imports where student_id = ?"),
     rows("select * from transcript_terms where student_id = ?"),
     rows("select * from transcript_courses where student_id = ?"),
+    rows("select * from degree_reports where student_id = ?"),
   ]);
 }
