@@ -44,8 +44,8 @@ async function Waiting({ searchParams }: { searchParams: PageProps<"/verify-emai
           <div role="note" className="flex gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3">
             <Clock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <p>
-              <span className="font-medium">It can take a minute or two to arrive.</span> Keep this page open. If
-              it&apos;s not there after a couple of minutes, check your spam, junk or promotions folder.
+              <span className="font-medium">This email might take a moment to appear in your inbox.</span> Keep this
+              page open. If it still isn&apos;t there after 1 minute, check your spam, junk or promotions folder.
             </p>
           </div>
         </>
