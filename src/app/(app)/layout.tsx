@@ -140,7 +140,7 @@ async function DemoBanner() {
             </a>
           ) : (
             <>
-              <Link href="/signup" className={pill}>
+              <Link href="/signup?ref=demo" className={pill}>
                 Create an account
               </Link>
               <Link href="/login" className={pill}>
