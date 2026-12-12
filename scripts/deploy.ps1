@@ -54,15 +54,28 @@ function Refuse([string]$why) {
   }
 }
 
+# Runs a command-line program. Windows PowerShell 5.1 turns every line a program writes to stderr (fly prints
+# "Connecting to ..." there, npm prints notices) into a terminating error while $ErrorActionPreference is "Stop", which
+# stopped the deploy at the backup even though the program succeeded. So here stderr is just text, and only the exit
+# code decides. -Show prints each line as it arrives (tests and the deploy take minutes); otherwise the lines are returned.
+function Native([scriptblock]$cmd, [switch]$Show) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    if ($Show) { & $cmd 2>&1 | ForEach-Object { Write-Host "  $_" } }
+    else { return @(& $cmd 2>&1 | ForEach-Object { "$_" }) }
+  } finally { $ErrorActionPreference = $previous }
+}
+
 # Runs a command and stops (or records, in a dry run) if it exits with an error.
 function Check([string]$what, [scriptblock]$cmd) {
-  & $cmd
+  Native $cmd -Show
   if ($LASTEXITCODE -ne 0) { Refuse "$what failed (exit code $LASTEXITCODE)." }
 }
 
 # Output of a command, one string; refuses if it fails.
 function Capture([string]$what, [scriptblock]$cmd) {
-  $out = & $cmd
+  $out = Native $cmd
   if ($LASTEXITCODE -ne 0) { Refuse "$what failed (exit code $LASTEXITCODE)."; return "" }
   return (($out | Out-String).Trim())
 }
@@ -142,7 +155,7 @@ if ($DryRun) {
     if ($size -notmatch "pre-deploy-") { Refuse "The safety copy was not created. Not deploying." }
     else {
       Good "safety copy: $copy"
-      & fly ssh console -a $App -u node -C "sh -c 'ls -t /app/data/backups/pre-deploy-*.db | tail -n +6 | xargs -r rm -f'" | Out-Null
+      Native { fly ssh console -a $App -u node -C "sh -c 'ls -t /app/data/backups/pre-deploy-*.db | tail -n +6 | xargs -r rm -f'" } | Out-Null
     }
   }
 }
@@ -184,7 +197,7 @@ Step "Recent releases, and how to roll back"
 if ($DryRun) {
   Would "fly releases -a $App"
 } else {
-  fly releases -a $App | Select-Object -First 5
+  Native { fly releases -a $App } | Select-Object -First 5
 }
 Say "Roll back:  fly releases --image -a $App   then   fly deploy -a $App --image <image from the line you want> --ha=false"
 Say "The database only moves forward. If the release changed it, restore: $copy (see docs/deploy.md section 5)."
