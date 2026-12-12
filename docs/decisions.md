@@ -671,3 +671,15 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **Pointers:** Advisor home card (only while no course has a score; "Not now" hides it 7 days, kept in localStorage), course
   page (`?grades=1` opens the box; Outlook note when no scores), Files page card, welcome page and demo guide lines.
 - Not run against real Gemini; verify once live with a real screenshot.
+
+## Screenshots v2: every row, several pictures, visible progress (branch grade-shots-v2, Dec 2026)
+- **Why:** the first live try found only a couple of rows. The reader returned loose text that the paste parser dropped lines from,
+  one screenshot shows only part of Canvas's long Grades page, and the wait had no feedback.
+- **Structured reader:** Gemini returns `{rows:[{name, score, outOf, excused}]}`; `rowsToText` turns it into the tab-separated shape
+  the paste reader already trusts. Prompt says list every row, never stop early. Rows with no points are left out and counted.
+- **Several screenshots per course** (up to 8): each is read on its own (`readGradesPicture`, one document read each), rows are combined
+  by `mergePictureTexts` (a line seen in an earlier picture is dropped), then one free preview.
+- **Bug found by the round-trip test:** the paste reader's noise filter dropped any row titled "Assignment N". Now only a lone
+  "Assignment(s)" or "Total" line is skipped.
+- **Progress:** per picture, Uploading / Reading the rows / Matching steps with seconds elapsed. **Paste:** Ctrl+V works anywhere while
+  the panel shows, plus a "Paste from clipboard" button. Big pictures are shrunk in the browser first (`prepareImage`).
