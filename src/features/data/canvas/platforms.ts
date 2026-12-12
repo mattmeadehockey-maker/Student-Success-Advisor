@@ -42,7 +42,7 @@ export const PLATFORMS: PlatformGuide[] = [
       "Click the link to select it, copy it, and paste it below.",
     ],
     example: "https://school.instructure.com/feeds/calendars/user_….ics",
-    gets: "Every due date. Add your Canvas key under “Bring in your scores” to also get your scores.",
+    gets: "Every due date. For your scores, paste your Grades page or upload a screenshot of it, or add a Canvas key.",
     tips: [
       "If you don't see Calendar Feed, make the Calendar window wider or use the full-size browser, not the phone app.",
       ...COMMON_TIPS,
@@ -59,7 +59,7 @@ export const PLATFORMS: PlatformGuide[] = [
       "Click Get calendar URL, copy the link that appears, and paste it below.",
     ],
     example: "https://moodle.school.edu/calendar/export_execute.php?userid=…&authtoken=…",
-    gets: "Due dates and events for your courses. Scores don't come across; add them from your syllabus or by hand.",
+    gets: "Due dates and events for your courses. Scores don't come across; paste your Grades page or upload a screenshot of it.",
     tips: [
       "Pick a time period that covers the whole term, or later due dates won't be included.",
       "The link works even though it doesn't end in .ics.",
@@ -76,7 +76,7 @@ export const PLATFORMS: PlatformGuide[] = [
       "Copy the link and paste it below.",
     ],
     example: "https://learn.school.edu/webapps/calendar/calendarFeed/…/learn.ics",
-    gets: "Due dates and events. Scores don't come across; add them from your syllabus or by hand.",
+    gets: "Due dates and events. Scores don't come across; paste your Grades page or upload a screenshot of it.",
     tips: [
       "Some schools turn calendar sharing off. If you can't find the option, ask your school's help desk.",
       ...COMMON_TIPS,
@@ -92,7 +92,7 @@ export const PLATFORMS: PlatformGuide[] = [
       "Copy the feed link and paste it below.",
     ],
     example: "https://school.brightspace.com/d2l/le/calendar/feed/user/feed.ics?token=…",
-    gets: "Due dates and events. Scores don't come across; add them from your syllabus or by hand.",
+    gets: "Due dates and events. Scores don't come across; paste your Grades page or upload a screenshot of it.",
     tips: COMMON_TIPS,
   },
   {

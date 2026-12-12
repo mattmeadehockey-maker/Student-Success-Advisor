@@ -600,3 +600,19 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **Two fixes found while testing:** (1) `AssignmentsList` crashed the page when an assignment appeared while it was open (a
   new one had no local score entry); it now falls back to the assignment's own values. This also fixes "Add an assignment".
   (2) The open course page keeps its own copy of scores, so after saving the page reloads on the Assignments tab to show them.
+
+### Paste your grades in setup, and screenshots (same branch)
+
+- **Setup, last screen:** a "Bring in your current scores" card sits under the file drop, open, with a course picker and the
+  same paste panel. It does not need a Canvas key. The Canvas-key block below it is now "Or have scores come in by
+  themselves". The Courses screen, Settings > School site, and the Moodle/Blackboard/Brightspace/Google guides now point to
+  pasting instead of "type scores in yourself". Saving there passes `quiet` so the setup screens are not redrawn.
+- **Screenshots:** "Upload a screenshot" (PNG, JPG or WebP, 5 MB) is in the same panel on the course page and in setup. Gemini
+  copies the table into tab-separated text (`read-grades-image.ts`), and the same reader, preview and save as a paste take
+  over, so there is one path to check. It costs one document read from the student's allowance, is refused for demo
+  visitors, and checks the real file type from its first bytes. The result comes back as text the student can see before
+  anything is saved; the saved scores are re-planned from that text, with no second read.
+- **Gemini change (small, backward-compatible):** `GenerateJsonRequest.fileMime` (default `application/pdf`) so the client can
+  send an image. A test checks both.
+- **When pictures are off** (no key, e.g. HOSTED_GEMINI_API_KEY not set yet on Fly): the button is hidden and a line says so;
+  paste still works. **The screenshot reader has not been run against the real Gemini API or a real Canvas screenshot.**

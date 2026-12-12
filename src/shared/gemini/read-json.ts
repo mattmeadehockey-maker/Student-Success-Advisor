@@ -10,6 +10,8 @@ export async function readJsonWithGemini<S extends z.ZodType>(opts: {
   client: GeminiClient;
   model: string;
   pdf?: Uint8Array;
+  /** What `pdf` holds when it is not a PDF (a screenshot): "image/png", "image/jpeg" or "image/webp". */
+  fileMime?: string;
   system: string;
   userText: string;
   schema: S;
@@ -22,7 +24,7 @@ export async function readJsonWithGemini<S extends z.ZodType>(opts: {
   timeoutMs?: number;
   fail: (message: string) => Error;
 }): Promise<z.infer<S>> {
-  const { client, model, pdf, system, userText, schema, maxOutputTokens, what, action, timeoutMs, fail } = opts;
+  const { client, model, pdf, fileMime, system, userText, schema, maxOutputTokens, what, action, timeoutMs, fail } = opts;
 
   // An answer that can't be read or doesn't fit the schema is usually a one-off, so ask once more before giving up.
   for (let attempt = 1; ; attempt++) {
@@ -33,6 +35,7 @@ export async function readJsonWithGemini<S extends z.ZodType>(opts: {
         system,
         userText,
         pdf,
+        fileMime,
         schema: toGeminiSchema(schema),
         maxOutputTokens,
         timeoutMs,

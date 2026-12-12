@@ -27,6 +27,8 @@ export interface GenerateJsonRequest {
   userText: string;
   /** The document to read; left out for text-only requests (plan wording, study steps). */
   pdf?: Uint8Array;
+  /** What `pdf` holds. Left out it is a PDF; a screenshot reader passes "image/png", "image/jpeg" or "image/webp". */
+  fileMime?: string;
   /** JSON Schema for the response (see toGeminiSchema). */
   schema: unknown;
   maxOutputTokens: number;
@@ -105,7 +107,7 @@ function createOnce(apiKey: string) {
             role: "user",
             parts: [
               ...(req.pdf
-                ? [{ inlineData: { mimeType: "application/pdf", data: Buffer.from(req.pdf).toString("base64") } }]
+                ? [{ inlineData: { mimeType: req.fileMime ?? "application/pdf", data: Buffer.from(req.pdf).toString("base64") } }]
                 : []),
               { text: req.userText },
             ],

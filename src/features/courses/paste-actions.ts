@@ -11,13 +11,19 @@ import { refresh, revalidatePath } from "next/cache";
 import { db } from "@/shared/db/client";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { assignments, courses, gradingCategories } from "@/shared/db/schema";
+import { isVisitorDemo } from "@/shared/data/demo-store";
+import { claimAi, geminiConfigured } from "@/shared/gemini/config";
+import { MAX_IMAGE_BYTES, sniffImage } from "./lib/grades-image";
 import { MAX_PASTE_CHARS, parseGradesPaste, planPaste, type PlanItem } from "./lib/paste-grades";
+import { GradesImageError, readGradesImage } from "./lib/read-grades-image";
 
 export interface PastePreview {
   ok: boolean;
   message: string;
   items: PlanItem[];
   skipped: number;
+  /** For a screenshot: the rows read from it, so saving re-plans from the same text and needs no second read. */
+  text?: string;
 }
 
 export interface PasteApplied {
@@ -77,7 +83,50 @@ export async function previewPastedGrades(courseId: string, text: string): Promi
   return { ok: true, message: "", items: result.items, skipped: result.parsed.skipped };
 }
 
-export async function applyPastedGrades(courseId: string, text: string, keys: string[]): Promise<PasteApplied> {
+/**
+ * A screenshot of the Grades page: read into rows with Gemini (one document read), then planned like a paste.
+ * Not for the demo, which has no allowance to spend. Nothing is saved here.
+ */
+export async function previewGradesPicture(courseId: string, formData: FormData): Promise<PastePreview> {
+  const fail = (message: string): PastePreview => ({ ok: false, message, items: [], skipped: 0 });
+  const student = await getCurrentStudent({ sandbox: true });
+  if (!student) return fail("You're not signed in.");
+  if (typeof courseId !== "string" || !courseId) return fail("Course not found.");
+  if (isVisitorDemo(student)) return fail("Pictures aren't read in the demo. Paste the text instead.");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return fail("That file is empty.");
+  if (file.size > MAX_IMAGE_BYTES) return fail("Pictures must be 5 MB or smaller.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = sniffImage(bytes);
+  if (!mime) return fail("Use a PNG, JPG or WebP picture.");
+  if (!planFor(student.id, courseId, "x")) return fail("Course not found.");
+  if (!geminiConfigured(student.id))
+    return fail("Reading pictures isn't switched on for your account yet. Paste the text instead.");
+  const claim = claimAi(student.id, "doc");
+  if (!claim.ok) return fail(claim.message);
+
+  let text: string;
+  try {
+    text = await readGradesImage(student.id, bytes, mime);
+  } catch (e) {
+    return fail(
+      e instanceof GradesImageError ? e.message : "Reading the picture failed. Try again, or paste the text.",
+    );
+  }
+  const result = planFor(student.id, courseId, text);
+  if (!result || !result.items.length)
+    return fail(
+      "No scores found in that picture. Capture the table with the scores showing, or paste the text instead.",
+    );
+  return { ok: true, message: "", items: result.items, skipped: result.parsed.skipped, text };
+}
+
+export async function applyPastedGrades(
+  courseId: string,
+  text: string,
+  keys: string[],
+  quiet = false,
+): Promise<PasteApplied> {
   const student = await getCurrentStudent({ sandbox: true });
   if (!student) return { ok: false, message: "You're not signed in." };
   const bad = checkInput(courseId, text);
@@ -126,8 +175,11 @@ export async function applyPastedGrades(courseId: string, text: string, keys: st
       }
     }
   });
-  revalidatePath("/", "layout");
-  refresh();
+  // The setup screens keep their own state and would be redrawn by a refresh; they pass quiet.
+  if (!quiet) {
+    revalidatePath("/", "layout");
+    refresh();
+  }
 
   const parts = [
     filled && `${filled} score${filled === 1 ? "" : "s"} saved`,

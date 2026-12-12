@@ -144,8 +144,8 @@ export function CanvasConnectionForm({ view }: { view: CanvasConnectionView }) {
           <summary className="cursor-pointer text-sm font-medium">Bring in your scores too (optional)</summary>
           <div className="mt-3 space-y-4">
             <p className="text-xs text-muted-foreground">
-              About two minutes. Without it you type scores in yourself. Some schools switch this off; if you can&apos;t
-              find the button, skip it.
+              About two minutes. Without it, paste your Grades page or upload a screenshot of it on a course&apos;s
+              Assignments tab. Some schools switch this off; if you can&apos;t find the button, skip it.
             </p>
             <CanvasKeySteps />
             <Field

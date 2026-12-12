@@ -19,6 +19,7 @@ import {
   type SetupCourses,
 } from "@/features/home/onboarding-actions";
 import { SETUP_STEPS } from "@/features/home/lib/setup-steps";
+import { SetupScores } from "./setup-scores";
 import { cn } from "@/shared/lib/utils";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -566,7 +567,7 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
     <div className="space-y-5">
       <Heading
         title="Add your courses"
-        sub="One at a time. You can type in grades as you get them, or add a syllabus on the next screen."
+        sub="One at a time. On the next screen you can bring in your current scores and add your syllabi."
       />
       <form
         ref={formRef}
@@ -648,6 +649,7 @@ function YourFiles({
           instead.
         </p>
       )}
+      <SetupScores pictures={aiReady} />
       {canvas && <ScoresBlock connected={scoresConnected} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button type="button" size="lg" onClick={onFinish} disabled={busy}>
@@ -894,9 +896,9 @@ function ScoresBlock({ connected }: { connected: boolean }) {
     <details className="group rounded-xl border bg-card p-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
         <span>
-          <span className="block font-medium">Bring in your scores too</span>
+          <span className="block font-medium">Or have scores come in by themselves</span>
           <span className="block text-xs text-muted-foreground">
-            Canvas only · optional · about 2 minutes. Without it you type scores in yourself.
+            Canvas only · optional · about 2 minutes. With a Canvas key you don&apos;t paste again when new scores post.
           </span>
         </span>
         <span className="text-xl text-primary group-open:hidden" aria-hidden>
