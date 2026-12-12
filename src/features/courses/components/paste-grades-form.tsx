@@ -4,7 +4,6 @@ import { Check, ClipboardPaste, ImageUp, Loader2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Button, buttonVariants } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
 import {
   applyPastedGrades,
   previewPastedGrades,
@@ -94,9 +93,8 @@ function Steps({ active }: { active: number }) {
 }
 
 /**
- * The grades panel for one course: two big choices, screenshots of the Grades page (dropped, chosen, pasted with Ctrl+V
- * or from the clipboard button) or its copied text. A long page needs several screenshots; their rows are combined and
- * previewed once. Nothing is saved until the student ticks rows and saves. In the setup screens the page must not
+ * The grades panel for one course: screenshots of the Grades page (dropped, chosen, pasted with Ctrl+V or from the
+ * clipboard button). A long page needs several screenshots; their rows are combined and previewed once. Nothing is saved until the student ticks rows and saves. In the setup screens the page must not
  * reload, so they pass `inSetup`.
  */
 export function PasteGradesPanel({
@@ -118,7 +116,6 @@ export function PasteGradesPanel({
   const chain = useRef<Promise<void>>(Promise.resolve());
   const nextId = useRef(1);
   const [text, setText] = useState("");
-  const [showText, setShowText] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [pics, setPics] = useState<Picture[]>([]);
   const [matching, setMatching] = useState(false);
@@ -153,7 +150,6 @@ export function PasteGradesPanel({
 
   const reset = () => {
     setText("");
-    setShowText(false);
     setPics([]);
     setPreview(null);
     setTicked(new Set());
@@ -187,7 +183,7 @@ export function PasteGradesPanel({
             : { status: "failed", message: r.message },
         );
       } catch {
-        patch(pic.id, { status: "failed", message: "Reading the picture failed. Try again, or paste the text." });
+        patch(pic.id, { status: "failed", message: "Reading the picture failed. Try again." });
       }
     });
   };
@@ -228,7 +224,7 @@ export function PasteGradesPanel({
     added.forEach((a) => readOne(a.pic, a.file));
   };
 
-  // Ctrl+V of a picture anywhere on the page while this panel is showing; pasted text still goes into the text box.
+  // Ctrl+V of a picture anywhere on the page while this panel is showing;
   const addRef = useRef(addPictures);
   useEffect(() => {
     addRef.current = addPictures;
@@ -266,15 +262,6 @@ export function PasteGradesPanel({
       );
     }
   };
-
-  const readText = () =>
-    start(async () => {
-      setDone(null);
-      setProblem(null);
-      setMatching(true);
-      show(await previewPastedGrades(courseId, text), text);
-      setMatching(false);
-    });
 
   const checkPictures = () =>
     start(async () => {
@@ -325,9 +312,9 @@ export function PasteGradesPanel({
       {!preview && pics.length === 0 && (
         <>
           <p className="text-sm text-muted-foreground">
-            Open this course in Canvas (or your course site) and go to Grades. Then pick one:
+            Open this course in Canvas (or your course site) and go to Grades. Then add a screenshot of the scores:
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <label
               onDragOver={(e) => {
                 e.preventDefault();
@@ -360,7 +347,7 @@ export function PasteGradesPanel({
               <span className="text-xs text-muted-foreground">
                 {canRead
                   ? "Drop it here, click to choose one, or just press Ctrl+V to paste a picture. PNG, JPG or WebP."
-                  : "Screenshots are being switched on. Paste your grades for now."}
+                  : "Screenshots are being switched on for this site. Check back soon."}
               </span>
               <input
                 ref={fileInput}
@@ -376,22 +363,6 @@ export function PasteGradesPanel({
                 }}
               />
             </label>
-            <button
-              type="button"
-              aria-expanded={showText}
-              aria-controls={`${id}-paste-box`}
-              onClick={() => setShowText((v) => !v)}
-              className={cn(
-                "flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-4 py-5 text-center text-sm hover:bg-accent",
-                showText ? "border-primary bg-accent/50" : "border-border bg-card",
-              )}
-            >
-              <ClipboardPaste className="size-7 text-primary" aria-hidden />
-              <span className="font-medium">Paste your grades</span>
-              <span className="text-xs text-muted-foreground">
-                Select everything on the Grades page (Ctrl+A, or Cmd+A on a Mac), copy it, and paste it here.
-              </span>
-            </button>
           </div>
           {canRead && (
             <div className="space-y-2 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
@@ -410,32 +381,6 @@ export function PasteGradesPanel({
               <Button type="button" size="sm" variant="outline" onClick={pasteFromClipboard} disabled={busy}>
                 <ClipboardPaste className="size-4" aria-hidden /> Paste from clipboard
               </Button>
-            </div>
-          )}
-          {showText && (
-            <div id={`${id}-paste-box`} className="grid gap-2">
-              <Label htmlFor={`${id}-paste`} className="text-xs">
-                Your copied Grades page
-              </Label>
-              <textarea
-                id={`${id}-paste`}
-                value={text}
-                onChange={(e) => {
-                  setText(e.target.value);
-                  setProblem(null);
-                }}
-                rows={5}
-                maxLength={200_000}
-                spellCheck={false}
-                autoFocus
-                className="border-input bg-background focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 font-mono text-xs outline-none focus-visible:ring-2"
-              />
-              <div>
-                <Button type="button" size="sm" onClick={readText} disabled={busy || !text.trim()}>
-                  {matching ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                  {matching ? "Reading…" : "Check what it found"}
-                </Button>
-              </div>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
@@ -593,7 +538,7 @@ export function PasteGradesForm({ courseId, defaultOpen = false }: { courseId: s
   return (
     <details className="mt-3 rounded-md border border-dashed" open={defaultOpen || undefined}>
       <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-sm font-medium text-primary">
-        <ClipboardPaste className="size-4" aria-hidden /> Add your current grades: upload a screenshot or paste
+        <ClipboardPaste className="size-4" aria-hidden /> Add your current grades: upload a screenshot
       </summary>
       <div className="border-t p-3">
         <PasteGradesPanel courseId={courseId} />

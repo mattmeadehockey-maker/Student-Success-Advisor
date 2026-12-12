@@ -683,3 +683,8 @@ them copy the course site's Grades page and paste it, so they type nothing.
   "Assignment(s)" or "Total" line is skipped.
 - **Progress:** per picture, Uploading / Reading the rows / Matching steps with seconds elapsed. **Paste:** Ctrl+V works anywhere while
   the panel shows, plus a "Paste from clipboard" button. Big pictures are shrunk in the browser first (`prepareImage`).
+
+## Paste option removed (Dec 2026)
+- The "Paste your grades" tile and text box are gone from the grades panel: screenshots are the one way in (several per course).
+  The paste reader (`parseGradesPaste`, `planPaste`, `previewPastedGrades`, `applyPastedGrades`) stays, since the screenshot reader
+  feeds it. Consequence: no way in when no Gemini key is set, and the demo can't try it (pictures are refused there).

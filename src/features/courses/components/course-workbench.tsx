@@ -366,7 +366,7 @@ export function CourseWorkbench({
                     setTab("assignments");
                   }}
                 >
-                  Add your scores: upload a screenshot or paste
+                  Add your scores: upload a screenshot
                 </button>
               </p>
             )}
