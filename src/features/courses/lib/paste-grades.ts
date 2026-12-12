@@ -34,7 +34,7 @@ const BARE_NUMBER = new RegExp(`^${NUM}$`);
 const HEADER_WORDS = new Set(["name", "due", "submitted", "status", "score", "out of", "assignment", "points"]);
 /** Lines the page adds around the table; none of them is an assignment. */
 const NOISE =
-  /^(total|final grade|course grade|assignments?|calculate based on graded assignments only|show all details|arrange by|print grades|grades for\b|click to test a different score|\d+(\.\d+)?\s*%)/i;
+  /^(?:(?:total|assignments?):?$|final grade|course grade|calculate based on graded assignments only|show all details|arrange by|print grades|grades for\b|click to test a different score|\d+(\.\d+)?\s*%)/i;
 
 const clean = (s: string) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 const num = (s: string) => Number(s.replace(/,/g, ""));
@@ -299,4 +299,26 @@ export function planPaste(
     }
   }
   return plan;
+}
+
+/**
+ * The text of several screenshots of one Grades page (scrolled, so they may overlap) as one paste. A line already seen
+ * in an earlier picture is left out; identical lines inside one picture are kept, since two real rows can match.
+ */
+export function mergePictureTexts(texts: string[]): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const text of texts) {
+    const here = new Set<string>();
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const key = line.replace(/\s+/g, " ").toLowerCase();
+      if (seen.has(key)) continue;
+      here.add(key);
+      out.push(line);
+    }
+    here.forEach((k) => seen.add(k));
+  }
+  return out.join("\n");
 }

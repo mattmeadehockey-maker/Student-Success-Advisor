@@ -153,3 +153,10 @@ describe("planPaste", () => {
     expect(plan.find((p) => p.title === "Midterm Exam")).toMatchObject({ kind: "excused", assignmentId: "m" });
   });
 });
+
+describe("titles that start like a heading", () => {
+  it("keeps 'Assignment 3', but still skips the lone 'Assignments' group heading and the Total row", () => {
+    const parsed = parseGradesPaste("Assignments\nAssignment 3\t18\t20\nTotal\t85%\nTotal Eclipse Essay\t9\t10");
+    expect(parsed.rows.map((r) => r.title)).toEqual(["Assignment 3", "Total Eclipse Essay"]);
+  });
+});

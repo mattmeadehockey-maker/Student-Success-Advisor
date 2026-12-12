@@ -11,13 +11,30 @@ import { createGeminiClient } from "@/shared/gemini/client";
 import { resolveGemini } from "@/shared/gemini/config";
 import { readJsonWithGemini } from "@/shared/gemini/read-json";
 import { withAiScope } from "@/shared/gemini/usage-scope";
-import { GRADES_IMAGE_SYSTEM, type ImageMime } from "./grades-image";
+import { GRADES_IMAGE_SYSTEM, rowsToText, type ImageMime } from "./grades-image";
 
 export class GradesImageError extends Error {}
 
-const Schema = z.object({ text: z.string() });
+const Schema = z.object({
+  rows: z.array(
+    z.object({
+      name: z.string(),
+      score: z.number().nullable(),
+      outOf: z.number().nullable(),
+      excused: z.boolean(),
+    }),
+  ),
+});
 
-export async function readGradesImage(studentId: string, image: Uint8Array, mime: ImageMime): Promise<string> {
+export interface PictureRead {
+  /** The rows as tab-separated text, ready for the paste reader. */
+  text: string;
+  rows: number;
+  /** Rows the reader saw but that had no name or no points possible. */
+  dropped: number;
+}
+
+export async function readGradesImage(studentId: string, image: Uint8Array, mime: ImageMime): Promise<PictureRead> {
   const { apiKey, docModel, docFallbackModel } = resolveGemini(studentId);
   if (!apiKey) throw new GradesImageError("Reading pictures isn't switched on for your account yet.");
   const out = await withAiScope({ studentId, feature: "doc" }, () =>
@@ -27,12 +44,13 @@ export async function readGradesImage(studentId: string, image: Uint8Array, mime
       pdf: image,
       fileMime: mime,
       system: GRADES_IMAGE_SYSTEM,
-      userText: "Copy the assignment rows from this Grades page.",
+      userText: "List every assignment row in this Grades page screenshot.",
       schema: Schema,
-      maxOutputTokens: 8_000,
+      maxOutputTokens: 16_000,
       what: "the picture",
       fail: (m) => new GradesImageError(m),
     }),
   );
-  return out.text.trim().slice(0, 50_000);
+  const { text, kept, dropped } = rowsToText(out.rows.slice(0, 300));
+  return { text, rows: kept, dropped };
 }

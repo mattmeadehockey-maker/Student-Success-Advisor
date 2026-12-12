@@ -22,8 +22,6 @@ export interface PastePreview {
   message: string;
   items: PlanItem[];
   skipped: number;
-  /** For a screenshot: the rows read from it, so saving re-plans from the same text and needs no second read. */
-  text?: string;
 }
 
 export interface PasteApplied {
@@ -83,12 +81,23 @@ export async function previewPastedGrades(courseId: string, text: string): Promi
   return { ok: true, message: "", items: result.items, skipped: result.parsed.skipped };
 }
 
+export interface PictureResult {
+  ok: boolean;
+  message: string;
+  /** The rows read from this picture as tab-separated text; the panel combines several and previews once. */
+  text: string;
+  rows: number;
+  /** Rows seen but left out for lacking a name or points possible. */
+  dropped: number;
+}
+
 /**
- * A screenshot of the Grades page: read into rows with Gemini (one document read), then planned like a paste.
- * Not for the demo, which has no allowance to spend. Nothing is saved here.
+ * One screenshot of the Grades page, read into rows with Gemini (one document read). It saves nothing and plans
+ * nothing: the panel collects the rows of every screenshot of the page and previews them together with
+ * `previewPastedGrades`. Not for the demo, which has no allowance to spend.
  */
-export async function previewGradesPicture(courseId: string, formData: FormData): Promise<PastePreview> {
-  const fail = (message: string): PastePreview => ({ ok: false, message, items: [], skipped: 0 });
+export async function readGradesPicture(courseId: string, formData: FormData): Promise<PictureResult> {
+  const fail = (message: string): PictureResult => ({ ok: false, message, text: "", rows: 0, dropped: 0 });
   const student = await getCurrentStudent({ sandbox: true });
   if (!student) return fail("You're not signed in.");
   if (typeof courseId !== "string" || !courseId) return fail("Course not found.");
@@ -105,20 +114,18 @@ export async function previewGradesPicture(courseId: string, formData: FormData)
   const claim = claimAi(student.id, "doc");
   if (!claim.ok) return fail(claim.message);
 
-  let text: string;
   try {
-    text = await readGradesImage(student.id, bytes, mime);
+    const read = await readGradesImage(student.id, bytes, mime);
+    if (read.rows === 0)
+      return fail(
+        "No scores found in that picture. Capture the table with the scores showing, or paste the text instead.",
+      );
+    return { ok: true, message: "", text: read.text, rows: read.rows, dropped: read.dropped };
   } catch (e) {
     return fail(
       e instanceof GradesImageError ? e.message : "Reading the picture failed. Try again, or paste the text.",
     );
   }
-  const result = planFor(student.id, courseId, text);
-  if (!result || !result.items.length)
-    return fail(
-      "No scores found in that picture. Capture the table with the scores showing, or paste the text instead.",
-    );
-  return { ok: true, message: "", items: result.items, skipped: result.parsed.skipped, text };
 }
 
 export async function applyPastedGrades(
