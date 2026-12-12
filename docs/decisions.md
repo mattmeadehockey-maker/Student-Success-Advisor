@@ -614,8 +614,9 @@ them copy the course site's Grades page and paste it, so they type nothing.
   anything is saved; the saved scores are re-planned from that text, with no second read.
 - **Gemini change (small, backward-compatible):** `GenerateJsonRequest.fileMime` (default `application/pdf`) so the client can
   send an image. A test checks both.
-- **When pictures are off** (no key, e.g. HOSTED_GEMINI_API_KEY not set yet on Fly): the button is hidden and a line says so;
-  paste still works. **The screenshot reader has not been run against the real Gemini API or a real Canvas screenshot.**
+- **When pictures are off** (no key at all, e.g. a self-hosted copy): the screenshot tile is greyed with a line saying so;
+  paste still works. The live site has an admin-chosen site key (`conn:gemini` in `site_settings`), so screenshots work there with
+  the same key and allowance as PDFs; no `HOSTED_GEMINI_API_KEY` secret is needed. **The screenshot reader has not been run against the real Gemini API or a real Canvas screenshot.**
 
 ## Demo "first minute" (branch demo-first-minute, Dec 2026)
 
@@ -660,3 +661,13 @@ them copy the course site's Grades page and paste it, so they type nothing.
   `deleteStaleVisitorDemos`, which removes visitor demos older than 24 hours; a new test removes 60 at once.
   Worst case from one connection is 60 an hour for a day, about 1,440 sample students at once, each a few hundred
   rows. Fine for the volume. If bots ever do this, lower the number or add a global cap.
+
+## Screenshot-first "Your current grades" (branch grade-screenshots, Dec 2026)
+- **Setup is 5 steps** (About you, School site, Courses, **Your grades**, Your files). `SETUP_DONE` is 6. Migration 0064 moves
+  accounts that finished the old setup (stored 5) to 6 so they don't get a "Finish setup" bar. Old step 4 lands on the new
+  grades step.
+- **Two big tiles** in `PasteGradesPanel`: upload a screenshot (drop, click, or Ctrl+V a picture; marked "Easiest") and paste text.
+  `ScoresByCourse` does one course at a time with "Do the next course" and an "N of M courses have scores" line.
+- **Pointers:** Advisor home card (only while no course has a score; "Not now" hides it 7 days, kept in localStorage), course
+  page (`?grades=1` opens the box; Outlook note when no scores), Files page card, welcome page and demo guide lines.
+- Not run against real Gemini; verify once live with a real screenshot.
