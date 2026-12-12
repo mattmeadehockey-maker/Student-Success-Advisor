@@ -54,16 +54,18 @@ export function AssignmentsList({
   timeZone: string;
   onSave: (a: AssignmentRow, next: RowState) => void;
 }) {
-  const upcomingCount = assignments.filter((a) => isUpcoming(rows[a.id])).length;
+  // An assignment added while the page is open (pasted grades, Add an assignment) has no entry yet: use its own values.
+  const rowOf = (a: AssignmentRow): RowState => rows[a.id] ?? { score: a.score, status: a.status };
+  const upcomingCount = assignments.filter((a) => isUpcoming(rowOf(a))).length;
   const [filter, setFilter] = useState<Filter>(upcomingCount > 0 ? "upcoming" : "graded");
   const [open, setOpen] = useState<string | null>(null);
 
   const due = (a: AssignmentRow) => a.dueAt?.getTime() ?? Number.POSITIVE_INFINITY;
   const shown =
     filter === "upcoming"
-      ? assignments.filter((a) => isUpcoming(rows[a.id])).sort((a, b) => due(a) - due(b))
+      ? assignments.filter((a) => isUpcoming(rowOf(a))).sort((a, b) => due(a) - due(b))
       : filter === "graded"
-        ? assignments.filter((a) => !isUpcoming(rows[a.id])).sort((a, b) => due(b) - due(a))
+        ? assignments.filter((a) => !isUpcoming(rowOf(a))).sort((a, b) => due(b) - due(a))
         : [...assignments].sort((a, b) => due(a) - due(b));
 
   const chips: { id: Filter; label: string; count: number }[] = [
@@ -104,7 +106,7 @@ export function AssignmentsList({
           </li>
         )}
         {shown.map((a) => {
-          const r = rows[a.id];
+          const r = rowOf(a);
           const pct = r.score !== null && a.pointsPossible > 0 ? (r.score / a.pointsPossible) * 100 : null;
           const isOpen = open === a.id;
           const state = saveState[a.id];

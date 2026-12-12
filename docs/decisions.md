@@ -573,3 +573,30 @@ ignores Pass / Fail rows (it talks about letters).
 - Two images swapped by the `dark` class (not inline currentColor) so the SVG files stay untouched.
 - The remaining cap icons (Babson feature card, demo card) were not logos; replaced with Award and UserRound so no cap is left.
 - Emails and the share image use the 192px PNG icon (SVG is unreliable in email and in the image renderer), with the name as real text.
+
+## Paste your grades (branch grade-paste, Dec 2026)
+
+Why: the calendar link brings in due dates but no scores, and most students can't or won't make a Canvas key. This lets
+them copy the course site's Grades page and paste it, so they type nothing.
+
+- **Where:** course page, Assignments tab, a "Paste your grades" box above "Add an assignment". Settings > School site now
+  points to it.
+- **No AI, no limit:** a plain-code reader (`features/courses/lib/paste-grades.ts`) turns the text into rows. It accepts
+  three shapes because the copied text depends on the browser: tab-separated rows, "18 / 20" or "18 out of 20" on one line,
+  and the stacked layout with one cell per line. A line it can't read is counted and shown, never guessed. **Not yet tried
+  against a real copy of a Canvas Grades page**; add real pastes to `paste-grades.test.ts` when we have them.
+- **Preview first:** "Check what it found" changes nothing. The student ticks rows and saves. The save re-reads the paste on
+  the server and applies only the ticked keys, so the browser never sends scores to be trusted.
+- **Matching:** same words ignoring case and punctuation, then one assignment that holds the other as whole words (so
+  "Quiz 1" never matches "Quiz 10"). A real match wins over a category of the same name ("Final Exam"); an unmatched row named
+  like a category or "Total" is a group total and is left out.
+- **What starts ticked:** a score for an empty assignment, excused work, and new graded work. Not ticked: a score that
+  differs from one already saved (the student's own edit wins, as in the Canvas sync), and work with no score yet. Not
+  allowed: a row whose points differ from the course's points (scoring against the wrong total gives the wrong percent).
+  Excused sets the status only.
+- **New assignments** are filed with `suggestCategory` and saved with source "manual". The syllabus still decides
+  categories, weights and drops.
+- **Missing and late are not read.** Canvas shows them but counts them by each teacher's policy; guessing would change grades.
+- **Two fixes found while testing:** (1) `AssignmentsList` crashed the page when an assignment appeared while it was open (a
+  new one had no local score entry); it now falls back to the assignment's own values. This also fixes "Add an assignment".
+  (2) The open course page keeps its own copy of scores, so after saving the page reloads on the Assignments tab to show them.

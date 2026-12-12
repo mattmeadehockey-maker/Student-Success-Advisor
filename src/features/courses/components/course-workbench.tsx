@@ -18,6 +18,7 @@ import { GradeChart } from "@/features/courses/components/grade-chart";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { AddAssignmentForm } from "./add-assignment-form";
+import { PasteGradesForm } from "./paste-grades-form";
 import { AssignmentsList, type RowState, type SaveState } from "./assignments-list";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { ScrollArea } from "@/shared/ui/scroll-area";
@@ -664,6 +665,7 @@ export function CourseWorkbench({
             timeZone={timeZone}
             onSave={save}
           />
+          <PasteGradesForm courseId={courseId} />
           <AddAssignmentForm courseId={courseId} categories={categories} />
         </TabsContent>
       </Tabs>
