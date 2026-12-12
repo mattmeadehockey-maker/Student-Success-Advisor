@@ -18,9 +18,8 @@ import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { courses } from "@/shared/db/schema";
-import { eq } from "drizzle-orm";
-import { DemoGuide, TourButton, type TourStop } from "@/features/demo/components/demo-guide";
+import { DemoGuide, TourButton } from "@/features/demo/components/demo-guide";
+import { loadIntro } from "@/features/demo/data/intro";
 import { hiddenKeys } from "@/shared/warnings/store";
 import { hasAnyFile } from "@/features/files/store";
 import { getNotifications } from "@/features/notifications/server";
@@ -81,57 +80,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The demo's guide card and sign-up offer, for a demo of the sample student (not the empty new-account view). */
+/** The demo's first-minute intro and sign-up offer, for a demo of the sample student (not the empty new-account view). */
 async function DemoGuideSlot() {
   const peeking = await isPeekingDemo();
   if (!peeking && !(await isVisitorDemoActive())) return null;
   const student = peeking ? await peekDemoStudent() : await visitorDemoStudent();
   if (!student) return null;
-  const rows = db.select().from(courses).where(eq(courses.studentId, student.id)).all();
   const isNew = student.onboardingDoneAt == null;
-  const chem = rows.find((c) => c.code.startsWith("CHEM")) ?? rows[0];
-  const stops: TourStop[] = [
-    {
-      href: "/",
-      title: "Ask the Advisor",
-      body: "Tap a suggested question, or type your own. It answers from the grades here, with real numbers.",
-    },
-    {
-      href: "/files",
-      title: "Files: teach your Advisor",
-      body: "Drop syllabi, your transcript and school policies in one place. They are read for you, and the Advisor answers from them.",
-    },
-    ...(chem
-      ? [
-          {
-            href: `/courses/${chem.id}`,
-            title: `${chem.code}: start here`,
-            body: "This course is close to slipping. The What-if panel shows what you would need on the final.",
-          },
-        ]
-      : []),
-    {
-      href: "/gradebook?tab=gpa",
-      title: "Your GPA, with your goals",
-      body: "See where your GPA could end this semester, and what each course's goal does to it.",
-    },
-    {
-      href: "/calendar",
-      title: "Every due date in one list",
-      body: "What is coming, and what is already done, week by week.",
-    },
-    {
-      href: "/demo/syllabus-sample",
-      title: "Syllabus, read for you",
-      body: "Upload a syllabus and it finds the weights, drop rules and exam dates. This is what you would check.",
-    },
-    {
-      href: "/",
-      title: "Make it yours",
-      body: "Connect your own course site in about two minutes and this is all your real data. Free.",
-    },
-  ];
-  return <DemoGuide stops={stops} signedIn={peeking} autoStart={!isNew} />;
+  // The intro is only for the sample student; the brand-new-account view gets just the "like how that works" offer.
+  // A problem gathering it must never break the demo, so the page simply goes without the intro.
+  const intro = isNew ? null : await loadIntro(student).catch(() => null);
+  return <DemoGuide intro={intro} signedIn={peeking} autoStart={!isNew} />;
 }
 
 /** A strip across the top while demo mode is on, with the button that leaves it. */
