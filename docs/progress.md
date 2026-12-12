@@ -1,24 +1,33 @@
-# Progress: new logo (branch logo-swap)
+# Progress: demo first minute (branch demo-first-minute)
 
-## Old logo, found before changing anything
-- lucide `GraduationCap` in: `src/shared/app-shell/nav.tsx` (sidebar brand, mobile header logo), `src/app/(auth)/layout.tsx` (sign-in/sign-up),
-  `src/app/(public)/landing.tsx` (/welcome and /babson header), `src/app/(public)/advisor-preview.tsx` (laptop picture on /welcome),
-  `src/app/(public)/babson/page.tsx` (a feature icon, not the logo), `src/app/(app)/preview/page.tsx` (demo card icon, not the logo).
-- `src/app/icon.png`, `src/app/apple-icon.png`, `src/app/favicon.ico`, `public/icons/icon-192.png`, `public/icons/icon-512.png` (tab, iPhone, manifest; `public/sw.js` uses icon-192 for notifications).
-- `src/app/share-image.tsx`: a plain "S" circle in the social share image (used by opengraph-image and twitter-image).
-- `src/shared/email/templates.ts`: name as text only, no picture.
-- Nothing baked into an image that could not be regenerated.
+Status: all four phases built and checked in the browser on a copy of the demo database. Not pushed, not deployed.
 
-## Files changed
-- New: `src/shared/brand/logo.tsx` (Logo component), `public/brand/mark-light.svg`, `mark-dark.svg`, `mark-currentcolor.svg` (unused for now), `src/app/icon.svg`.
-- Replaced: `src/app/favicon.ico`, `src/app/apple-icon.png`, `public/icons/icon-192.png`, `public/icons/icon-512.png`. Removed: `src/app/icon.png`.
-- Edited: nav.tsx, (auth)/layout.tsx, landing.tsx, advisor-preview.tsx, share-image.tsx, email/templates.ts; babson/page.tsx and (app)/preview/page.tsx (cap icon swapped for Award / UserRound).
-- Not used: the horizontal logo SVGs (real text is used in the app; emails and the share image use the 192px PNG icon + real text).
+## Commits
+1. Pure hook-sentence function and tests (reachable, safe, out of reach, fallback to the worst course).
+2. and 3. The four-step intro in `src/features/demo/components/demo-guide.tsx`, data in
+   `src/features/demo/data/intro.ts`, wired into `DemoGuideSlot` in `src/app/(app)/layout.tsx`. Old seven stops
+   removed. (Phases 2 and 3 landed in one commit: the intro was not worth showing without the slider and the answer.)
+4. `DEMO_STARTS` 6 to 60 an hour, a cleanup test, the demo bar's sign-up link, docs.
 
-## Browser steps (demo database, dev-demo on port 3100)
-1. /welcome light: new A mark in the header and in the laptop picture. Toggling the `dark` class swaps both to mark-dark.svg.
-2. /babson, /login, /signup, /demo HTML: new mark present, no graduation-cap icon.
-3. In-app header (via /demo) in dark theme shows the dark mark.
-4. Head links: icon.svg, favicon.ico, apple-icon.png all return 200; manifest lists the new 192/512 icons; /opengraph-image returns 200.
-5. tsc, eslint and vitest (1315 tests) pass.
-6. A hard refresh is still the owner's check: browsers cache favicons for a long time (file names carry a hash, so the new one should load).
+Checks: tsc, eslint and vitest pass (160+ files).
+
+## Browser steps (dev server on port 3300, copy of data/demo.db)
+1. 375px, /demo: intro starts on step 1 by itself; the sentence is about CHEM 201 and matches the course page
+   ("A B+ is out of reach in CHEM 201. A B needs 95% on Final Exam.").
+2. Step 2: Home and End keys on the slider: 0% gives 59.3% F, GPA 2.50; 100% gives 84.3% B, GPA 3.36. The course
+   page's What-if gives 84.3% (B) for 100%. Same numbers announced in an `aria-live` region, rule note shown.
+3. Step 3: tap the question: the sample answer shows at once with the "sample answer" line, fits the screen.
+4. Step 4: Create an account links to `/signup?ref=demo`. Look around closes it and stays on `/`. Reload: it does not
+   return. The Guide button brings it back.
+5. 1280px: same steps; the card is 560px wide and centred.
+6. "Brand-new account": no intro and no Guide button.
+7. Signed in, /demo?peek=1: step 4 says "This is a sample." with "Back to my account" (`/demo/exit`).
+8. /demo opened 8 times in a row without cookies: all 303, no "Too many demos".
+9. Admin counts: a second test account that came through `/signup?ref=demo` stored `signup_ref = demo`.
+   (The first account on an empty database stores none: it is the set-up account.) Dev mode prints emails, nothing
+   was sent.
+
+## Not checked
+- Dark mode and the 44px thumb were looked at only in the phone-sized screenshots, not measured in code (the CSS asks
+  for 44px). Safari and real touch were not tried.
+- Reduced motion: the intro has no animation at all, so there is nothing to switch off.

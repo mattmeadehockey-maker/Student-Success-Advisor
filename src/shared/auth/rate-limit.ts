@@ -29,8 +29,11 @@ export const VISITS: Limit = { name: "visit", max: 120, windowMs: 60 * 60_000 };
 export const FEED_FETCHES: Limit = { name: "feed", max: 60, windowMs: 60 * 60_000 };
 export const FEED_GUESSES: Limit = { name: "feed-guess", max: 30, windowMs: 15 * 60_000 };
 
-/** New demos opened from /demo by one address. Each one seeds a student, so this keeps bots from filling the database. */
-export const DEMO_STARTS: Limit = { name: "demo", max: 6, windowMs: 60 * 60_000 };
+/**
+ * New demos opened from /demo by one address. Each one seeds a student, so this keeps bots from filling the database.
+ * 60 an hour, because a whole campus can sit behind one address; the hourly cleanup removes demos after a day.
+ */
+export const DEMO_STARTS: Limit = { name: "demo", max: 60, windowMs: 60 * 60_000 };
 
 /** "Send the link again" for one account: once a minute, and a few times an hour. */
 export const VERIFY_RESEND_MINUTE: Limit = { name: "verify-minute", max: 1, windowMs: 60_000 };

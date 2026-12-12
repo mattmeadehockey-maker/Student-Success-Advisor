@@ -616,3 +616,47 @@ them copy the course site's Grades page and paste it, so they type nothing.
   send an image. A test checks both.
 - **When pictures are off** (no key, e.g. HOSTED_GEMINI_API_KEY not set yet on Fly): the button is hidden and a line says so;
   paste still works. **The screenshot reader has not been run against the real Gemini API or a real Canvas screenshot.**
+
+## Demo "first minute" (branch demo-first-minute, Dec 2026)
+
+- **Three steps and a sign-up replace the seven-stop tour.** The old stops and their copy are deleted, not hidden. The
+  intro is a card in the page (not a pop-up), a centred card up to 560px wide, one screen per step on a 375px phone.
+- **No new maths.** The hook sentence (`src/features/demo/lib/hook.ts`) is built from `neededForGoal`, `minPercentFor`
+  and `currentGrade`, the functions behind the course page's "What do I need on…" box. The slider's grade is
+  `compareScenario(...).after`, the course page's What-if grade. The GPA is `whatIfGpa`, the GPA tab's "Try different
+  letters", with the other courses at their likely letter and CHEM 201 at the slider's letter. So at the same score
+  the intro and the course page show the same grade (checked: 100% on the final gives 84.3%, B, on both).
+- **The slider and the hook are two different questions, as on the course page.** The hook ("A B needs 95%") holds
+  the other open scores at the student's usual; the slider's grade leaves ungraded work out. Same as the course page's
+  "What do I need" box next to its What-if panel, so they were not forced to agree.
+- **The starting GPA (3.17) is not the Gradebook's "Semester GPA 3.24".** The slider's GPA starts from each course's
+  likely letter, like the GPA tab's letter what-if, not from today's letters.
+- **The hook handles three cases.** Reachable ("You need X% on Final Exam to keep a B+ in CHEM 201."), safe ("You're
+  on track for a B+ … Even 0% on Final Exam still keeps it.") and out of reach ("A B+ is out of reach … A B needs
+  X%."; the next letter down that is still possible, else the best case). It says "on Final Exam", the same way the course
+  page does, with the percent rounded up to a tenth. "Here's your cushion" was not used: showing a cushion would need
+  a new figure, and the course page's own wording for this case is "even with 0%". CHEM is picked by code prefix; if
+  there is none, the course with the worst goal status. A course with no goal, a Pass goal or nothing left to score
+  is skipped. The sample dates move, so today the sample is out of reach (B needs 95%); the tests cover all three.
+- **The engine does not model "the final replaces your lowest midterm".** The course page lists it as "1 grading
+  rule not modeled" and says the grades ignore it. The slider shows exactly what the What-if panel shows, and carries
+  the same note under it (rule text from the course's own rule list). The rule is not modelled in this task.
+  Modelling it later means changing `computeGrade` and the course page together, then this intro follows.
+- **Step 3 never reaches Gemini.** The sample answer is worked out on the server by `demoAnswer` while the intro is
+  loaded and handed to the browser; tapping shows it. No request, no AI limit, no saved chat, whatever key is set.
+  "What should I focus on this week?" lands in the `this week` branch of `demoAnswer` (next due dates).
+- **Who sees it.** Only the sample-student demo (not "Brand-new account", not the admin's demo mode). A signed-in
+  student peeking at the demo sees "Back to my account" and "This is a sample." instead of the sign-up card.
+- **Shows once per browser, marked done when it starts.** New key `ssa_demo_intro_done` in localStorage, so the old
+  `ssa_tour_done` doesn't hide it. It is marked at the start, not the end, so a reload mid-way doesn't bring it
+  back. The Guide button replays it. Close (X) and "Look around the sample account" do the same thing; Look around
+  also goes to the Advisor home.
+- **Sign-up links carry `?ref=demo`**: the intro button, the "Like how that works?" nudge and the demo bar's
+  "Create an account". The existing ref cookie and Admin sign-up sources count it under "demo" (a second test
+  account got `signup_ref = demo`). The very first account on an empty database got null; that one is the
+  set-up account, not a campus sign-up, and was left alone.
+- **Rate limit.** `DEMO_STARTS` goes from 6 to 60 an hour per connection, because a campus can sit behind one
+  address. Nothing else about limits changed. Cleanup still works: the hourly job (`backup-cli.ts`) calls
+  `deleteStaleVisitorDemos`, which removes visitor demos older than 24 hours; a new test removes 60 at once.
+  Worst case from one connection is 60 an hour for a day, about 1,440 sample students at once, each a few hundred
+  rows. Fine for the volume. If bots ever do this, lower the number or add a global cap.

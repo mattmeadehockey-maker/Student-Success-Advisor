@@ -79,6 +79,16 @@ describe("deleteStaleVisitorDemos", () => {
     expect(findDemoStudentRow(db, fresh)).toBeDefined();
   });
 
+  it("removes a whole campus worth of old demos in one pass", () => {
+    const ids = Array.from({ length: 60 }, () => createVisitorDemo(db, "America/New_York"));
+    const now = new Date();
+    db.update(students)
+      .set({ createdAt: new Date(now.getTime() - VISITOR_DEMO_MAX_AGE_MS - HOUR) })
+      .run();
+    expect(deleteStaleVisitorDemos(db, now)).toBe(60);
+    for (const id of ids) expect(findDemoStudentRow(db, id)).toBeUndefined();
+  }, 60_000);
+
   it("never removes real students or the admin's own demo, however old", () => {
     const real = realStudent("Real");
     const adminDemo = writeSeed(db, buildSeedData());
