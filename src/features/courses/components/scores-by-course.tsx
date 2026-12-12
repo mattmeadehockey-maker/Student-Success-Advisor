@@ -17,7 +17,7 @@ export interface ScoreCourse {
 const label = (c: ScoreCourse) => (c.code && c.code !== c.name ? `${c.code} ${c.name}` : c.name);
 
 /**
- * Brings in current grades one course at a time: pick the course the Grades page is for, upload a screenshot or paste,
+ * Brings in current grades one course at a time: pick the course the Grades page is for, upload a screenshot,
  * check, save, then "Do the next course". Used by the setup's "Your grades" step and the Files page.
  */
 export function ScoresByCourse({
@@ -92,7 +92,7 @@ export function ScoresByCourse({
           {label(saved)} is done. Every course has scores now.
         </p>
       )}
-      {/* A new key per course so one course's picture or paste never carries over to the next. */}
+      {/* A new key per course so one course's pictures never carries over to the next. */}
       <PasteGradesPanel
         key={courseId}
         courseId={courseId}

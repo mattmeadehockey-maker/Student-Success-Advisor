@@ -648,7 +648,7 @@ function YourFiles({ aiReady, busy, onFinish }: { aiReady: boolean; busy: boolea
 }
 
 // ---------------------------------------------------------------------------
-// 4. Your grades: a screenshot or a paste of the Grades page, one course at a time
+// 4. Your grades: a screenshot of the Grades page, one course at a time
 
 function YourGrades({
   aiReady,

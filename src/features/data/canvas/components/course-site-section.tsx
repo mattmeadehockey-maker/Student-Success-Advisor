@@ -82,8 +82,8 @@ async function CanvasSync({ studentId, timeZone }: { studentId: string; timeZone
           {!view.configured.api && (
             <p className="text-xs text-muted-foreground">
               Scores don&apos;t come in on their own: only Canvas can send them, with your Canvas key. The calendar
-              link brings in due dates. To add scores without a key, open a course, go to Assignments and use Paste
-              your grades.
+              link brings in due dates. To add scores without a key, open a course, go to Assignments and upload a
+              screenshot of your Grades page.
             </p>
           )}
           <p className="text-xs text-muted-foreground">

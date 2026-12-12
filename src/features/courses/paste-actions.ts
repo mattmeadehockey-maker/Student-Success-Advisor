@@ -101,7 +101,8 @@ export async function readGradesPicture(courseId: string, formData: FormData): P
   const student = await getCurrentStudent({ sandbox: true });
   if (!student) return fail("You're not signed in.");
   if (typeof courseId !== "string" || !courseId) return fail("Course not found.");
-  if (isVisitorDemo(student)) return fail("Pictures aren't read in the demo. Paste the text instead.");
+  if (isVisitorDemo(student))
+    return fail("Pictures aren't read in the demo. Create an account to try it with your own grades.");
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("That file is empty.");
   if (file.size > MAX_IMAGE_BYTES) return fail("Pictures must be 5 MB or smaller.");
@@ -109,22 +110,17 @@ export async function readGradesPicture(courseId: string, formData: FormData): P
   const mime = sniffImage(bytes);
   if (!mime) return fail("Use a PNG, JPG or WebP picture.");
   if (!planFor(student.id, courseId, "x")) return fail("Course not found.");
-  if (!geminiConfigured(student.id))
-    return fail("Reading pictures isn't switched on for your account yet. Paste the text instead.");
+  if (!geminiConfigured(student.id)) return fail("Reading pictures isn't switched on for your account yet.");
   const claim = claimAi(student.id, "doc");
   if (!claim.ok) return fail(claim.message);
 
   try {
     const read = await readGradesImage(student.id, bytes, mime);
     if (read.rows === 0)
-      return fail(
-        "No scores found in that picture. Capture the table with the scores showing, or paste the text instead.",
-      );
+      return fail("No scores found in that picture. Capture the table with the scores showing, or try again.");
     return { ok: true, message: "", text: read.text, rows: read.rows, dropped: read.dropped };
   } catch (e) {
-    return fail(
-      e instanceof GradesImageError ? e.message : "Reading the picture failed. Try again, or paste the text.",
-    );
+    return fail(e instanceof GradesImageError ? e.message : "Reading the picture failed. Try again.");
   }
 }
 
