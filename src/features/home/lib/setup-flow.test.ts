@@ -95,7 +95,7 @@ describe("setup progress", () => {
     expect(me().onboardingStep).toBe(3);
     expect(setupProgress(me())).toBeNull(); // still open
     pauseSetup(db, a, 3, NOW);
-    expect(setupProgress(me())).toEqual({ done: 2, next: "Courses", total: 4 });
+    expect(setupProgress(me())).toEqual({ done: 2, next: "Courses", total: 5 });
     reopenSetupFor(db, a);
     expect(me().onboardingDoneAt).toBeNull();
     finishSetup(db, a, NOW);

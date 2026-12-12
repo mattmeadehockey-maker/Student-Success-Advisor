@@ -91,7 +91,7 @@ async function CourseDetailContent({
 }) {
   const { id } = await params;
   // ?tab=assignments opens that view first (the Statistics page links to it).
-  const { tab, s: scenario } = await searchParams;
+  const { tab, s: scenario, grades } = await searchParams;
   const d = await getCourseDetail(id);
   if (!d) notFound();
   const s = d.summary;
@@ -217,6 +217,7 @@ async function CourseDetailContent({
         color={s.color}
         initialTab={typeof tab === "string" ? tab : undefined}
         initialScenario={typeof scenario === "string" ? scenario : undefined}
+        initialGradesOpen={grades === "1"}
         gpaPoints={Object.fromEntries(studentScale(db, d.student.id).map((r) => [r.letter, r.points]))}
       />
     </div>

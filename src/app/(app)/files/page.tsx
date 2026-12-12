@@ -11,7 +11,9 @@ import { listAllFiles } from "@/features/files/list";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/shared/db/client";
 import { courses } from "@/shared/db/schema";
-import { geminiStatus } from "@/shared/gemini/config";
+import { geminiConfigured, geminiStatus } from "@/shared/gemini/config";
+import { onboardingSummary } from "@/features/home/lib/onboarding";
+import { ScoresCard } from "@/features/files/components/scores-card";
 
 export const metadata: Metadata = { title: "Files" };
 
@@ -44,6 +46,7 @@ async function FilesContent() {
   const hosted = geminiStatus(student.id).source === "hosted";
   return (
     <div className="max-w-3xl space-y-6">
+      <ScoresCard courses={onboardingSummary(db, student.id).courses} pictures={geminiConfigured(student.id)} />
       <FilesDrop />
       <FileList items={items} hosted={hosted} timeZone={student.timezone} courses={ownCourses} />
     </div>

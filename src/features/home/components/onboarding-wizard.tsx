@@ -19,7 +19,7 @@ import {
   type SetupCourses,
 } from "@/features/home/onboarding-actions";
 import { SETUP_STEPS } from "@/features/home/lib/setup-steps";
-import { SetupScores } from "./setup-scores";
+import { ScoresByCourse, type ScoreCourse } from "@/features/courses/components/scores-by-course";
 import { cn } from "@/shared/lib/utils";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -27,8 +27,8 @@ import { Label } from "@/shared/ui/label";
 import { SecretInput } from "@/shared/ui/secret-input";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 
-/** 1–5: About you, School site, Courses, Grades, Past semesters. */
-type Step = 1 | 2 | 3 | 4;
+/** 1–5: About you, School site, Courses, Your grades, Your files. */
+type Step = 1 | 2 | 3 | 4 | 5;
 
 /** The quick setup for a new account: five short screens over the app. Every screen after the first can be skipped. */
 const demoPill =
@@ -164,14 +164,15 @@ export function OnboardingWizard({
           )}
           {step === 3 && <Courses onNext={() => go(4)} onBack={() => go(2)} />}
           {step === 4 && (
-            <YourFiles
+            <YourGrades
               aiReady={aiReady}
               canvas={platform === "canvas" && connected && !demo}
               scoresConnected={scoresConnected}
-              busy={closing}
-              onFinish={finish}
+              onNext={() => go(5)}
+              onBack={() => go(3)}
             />
           )}
+          {step === 5 && <YourFiles aiReady={aiReady} busy={closing} onFinish={finish} />}
         </div>
       </div>
     </div>
@@ -567,7 +568,7 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
     <div className="space-y-5">
       <Heading
         title="Add your courses"
-        sub="One at a time. On the next screen you can bring in your current scores and add your syllabi."
+        sub="One at a time. On the next screens you can bring in your current grades and add your syllabi."
       />
       <form
         ref={formRef}
@@ -621,19 +622,7 @@ function ByHand({ onBack, onDone }: { onBack: () => void; onDone: () => void }) 
 // ---------------------------------------------------------------------------
 // 4. Your files: syllabi, transcript, school documents; then (Canvas) scores
 
-function YourFiles({
-  aiReady,
-  canvas,
-  scoresConnected,
-  busy,
-  onFinish,
-}: {
-  aiReady: boolean;
-  canvas: boolean;
-  scoresConnected: boolean;
-  busy: boolean;
-  onFinish: () => void;
-}) {
+function YourFiles({ aiReady, busy, onFinish }: { aiReady: boolean; busy: boolean; onFinish: () => void }) {
   return (
     <div className="space-y-5">
       <Heading
@@ -649,11 +638,56 @@ function YourFiles({
           instead.
         </p>
       )}
-      <SetupScores pictures={aiReady} />
-      {canvas && <ScoresBlock connected={scoresConnected} />}
       <div className="flex flex-wrap justify-end gap-3">
         <Button type="button" size="lg" onClick={onFinish} disabled={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : "Open my Advisor"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. Your grades: a screenshot or a paste of the Grades page, one course at a time
+
+function YourGrades({
+  aiReady,
+  canvas,
+  scoresConnected,
+  onNext,
+  onBack,
+}: {
+  aiReady: boolean;
+  canvas: boolean;
+  scoresConnected: boolean;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const [courses, setCourses] = useState<ScoreCourse[] | null>(null);
+  useEffect(() => {
+    void getSetupCourses().then((d) => setCourses(d.courses));
+  }, []);
+  return (
+    <div className="space-y-5">
+      <Heading
+        title="Your current grades"
+        optional
+        sub="Open Canvas, go to Grades, and take a screenshot. About a minute per course. No Canvas key needed, and you check every score before it counts."
+      />
+      {courses === null ? (
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading your courses…
+        </p>
+      ) : (
+        <ScoresByCourse courses={courses} pictures={aiReady} inSetup />
+      )}
+      {canvas && <ScoresBlock connected={scoresConnected} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">
+          Back
+        </button>
+        <Button type="button" size="lg" onClick={onNext}>
+          Continue
         </Button>
       </div>
     </div>

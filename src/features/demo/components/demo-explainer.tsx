@@ -23,6 +23,7 @@ function explainerFor(path: string): Explainer | null {
         "Pick your course site (Canvas, Moodle, Blackboard, Brightspace, or a Google, Outlook or Apple calendar).",
         "Paste the calendar link from it. That's it: courses and due dates appear, and the link refreshes by itself.",
         "The link covers this term only. Earlier terms and their final grades come from your transcript.",
+        "No Canvas key? Upload a screenshot of your Canvas Grades page (or paste it) on a course's Assignments tab or in setup.",
       ],
       steps: platformGuide("canvas").steps,
     };

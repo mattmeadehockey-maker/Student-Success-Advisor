@@ -98,7 +98,7 @@ export async function reopenSetup(): Promise<void> {
 
 export interface SetupCourses {
   found: FoundCourse[];
-  courses: { id: string; code: string; name: string }[];
+  courses: { id: string; code: string; name: string; scored: boolean }[];
   offers: ClassmateOffer[];
   dueDates: number;
 }

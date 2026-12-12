@@ -20,6 +20,8 @@ import { getSetupChip, getSetupSteps } from "@/features/home/data/setup";
 import { courseStep } from "@/features/home/lib/setup";
 import { needsWizard } from "@/features/home/lib/onboarding";
 import { SETUP_DONE, setupProgress } from "@/features/home/lib/setup-steps";
+import { firstCourseWithoutScores } from "@/features/home/lib/needs-scores";
+import { ScoresPrompt } from "@/features/home/components/scores-prompt";
 import { SetupBar } from "@/features/home/components/setup-bar";
 import { canvasConnectionStatus } from "@/features/data/canvas/config";
 import { geminiConfigured } from "@/shared/gemini/config";
@@ -101,9 +103,12 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
 
   const askPulse = !demo && pulseDue(db, student.id);
   const goalsToSet = await getGoalPrompt(student.id);
+  // Courses but no scores anywhere: point at the screenshot upload (hidden for a week by "Not now").
+  const needScores = demo ? null : firstCourseWithoutScores(db, student.id);
   return (
     <>
       {askPulse && <PulseCard />}
+      {needScores && <ScoresPrompt courseId={needScores.id} />}
       {goalsToSet.length > 0 && <GoalPrompt courses={goalsToSet} />}
       {bar}
       {chip && <SetupChip text={chip.text} href={chip.href} />}

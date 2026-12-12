@@ -8,6 +8,7 @@ import { nextCourseColor } from "@/features/courses/syllabus/apply";
 import type { Db } from "@/shared/db/connection";
 import { accountProfiles, assignments, courses, students } from "@/shared/db/schema";
 import { ensureSemester, semesterLabel } from "@/shared/semesters/semesters";
+import { coursesWithScores } from "./needs-scores";
 import { canonicalTimeZone } from "@/shared/lib/timezone";
 
 /**
@@ -114,7 +115,7 @@ export function addManualCourse(
 }
 
 export interface OnboardingSummary {
-  courses: { id: string; code: string; name: string }[];
+  courses: { id: string; code: string; name: string; scored: boolean }[];
   dueDates: number;
 }
 
@@ -132,5 +133,9 @@ export function onboardingSummary(db: Db, studentId: string): OnboardingSummary 
     .innerJoin(courses, eq(assignments.courseId, courses.id))
     .where(and(eq(courses.studentId, studentId), isNotNull(assignments.dueAt)))
     .get()!.n;
-  return { courses: rows.map((r) => ({ id: r.id, code: r.code, name: r.name })), dueDates: due };
+  const scored = coursesWithScores(db, studentId);
+  return {
+    courses: rows.map((r) => ({ id: r.id, code: r.code, name: r.name, scored: scored.has(r.id) })),
+    dueDates: due,
+  };
 }

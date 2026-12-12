@@ -22,7 +22,11 @@ export default function WelcomePage() {
           title: "Try a score first",
           body: "See what the next exam does to your grade and GPA.",
         },
-        { icon: Plug, title: "Set up in 3 minutes", body: "Canvas, Moodle, Blackboard, Brightspace or any calendar." },
+        {
+          icon: Plug,
+          title: "Set up in 3 minutes",
+          body: "Canvas, Moodle, Blackboard, Brightspace or any calendar. Bring in your grades with a screenshot: no Canvas key needed.",
+        },
       ]}
     />
   );

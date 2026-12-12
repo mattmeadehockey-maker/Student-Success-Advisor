@@ -442,6 +442,13 @@
       "when": 1800500000000,
       "tag": "0063_student_files",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1800600000000,
+      "tag": "0064_setup_steps",
+      "breakpoints": true
     }
   ]
 }

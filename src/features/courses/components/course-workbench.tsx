@@ -88,6 +88,8 @@ interface Props {
   initialTab?: string;
   /** A shared scenario from the address (?s=), as "id:percent,..."; read once when the page opens. */
   initialScenario?: string;
+  /** Open the "Add your current grades" box on the Assignments view (a link from the Advisor card, ?grades=1). */
+  initialGradesOpen?: boolean;
   /** GPA points per letter on the student's scale, to show what a letter change is worth. */
   gpaPoints?: Record<string, number>;
 }
@@ -113,6 +115,7 @@ export function CourseWorkbench({
   color,
   initialTab,
   initialScenario,
+  initialGradesOpen = false,
   gpaPoints = {},
 }: Props) {
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
@@ -240,6 +243,7 @@ export function CourseWorkbench({
   );
 
   const [tab, setTab] = useState<string>(COURSE_MENU.some((m) => m.value === initialTab) ? initialTab! : "plan");
+  const [gradesOpen, setGradesOpen] = useState(initialGradesOpen);
 
   // Only what is still to come can change the grade, so the plan lists exactly that, biggest effect first.
   const shareOf = (itemId: string) => leverList.find((l) => l.itemId === itemId)?.shareOfFinal ?? 0;
@@ -350,6 +354,21 @@ export function CourseWorkbench({
               <div className="mt-3">
                 <CanvasCheckLine check={canvasCheck} day={canvasDay} />
               </div>
+            )}
+            {!Object.values(rows).some((r) => r.score !== null) && (
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-accent/60 px-3 py-2 text-sm">
+                <span>No scores in this course yet.</span>
+                <button
+                  type="button"
+                  className="font-medium text-primary underline"
+                  onClick={() => {
+                    setGradesOpen(true);
+                    setTab("assignments");
+                  }}
+                >
+                  Add your scores: upload a screenshot or paste
+                </button>
+              </p>
             )}
           </section>
 
@@ -665,7 +684,7 @@ export function CourseWorkbench({
             timeZone={timeZone}
             onSave={save}
           />
-          <PasteGradesForm courseId={courseId} />
+          <PasteGradesForm courseId={courseId} defaultOpen={gradesOpen} key={String(gradesOpen)} />
           <AddAssignmentForm courseId={courseId} categories={categories} />
         </TabsContent>
       </Tabs>
