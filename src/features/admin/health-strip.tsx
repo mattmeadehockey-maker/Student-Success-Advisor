@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { latestCanvasCompare } from "@/shared/health/daily";
@@ -19,13 +20,29 @@ const BOX: Record<Level, string> = {
 };
 
 /** The traffic-light strip at the top of Admin: is the site healthy, in one glance, with what to do when it isn't. */
-export async function HealthStrip() {
+export async function HealthStrip({ compact = false }: { compact?: boolean } = {}) {
   const { timezone } = await getCurrentStudent();
   pruneHealth(db);
   const tiles = healthTiles(healthSummary(db), {
     ...readServerFacts(),
     canvasCompare: latestCanvasCompare(db),
   });
+  if (compact) {
+    const worst: Level = tiles.some((t) => t.level === "bad")
+      ? "bad"
+      : tiles.some((t) => t.level === "warn")
+        ? "warn"
+        : "good";
+    return (
+      <p aria-label="Site health" className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span className={cn("size-2 shrink-0 rounded-full", DOT[worst])} aria-hidden />
+        {summaryLine(tiles)}
+        <Link href="/admin/site#health" className="text-primary underline underline-offset-4">
+          Details
+        </Link>
+      </p>
+    );
+  }
   const failures = recentFailures(db, 10);
   const fmt = (d: Date) =>
     d.toLocaleString("en-US", {

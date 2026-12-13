@@ -1,5 +1,6 @@
 import path from "node:path";
 import { Suspense } from "react";
+import { HealthStrip } from "@/features/admin/health-strip";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { listAdminEvents, siteCounts, siteInsights } from "@/shared/auth/admin-store";
@@ -97,6 +98,38 @@ async function Site() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm lg:col-span-2">
+        <a href="#health" className="text-primary underline underline-offset-4">
+          Health
+        </a>
+        <a href="#overview" className="text-primary underline underline-offset-4">
+          Numbers
+        </a>
+        <a href="#access" className="text-primary underline underline-offset-4">
+          Sign-ups and invites
+        </a>
+        <a href="#server" className="text-primary underline underline-offset-4">
+          Server and monitoring
+        </a>
+        <a href="#students" className="text-primary underline underline-offset-4">
+          Student safety and demo
+        </a>
+        <a href="#history" className="text-primary underline underline-offset-4">
+          Admin log
+        </a>
+      </nav>
+
+      <div id="health" className="scroll-mt-4 lg:col-span-2">
+        <Suspense fallback={null}>
+          <HealthStrip />
+        </Suspense>
+      </div>
+
+      <div id="overview" className="scroll-mt-4 lg:col-span-2">
+        <h2 className="font-heading text-lg font-semibold">Numbers</h2>
+        <p className="text-sm text-muted-foreground">How many people use the site and how far they get.</p>
+      </div>
+
       <Card size="sm" className="lg:col-span-2">
         <CardHeader>
           <CardTitle>At a glance</CardTitle>
@@ -156,6 +189,11 @@ async function Site() {
         </CardContent>
       </Card>
 
+      <div id="access" className="scroll-mt-4 lg:col-span-2">
+        <h2 className="font-heading text-lg font-semibold">Sign-ups and invites</h2>
+        <p className="text-sm text-muted-foreground">Who is allowed to create an account.</p>
+      </div>
+
       <Card size="sm">
         <CardHeader>
           <CardTitle>Who can sign up</CardTitle>
@@ -169,6 +207,42 @@ async function Site() {
           <SignupModeForm mode={mode} />
         </CardContent>
       </Card>
+
+      <Card size="sm" className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Invites</CardTitle>
+          <CardDescription className="text-xs">
+            One-time sign-up codes, needed only while sign-ups are invite only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <CreateInviteForm />
+          {invites.length > 0 && (
+            <ul className="divide-y rounded-md border text-sm">
+              {invites.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                  <span>
+                    <span className="font-medium">{i.label}</span>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      {i.status === "used"
+                        ? `used${i.usedBy ? ` by ${i.usedBy}` : ""}`
+                        : i.status === "expired"
+                          ? "expired"
+                          : `unused, until ${fmt(i.expiresAt)}`}
+                    </span>
+                  </span>
+                  {i.status === "unused" && <RevokeInviteButton inviteId={i.id} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <div id="server" className="scroll-mt-4 lg:col-span-2">
+        <h2 className="font-heading text-lg font-semibold">Server and monitoring</h2>
+        <p className="text-sm text-muted-foreground">Backups, email, AI providers and the outside monitor.</p>
+      </div>
 
       <Card size="sm">
         <CardHeader>
@@ -204,21 +278,7 @@ async function Site() {
         </CardContent>
       </Card>
 
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Support contacts for students in distress</CardTitle>
-          <CardDescription className="text-xs">
-            If a student writes that they are struggling, the Advisor answers kindly, doesn&apos;t diagnose, shares this
-            text and offers to keep helping with coursework.{" "}
-            {supportCustom
-              ? "Your own text is in use."
-              : "The default is in use: add your school's counselling centre."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SupportTextForm saved={support} />
-        </CardContent>
-      </Card>
+      <ProviderCards />
 
       <Card size="sm">
         <CardHeader>
@@ -246,7 +306,26 @@ async function Site() {
         </CardContent>
       </Card>
 
-      <ProviderCards />
+      <div id="students" className="scroll-mt-4 lg:col-span-2">
+        <h2 className="font-heading text-lg font-semibold">Student safety and demo</h2>
+        <p className="text-sm text-muted-foreground">What students in distress are shown, and the sample demo.</p>
+      </div>
+
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Support contacts for students in distress</CardTitle>
+          <CardDescription className="text-xs">
+            If a student writes that they are struggling, the Advisor answers kindly, doesn&apos;t diagnose, shares this
+            text and offers to keep helping with coursework.{" "}
+            {supportCustom
+              ? "Your own text is in use."
+              : "The default is in use: add your school's counselling centre."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SupportTextForm saved={support} />
+        </CardContent>
+      </Card>
 
       <Card size="sm" className="lg:col-span-2">
         <CardHeader>
@@ -273,36 +352,10 @@ async function Site() {
         </CardContent>
       </Card>
 
-      <Card size="sm" className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Invites</CardTitle>
-          <CardDescription className="text-xs">
-            One-time sign-up codes, needed only while sign-ups are invite only.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <CreateInviteForm />
-          {invites.length > 0 && (
-            <ul className="divide-y rounded-md border text-sm">
-              {invites.map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-                  <span>
-                    <span className="font-medium">{i.label}</span>{" "}
-                    <span className="text-xs text-muted-foreground">
-                      {i.status === "used"
-                        ? `used${i.usedBy ? ` by ${i.usedBy}` : ""}`
-                        : i.status === "expired"
-                          ? "expired"
-                          : `unused, until ${fmt(i.expiresAt)}`}
-                    </span>
-                  </span>
-                  {i.status === "unused" && <RevokeInviteButton inviteId={i.id} />}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <div id="history" className="scroll-mt-4 lg:col-span-2">
+        <h2 className="font-heading text-lg font-semibold">Admin log</h2>
+        <p className="text-sm text-muted-foreground">What admins have changed recently.</p>
+      </div>
 
       <Card size="sm" className="lg:col-span-2">
         <CardHeader>

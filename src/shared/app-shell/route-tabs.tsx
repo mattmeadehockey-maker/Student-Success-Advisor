@@ -9,6 +9,8 @@ export interface RouteTab {
   label: string;
   /** Active only on exactly this address (a section's first tab, whose address is the section's own). */
   exact?: boolean;
+  /** A small label shown before the first tab of each group (tabs of one group sit side by side). */
+  group?: string;
 }
 
 /**
@@ -42,10 +44,19 @@ export function RouteTabLinks({
   return (
     <nav aria-label={ariaLabel} className="ui-tab-bar">
       <ul className="ui-pill-track overflow-x-auto [scrollbar-width:none]">
-        {tabs.map((t) => {
+        {tabs.map((t, i) => {
+          const startsGroup = !!t.group && t.group !== tabs[i - 1]?.group;
           const active = pathname === t.href || (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false));
           return (
-            <li key={t.href} className="shrink-0">
+            <li key={t.href} className="flex shrink-0 items-center">
+              {startsGroup && (
+                <span
+                  className={`label-caps pr-1.5 text-muted-foreground ${i > 0 ? "border-l pl-3" : ""} mr-0.5`}
+                  aria-hidden
+                >
+                  {t.group}
+                </span>
+              )}
               <Link
                 href={query ? `${t.href}?${query}` : t.href}
                 aria-current={active ? "page" : undefined}
