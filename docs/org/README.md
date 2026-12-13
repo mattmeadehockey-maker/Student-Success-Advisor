@@ -46,8 +46,9 @@ Students covered by a school with the view on are told this on Settings → Priv
   school by the name on the student's profile. Move them over when a second school is added.
 - **Advisor meeting briefs delivered to the advisor.** Students still copy their brief and open Babson's Advisor Link.
 - **Render check done (2026-12-13)** on a scratch database: the advisor page, Admin → Schools (made a school invite
-  code), the student privacy notice, and the 404s for non-advisors and non-admins all worked. Not checked: signing up
-  with a school invite code through the real sign-up page.
+  code), the student privacy notice, and the 404s for non-advisors and non-admins all worked. Later the same day: signed up with
+  a school invite link on the real sign-up page, confirmed the email, and the new student landed under the school (the
+  advising-office notice showed on Settings → Privacy).
 - **Deployed as v173** (2026-12-13). Later small changes (advisor-only landing page and short menu, collapsible Admin
   school sections, setup page fix) are on master and not deployed. Nothing changes for anyone until an admin makes a
   school invite and turns an advisor view on.
@@ -56,4 +57,5 @@ Students covered by a school with the view on are told this on Settings → Priv
 
 1. The data agreement with the school is signed (the Admin switch asks you to confirm this).
 2. Students have been told what advisors see (Settings → Privacy shows it once the view is on).
-3. Sign up once with a school invite code on the real sign-up page, to confirm the student lands under the school.
+3. Sign up once with a school invite code on the live site to confirm the student lands under the school (done on a
+   scratch database; the live site has not been tried).
