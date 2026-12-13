@@ -73,6 +73,7 @@ export function runAction(db: Db, studentId: string, raw: unknown, now: Date = n
       .run();
     return { ok: true, message: `Your ${act.course} goal is now ${act.letter}.` };
   }
+  if (act.type === "advisor") return { ok: false, message: "That opens the advisor card; nothing to save." };
   const check = checkJournalInput({ note: act.note, tag: "Advisor", courseIds: [] });
   if (!check.ok) return { ok: false, message: check.message };
   const saved = addJournalEntry(db, studentId, check.value, now);

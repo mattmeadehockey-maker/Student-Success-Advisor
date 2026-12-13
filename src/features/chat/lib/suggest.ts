@@ -1,6 +1,7 @@
 /**
  * Suggested actions, the pure half: the Advisor proposes one thing (add a to-do, a calendar date, a course goal, a
- * journal note) with a marker like `[[do:task|CHEM 201|Review ch. 4-6|2026-12-10|90]]`. These functions only check a
+ * journal note) with a marker like `[[do:task|CHEM 201|Review ch. 4-6|2026-12-10|90]]`. `[[do:advisor|topic]]` is the
+ * one that writes nothing: on a high-stakes question it shows the "talk to your advisor" card (features/advising). These functions only check a
  * marker's shape and word its button; `do.ts` performs it, after the student taps. Safe to import on the client.
  */
 
@@ -11,9 +12,10 @@ export type ChatAction =
   | { type: "task"; course: string; title: string; date: string; minutes: number }
   | { type: "event"; course: string; title: string; date: string }
   | { type: "goal"; course: string; letter: string }
-  | { type: "journal"; note: string };
+  | { type: "journal"; note: string }
+  | { type: "advisor"; topic: string };
 
-export const ACTION_RE = /\[\[do:(task|event|goal|journal)\|([^\]]*)\]\]/g;
+export const ACTION_RE = /\[\[do:(task|event|goal|journal|advisor)\|([^\]]*)\]\]/g;
 const MAX_ACTIONS = 3;
 
 const clean = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -41,6 +43,10 @@ export function parseAction(type: string, argText: string): ChatAction | null {
   if (type === "goal") {
     const letter = clean(a[1], 4).toUpperCase();
     return clean(a[0], 40) && /^[A-F][+-]?$/.test(letter) ? { type, course: clean(a[0], 40), letter } : null;
+  }
+  if (type === "advisor") {
+    const topic = clean(argText, 120);
+    return topic ? { type, topic } : null;
   }
   if (type === "journal") {
     const note = clean(argText, 500);
@@ -70,5 +76,7 @@ export function actionLabel(a: ChatAction): string {
       return `Set your ${a.course} goal to ${a.letter}`;
     case "journal":
       return `Save a journal note: ${a.note}`;
+    case "advisor":
+      return `Talk to your advisor about ${a.topic}`;
   }
 }

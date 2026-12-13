@@ -709,3 +709,9 @@ them copy the course site's Grades page and paste it, so they type nothing.
   already taken or planned twice.
 - **Limits:** 5 drafts a day per student, and each draft counts as one hosted chat. Cost meter feature "plan"; usage feature
   "degree-plan". Stored one row per student in `degree_plans` (migration 0066).
+
+## Talk to a human advisor (2026-12-12)
+
+- The Advisor suggests a human advisor only on high-stakes moves (dropping below full-time, withdrawing, changing a major or concentration, probation, graduation risk, aid/visa/eligibility). It adds `[[do:advisor|topic]]`, which shows a card instead of a one-tap action; `runAction` refuses it.
+- The card drafts a brief with Gemini from that conversation and the student's fact sheet, in the student's voice, with no name or contact details. The student edits it, copies it and opens their school's booking page. The app sends nothing; how a brief might reach the advisor directly (private link or email) is still undecided.
+- Booking pages are data (`school_settings`, Admin → Library), matched to the profile school. Babson's Advisor Link (https://advising.babson.edu) is seeded by migration 0067.

@@ -1346,6 +1346,23 @@ export const degreeReports = sqliteTable(
 
 export type DegreeReport = typeof degreeReports.$inferSelect;
 
+/**
+ * Settings an admin keeps per school (matched to a student's profile school with `schoolsMatch`): for now the advising
+ * office's booking page, which the Advisor's "talk to your advisor" card opens. Seeded with Babson's Advisor Link.
+ */
+export const schoolSettings = sqliteTable(
+  "school_settings",
+  {
+    id: id(),
+    school: text("school").notNull(),
+    bookingUrl: text("booking_url"),
+    /** What the booking page is called at the school ("Advisor Link"); null shows "the booking page". */
+    bookingLabel: text("booking_label"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("school_settings_school_unique").on(t.school)],
+);
+
 /** The student's plan to graduation (one per student): the AI draft plus their edits. See features/data/degree/plan. */
 export const degreePlans = sqliteTable(
   "degree_plans",

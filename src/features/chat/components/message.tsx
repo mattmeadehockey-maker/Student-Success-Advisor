@@ -9,6 +9,7 @@ import { rateChatAnswer, runChatAction } from "../actions";
 import { RATING_REASONS, type AnswerRating } from "../lib/rating";
 import { actionLabel, type ChatAction } from "../lib/suggest";
 import { parseReply } from "../lib/prompt";
+import { AdvisorCard } from "@/features/advising/components/advisor-card";
 
 /** One suggested action: a button that does it only when tapped, then shows what happened. */
 function ActionButton({ action }: { action: ChatAction }) {
@@ -208,9 +209,13 @@ export function AssistantMessage({
         )}
         {!streaming && actions.length > 0 && (
           <div className="mt-2 flex flex-col items-start gap-2">
-            {actions.map((a, i) => (
-              <ActionButton key={i} action={a} />
-            ))}
+            {actions.map((a, i) =>
+              a.type === "advisor" ? (
+                <AdvisorCard key={i} messageId={id} topic={a.topic} />
+              ) : (
+                <ActionButton key={i} action={a} />
+              ),
+            )}
           </div>
         )}
         {chips.length > 0 && (

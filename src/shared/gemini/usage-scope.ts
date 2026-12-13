@@ -16,6 +16,7 @@ export const AI_FEATURES = [
   "embed",
   "library",
   "plan",
+  "brief",
   "other",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
@@ -29,6 +30,7 @@ export const AI_FEATURE_LABELS: Record<AiFeature, string> = {
   embed: "Search embeddings",
   library: "School pages",
   plan: "Degree plans",
+  brief: "Advisor briefs",
   other: "Other",
 };
 

@@ -36,6 +36,7 @@ import {
   adminStopSiteGeminiKey,
   adminTestSiteGeminiKey,
   adminUseMyGeminiKeyForSite,
+  adminSetBookingLink,
 } from "@/shared/auth/admin-actions";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import type { SignupPolicy } from "@/shared/auth/signup-policy";
@@ -207,6 +208,47 @@ export function MonitorLinkForm({ saved }: { saved: string | null }) {
           defaultValue={saved ?? ""}
           className="min-w-0 flex-1"
         />
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** One school's advising booking page (the Advisor's "talk to your advisor" card opens it). Empty removes it. */
+export function BookingLinkForm({
+  school,
+  url,
+  label,
+}: {
+  school?: string;
+  url?: string | null;
+  label?: string | null;
+}) {
+  const [state, run, pending] = useActionState<AdminResult, FormData>(adminSetBookingLink, null);
+  return (
+    <form action={run} className="space-y-2">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          School
+          <Input
+            name="school"
+            defaultValue={school ?? ""}
+            readOnly={!!school}
+            placeholder="Babson College"
+            className="w-44"
+          />
+        </label>
+        <label className="grid min-w-56 flex-1 gap-1 text-xs text-muted-foreground">
+          Booking page
+          <Input name="url" type="url" inputMode="url" placeholder="https://" defaultValue={url ?? ""} />
+        </label>
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          Called
+          <Input name="label" defaultValue={label ?? ""} placeholder="Advisor Link" className="w-36" />
+        </label>
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>

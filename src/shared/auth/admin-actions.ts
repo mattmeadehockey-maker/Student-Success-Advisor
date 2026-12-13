@@ -51,6 +51,7 @@ import { serverEnv } from "@/shared/lib/env";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
+import { checkBookingUrl, setBookingLink } from "@/shared/school/booking";
 import { isCadence, pauseFor, resume, setCadence } from "@/features/email/preferences";
 import { addTag, removeTag } from "@/features/email/tags";
 import {
@@ -190,6 +191,19 @@ export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData
   setMonitorLink(db, checked.url);
   log(admin, checked.url ? "saved the monitor link" : "removed the monitor link");
   revalidatePath("/admin/site");
+  return done(checked.url ? "Saved." : "Removed.");
+}
+
+/** Saves (or, left empty, removes) a school's advising booking page, which the Advisor's "talk to your advisor" card opens. */
+export async function adminSetBookingLink(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  const school = text(formData, "school").trim();
+  if (!school) return { ok: false, message: "Name the school." };
+  const checked = checkBookingUrl(text(formData, "url"));
+  if (!checked.ok) return checked;
+  setBookingLink(db, school, checked.url, text(formData, "label"));
+  log(admin, checked.url ? `saved the booking link for ${school}` : `removed the booking link for ${school}`);
+  revalidatePath("/admin/library");
   return done(checked.url ? "Saved." : "Removed.");
 }
 

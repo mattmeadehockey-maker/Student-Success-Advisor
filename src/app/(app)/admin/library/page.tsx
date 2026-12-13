@@ -6,11 +6,13 @@ import { countBySource } from "@/shared/health/log";
 import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
 import {
   AddLibraryDocForm,
+  BookingLinkForm,
   DeleteLibraryDocButton,
   PromoteFileButton,
   RefreshLibraryDocButton,
 } from "@/features/admin/admin-forms";
 import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
+import { listSchoolSettings } from "@/shared/school/booking";
 import { promotableFiles } from "@/features/files/store";
 import { accountProfiles } from "@/shared/db/schema";
 import { inArray } from "drizzle-orm";
@@ -49,6 +51,7 @@ async function Library() {
           .map((r) => [r.id, r.s] as const)
       : [],
   );
+  const settings = listSchoolSettings(db);
   const today = new Date().toISOString().slice(0, 10);
   const dates = schools.map((school) => ({ school, dates: upcomingSchoolDates(db, school, today, 120, 8) }));
   return (
@@ -64,6 +67,24 @@ async function Library() {
         </CardHeader>
         <CardContent>
           <AddLibraryDocForm schools={schools} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Advising booking pages</CardTitle>
+          <CardDescription>
+            When the Advisor suggests talking to a human advisor, the student&apos;s card opens their school&apos;s
+            booking page (matched to the school on their profile) after they copy a brief to paste into it.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {settings.map((s) => (
+            <BookingLinkForm key={s.id} school={s.school} url={s.bookingUrl} label={s.bookingLabel} />
+          ))}
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">Add a school</p>
+            <BookingLinkForm />
+          </div>
         </CardContent>
       </Card>
       {dates.some((s) => s.dates.length > 0) && (

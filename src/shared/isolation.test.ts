@@ -127,6 +127,7 @@ import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from "@/fe
 import { addJournalEntry, listJournal, listSavedHabits, saveHabitEntry } from "@/features/journal/lib/journal";
 import { deleteChat, getConversationLists, openConversation, renameChat, setChatPinned } from "@/features/chat/actions";
 import { addChatMessage, createConversation, listChat } from "@/features/chat/data/messages";
+import { draftAdvisorBrief } from "@/features/advising/actions";
 import { removeHabit, saveHabit } from "@/features/habits/actions";
 import { POST as postChat } from "@/app/(app)/api/chat/route";
 import { getTranscriptHistory, getTranscriptReview, getTranscriptSettings } from "@/features/data/data/transcript";
@@ -913,6 +914,14 @@ describe("src/features/chat/actions.ts and the chat route", () => {
     addChatMessage(h.db, B.studentId, bChat, "assistant", "B private answer");
   });
 
+  it("draftAdvisorBrief: A can't draft a brief from B's chat answer", async () => {
+    const answer = h.db.$client
+      .prepare("select id from chat_messages where student_id = ? and role = 'assistant'")
+      .get(B.studentId) as { id: string };
+    const r = await expectNoChange(() => draftAdvisorBrief({ messageId: answer.id, topic: "x" }));
+    expect(r).toMatchObject({ ok: false });
+    expect(JSON.stringify(r)).not.toContain("B private");
+  });
   it("A can't open, pin, rename or delete B's chat", async () => {
     expect(await expectNoChange(() => openConversation(bChat))).toBeNull();
     expect(await expectNoChange(() => setChatPinned(bChat, true))).toMatchObject({ ok: false });
