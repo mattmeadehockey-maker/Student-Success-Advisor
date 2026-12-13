@@ -78,3 +78,21 @@ describe("schools", () => {
     if (r.ok) expect(schoolOfStudent(db, r.studentId)).toBeNull();
   });
 });
+
+describe("school name for matching documents", () => {
+  it("uses the covering school's own name, whatever the student typed on their profile", async () => {
+    const { studentSchool } = await import("@/shared/knowledge/store");
+    const { accountProfiles } = await import("@/shared/db/schema");
+    const covered = account("cov", invite(babson));
+    const alone = account("alone");
+    db.insert(accountProfiles)
+      .values({ studentId: covered, school: "Some Other College" })
+      .onConflictDoUpdate({ target: accountProfiles.studentId, set: { school: "Some Other College" } })
+      .run();
+    db.insert(accountProfiles).values({ studentId: alone, school: "Babson" }).run();
+    expect(studentSchool(db, covered)).toBe("Babson College");
+    expect(studentSchool(db, alone)).toBe("Babson");
+    endSchoolLicense(db, babson);
+    expect(studentSchool(db, covered)).toBe("Some Other College");
+  });
+});

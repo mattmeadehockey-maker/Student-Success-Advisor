@@ -7,6 +7,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accountProfiles, knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
+import { schoolOfStudent } from "@/shared/school/schools";
 import { courseCodeTerms, searchWords } from "./chunk";
 
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
@@ -105,8 +106,14 @@ export function schoolsMatch(a: string | null | undefined, b: string | null | un
   return short.every((w, i) => w === long[i]);
 }
 
-/** The school a student wrote on their profile (null if none). */
+/**
+ * The school a student belongs to, for matching school documents, dates, booking pages and shared syllabi. A student
+ * covered by a customer school gets that school's own name (set by the site owner, so a typo or a different school
+ * typed on their profile cannot send them another school's documents). Everyone else gets what they wrote (null if none).
+ */
 export function studentSchool(db: Db, studentId: string): string | null {
+  const covered = schoolOfStudent(db, studentId);
+  if (covered) return covered.name;
   const row = db
     .select({ s: accountProfiles.school })
     .from(accountProfiles)
