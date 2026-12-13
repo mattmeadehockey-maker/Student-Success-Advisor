@@ -115,7 +115,10 @@ The full questionnaire has a few hundred questions; these are the areas we can a
 
 ## 7. Accessibility (VPAT)
 
-Not yet evaluated against WCAG 2.1 AA. Plan: run an automated check (axe) on each page, then a keyboard-only and
+Not yet evaluated against WCAG 2.1 AA as a whole. **Done so far (2026-12-13):** an automated axe-core scan (WCAG 2.0/2.1
+A and AA rules) of the sign-in page, the advisor view and the school IT setup page found no violations; the admin
+Schools page had one colour-contrast failure (the red "End license" button), fixed by darkening the red. An
+automated scan catches roughly a third of issues, so this is not a conformance claim. Plan: run an automated check (axe) on each page, then a keyboard-only and
 screen-reader pass, then fill in the VPAT. Do not hand over a VPAT before that pass; claiming conformance
 we have not tested would be wrong.
 
