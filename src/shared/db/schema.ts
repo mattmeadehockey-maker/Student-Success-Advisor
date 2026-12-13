@@ -1703,3 +1703,23 @@ export const schoolConnections = sqliteTable(
   },
   (t) => [uniqueIndex("school_connections_kind_unique").on(t.schoolId, t.kind)],
 );
+
+/** Links a school sign-in (the person's id inside the school's directory) to the account made for them. */
+export const ssoIdentities = sqliteTable(
+  "sso_identities",
+  {
+    id: id(),
+    schoolId: text("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("sso_identities_school_subject_unique").on(t.schoolId, t.subject),
+    uniqueIndex("sso_identities_account_unique").on(t.accountId),
+  ],
+);

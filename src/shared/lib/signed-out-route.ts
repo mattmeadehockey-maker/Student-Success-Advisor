@@ -31,6 +31,8 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/unsubscribe/one-click", // a mail app's own Unsubscribe button POSTs here (RFC 8058); the token is the key
   "/api/webhooks/resend", // Resend reports bounces and spam complaints; the Svix signature is the key
   "/api/visit", // the visit counter on the public pages (src/app/api/visit/route.ts)
+  "/sso/start", // school sign-in: finds the school by email domain, then goes to Microsoft
+  "/sso/callback", // Microsoft sends the browser back here; state, nonce and the token signature are the key
   "/demo", // opens a read-only demo and sets its cookie (src/app/demo/route.ts)
 ]);
 

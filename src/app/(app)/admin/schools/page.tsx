@@ -10,6 +10,7 @@ import {
   EndLicenseForm,
   RemoveAdvisorButton,
   SchoolAiKeyForm,
+  SsoForm,
   SchoolInviteForm,
 } from "@/features/admin/school-forms";
 import { capacityOf, setupSteps } from "@/shared/school/capacity";
@@ -50,6 +51,7 @@ async function Schools() {
         const cap = capacityOf(db, s.id);
         const steps = setupSteps(db, s.id);
         const aiKey = connectionInfo(db, s.id, "gemini");
+        const sso = connectionInfo(db, s.id, "sso");
         return (
           <Card key={s.id}>
             <CardHeader>
@@ -80,6 +82,24 @@ async function Schools() {
                     {!cap.full && cap.nearLimit ? ". Nearly full." : ""}
                   </p>
                   <CapacityForm schoolId={s.id} seatLimit={s.seatLimit} emailDomains={s.emailDomains} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">School sign-in (Microsoft)</h3>
+                  <SsoForm
+                    schoolId={s.id}
+                    redirect={`${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/sso/callback`}
+                    info={
+                      sso
+                        ? {
+                            tenantId: String(sso.config.tenantId ?? ""),
+                            clientId: String(sso.config.clientId ?? ""),
+                            advisorGroupId: String(sso.config.advisorGroupId ?? ""),
+                            secretSet: sso.secretSet,
+                            status: sso.status,
+                          }
+                        : null
+                    }
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-medium">School AI key</h3>

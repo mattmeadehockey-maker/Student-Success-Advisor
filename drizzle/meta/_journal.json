@@ -491,6 +491,13 @@
       "when": 1801200000000,
       "tag": "0070_school_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1801300000000,
+      "tag": "0071_sso_identities",
+      "breakpoints": true
     }
   ]
 }
