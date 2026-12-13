@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { db } from "@/shared/db/client";
 import { CanvasSettings, SsoSettings, WorkdaySettings } from "@/features/school-setup/forms";
 import { connectionInfo } from "@/shared/school/connections";
@@ -18,6 +19,7 @@ export default function SchoolSetupPage({ params }: { params: Promise<{ token: s
 }
 
 async function Setup({ params }: { params: Promise<{ token: string }> }) {
+  await connection(); // the link's expiry check reads the clock, so render at request time
   const { token } = await params;
   const school = schoolForSetupToken(db, token);
   if (!school) notFound();

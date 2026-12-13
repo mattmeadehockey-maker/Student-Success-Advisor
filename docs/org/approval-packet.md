@@ -61,6 +61,32 @@ same terms. **Open:** whether the current API key sits under Google's paid-tier 
 or the free tier (may be used). The pilot must run on paid-tier terms; check the key's billing tier before any
 Babson data is processed.
 
+## 4a. How the AI works and where data goes
+
+**What it is.** The Advisor is a tool-using language-model agent with hybrid retrieval and answer checks. It is not a
+small model run in-house and not plain retrieval-augmented generation. The model is hosted Google Gemini.
+
+**What happens when a student asks a question.**
+1. The question is searched on our server only: keyword search (SQLite full-text, BM25) and meaning search (stored
+   embeddings, cosine similarity), merged and reranked. Sources searched: the student's own syllabi, to-dos, dates,
+   grades and earlier chats, journal notes if the student allows it, and documents the school has added for its own
+   students.
+2. Only the matching passages, the question and the student's relevant grades are sent to Gemini to write the answer.
+   The whole database, other students' data and the search index are never sent.
+3. For numbers (grades, GPA), the model calls tools that read the student's own records, and a number checker compares
+   what the answer says to those records. Answers cite their sources.
+4. The answer is stored with the student's chat history, which advisors at the school cannot see (see the data map).
+
+**What goes to Google:** the question, the matching passages and the grade facts needed to answer, plus uploaded PDFs
+when a student has them read. **What does not:** other students' data, advisor notes, anything from the school's
+systems beyond what the student's own record already holds.
+
+**Which key is used:** the student's own key, then the site's, then the school's own key if it supplies one (with a
+monthly allowance per student). With a school key, requests run under the school's own Google terms.
+
+**Limits to state honestly:** the model can still be wrong or incomplete. The checks reduce wrong numbers and
+invented policy but do not remove the risk, which is why section 8 limits what the Advisor may claim.
+
 ## 5. Per-school isolation (answer to "how is our data kept apart?")
 
 Today: one database, rows scoped by student, school stored on the profile. Planned answer for the pilot: a school id on
