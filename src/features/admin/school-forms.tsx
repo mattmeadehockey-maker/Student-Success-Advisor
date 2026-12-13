@@ -9,6 +9,7 @@ import {
   adminCreateSchoolInvite,
   adminEndLicense,
   adminRemoveAdvisor,
+  adminSetCapacity,
   adminSetAdvisorView,
   type SchoolResult,
 } from "@/shared/school/admin-actions";
@@ -130,6 +131,37 @@ export function EndLicenseForm({ schoolId, name }: { schoolId: string; name: str
         </label>
         <Button type="submit" size="sm" variant="destructive" disabled={pending}>
           End license
+        </Button>
+      </div>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function CapacityForm({
+  schoolId,
+  seatLimit,
+  emailDomains,
+}: {
+  schoolId: string;
+  seatLimit: number | null;
+  emailDomains: string | null;
+}) {
+  const [state, run, pending] = useActionState<SchoolResult, FormData>(adminSetCapacity, null);
+  return (
+    <form action={run} className="space-y-2">
+      <input type="hidden" name="schoolId" value={schoolId} />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          Seat limit (blank = none)
+          <Input name="seatLimit" type="number" min={0} defaultValue={seatLimit ?? ""} className="w-32" />
+        </label>
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          Email domains
+          <Input name="emailDomains" defaultValue={emailDomains ?? ""} placeholder="babson.edu" className="w-56" />
+        </label>
+        <Button type="submit" size="sm" disabled={pending}>
+          Save
         </Button>
       </div>
       <Result state={state} />

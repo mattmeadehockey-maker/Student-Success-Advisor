@@ -12,7 +12,10 @@ import { findAccountByLogin } from "@/shared/auth/accounts";
 import { logAdminEvent } from "@/shared/auth/admin-store";
 import { createInvite, MAX_INVITE_DAYS } from "@/shared/auth/invites";
 import { db } from "@/shared/db/client";
+import { schools } from "@/shared/db/schema";
+import { eq } from "drizzle-orm";
 import { addAdvisor, removeAdvisor, setAdvisorView } from "./advisor";
+import { setSeatLimit } from "./capacity";
 import { createSchool, endSchoolLicense, listSchools } from "./schools";
 
 export type SchoolResult = { ok: boolean; message: string; secret?: string } | null;
@@ -99,4 +102,26 @@ export async function adminEndLicense(_prev: SchoolResult, formData: FormData): 
   endSchoolLicense(db, school.id);
   log(admin, "ended a school license", school.name);
   return done("License ended. Its students keep their accounts as individuals.");
+}
+
+/** Seat limit and email domains for a school. A blank limit means no limit. */
+export async function adminSetCapacity(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
+  const { admin, school } = await adminAndSchool(formData);
+  if (!school) return { ok: false, message: "That school no longer exists." };
+  const raw = text(formData, "seatLimit").trim();
+  const limit = raw === "" ? null : Number(raw);
+  if (limit !== null && !Number.isFinite(limit)) return { ok: false, message: "The seat limit must be a number." };
+  const domains = text(formData, "emailDomains")
+    .toLowerCase()
+    .split(/[\s,;]+/)
+    .map((d) => d.replace(/^@/, ""))
+    .filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))
+    .join(", ");
+  setSeatLimit(db, school.id, limit);
+  db.update(schools)
+    .set({ emailDomains: domains || null })
+    .where(eq(schools.id, school.id))
+    .run();
+  log(admin, "set school capacity", school.name);
+  return done("Saved.");
 }

@@ -5,11 +5,13 @@ import { db } from "@/shared/db/client";
 import {
   AddAdvisorForm,
   AdvisorViewForm,
+  CapacityForm,
   CreateSchoolForm,
   EndLicenseForm,
   RemoveAdvisorButton,
   SchoolInviteForm,
 } from "@/features/admin/school-forms";
+import { capacityOf, setupSteps } from "@/shared/school/capacity";
 import { listAdvisors } from "@/shared/school/advisor";
 import { listSchools, studentsInSchool } from "@/shared/school/schools";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -43,6 +45,8 @@ async function Schools() {
       {schools.map((s) => {
         const advisors = listAdvisors(db, s.id);
         const students = studentsInSchool(db, s.id).length;
+        const cap = capacityOf(db, s.id);
+        const steps = setupSteps(db, s.id);
         return (
           <Card key={s.id}>
             <CardHeader>
@@ -54,6 +58,26 @@ async function Schools() {
             </CardHeader>
             {s.status !== "ended" && (
               <CardContent className="space-y-5 text-sm">
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">Setup checklist</h3>
+                  <ul className="space-y-0.5">
+                    {steps.map((st) => (
+                      <li key={st.id} className={st.done ? "text-foreground" : "text-muted-foreground"}>
+                        {st.done ? "✓" : "○"} {st.label}
+                        {st.optional && !st.done ? " (optional)" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">Seats</h3>
+                  <p className="text-muted-foreground">
+                    {cap.used} used{cap.limit !== null ? ` of ${cap.limit}` : ", no limit set"}
+                    {cap.full ? ". Full: new sign-ups with this school's codes are refused." : ""}
+                    {!cap.full && cap.nearLimit ? ". Nearly full." : ""}
+                  </p>
+                  <CapacityForm schoolId={s.id} seatLimit={s.seatLimit} emailDomains={s.emailDomains} />
+                </div>
                 <AdvisorViewForm schoolId={s.id} on={s.advisorViewEnabled} />
                 <div className="space-y-1.5">
                   <h3 className="font-medium">Student invite codes</h3>

@@ -7,8 +7,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
-import { accountProfiles, accounts, sessions, students } from "@/shared/db/schema";
+import { accountProfiles, accounts, invites, sessions, students } from "@/shared/db/schema";
 import { consumeInvite, inviteIsValid, inviteSchoolId, markInviteUsedBy } from "./invites";
+import { capacityOf } from "@/shared/school/capacity";
 import type { SignupPolicy } from "./signup-policy";
 
 export type CreateAccountResult =
@@ -87,6 +88,16 @@ export function createAccount(
         anyAccount && (access?.policy === "invite" || (access?.policy === "open" && access.inviteCode))
           ? consumeInvite(tx, access.inviteCode ?? "", now)
           : null;
+      // A school's code stops working once its seats are full (checked in the same transaction as the insert).
+      const codeSchool = inviteId ? inviteSchoolId(tx, inviteId) : null;
+      if (inviteId && codeSchool && capacityOf(tx, codeSchool).full) {
+        tx.update(invites).set({ usedAt: null }).where(eq(invites.id, inviteId)).run(); // hand the code back
+        return {
+          ok: false,
+          field: "invite",
+          message: "This school has no seats left. Ask your advising office.",
+        } as const;
+      }
       const existing = anyAccount
         ? undefined
         : tx.select().from(students).orderBy(asc(students.createdAt)).limit(1).get();
@@ -105,7 +116,7 @@ export function createAccount(
             name: fullName || username,
             firstName,
             lastName,
-            schoolId: inviteId ? inviteSchoolId(tx, inviteId) : null,
+            schoolId: codeSchool,
           })
           .returning({ id: students.id })
           .get().id;

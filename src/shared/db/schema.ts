@@ -97,6 +97,12 @@ export const schools = sqliteTable(
       .default("pilot"),
     /** The advisor view (summaries, alerts, briefs) stays off until the data agreement is signed. */
     advisorViewEnabled: integer("advisor_view_enabled", { mode: "boolean" }).notNull().default(false),
+    /** Most students the school may have; null = no limit set yet. Sign-up with the school's code stops at the limit. */
+    seatLimit: integer("seat_limit"),
+    /** Email domains the school's students use (comma separated, e.g. "babson.edu"); used for SSO matching later. */
+    emailDomains: text("email_domains"),
+    /** Monthly AI requests per student when the school's own key is used; null = the app default. */
+    aiMonthlyCapPerStudent: integer("ai_monthly_cap_per_student"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("schools_name_unique").on(sql`lower(${t.name})`)],
@@ -1676,3 +1682,24 @@ export const adminSegments = sqliteTable("admin_segments", {
   createdBy: text("created_by"),
   createdAt: createdAt(),
 });
+
+/** A school's connection settings, one row per kind. Secrets are encrypted; config holds non-secret JSON. */
+export const SCHOOL_CONNECTION_KINDS = ["sso", "workday", "canvas", "gemini"] as const;
+export const schoolConnections = sqliteTable(
+  "school_connections",
+  {
+    id: id(),
+    schoolId: text("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: SCHOOL_CONNECTION_KINDS }).notNull(),
+    configJson: text("config_json"),
+    secretEnc: text("secret_enc"),
+    status: text("status", { enum: ["untested", "ok", "failed"] })
+      .notNull()
+      .default("untested"),
+    lastCheckedAt: integer("last_checked_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("school_connections_kind_unique").on(t.schoolId, t.kind)],
+);
