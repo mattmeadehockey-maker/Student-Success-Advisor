@@ -165,10 +165,11 @@ function NoReport() {
       </p>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
         <li>
-          In Workday, open <span className="font-medium text-foreground">Academics</span>, then{" "}
-          <span className="font-medium text-foreground">View My Academic Progress</span>.
+          In Workday, type <span className="font-medium text-foreground">academic progress</span> in the search bar and
+          open <span className="font-medium text-foreground">View My Academic Progress</span>.
         </li>
-        <li>Save it as a PDF (Print → Save as PDF works).</li>
+        <li>Expand every section so all requirements show.</li>
+        <li>Save it as a PDF (the print icon, or Ctrl+P → Save as PDF).</li>
         <li>
           Drop it on the{" "}
           <Link href="/files" className="text-primary underline underline-offset-4">

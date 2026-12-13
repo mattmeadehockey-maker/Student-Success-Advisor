@@ -16,7 +16,7 @@ import {
   startDegreeReport,
 } from "./store";
 import { degreeFactLines, groupRequirements, openFirst, summarize } from "./summary";
-import { EMPTY_PROGRESS, fakeProgress } from "./test-fixtures";
+import { babsonStyleProgress, EMPTY_PROGRESS, fakeProgress } from "./test-fixtures";
 import { DegreeProgressSchema } from "./types";
 
 vi.mock("server-only", () => ({}));
@@ -53,6 +53,33 @@ describe("summarize and group", () => {
     const p = fakeProgress();
     p.requirements = p.requirements.map((r) => ({ ...r, group: null }));
     expect(groupRequirements(p)).toHaveLength(1);
+  });
+});
+
+describe("a Babson-shaped report", () => {
+  it("passes the schema", () => {
+    expect(DegreeProgressSchema.safeParse(babsonStyleProgress()).success).toBe(true);
+  });
+  it("keeps the program and both concentrations as sections, in printed order", () => {
+    expect(groupRequirements(babsonStyleProgress()).map((g) => [g.group, g.items.length])).toEqual([
+      ["Undergraduate Program Requirements", 6],
+      ["Finance Concentration Requirements", 1],
+      ["Legal Studies Concentration Requirements", 2],
+    ]);
+  });
+  it("counts the credit-total and GPA rows as requirements", () => {
+    const s = summarize(babsonStyleProgress());
+    expect(s.total).toBe(9);
+    expect(s.counts).toEqual({ satisfied: 3, "in-progress": 6, "not-satisfied": 0, unknown: 0 });
+    expect(s.creditShare).toBeCloseTo(88 / 128);
+  });
+  it("tells the Advisor about transfer credit and what is still needed", () => {
+    const lines = degreeFactLines(babsonStyleProgress(), "Dec 12, 2026");
+    expect(lines).toContain("- LTA 20XX: Intermediate Literature and the Arts: Done; counted: LTA 2050 TR");
+    expect(lines).toContain(
+      "- 20 Elective Credits (Override Assigned): In progress; still needs Minimum 2 Credit(s); counted: COM 3511 A, FIN 4510 (in progress)",
+    );
+    expect(lines).toContain("- Total Credits Required (128): In progress");
   });
 });
 
