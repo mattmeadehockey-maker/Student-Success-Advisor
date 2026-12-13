@@ -5,19 +5,26 @@ import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ sso?: string }> }) {
+async function SsoNotice({ searchParams }: { searchParams: Promise<{ sso?: string }> }) {
   const { sso } = await searchParams;
+  if (!sso) return null;
+  return (
+    <p role="alert" className="mb-3 rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
+      {sso.slice(0, 200)}
+    </p>
+  );
+}
+
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ sso?: string }> }) {
   return (
     <>
       <Suspense>
         <RedirectIfSignedIn />
       </Suspense>
       <h1 className="mb-4 font-heading text-xl font-semibold">Sign in</h1>
-      {sso && (
-        <p role="alert" className="mb-3 rounded-md border border-destructive/30 px-3 py-2 text-sm text-destructive">
-          {sso.slice(0, 200)}
-        </p>
-      )}
+      <Suspense fallback={null}>
+        <SsoNotice searchParams={searchParams} />
+      </Suspense>
       <SignInForm />
       <form action="/sso/start" method="get" className="mt-6 space-y-2 border-t pt-4">
         <label htmlFor="sso-email" className="text-sm font-medium">
