@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { NoCourses } from "@/shared/app-shell/no-data";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
@@ -8,6 +9,7 @@ import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
 import { guessSchool } from "@/features/home/lib/school-guess";
 import { getAccountSummary } from "@/shared/data/account";
+import { isAdvisorSession } from "@/shared/auth/advisor";
 import { isDemoActive, isPeekingDemo, isVisitorDemoActive } from "@/shared/data/demo";
 import { pulseDue } from "@/shared/feedback/feedback";
 import { db } from "@/shared/db/client";
@@ -50,6 +52,8 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
   const [student, ctx] = await Promise.all([getCurrentStudent(), getStatisticsContext(semesterId)]);
   const anyCourses = ctx.semesters.some((s) => s.courseCount > 0);
   const demo = (await isDemoActive()) || (await isVisitorDemoActive());
+  // An advising-office account with no courses of its own has nothing to set up here: its home is the office view.
+  if (!anyCourses && !demo && (await isAdvisorSession())) redirect("/advisor");
   // The sample demo has courses and nothing to set up, so it shows no "Finish setup" chip.
   // After "Skip for now" the bar offers to carry on; older accounts that never saw the five-step setup keep the chip.
   const progress = demo ? null : setupProgress(student);
