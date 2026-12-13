@@ -52,6 +52,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   knowledge_fts_idx: "the search index's word list",
   library_docs: "school documents added by the site owner",
   school_settings: "school booking pages set by the site owner",
+  schools: "customer schools set up by the site owner",
+  school_advisors: "which accounts advise a school, set by the site owner",
   school_dates: "dates from school calendars added by the site owner",
   push_subscriptions: "phone alert addresses and keys (secrets); turn them off in Settings",
   page_visits: "site-wide visit counts, not about one student",

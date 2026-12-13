@@ -11,6 +11,7 @@ import {
   NotePencil,
   PlayCircle,
   ShieldCheck,
+  UsersThree,
   SlidersHorizontal,
   type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
@@ -72,6 +73,7 @@ const hideInRail = "in-data-[nav=rail]:hidden!";
 export function SidebarLinks({
   courses,
   isAdmin,
+  isAdvisor = false,
   pathname,
   query = null,
   unread = 0,
@@ -80,6 +82,8 @@ export function SidebarLinks({
 }: {
   courses: readonly MenuCourse[];
   isAdmin: boolean;
+  /** An advising-office account whose school's advisor view is on: shows the Advisor view entry. */
+  isAdvisor?: boolean;
   pathname: string | null;
   query?: URLSearchParams | null;
   /** Notifications not read yet, shown as a badge on the Notifications entry. */
@@ -278,6 +282,29 @@ export function SidebarLinks({
           </div>
         );
       })}
+      {isAdvisor && (
+        <>
+          <div className="my-2 h-px bg-border" aria-hidden />
+          <Link
+            href="/advisor"
+            aria-current={pathname !== null && pathname.startsWith("/advisor") ? "page" : undefined}
+            title="Advisor view"
+            onClick={closeOnPhone}
+            className={cn(
+              linkClass,
+              "flex-none",
+              pathname?.startsWith("/advisor") && "bg-accent font-medium text-foreground hover:bg-accent",
+            )}
+          >
+            <UsersThree
+              weight="duotone"
+              className={cn("size-[22px] shrink-0", pathname?.startsWith("/advisor") && "text-primary")}
+              aria-hidden
+            />
+            <span className={labelClass}>Advisor view</span>
+          </Link>
+        </>
+      )}
       {isAdmin && (
         <>
           <div className="my-2 h-px bg-border" aria-hidden />
@@ -309,12 +336,14 @@ export function SidebarLinks({
 export function Sidebar({
   courses,
   isAdmin,
+  isAdvisor = false,
   unread = 0,
   filesEmpty = false,
   inDemo = false,
 }: {
   courses: MenuCourse[];
   isAdmin: boolean;
+  isAdvisor?: boolean;
   unread?: number;
   filesEmpty?: boolean;
   inDemo?: boolean;
@@ -326,6 +355,7 @@ export function Sidebar({
       <SidebarLinks
         courses={courses}
         isAdmin={isAdmin}
+        isAdvisor={isAdvisor}
         pathname={pathname}
         query={params}
         unread={unread}

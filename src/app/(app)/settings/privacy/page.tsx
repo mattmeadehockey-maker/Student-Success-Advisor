@@ -5,6 +5,9 @@ import { SettingsScreen } from "@/shared/settings/parts";
 import { DeleteAccountCard, DownloadDataCard, YourDataCard } from "@/shared/settings/account-sections";
 import { JournalSwitch } from "@/features/chat/components/journal-switch";
 import { getCurrentStudent } from "@/shared/data/courses";
+import { db } from "@/shared/db/client";
+import { ADVISOR_SEES_NOTICE } from "@/shared/school/advisor";
+import { schoolOfStudent } from "@/shared/school/schools";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -14,6 +17,7 @@ export default function PrivacyPage() {
     <SettingsScreen title="Privacy" tip="What the Advisor can read, what's kept about you, and how to remove it.">
       <Suspense fallback={<Loading label="your privacy settings" />}>
         <AdvisorReading />
+        <SchoolSees />
       </Suspense>
       <YourDataCard />
       <DownloadDataCard />
@@ -36,6 +40,25 @@ async function AdvisorReading() {
       <CardContent>
         <JournalSwitch initial={student.advisorUsesJournal} />
       </CardContent>
+    </Card>
+  );
+}
+
+/** For a student covered by a school: exactly what its advising office can and cannot see. Nothing for individuals. */
+async function SchoolSees() {
+  const student = await getCurrentStudent();
+  const school = schoolOfStudent(db, student.id);
+  if (!school) return null;
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>{school.name}&rsquo;s advising office</CardTitle>
+        <CardDescription className="text-xs">
+          {school.advisorViewEnabled
+            ? ADVISOR_SEES_NOTICE
+            : "Your school covers your account, but its advising office cannot see anything about you right now."}
+        </CardDescription>
+      </CardHeader>
     </Card>
   );
 }

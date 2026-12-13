@@ -7,7 +7,7 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { assignments, courses, schoolAdvisors, schools, studentSegments, students } from "@/shared/db/schema";
+import { accounts, assignments, courses, schoolAdvisors, schools, studentSegments } from "@/shared/db/schema";
 import { studentsInSchool, type School } from "./schools";
 
 /** Makes an account an advisor of a school (one school per account; moving one replaces the old). */
@@ -20,6 +20,17 @@ export function addAdvisor(db: Db, schoolId: string, accountId: string): void {
 
 export function removeAdvisor(db: Db, accountId: string): void {
   db.delete(schoolAdvisors).where(eq(schoolAdvisors.accountId, accountId)).run();
+}
+
+/** The accounts that advise a school (for the Admin page). */
+export function listAdvisors(db: Db, schoolId: string): { accountId: string; username: string }[] {
+  return db
+    .select({ accountId: accounts.id, username: accounts.username })
+    .from(schoolAdvisors)
+    .innerJoin(accounts, eq(schoolAdvisors.accountId, accounts.id))
+    .where(eq(schoolAdvisors.schoolId, schoolId))
+    .orderBy(asc(accounts.username))
+    .all();
 }
 
 /** Turns a school's advisor view on or off. Off until the data agreement is signed. */
@@ -155,7 +166,9 @@ export function officeView(rows: AdvisorRow[]): OfficeView {
   const courseCount = new Map<string, number>();
   for (const r of rows) {
     for (const a of r.alerts) {
-      const kind = a.replace(/^\d+ /, "# ").replace(/ fell \d+ points$/, " fell");
+      const kind = /^\d+ missing assignments$/.test(a)
+        ? "Several missing assignments"
+        : a.replace(/ fell \d+ points$/, " fell");
       alertCount.set(kind, (alertCount.get(kind) ?? 0) + 1);
       const fell = /^(.*) fell \d+ points$/.exec(a);
       if (fell) courseCount.set(fell[1], (courseCount.get(fell[1]) ?? 0) + 1);
