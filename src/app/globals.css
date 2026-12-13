@@ -73,7 +73,7 @@
   --muted-foreground: #66666b;
   --accent: #f1eadb;
   --accent-foreground: #1d1d1f;
-  --destructive: #c4553f;
+  --destructive: #b04632; /* darker than the brand red so red text on its 10% tint passes 4.5:1 */
   --border: #e4e4e9;
   --rule-strong: #d2d2d8;
   --input: #c7c7cc;

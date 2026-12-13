@@ -63,13 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
             <AutoSync />
             <Suspense fallback={null}>
-              <JournalFab />
-            </Suspense>
-            <Suspense fallback={null}>
-              <ChatLauncher />
-            </Suspense>
-            <Suspense fallback={null}>
-              <MobileFab />
+              <StudentButtons />
             </Suspense>
             <Suspense fallback={null}>
               <DismissedSync />
@@ -195,6 +189,18 @@ async function AppSidebar() {
       filesEmpty={filesEmpty}
       inDemo={inDemo}
     />
+  );
+}
+
+/** The floating Journal and Advisor buttons. An advisor with no courses of their own has no use for them. */
+async function StudentButtons() {
+  if (await isOfficeOnlySession()) return null;
+  return (
+    <>
+      <JournalFab />
+      <ChatLauncher />
+      <MobileFab />
+    </>
   );
 }
 
