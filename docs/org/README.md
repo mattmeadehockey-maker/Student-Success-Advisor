@@ -1,0 +1,51 @@
+# Organization version (schools) — where it stands
+
+Written 2026-12-13. The platform **advises only**: it never registers, drops or files anything. Students act in
+Workday. The strategy doc is the Claude Doc "Student Success Advisor for Institutions: Strategy and Roadmap".
+
+## One product, two kinds of customer
+
+- Every account is a student. `students.school_id` empty = an **individual**; set = covered by a **school**.
+- A school invite code (Admin → Schools) puts the student who signs up with it under that school. Nothing else does.
+- An **advisor** is an ordinary account listed in `school_advisors` for one school. They reach `/advisor` only while that
+  school's advisor view is on and its license has not ended.
+- Ending a license turns the school's students back into individuals; they keep their own data.
+
+## What an advisor can see (and cannot)
+
+Per student: course codes, current letter and percent, missing-assignment count, alerts (below own goal, 3+ missing,
+a course that fell 5+ points, stopped using the app), how recently active. Office view: common alerts and courses
+where grades fell, hiding any group under 3 students. **Never** Advisor chats, journal, notes, files or syllabi.
+Students covered by a school with the view on are told this on Settings → Privacy.
+
+## Built
+
+| Piece | Where |
+| --- | --- |
+| Schools, school invites, school-scoped student lists | `src/shared/school/schools.ts`, migration 0068 |
+| Advisor access, summaries, alerts, office view | `src/shared/school/advisor.ts`, migration 0069 |
+| Advisor page and menu entry | `src/app/(app)/advisor`, `src/shared/auth/advisor.ts` |
+| Admin → Schools (make school, invite codes, advisors, view on/off, end license) | `src/app/(app)/admin/schools`, `src/shared/school/admin-actions.ts` |
+| Read-only record sources: sample and Workday report | `src/shared/school/connectors/` |
+| Saving an official reading like a PDF reading | `src/features/data/degree/official.ts` |
+| Approval packet (security, FERPA, DPA, HECVAT, gaps) | `docs/org/approval-packet.md` |
+
+## Not built, and why
+
+- **Real Workday connection.** Needs Babson IT to create a read-only integration user and a report. The report's
+  address and field names are unknown, so `workdayReportSource` takes a `map` function and has only been tested against a
+  fake. Nothing calls it yet: no admin screen stores a school's Workday settings, and nothing schedules a refresh.
+- **Canvas institution key / LTI app.** Needs a Canvas admin. Students' own tokens keep working until then.
+- **School id on every school-owned record.** Library documents, shared syllabi and booking settings still match a
+  school by the name on the student's profile. Move them over when a second school is added.
+- **Advisor meeting briefs delivered to the advisor.** Students still copy their brief and open Babson's Advisor Link.
+- **A render check of the new pages.** They compile and the data layer is tested, but nobody has opened `/advisor` or
+  Admin → Schools in a browser yet.
+- **Not deployed.** Migrations 0068 and 0069 are merged to master and go live with the next deploy. Nothing changes for
+  anyone until an admin makes a school invite and turns an advisor view on.
+
+## Before turning an advisor view on for real students
+
+1. The data agreement with the school is signed (the Admin switch asks you to confirm this).
+2. Students have been told what advisors see (Settings → Privacy shows it once the view is on).
+3. Walk through Admin → Schools and `/advisor` once in a browser with a test school.
