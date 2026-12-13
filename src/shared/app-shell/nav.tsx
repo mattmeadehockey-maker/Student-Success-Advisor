@@ -74,6 +74,7 @@ export function SidebarLinks({
   courses,
   isAdmin,
   isAdvisor = false,
+  officeOnly = false,
   pathname,
   query = null,
   unread = 0,
@@ -84,6 +85,8 @@ export function SidebarLinks({
   isAdmin: boolean;
   /** An advising-office account whose school's advisor view is on: shows the Advisor view entry. */
   isAdvisor?: boolean;
+  /** An advisor with no courses of their own: the menu is cut down to Settings and Notifications. */
+  officeOnly?: boolean;
   pathname: string | null;
   query?: URLSearchParams | null;
   /** Notifications not read yet, shown as a badge on the Notifications entry. */
@@ -93,7 +96,7 @@ export function SidebarLinks({
   /** Already looking at a demo: the Demo entry is left out. */
   inDemo?: boolean;
 }) {
-  const menu = buildMenu(courses, { inDemo });
+  const menu = buildMenu(courses, { inDemo, officeOnly });
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const [flyout, setFlyout] = useState<{ id: string; top: number; left: number } | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -337,6 +340,7 @@ export function Sidebar({
   courses,
   isAdmin,
   isAdvisor = false,
+  officeOnly = false,
   unread = 0,
   filesEmpty = false,
   inDemo = false,
@@ -344,6 +348,7 @@ export function Sidebar({
   courses: MenuCourse[];
   isAdmin: boolean;
   isAdvisor?: boolean;
+  officeOnly?: boolean;
   unread?: number;
   filesEmpty?: boolean;
   inDemo?: boolean;
@@ -356,6 +361,7 @@ export function Sidebar({
         courses={courses}
         isAdmin={isAdmin}
         isAdvisor={isAdvisor}
+        officeOnly={officeOnly}
         pathname={pathname}
         query={params}
         unread={unread}

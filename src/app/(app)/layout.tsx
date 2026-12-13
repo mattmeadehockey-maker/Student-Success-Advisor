@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { NavBackdrop, HomeLogo, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
 import { isAdminSession } from "@/shared/auth/admin";
-import { isAdvisorSession } from "@/shared/auth/advisor";
+import { isAdvisorSession, isOfficeOnlySession } from "@/shared/auth/advisor";
 import { exitDemo } from "@/shared/auth/admin-actions";
 import {
   isDemoActive,
@@ -184,11 +184,13 @@ async function AppSidebar() {
   const student = inDemo ? null : await getCurrentStudent();
   const filesEmpty = student ? !hasAnyFile(db, student.id) : false;
   const isAdvisor = (await isAdvisorSession()) !== null;
+  const officeOnly = isAdvisor && !inDemo && (await isOfficeOnlySession());
   return (
     <Sidebar
       courses={courses}
       isAdmin={isAdmin}
       isAdvisor={isAdvisor}
+      officeOnly={officeOnly}
       unread={notes.filter((n) => !n.read).length}
       filesEmpty={filesEmpty}
       inDemo={inDemo}

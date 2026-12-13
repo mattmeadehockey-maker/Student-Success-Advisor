@@ -1,6 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { db } from "@/shared/db/client";
+import { courses } from "@/shared/db/schema";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { advisorSchoolFor } from "@/shared/school/advisor";
 import type { School } from "@/shared/school/schools";
@@ -23,4 +25,11 @@ export async function requireAdvisor(): Promise<{ accountId: string; school: Sch
 export async function isAdvisorSession(): Promise<School | null> {
   const session = await currentSession();
   return session ? advisorSchoolFor(db, session.accountId) : null;
+}
+
+/** An active advisor whose own student record has no courses: the app shows them the office view and little else. */
+export async function isOfficeOnlySession(): Promise<boolean> {
+  if (!(await isAdvisorSession())) return false;
+  const student = await getCurrentStudent();
+  return !db.select({ id: courses.id }).from(courses).where(eq(courses.studentId, student.id)).limit(1).get();
 }

@@ -58,9 +58,15 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
  * The menu for a student whose current semester has these courses. Demo (look around with made-up data) sits below
  * Settings, except while the student is already in a demo.
  */
-export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boolean } = {}): MenuItem[] {
+/** An advising-office account with no courses of its own only needs Settings and Notifications beside its office view. */
+const OFFICE_ONLY = new Set(["settings", "notifications"]);
+
+export function buildMenu(
+  courses: readonly MenuCourse[],
+  opts: { inDemo?: boolean; officeOnly?: boolean } = {},
+): MenuItem[] {
   const demo: MenuItem = { id: "demo", label: "Demo", icon: "demo", href: "/preview", match: ["/preview"] };
-  return [
+  const all: MenuItem[] = [
     { id: "advisor", label: "Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
     {
       id: "gradebook",
@@ -95,6 +101,7 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
     },
     ...(opts.inDemo ? [] : [demo]),
   ];
+  return opts.officeOnly ? all.filter((m) => OFFICE_ONLY.has(m.id)) : all;
 }
 
 const underPath = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);

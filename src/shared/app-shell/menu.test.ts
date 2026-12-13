@@ -74,4 +74,8 @@ describe("menu", () => {
     expect(locate(menu, "/preview")?.item.id).toBe("demo");
     expect(buildMenu(courses, { inDemo: true }).some((m) => m.id === "demo")).toBe(false);
   });
+
+  it("cuts the menu to Settings and Notifications for an office-only advisor", () => {
+    expect(buildMenu(courses, { officeOnly: true }).map((m) => m.id)).toEqual(["settings", "notifications"]);
+  });
 });
