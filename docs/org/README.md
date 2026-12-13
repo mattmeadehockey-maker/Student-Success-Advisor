@@ -39,8 +39,9 @@ Students covered by a school with the view on are told this on Settings → Priv
 - **School id on every school-owned record.** Library documents, shared syllabi and booking settings still match a
   school by the name on the student's profile. Move them over when a second school is added.
 - **Advisor meeting briefs delivered to the advisor.** Students still copy their brief and open Babson's Advisor Link.
-- **A render check of the new pages.** They compile and the data layer is tested, but nobody has opened `/advisor` or
-  Admin → Schools in a browser yet.
+- **Render check done (2026-12-13)** on a scratch database: the advisor page, Admin → Schools (made a school invite
+  code), the student privacy notice, and the 404s for non-advisors and non-admins all worked. Not checked: signing up
+  with a school invite code through the real sign-up page.
 - **Not deployed.** Migrations 0068 and 0069 are merged to master and go live with the next deploy. Nothing changes for
   anyone until an admin makes a school invite and turns an advisor view on.
 
@@ -48,4 +49,4 @@ Students covered by a school with the view on are told this on Settings → Priv
 
 1. The data agreement with the school is signed (the Admin switch asks you to confirm this).
 2. Students have been told what advisors see (Settings → Privacy shows it once the view is on).
-3. Walk through Admin → Schools and `/advisor` once in a browser with a test school.
+3. Sign up once with a school invite code on the real sign-up page, to confirm the student lands under the school.
