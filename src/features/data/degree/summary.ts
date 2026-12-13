@@ -10,6 +10,28 @@ import {
   type RequirementStatus,
 } from "./types";
 
+/**
+ * A short program name for headings. Workday prints the whole path ("Babson College/Undergraduate (Undergraduate
+ * Program/Finance Concentration/Legal Studies Concentration)"); the part in brackets names the programs, so show
+ * those joined with " · ". Anything else is shown as printed.
+ */
+export function programLabel(program: string | null): string | null {
+  const inner = program?.match(/\(([^()]+)\)\s*$/)?.[1];
+  const parts = inner
+    ?.split("/")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts && parts.length > 1 ? parts.join(" · ") : program;
+}
+
+/** "Catalog 2024-2025", or "Requirements effective 01/16/2024" when the report printed a date instead of a year. */
+export function catalogLabel(catalogYear: string | null): string | null {
+  if (!catalogYear) return null;
+  return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(catalogYear.trim())
+    ? `Requirements effective ${catalogYear.trim()}`
+    : `Catalog ${catalogYear}`;
+}
+
 export interface DegreeSummary {
   total: number;
   counts: Record<RequirementStatus, number>;

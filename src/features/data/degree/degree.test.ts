@@ -15,7 +15,7 @@ import {
   MAX_DEGREE_READS_PER_DAY,
   startDegreeReport,
 } from "./store";
-import { degreeFactLines, groupRequirements, openFirst, summarize } from "./summary";
+import { catalogLabel, degreeFactLines, groupRequirements, openFirst, programLabel, summarize } from "./summary";
 import { babsonStyleProgress, EMPTY_PROGRESS, fakeProgress } from "./test-fixtures";
 import { DegreeProgressSchema } from "./types";
 
@@ -72,6 +72,14 @@ describe("a Babson-shaped report", () => {
     expect(s.total).toBe(9);
     expect(s.counts).toEqual({ satisfied: 3, "in-progress": 6, "not-satisfied": 0, unknown: 0 });
     expect(s.creditShare).toBeCloseTo(88 / 128);
+  });
+  it("shortens Workday's program path and labels a requirements date", () => {
+    const p = babsonStyleProgress();
+    expect(programLabel(p.program)).toBe("Undergraduate Program · Finance Concentration · Legal Studies Concentration");
+    expect(programLabel("Business Administration - BS")).toBe("Business Administration - BS");
+    expect(programLabel(null)).toBeNull();
+    expect(catalogLabel(p.catalogYear)).toBe("Requirements effective 01/16/2024");
+    expect(catalogLabel("2024-2025")).toBe("Catalog 2024-2025");
   });
   it("tells the Advisor about transfer credit and what is still needed", () => {
     const lines = degreeFactLines(babsonStyleProgress(), "Dec 12, 2026");

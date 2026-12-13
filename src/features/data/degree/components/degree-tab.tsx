@@ -5,7 +5,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { cn } from "@/shared/lib/utils";
 import { currentDegreeReport } from "@/features/data/degree/store";
-import { groupRequirements, openFirst, summarize } from "@/features/data/degree/summary";
+import { catalogLabel, groupRequirements, openFirst, programLabel, summarize } from "@/features/data/degree/summary";
 import {
   REQUIREMENT_STATUS_LABELS,
   type DegreeRequirement,
@@ -51,10 +51,12 @@ export async function DegreeTab() {
             <h2 id="degree-overview" className="label-caps">
               Degree progress
             </h2>
-            <p className="mt-1 text-lg font-medium">{progress.program ?? "Your program"}</p>
+            <p className="mt-1 text-lg font-medium" title={progress.program ?? undefined}>
+              {programLabel(progress.program) ?? "Your program"}
+            </p>
             <p className="text-xs text-muted-foreground">
               {[
-                progress.catalogYear && `Catalog ${progress.catalogYear}`,
+                catalogLabel(progress.catalogYear),
                 progress.reportDate ? `Report run ${progress.reportDate}` : `Uploaded ${readOn}`,
               ]
                 .filter(Boolean)
