@@ -1,6 +1,6 @@
 # Organization version (schools) — where it stands
 
-Written 2026-12-13. The platform **advises only**: it never registers, drops or files anything. Students act in
+Written 2026-12-13, updated the same day after phases 3-6 and the first deploy (v173). The platform **advises only**: it never registers, drops or files anything. Students act in
 Workday. The strategy doc is the Claude Doc "Student Success Advisor for Institutions: Strategy and Roadmap".
 
 ## One product, two kinds of customer
@@ -28,13 +28,19 @@ Students covered by a school with the view on are told this on Settings → Priv
 | Admin → Schools (make school, invite codes, advisors, view on/off, end license) | `src/app/(app)/admin/schools`, `src/shared/school/admin-actions.ts` |
 | Read-only record sources: sample and Workday report | `src/shared/school/connectors/` |
 | Saving an official reading like a PDF reading | `src/features/data/degree/official.ts` |
+| Seats, school AI key with a monthly cap, setup checklist | `src/shared/school/capacity.ts`, `school-ai.ts`, migration 0070 |
+| Microsoft (Entra) school sign-in, domain lookup, account linking | `src/shared/school/sso/`, `src/app/sso/`, migration 0071 |
+| Connection settings for SSO, Canvas, Workday; private setup link for school IT | `src/shared/school/connection-settings.ts`, `setup-link.ts`, `src/app/school-setup/[token]`, migration 0072 |
+| Demo school with 18 fake students (never run on the live DB) | `npm run db:school-demo` with `DATABASE_PATH=data/school-demo.db` |
 | Approval packet (security, FERPA, DPA, HECVAT, gaps) | `docs/org/approval-packet.md` |
 
 ## Not built, and why
 
+- **Real SSO, Workday and Canvas have never run against a real tenant.** Settings can now be saved (Admin → Schools
+  or the school IT link) but nothing has been tried with Babson's values.
 - **Real Workday connection.** Needs Babson IT to create a read-only integration user and a report. The report's
   address and field names are unknown, so `workdayReportSource` takes a `map` function and has only been tested against a
-  fake. Nothing calls it yet: no admin screen stores a school's Workday settings, and nothing schedules a refresh.
+  fake. Settings can be stored, but nothing schedules a refresh yet.
 - **Canvas institution key / LTI app.** Needs a Canvas admin. Students' own tokens keep working until then.
 - **School id on every school-owned record.** Library documents, shared syllabi and booking settings still match a
   school by the name on the student's profile. Move them over when a second school is added.
@@ -42,8 +48,9 @@ Students covered by a school with the view on are told this on Settings → Priv
 - **Render check done (2026-12-13)** on a scratch database: the advisor page, Admin → Schools (made a school invite
   code), the student privacy notice, and the 404s for non-advisors and non-admins all worked. Not checked: signing up
   with a school invite code through the real sign-up page.
-- **Not deployed.** Migrations 0068 and 0069 are merged to master and go live with the next deploy. Nothing changes for
-  anyone until an admin makes a school invite and turns an advisor view on.
+- **Deployed as v173** (2026-12-13). Later small changes (advisor-only landing page and short menu, collapsible Admin
+  school sections, setup page fix) are on master and not deployed. Nothing changes for anyone until an admin makes a
+  school invite and turns an advisor view on.
 
 ## Before turning an advisor view on for real students
 
