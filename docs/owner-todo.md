@@ -15,12 +15,6 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
       the workflow in `.github/workflows/ci.yml` has never run on GitHub. After the first push, open the Actions tab and
       confirm the run is green (typecheck, lint, tests, build). Turn on branch protection if you want it to block merges.
 
-- [ ] **Degree progress reader (branch claude/degree-progress): test it with your real Workday report.** The reader was
-      written from Workday's usual "Academic Progress" layout without seeing a Babson one. In Workday, open Academics,
-      then View My Academic Progress, save it as a PDF and put it in the project folder (it is never committed). Then
-      Claude checks the reading against it, adds an anonymized fixture, and fixes the prompt and the Workday steps on
-      the Degree tab if Babson's menu names differ.
-
 ## Check once it has been live a while
 
 - [ ] **Weekly digest (N1, live v38):** turn it on for your own account (Settings, Account, Weekly email) with a
