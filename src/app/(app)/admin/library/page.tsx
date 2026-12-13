@@ -6,13 +6,10 @@ import { countBySource } from "@/shared/health/log";
 import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
 import {
   AddLibraryDocForm,
-  BookingLinkForm,
   DeleteLibraryDocButton,
   PromoteFileButton,
   RefreshLibraryDocButton,
 } from "@/features/admin/admin-forms";
-import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
-import { listSchoolSettings } from "@/shared/school/booking";
 import { promotableFiles } from "@/features/files/store";
 import { accountProfiles } from "@/shared/db/schema";
 import { inArray } from "drizzle-orm";
@@ -51,9 +48,6 @@ async function Library() {
           .map((r) => [r.id, r.s] as const)
       : [],
   );
-  const settings = listSchoolSettings(db);
-  const today = new Date().toISOString().slice(0, 10);
-  const dates = schools.map((school) => ({ school, dates: upcomingSchoolDates(db, school, today, 120, 8) }));
   return (
     <div className="space-y-4">
       <Card>
@@ -69,55 +63,6 @@ async function Library() {
           <AddLibraryDocForm schools={schools} />
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Advising booking pages</CardTitle>
-          <CardDescription>
-            When the Advisor suggests talking to a human advisor, the student&apos;s card opens their school&apos;s
-            booking page (matched to the school on their profile) after they copy a brief to paste into it.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {settings.map((s) => (
-            <BookingLinkForm key={s.id} school={s.school} url={s.bookingUrl} label={s.bookingLabel} />
-          ))}
-          <div>
-            <p className="mb-1 text-xs text-muted-foreground">Add a school</p>
-            <BookingLinkForm />
-          </div>
-        </CardContent>
-      </Card>
-      {dates.some((s) => s.dates.length > 0) && (
-        <Card>
-          <CardHeader>
-            <CardTitle>School dates the Advisor knows</CardTitle>
-            <CardDescription>
-              Read from academic calendars in the library; the next ones go on each student&apos;s fact sheet. Refresh a
-              calendar if these look wrong.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {dates
-              .filter((s) => s.dates.length > 0)
-              .map((s) => (
-                <div key={s.school}>
-                  <h3 className="label-caps mb-1">{s.school}</h3>
-                  <ul className="divide-y">
-                    {s.dates.map((d) => (
-                      <li key={`${d.date}-${d.title}`} className="flex justify-between gap-3 py-1">
-                        <span>{d.title}</span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {d.date}
-                          {d.endDate ? ` to ${d.endDate}` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-          </CardContent>
-        </Card>
-      )}
       <Card>
         <CardHeader>
           <CardTitle>Questions the Advisor found nothing for</CardTitle>

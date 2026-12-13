@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
+import { BookingLinkForm } from "@/features/admin/admin-forms";
 import {
   AddAdvisorForm,
   AdvisorViewForm,
@@ -16,6 +17,9 @@ import { CanvasSettings, SsoSettings, WorkdaySettings } from "@/features/school-
 import { SetupLinkForm } from "@/features/school-setup/link-form";
 import { capacityOf, setupSteps } from "@/shared/school/capacity";
 import { connectionInfo } from "@/shared/school/connections";
+import { listSchoolSettings } from "@/shared/school/booking";
+import { schoolsMatch } from "@/shared/knowledge/store";
+import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
 import { listAdvisors } from "@/shared/school/advisor";
 import { listSchools, studentsInSchool } from "@/shared/school/schools";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -31,6 +35,9 @@ export default function AdminSchoolsPage() {
 async function Schools() {
   await requireAdmin();
   const schools = listSchools(db);
+  const settings = listSchoolSettings(db);
+  const today = new Date().toISOString().slice(0, 10);
+  const otherSettings = settings.filter((row) => !schools.some((sc) => schoolsMatch(sc.name, row.school)));
   return (
     <div className="space-y-4">
       <Card>
@@ -56,6 +63,8 @@ async function Schools() {
         const sso = connectionInfo(db, s.id, "sso");
         const canvas = connectionInfo(db, s.id, "canvas");
         const wd = connectionInfo(db, s.id, "workday");
+        const booking = settings.find((row) => schoolsMatch(s.name, row.school));
+        const dates = upcomingSchoolDates(db, s.name, today, 120, 8);
         return (
           <Card key={s.id}>
             <CardHeader>
@@ -169,6 +178,39 @@ async function Schools() {
                     )}
                     <AddAdvisorForm schoolId={s.id} />
                   </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-medium">Advising booking page</h3>
+                    <p className="text-muted-foreground">
+                      When the Advisor suggests talking to a human advisor, the student&apos;s card opens this page
+                      after they copy a brief to paste into it.
+                    </p>
+                    <BookingLinkForm
+                      key={booking?.id ?? "new"}
+                      school={booking?.school ?? s.name}
+                      url={booking?.bookingUrl}
+                      label={booking?.bookingLabel}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-medium">School dates the Advisor knows</h3>
+                    {dates.length === 0 ? (
+                      <p className="text-muted-foreground">
+                        None yet. Dates are read from academic calendars added in Admin &rarr; Library.
+                      </p>
+                    ) : (
+                      <ul className="divide-y">
+                        {dates.map((d) => (
+                          <li key={`${d.date}-${d.title}`} className="flex justify-between gap-3 py-1">
+                            <span>{d.title}</span>
+                            <span className="tabular-nums text-muted-foreground">
+                              {d.date}
+                              {d.endDate ? ` to ${d.endDate}` : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                   <EndLicenseForm schoolId={s.id} name={s.name} />
                 </details>
               </CardContent>
@@ -176,6 +218,24 @@ async function Schools() {
           </Card>
         );
       })}
+      <Card>
+        <CardHeader>
+          <CardTitle>Booking pages for other schools</CardTitle>
+          <CardDescription>
+            For schools that are not customers above, such as individual students&apos; schools. Matched to the school
+            on a student&apos;s profile.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {otherSettings.map((row) => (
+            <BookingLinkForm key={row.id} school={row.school} url={row.bookingUrl} label={row.bookingLabel} />
+          ))}
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">Add a school</p>
+            <BookingLinkForm />
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
