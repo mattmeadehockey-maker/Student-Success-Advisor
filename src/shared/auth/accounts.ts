@@ -8,7 +8,7 @@ import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
 import { accountProfiles, accounts, sessions, students } from "@/shared/db/schema";
-import { consumeInvite, inviteIsValid, markInviteUsedBy } from "./invites";
+import { consumeInvite, inviteIsValid, inviteSchoolId, markInviteUsedBy } from "./invites";
 import type { SignupPolicy } from "./signup-policy";
 
 export type CreateAccountResult =
@@ -101,7 +101,12 @@ export function createAccount(
       } else {
         studentId = tx
           .insert(students)
-          .values({ name: fullName || username, firstName, lastName })
+          .values({
+            name: fullName || username,
+            firstName,
+            lastName,
+            schoolId: inviteId ? inviteSchoolId(tx, inviteId) : null,
+          })
           .returning({ id: students.id })
           .get().id;
       }

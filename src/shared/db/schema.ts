@@ -80,12 +80,36 @@ export interface CategoryCanvasSnapshot {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * A customer school (an advising office with a license), kept apart from the individual students who use the app on
+ * their own. A student with `schoolId` null is an individual; one with a school id is covered by that school and is
+ * the only kind an advisor of that school may see. Every school-owned record carries the school id (see
+ * shared/school/schools.ts), so one school never reads another's.
+ */
+export const schools = sqliteTable(
+  "schools",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** "pilot" (free semester) or "licensed"; "ended" keeps the row but ends the school's reach into its students. */
+    status: text("status", { enum: ["pilot", "licensed", "ended"] })
+      .notNull()
+      .default("pilot"),
+    /** The advisor view (summaries, alerts, briefs) stays off until the data agreement is signed. */
+    advisorViewEnabled: integer("advisor_view_enabled", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("schools_name_unique").on(sql`lower(${t.name})`)],
+);
+
 export const students = sqliteTable("students", {
   id: id(),
   name: text("name").notNull(),
   /** What the student told us at sign-up (null for accounts made before names were collected). `name` is "First Last". */
   firstName: text("first_name"),
   lastName: text("last_name"),
+  /** The school that covers this student (null = an individual using the app on their own). Set by a school invite. */
+  schoolId: text("school_id").references(() => schools.id, { onDelete: "set null" }),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
@@ -835,6 +859,8 @@ export const invites = sqliteTable("invites", {
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   usedAt: integer("used_at", { mode: "timestamp_ms" }),
   usedByAccountId: text("used_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
+  /** A school invite puts the new student under that school; null = an ordinary invite. */
+  schoolId: text("school_id").references(() => schools.id, { onDelete: "cascade" }),
   /** The student who made this link for a classmate, or null for one the site's admin made. */
   invitedByStudentId: text("invited_by_student_id").references(() => students.id, { onDelete: "set null" }),
 });
