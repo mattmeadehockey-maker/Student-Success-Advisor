@@ -151,4 +151,4 @@ async function main() {
   console.log(`Sign in as demo-admin (admin) or demo-advisor (advisor). Password (shown once): ${password}`);
 }
 
-if (process.argv[1]?.includes("seed-school-demo")) void main();
+if (process.argv[1]?.includes("school-demo-cli")) void main();
