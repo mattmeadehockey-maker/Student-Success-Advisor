@@ -149,6 +149,9 @@ import {
   startDegreeReport,
 } from "@/features/data/degree/store";
 import { EMPTY_PROGRESS } from "@/features/data/degree/test-fixtures";
+import { clearPlan, movePlanCourse, removePlanCourse } from "@/features/data/degree/plan/actions";
+import { getDegreePlan, saveDraftedPlan } from "@/features/data/degree/plan/store";
+import type { DegreePlan } from "@/features/data/degree/plan/types";
 import { createSemester, renameSemester, setSemesterOrder } from "@/shared/semesters/actions";
 import { MAX_UPLOADS_PER_DAY } from "@/features/courses/syllabus/limits";
 import { confirmSyllabus, discardSyllabus, retryExtraction, uploadSyllabus } from "@/features/courses/syllabus/actions";
@@ -1440,6 +1443,48 @@ describe("src/features/data/degree/actions.ts", () => {
   });
 });
 
+describe("src/features/data/degree/plan/actions.ts", () => {
+  const planFor = (who: Who, courseId: string): DegreePlan => ({
+    gradTerm: "Spring 2028",
+    creditsPerTerm: 16,
+    draftedAt: "2026-12-12T00:00:00.000Z",
+    reportId: "r",
+    model: "test-model",
+    terms: [
+      {
+        term: "Fall 2027",
+        courses: [
+          { id: courseId, code: "FIN 3520", title: who.title, credits: 4, fills: [], why: null, addedBy: "ai" },
+        ],
+      },
+      { term: "Spring 2028", courses: [] },
+    ],
+    uncovered: [],
+    notes: [],
+  });
+
+  it("removePlanCourse and movePlanCourse: A can't edit B's plan", async () => {
+    saveDraftedPlan(h.db, B.studentId, planFor(B, "b-course"));
+    saveDraftedPlan(h.db, A.studentId, planFor(A, "a-course"));
+    const before = snapshotOf(B);
+    expect(await expectNoChange(() => removePlanCourse("b-course"))).toMatchObject({ ok: false });
+    expect(await expectNoChange(() => movePlanCourse("b-course", "Spring 2028"))).toMatchObject({ ok: false });
+    expect(snapshotOf(B)).toBe(before);
+  });
+  it("removePlanCourse: control, A removes from their own plan", async () => {
+    saveDraftedPlan(h.db, A.studentId, planFor(A, "a-course"));
+    expect(await removePlanCourse("a-course")).toMatchObject({ ok: true });
+    expect(getDegreePlan(h.db, A.studentId)?.terms[0].courses).toHaveLength(0);
+  });
+  it("clearPlan only deletes the signed-in student's plan", async () => {
+    saveDraftedPlan(h.db, B.studentId, planFor(B, "b-course"));
+    const before = snapshotOf(B);
+    await clearPlan();
+    expect(snapshotOf(B)).toBe(before);
+    expect(getDegreePlan(h.db, B.studentId)).not.toBeNull();
+  });
+});
+
 describe("signed out", () => {
   it("every action redirects to sign-in instead of acting", async () => {
     h.current = "";
@@ -1550,5 +1595,6 @@ function snapshotOf(who: Who): string {
     rows("select * from transcript_terms where student_id = ?"),
     rows("select * from transcript_courses where student_id = ?"),
     rows("select * from degree_reports where student_id = ?"),
+    rows("select * from degree_plans where student_id = ?"),
   ]);
 }

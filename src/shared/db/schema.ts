@@ -19,6 +19,7 @@ import {
   type TranscriptTotals,
 } from "@/features/data/transcript/types";
 import { DEGREE_REPORT_STATUSES, type DegreeProgress } from "@/features/data/degree/types";
+import type { DegreePlan } from "@/features/data/degree/plan/types";
 import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
@@ -1344,6 +1345,24 @@ export const degreeReports = sqliteTable(
 );
 
 export type DegreeReport = typeof degreeReports.$inferSelect;
+
+/** The student's plan to graduation (one per student): the AI draft plus their edits. See features/data/degree/plan. */
+export const degreePlans = sqliteTable(
+  "degree_plans",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    planJson: text("plan_json", { mode: "json" }).notNull().$type<DegreePlan>(),
+    /** The UTC day (YYYY-MM-DD) `draftsCount` counts AI drafts for. */
+    draftsDay: text("drafts_day"),
+    draftsCount: integer("drafts_count").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("degree_plans_student_idx").on(t.studentId)],
+);
 
 export const SCHOOL_DATE_KINDS = [
   "term",

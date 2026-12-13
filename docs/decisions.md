@@ -688,3 +688,24 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - The "Paste your grades" tile and text box are gone from the grades panel: screenshots are the one way in (several per course).
   The paste reader (`parseGradesPaste`, `planPaste`, `previewPastedGrades`, `applyPastedGrades`) stays, since the screenshot reader
   feeds it. Consequence: no way in when no Gemini key is set, and the demo can't try it (pictures are refused there).
+
+## Degree progress and plan to graduation (branches degree-progress, degree-planner, Dec 2026)
+- **Degree progress (live):** the student uploads Workday's "View My Academic Progress" PDF on Files; Gemini reads it into
+  requirements (`features/data/degree`). Checked against a real Babson report: 30 requirements, every course, transfer credit
+  (grade "TR") and totals read exactly. Gradebook → Degree shows it; the Advisor's fact sheet gets a "Degree progress" section.
+- **Plan to graduation:** a Plan section under the requirements on the Degree tab (not its own tab or page). The student picks a
+  graduation term (default: their profile's expected graduation, else enough terms for the credits left) and credits per term
+  (16); the AI drafts the courses for each term; the student moves, removes or adds courses, or redrafts. What-if
+  (adding a concentration) is a later step.
+- **Terms:** fall and spring only. The term under way is never planned (its courses are registered and counted); planning
+  starts with the next term still open to new courses (`firstPlannableTerm`).
+- **Inputs to the draft:** open requirements (not satisfied, no status, or in progress but still listing "remaining"), every course
+  already on the report (never planned again), each term's registered courses, and library passages found by keyword search
+  for each open requirement and requirement group (no embedding cost). The model is the PDF model (`GEMINI_DOC_MODEL`).
+- **A course can fill several requirements** (`fills` is a list), as the report shows Workday double counting (a FIN course counts
+  toward the Finance concentration and the general electives). Requirement names from the AI are matched leniently
+  (`matchRequirement`) and dropped when they match none or more than one.
+- **Checks need no AI:** requirements nothing covers, terms below 12 or above 20 credits, credits by graduation, and courses
+  already taken or planned twice.
+- **Limits:** 5 drafts a day per student, and each draft counts as one hosted chat. Cost meter feature "plan"; usage feature
+  "degree-plan". Stored one row per student in `degree_plans` (migration 0066).

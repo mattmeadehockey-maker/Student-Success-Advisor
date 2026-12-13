@@ -9,6 +9,7 @@ import { upcomingSchoolDates } from "@/shared/knowledge/school-dates";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { loadHistoryTerms } from "@/features/data/transcript/history";
 import { currentDegreeReport } from "@/features/data/degree/store";
+import { getDegreePlan } from "@/features/data/degree/plan/store";
 import { effectiveRow, honorLevels } from "@/shared/gpa";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import type { BriefInput } from "../lib/brief";
@@ -75,6 +76,7 @@ export async function chatContext(
       degree: degree
         ? {
             progress: degree.progressJson,
+            plan: getDegreePlan(db, student.id),
             readOn: formatDay(ymdInTz(degree.uploadedAt, ctx.timeZone), {
               month: "short",
               day: "numeric",

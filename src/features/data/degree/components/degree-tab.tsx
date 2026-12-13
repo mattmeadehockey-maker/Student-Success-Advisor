@@ -5,6 +5,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { cn } from "@/shared/lib/utils";
 import { currentDegreeReport } from "@/features/data/degree/store";
+import { PlanSection } from "@/features/data/degree/plan/components/plan-section";
 import { catalogLabel, groupRequirements, openFirst, programLabel, summarize } from "@/features/data/degree/summary";
 import {
   REQUIREMENT_STATUS_LABELS,
@@ -115,6 +116,8 @@ export async function DegreeTab() {
           </ul>
         </Panel>
       ))}
+
+      <PlanSection studentId={student.id} progress={progress} reportId={report.id} />
 
       <p className="max-w-3xl text-xs text-muted-foreground">
         Read from the progress report you uploaded on {readOn}. Workday stays the official record: upload a new report

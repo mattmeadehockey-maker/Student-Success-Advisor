@@ -26,6 +26,7 @@ export const USAGE_FEATURES = [
   "hosted-chat",
   "hosted-doc",
   "degree",
+  "degree-plan",
 ] as const;
 export type UsageFeature = (typeof USAGE_FEATURES)[number];
 
@@ -58,6 +59,7 @@ export const USAGE_LABELS: Record<ReadableFeature, string> = {
   "hosted-chat": "Included AI: chat",
   "hosted-doc": "Included AI: readings",
   degree: "Degree progress report",
+  "degree-plan": "Degree plan draft",
 };
 
 /** "YYYY-MM-DD" in UTC; the same day boundary for everyone keeps the counts simple. */
