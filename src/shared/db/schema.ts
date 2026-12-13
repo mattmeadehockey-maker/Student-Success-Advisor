@@ -1389,6 +1389,26 @@ export const schoolSettings = sqliteTable(
   (t) => [uniqueIndex("school_settings_school_unique").on(t.school)],
 );
 
+/**
+ * An advising-office account: it may open the advisor view for one school (once that school's advisor view is on). Not a
+ * role over students in general: shared/school/advisor.ts only ever reaches the students of this school, and only
+ * summaries and alerts, never chat text.
+ */
+export const schoolAdvisors = sqliteTable(
+  "school_advisors",
+  {
+    id: id(),
+    schoolId: text("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("school_advisors_account_unique").on(t.accountId)],
+);
+
 /** The student's plan to graduation (one per student): the AI draft plus their edits. See features/data/degree/plan. */
 export const degreePlans = sqliteTable(
   "degree_plans",
