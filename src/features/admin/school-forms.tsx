@@ -9,7 +9,9 @@ import {
   adminCreateSchoolInvite,
   adminEndLicense,
   adminRemoveAdvisor,
+  adminRemoveSchoolAiKey,
   adminSetCapacity,
+  adminSetSchoolAiKey,
   adminSetAdvisorView,
   type SchoolResult,
 } from "@/shared/school/admin-actions";
@@ -166,5 +168,55 @@ export function CapacityForm({
       </div>
       <Result state={state} />
     </form>
+  );
+}
+
+export function SchoolAiKeyForm({
+  schoolId,
+  keySet,
+  monthlyCap,
+}: {
+  schoolId: string;
+  keySet: boolean;
+  monthlyCap: number | null;
+}) {
+  const [state, run, pending] = useActionState<SchoolResult, FormData>(adminSetSchoolAiKey, null);
+  const [rem, runRemove, removing] = useActionState<SchoolResult, FormData>(adminRemoveSchoolAiKey, null);
+  return (
+    <div className="space-y-2">
+      <form action={run} className="space-y-2">
+        <input type="hidden" name="schoolId" value={schoolId} />
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            Gemini key {keySet ? "(saved; paste to replace)" : ""}
+            <Input name="apiKey" type="password" autoComplete="off" className="w-64" />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            Requests per student per month
+            <Input
+              name="monthlyCap"
+              type="number"
+              min={1}
+              defaultValue={monthlyCap ?? ""}
+              placeholder="300"
+              className="w-32"
+            />
+          </label>
+          <Button type="submit" size="sm" disabled={pending}>
+            {pending ? "Checking…" : "Save"}
+          </Button>
+        </div>
+        <Result state={state} />
+      </form>
+      {keySet && (
+        <form action={runRemove}>
+          <input type="hidden" name="schoolId" value={schoolId} />
+          <Button type="submit" size="sm" variant="outline" disabled={removing}>
+            Remove the key
+          </Button>
+          <Result state={rem} />
+        </form>
+      )}
+    </div>
   );
 }

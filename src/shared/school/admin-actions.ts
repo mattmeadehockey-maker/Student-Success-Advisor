@@ -15,7 +15,10 @@ import { db } from "@/shared/db/client";
 import { schools } from "@/shared/db/schema";
 import { eq } from "drizzle-orm";
 import { addAdvisor, removeAdvisor, setAdvisorView } from "./advisor";
+import { verifyGeminiKey } from "@/shared/gemini/verify";
+import { getSecretKey } from "@/shared/secrets/key";
 import { setSeatLimit } from "./capacity";
+import { removeSchoolConnection, saveSchoolConnection, setConnectionStatus } from "./connections";
 import { createSchool, endSchoolLicense, listSchools } from "./schools";
 
 export type SchoolResult = { ok: boolean; message: string; secret?: string } | null;
@@ -124,4 +127,31 @@ export async function adminSetCapacity(_prev: SchoolResult, formData: FormData):
     .run();
   log(admin, "set school capacity", school.name);
   return done("Saved.");
+}
+
+/** Saves the school's own Gemini key after Google confirms it works, and sets the per-student monthly allowance. */
+export async function adminSetSchoolAiKey(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
+  const { admin, school } = await adminAndSchool(formData);
+  if (!school) return { ok: false, message: "That school no longer exists." };
+  const capRaw = text(formData, "monthlyCap").trim();
+  const cap = capRaw === "" ? null : Math.floor(Number(capRaw));
+  if (cap !== null && (!Number.isFinite(cap) || cap < 1 || cap > 100000))
+    return { ok: false, message: "The monthly allowance must be a whole number from 1 to 100000." };
+  db.update(schools).set({ aiMonthlyCapPerStudent: cap }).where(eq(schools.id, school.id)).run();
+  const key = text(formData, "apiKey").trim();
+  if (!key) return done("Allowance saved. The key was left as it is.");
+  const live = await verifyGeminiKey(key);
+  if (!live.ok) return { ok: false, message: live.message };
+  saveSchoolConnection(db, school.id, "gemini", { secret: key }, getSecretKey());
+  setConnectionStatus(db, school.id, "gemini", "ok");
+  log(admin, "saved the school AI key", school.name);
+  return done("The school's key works and is now used for its students.");
+}
+
+export async function adminRemoveSchoolAiKey(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
+  const { admin, school } = await adminAndSchool(formData);
+  if (!school) return { ok: false, message: "That school no longer exists." };
+  removeSchoolConnection(db, school.id, "gemini");
+  log(admin, "removed the school AI key", school.name);
+  return done("Removed. Students fall back to their own key or the site's.");
 }

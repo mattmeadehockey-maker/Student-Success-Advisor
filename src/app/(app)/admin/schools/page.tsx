@@ -9,9 +9,11 @@ import {
   CreateSchoolForm,
   EndLicenseForm,
   RemoveAdvisorButton,
+  SchoolAiKeyForm,
   SchoolInviteForm,
 } from "@/features/admin/school-forms";
 import { capacityOf, setupSteps } from "@/shared/school/capacity";
+import { connectionInfo } from "@/shared/school/connections";
 import { listAdvisors } from "@/shared/school/advisor";
 import { listSchools, studentsInSchool } from "@/shared/school/schools";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -47,6 +49,7 @@ async function Schools() {
         const students = studentsInSchool(db, s.id).length;
         const cap = capacityOf(db, s.id);
         const steps = setupSteps(db, s.id);
+        const aiKey = connectionInfo(db, s.id, "gemini");
         return (
           <Card key={s.id}>
             <CardHeader>
@@ -77,6 +80,13 @@ async function Schools() {
                     {!cap.full && cap.nearLimit ? ". Nearly full." : ""}
                   </p>
                   <CapacityForm schoolId={s.id} seatLimit={s.seatLimit} emailDomains={s.emailDomains} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">School AI key</h3>
+                  <p className="text-muted-foreground">
+                    Students use this key after their own and before the site&apos;s, within the monthly allowance.
+                  </p>
+                  <SchoolAiKeyForm schoolId={s.id} keySet={!!aiKey?.secretSet} monthlyCap={s.aiMonthlyCapPerStudent} />
                 </div>
                 <AdvisorViewForm schoolId={s.id} on={s.advisorViewEnabled} />
                 <div className="space-y-1.5">

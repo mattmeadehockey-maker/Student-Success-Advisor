@@ -4,6 +4,7 @@ import { serverEnv } from "@/shared/lib/env";
 import { readGeminiKey } from "@/shared/integrations/gemini-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
+import { claimSchoolAi, schoolAiKeyFor } from "@/shared/school/school-ai";
 import { claimHosted, type HostedAllowance, type HostedKind } from "./hosted";
 import { siteKeyFrom, siteKeySource, type SiteKeySource } from "./site-key";
 
@@ -16,7 +17,7 @@ export function siteKeyOrigin(): SiteKeySource {
   return siteKeySource(db, serverEnv().hostedGeminiApiKey);
 }
 
-export type GeminiSource = "settings" | "env" | "hosted" | "none";
+export type GeminiSource = "settings" | "env" | "school" | "hosted" | "none";
 
 /**
  * The Gemini key to use for a student: the one they saved in Settings → AI key. The first account (the person
@@ -36,6 +37,9 @@ export function resolveGemini(studentId: string): {
   const saved = readGeminiKey(db, studentId, getSecretKey());
   if (saved) return { apiKey: saved, ...m, source: "settings" };
   if (env.geminiApiKey && isSetupOwner(studentId)) return { apiKey: env.geminiApiKey, ...m, source: "env" };
+  // A student covered by a school with its own key uses that key, within the school's monthly allowance.
+  const school = schoolAiKeyFor(db, studentId, getSecretKey());
+  if (school) return { apiKey: school.apiKey, ...m, source: "school" };
   // Everyone else uses the app's own key, within the allowance (see hosted.ts), when one is set up.
   const site = siteKey();
   if (site) return { apiKey: site, ...m, source: "hosted" };
@@ -47,7 +51,12 @@ export function resolveGemini(studentId: string): {
  * an account with its own key is never limited.
  */
 export function claimAi(studentId: string, kind: HostedKind): HostedAllowance {
-  if (resolveGemini(studentId).source !== "hosted") return { ok: true };
+  const source = resolveGemini(studentId).source;
+  if (source === "school") {
+    const school = schoolAiKeyFor(db, studentId, getSecretKey());
+    return school ? claimSchoolAi(db, studentId, school.monthlyCap) : { ok: true };
+  }
+  if (source !== "hosted") return { ok: true };
   return claimHosted(db, studentId, kind, new Date(), serverEnv().hostedMonthlyCap);
 }
 

@@ -153,11 +153,19 @@ async function SettingsList() {
             href="/settings/ai"
             title="AI usage and your own key"
             description={
-              gemini.source === "hosted"
-                ? "AI is included with daily limits. A free Google key of your own removes them."
-                : "Your own Google AI key, for the Advisor and reading PDFs."
+              gemini.source === "school"
+                ? "AI is provided by your school, with a monthly allowance. A free Google key of your own removes it."
+                : gemini.source === "hosted"
+                  ? "AI is included with daily limits. A free Google key of your own removes them."
+                  : "Your own Google AI key, for the Advisor and reading PDFs."
             }
-            value={gemini.source === "hosted" ? "Included" : gemini.keySet ? "Your key" : "Not set up"}
+            value={
+              gemini.source === "hosted" || gemini.source === "school"
+                ? "Included"
+                : gemini.keySet
+                  ? "Your key"
+                  : "Not set up"
+            }
           />
           <SettingsRow
             href="/settings/data"

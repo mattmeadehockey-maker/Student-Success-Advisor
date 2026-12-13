@@ -31,7 +31,7 @@ const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
 async function KeyCard() {
   const student = await getCurrentStudent();
   const gemini = geminiStatus(student.id);
-  const hosted = gemini.source === "hosted";
+  const hosted = gemini.source === "hosted" || gemini.source === "school";
   const hasKey = gemini.source === "settings" || gemini.source === "env";
   return (
     <>
@@ -44,7 +44,9 @@ async function KeyCard() {
             {hasKey
               ? "Use the test button to check that it still works, or paste a new key to replace it."
               : hosted
-                ? "The Advisor and the uploads already work with the AI included with your account: 20 messages a day and 5 syllabus or transcript readings a week. A free key of your own removes those limits."
+                ? gemini.source === "school"
+                  ? "The Advisor and the uploads already work with the AI your school provides, within a monthly allowance. A free key of your own removes the allowance."
+                  : "The Advisor and the uploads already work with the AI included with your account: 20 messages a day and 5 syllabus or transcript readings a week. A free key of your own removes those limits."
                 : "Until you add one, the Advisor and the syllabus and transcript uploads stay locked. It's free, needs no card, and takes about a minute."}
           </CardDescription>
         </CardHeader>

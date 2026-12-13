@@ -43,7 +43,7 @@ async function FilesContent() {
     .where(eq(courses.studentId, student.id))
     .orderBy(asc(courses.code))
     .all();
-  const hosted = geminiStatus(student.id).source === "hosted";
+  const hosted = ["hosted", "school"].includes(geminiStatus(student.id).source);
   return (
     <div className="max-w-3xl space-y-6">
       <ScoresCard courses={onboardingSummary(db, student.id).courses} pictures={geminiConfigured(student.id)} />

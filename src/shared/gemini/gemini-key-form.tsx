@@ -14,7 +14,13 @@ import { GoogleDataNote } from "./google-data-note";
  * Paste your own free Gemini API key. It is checked with Google, saved encrypted, and never shown again:
  * the page only knows whether one is set and where it comes from.
  */
-export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | "hosted" | "none"; model: string }) {
+export function GeminiKeyForm({
+  source,
+  model,
+}: {
+  source: "settings" | "env" | "school" | "hosted" | "none";
+  model: string;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(saveGeminiApiKey, null as ActionResult | null);
   const [removing, startRemove] = useTransition();
@@ -40,7 +46,7 @@ export function GeminiKeyForm({ source, model }: { source: "settings" | "env" | 
     <form ref={formRef} onSubmit={onSubmit} className="space-y-2" aria-busy={busy} autoComplete="off">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         <Label htmlFor="gemini-key">Gemini API key</Label>
-        {source !== "none" && source !== "hosted" && (
+        {source !== "none" && source !== "hosted" && source !== "school" && (
           <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="size-3.5" aria-hidden />
             {source === "env" ? "Using GEMINI_API_KEY from .env.local" : "Saved"}
