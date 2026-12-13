@@ -1723,3 +1723,19 @@ export const ssoIdentities = sqliteTable(
     uniqueIndex("sso_identities_account_unique").on(t.accountId),
   ],
 );
+
+/** A private link a school's IT contact opens, without an account, to enter the school's connection settings. */
+export const schoolSetupLinks = sqliteTable(
+  "school_setup_links",
+  {
+    id: id(),
+    schoolId: text("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    /** SHA-256 of the token in the link, so a copy of the database cannot open one. */
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("school_setup_links_token_unique").on(t.tokenHash)],
+);

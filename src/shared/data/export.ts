@@ -54,6 +54,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   school_settings: "school booking pages set by the site owner",
   schools: "customer schools set up by the site owner",
   school_connections: "school connection settings and encrypted keys, set by the site owner",
+  school_setup_links: "private setup links for a school, made by the site owner",
   sso_identities: "which school sign-in belongs to which account",
   school_advisors: "which accounts advise a school, set by the site owner",
   school_dates: "dates from school calendars added by the site owner",

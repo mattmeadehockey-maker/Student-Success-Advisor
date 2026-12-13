@@ -11,7 +11,6 @@ import {
   adminRemoveAdvisor,
   adminRemoveSchoolAiKey,
   adminRemoveSso,
-  adminSetSso,
   adminSetCapacity,
   adminSetSchoolAiKey,
   adminSetAdvisorView,
@@ -215,62 +214,6 @@ export function SchoolAiKeyForm({
           <input type="hidden" name="schoolId" value={schoolId} />
           <Button type="submit" size="sm" variant="outline" disabled={removing}>
             Remove the key
-          </Button>
-          <Result state={rem} />
-        </form>
-      )}
-    </div>
-  );
-}
-
-export function SsoForm({
-  schoolId,
-  info,
-  redirect,
-}: {
-  schoolId: string;
-  info: { tenantId: string; clientId: string; advisorGroupId: string; secretSet: boolean; status: string } | null;
-  redirect: string;
-}) {
-  const [state, run, pending] = useActionState<SchoolResult, FormData>(adminSetSso, null);
-  const [rem, runRemove, removing] = useActionState<SchoolResult, FormData>(adminRemoveSso, null);
-  return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">
-        Give the school&apos;s IT this redirect address for the app registration:{" "}
-        <code className="select-all">{redirect}</code>
-      </p>
-      <form action={run} className="space-y-2">
-        <input type="hidden" name="schoolId" value={schoolId} />
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Directory (tenant) id
-            <Input name="tenantId" required defaultValue={info?.tenantId ?? ""} className="w-72" />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Application (client) id
-            <Input name="clientId" required defaultValue={info?.clientId ?? ""} className="w-72" />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Client secret {info?.secretSet ? "(saved; paste to replace)" : ""}
-            <Input name="clientSecret" type="password" autoComplete="off" className="w-64" />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Advisor group id (optional)
-            <Input name="advisorGroupId" defaultValue={info?.advisorGroupId ?? ""} className="w-72" />
-          </label>
-          <Button type="submit" size="sm" disabled={pending}>
-            Save
-          </Button>
-        </div>
-        <Result state={state} />
-      </form>
-      {info && (
-        <form action={runRemove} className="flex items-center gap-3">
-          <input type="hidden" name="schoolId" value={schoolId} />
-          <span className="text-xs text-muted-foreground">Status: {info.status}</span>
-          <Button type="submit" size="sm" variant="outline" disabled={removing}>
-            Remove sign-in
           </Button>
           <Result state={rem} />
         </form>

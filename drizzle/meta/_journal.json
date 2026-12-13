@@ -498,6 +498,13 @@
       "when": 1801300000000,
       "tag": "0071_sso_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1801400000000,
+      "tag": "0072_school_setup_links",
+      "breakpoints": true
     }
   ]
 }

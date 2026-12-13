@@ -10,9 +10,10 @@ import {
   EndLicenseForm,
   RemoveAdvisorButton,
   SchoolAiKeyForm,
-  SsoForm,
   SchoolInviteForm,
 } from "@/features/admin/school-forms";
+import { CanvasSettings, SsoSettings, WorkdaySettings } from "@/features/school-setup/forms";
+import { SetupLinkForm } from "@/features/school-setup/link-form";
 import { capacityOf, setupSteps } from "@/shared/school/capacity";
 import { connectionInfo } from "@/shared/school/connections";
 import { listAdvisors } from "@/shared/school/advisor";
@@ -52,6 +53,8 @@ async function Schools() {
         const steps = setupSteps(db, s.id);
         const aiKey = connectionInfo(db, s.id, "gemini");
         const sso = connectionInfo(db, s.id, "sso");
+        const canvas = connectionInfo(db, s.id, "canvas");
+        const wd = connectionInfo(db, s.id, "workday");
         return (
           <Card key={s.id}>
             <CardHeader>
@@ -85,21 +88,49 @@ async function Schools() {
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-medium">School sign-in (Microsoft)</h3>
-                  <SsoForm
-                    schoolId={s.id}
-                    redirect={`${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/sso/callback`}
-                    info={
+                  <p className="text-xs text-muted-foreground">
+                    Redirect address for the school&apos;s app registration:{" "}
+                    <code className="select-all">{`${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/sso/callback`}</code>
+                  </p>
+                  <SsoSettings
+                    who={{ schoolId: s.id }}
+                    current={
                       sso
                         ? {
                             tenantId: String(sso.config.tenantId ?? ""),
                             clientId: String(sso.config.clientId ?? ""),
                             advisorGroupId: String(sso.config.advisorGroupId ?? ""),
                             secretSet: sso.secretSet,
-                            status: sso.status,
                           }
                         : null
                     }
                   />
+                  <p className="text-xs text-muted-foreground">Status: {sso?.status ?? "not set up"}</p>
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">Canvas address</h3>
+                  <CanvasSettings who={{ schoolId: s.id }} baseUrl={String(canvas?.config.baseUrl ?? "")} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">Workday report</h3>
+                  <WorkdaySettings
+                    who={{ schoolId: s.id }}
+                    current={
+                      wd
+                        ? {
+                            reportUrl: String(wd.config.reportUrl ?? ""),
+                            username: String(wd.config.username ?? ""),
+                            studentParam: String(wd.config.studentParam ?? "Student"),
+                            secretSet: wd.secretSet,
+                            status: wd.status,
+                          }
+                        : null
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium">Let the school&apos;s IT enter these themselves</h3>
+                  <SetupLinkForm schoolId={s.id} />
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-medium">School AI key</h3>

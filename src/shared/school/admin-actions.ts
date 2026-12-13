@@ -17,9 +17,8 @@ import { eq } from "drizzle-orm";
 import { addAdvisor, removeAdvisor, setAdvisorView } from "./advisor";
 import { verifyGeminiKey } from "@/shared/gemini/verify";
 import { getSecretKey } from "@/shared/secrets/key";
-import { isGuid } from "./sso/oidc";
 import { setSeatLimit } from "./capacity";
-import { connectionInfo, removeSchoolConnection, saveSchoolConnection, setConnectionStatus } from "./connections";
+import { removeSchoolConnection, saveSchoolConnection, setConnectionStatus } from "./connections";
 import { createSchool, endSchoolLicense, listSchools } from "./schools";
 
 export type SchoolResult = { ok: boolean; message: string; secret?: string } | null;
@@ -155,36 +154,6 @@ export async function adminRemoveSchoolAiKey(_prev: SchoolResult, formData: Form
   removeSchoolConnection(db, school.id, "gemini");
   log(admin, "removed the school AI key", school.name);
   return done("Removed. Students fall back to their own key or the site's.");
-}
-
-/** The school's Microsoft (Entra) sign-in settings. A blank secret keeps the saved one. */
-export async function adminSetSso(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
-  const { admin, school } = await adminAndSchool(formData);
-  if (!school) return { ok: false, message: "That school no longer exists." };
-  const tenantId = text(formData, "tenantId").trim();
-  const clientId = text(formData, "clientId").trim();
-  const advisorGroupId = text(formData, "advisorGroupId").trim();
-  if (!isGuid(tenantId))
-    return { ok: false, message: "The directory (tenant) id is a code like 1111aaaa-22bb-33cc-44dd-555555eeeeee." };
-  if (!isGuid(clientId))
-    return { ok: false, message: "The application (client) id is a code like 1111aaaa-22bb-33cc-44dd-555555eeeeee." };
-  if (advisorGroupId && !isGuid(advisorGroupId))
-    return { ok: false, message: "The advisor group id must be a code like the others, or blank." };
-  const secret = text(formData, "clientSecret").trim();
-  const hasSecret = !!connectionInfo(db, school.id, "sso")?.secretSet;
-  if (!secret && !hasSecret)
-    return { ok: false, message: "Paste the client secret value from the school's app registration." };
-  saveSchoolConnection(
-    db,
-    school.id,
-    "sso",
-    { config: { tenantId, clientId, ...(advisorGroupId ? { advisorGroupId } : {}) }, ...(secret ? { secret } : {}) },
-    getSecretKey(),
-  );
-  log(admin, "saved the school sign-in settings", school.name);
-  return done(
-    "Saved. Test it by signing in with a school email on the sign-in page; it turns green after the first success.",
-  );
 }
 
 export async function adminRemoveSso(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
