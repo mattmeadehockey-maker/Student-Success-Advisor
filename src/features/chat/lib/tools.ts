@@ -8,6 +8,7 @@ import { whatIfGpa } from "@/features/progress/lib/gpa-insight";
 import { DEFAULT_GRADE_SCALE } from "@/shared/config";
 import type { GradeScaleRow } from "@/shared/gpa";
 import { currentGrade, highestReachable, remainingItems, requiredAverage, whatIf } from "@/shared/grades";
+import { paceProjection } from "@/shared/grades/insights";
 import type { GradeScaleEntry } from "@/shared/grades";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
 import type { StatsCourse } from "@/shared/stats/types";
@@ -43,7 +44,7 @@ export const TOOLS: ToolDeclaration[] = [
   {
     name: "what_if",
     description:
-      "The course grade if specific assignments score given percents (and optionally everything else remaining scores rest_percent). Use for 'what if I get 70 on the final'.",
+      "The course grade if specific assignments score given percents. Other remaining work is assumed at the student's own pace unless rest_percent says otherwise. Use for 'what if I get 70 on the final'.",
     parameters: {
       type: "object",
       properties: {
@@ -291,15 +292,35 @@ export function runTool(
         used.push(`${item.title} at ${percent}%`);
       }
       const rest = args.rest_percent === undefined ? null : Number(args.rest_percent);
+      let basis = "";
       if (rest !== null && Number.isFinite(rest)) {
         for (const item of remainingItems(course.input))
           if (!(item.id in overrides)) overrides[item.id] = (rest / 100) * item.pointsPossible;
         used.push(`all other remaining work at ${rest}%`);
+      } else {
+        // Work the student did not mention is assumed at their own pace for that kind of work, not at zero: a "what if
+        // I get 90 on the final" answer that quietly counted every other open item as 0 would be far too low.
+        const pace = paceProjection(course.input).assumedPercent;
+        let filled = 0;
+        let unfilled = 0;
+        for (const item of remainingItems(course.input)) {
+          if (item.id in overrides) continue;
+          const p = pace[item.id];
+          if (p === undefined) unfilled++;
+          else {
+            overrides[item.id] = (p / 100) * item.pointsPossible;
+            filled++;
+          }
+        }
+        if (filled > 0)
+          basis = ` Other remaining work is assumed at the student's own pace for that kind of work (${filled} item(s)).`;
+        if (unfilled > 0)
+          basis += ` ${unfilled} remaining item(s) have no graded work to base a pace on and count as 0, so treat the result as a floor.`;
       }
       if (used.length === 0)
         return `${course.code}: nothing to calculate${problems.length ? ` (${problems.join("; ")})` : ""}.`;
       const r = whatIf(course.input, overrides);
-      return `${course.code} if ${used.join(", ")}: final grade ${pct(r.final.percent)}${r.final.letter ? ` (${r.final.letter})` : ""}. Unmentioned remaining items count as 0 in that final, so it is a floor unless "rest" was given.${problems.length ? ` Not matched: ${problems.join("; ")}.` : ""}`;
+      return `${course.code} if ${used.join(", ")}: final grade ${pct(r.final.percent)}${r.final.letter ? ` (${r.final.letter})` : ""}.${basis}${problems.length ? ` Not matched: ${problems.join("; ")}.` : ""}`;
     }
     return `Unknown tool ${name}.`;
   } catch {

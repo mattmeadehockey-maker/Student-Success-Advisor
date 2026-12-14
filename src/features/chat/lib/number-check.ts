@@ -21,8 +21,8 @@ function withoutLabels(text: string): string {
       .replace(/\b\d{1,2}:\d{2}\s*(?:am|pm)?\b/gi, " ")
       .replace(/\b\d{1,2}\s*(?:am|pm)\b/gi, " ")
       // "March 14", "14 March", "Mar. 3rd"
-      .replace(new RegExp(`\b(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b`, "gi"), " ")
-      .replace(new RegExp(`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTHS})\b`, "gi"), " ")
+      .replace(new RegExp(String.raw`\b(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b`, "gi"), " ")
+      .replace(new RegExp(String.raw`\b\d{1,2}(?:st|nd|rd|th)?\s+(?:${MONTHS})\b`, "gi"), " ")
       // course codes: "CHEM 201", "MATH201", "ACC-2010"
       .replace(/\b[A-Za-z]{2,5}[\s-]?\d{3,4}[A-Za-z]?\b/g, " ")
       // ordinals and list numbering at the start of a line
@@ -63,7 +63,7 @@ function matches(x: number, evidence: Set<number>): boolean {
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 /** Whether some derived figure, rounded to as many decimals as the answer wrote, equals `x`. */
 function matchesRounded(x: number, written: string, derived: Set<number>): boolean {
-  const decimals = (written.split(".")[1] ?? "").replace(/D/g, "").length;
+  const decimals = (written.split(".")[1] ?? "").replace(/\D/g, "").length;
   const f = 10 ** decimals;
   for (const d of derived) if (Math.round(d * f) / f === x) return true;
   return false;

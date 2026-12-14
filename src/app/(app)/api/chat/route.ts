@@ -11,7 +11,7 @@ import { parseVisit, pickForVisit, VISIT_COOKIE } from "@/features/chat/lib/visi
 import { isAnyDemoActive } from "@/shared/data/demo";
 import { demoAnswer } from "@/features/chat/lib/demo-answer";
 import { cookies } from "next/headers";
-import { buildBrief } from "@/features/chat/lib/brief";
+import { buildBrief, type BriefInput } from "@/features/chat/lib/brief";
 import { suggestCourseQuestions, suggestQuestions } from "@/features/chat/lib/suggestions";
 import { ensureIndex } from "@/features/chat/data/index-sync";
 import {
@@ -62,6 +62,50 @@ function chatError(error: unknown): string {
 }
 
 const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+
+/**
+ * The grade-engine calculations a question needs, as text lines for the answer's prompt. A short model pass picks which
+ * tools to run; it is told today's date and the course the student is looking at, so "what if I get 90 on the final?"
+ * on a course page works without naming the course. Any failure means "no calculations" (the answer goes ahead without
+ * them) and is counted in the health log, so a broken planner shows up instead of silently making answers vaguer.
+ */
+async function planCalculations(
+  studentId: string,
+  apiKey: string,
+  model: string,
+  brief: BriefInput,
+  history: ReturnType<typeof listChat>,
+  question: string,
+): Promise<string[]> {
+  if (brief.courses.length === 0) return [];
+  const focus = brief.focusCourseId ? brief.courses.find((c) => c.id === brief.focusCourseId) : undefined;
+  try {
+    const planned = await withAiScope({ studentId, feature: "chat-tools" }, () =>
+      callGeminiTools(apiKey, {
+        model,
+        system:
+          "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course (course_status, required_average, what_if), for GPA questions (gpa_what_if for chosen letters, semester_projection for where the GPA could end), for drop-lowest questions (drop_effect), and for what is due soon (next_due). A question about a course may need more than one tool, for example what_if and required_average together. Otherwise reply with nothing. " +
+          (focus
+            ? `The student is looking at ${focus.code} right now; a question that names no course means this one. `
+            : "") +
+          "Courses: " +
+          brief.courses.map((c) => c.code).join(", "),
+        turns: toTurns(history.slice(-4), question),
+        tools: TOOLS,
+      }),
+    );
+    return planned.calls.slice(0, 4).map((c) =>
+      runTool(c.name, c.args, brief.courses, {
+        now: brief.now,
+        timeZone: brief.timeZone,
+        scaleRows: brief.scaleRows,
+      }),
+    );
+  } catch {
+    logHealth(db, { kind: "ai", ok: true, source: "advisor-tools-fail" });
+    return [];
+  }
+}
 
 /**
  * Which facts to answer from. A course page's chat (courseId) uses that course's semester, and only when the course is
@@ -152,6 +196,9 @@ export async function POST(request: Request) {
   brief.focusCourseId = scope.courseId ?? null;
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
+  // Exact numbers: a quick pass lets the model ask the grade engine for what-ifs and needed averages, so the answer
+  // quotes real calculations. It needs nothing from the search, so it runs while the search does.
+  const calculationsPromise = planCalculations(student.id, apiKey, gemini.model, brief, history, question);
   // Passages that may help: the student's syllabi, notes, to-dos, older courses and chats, and the school library.
   // Searched by keyword and by meaning; a short follow-up ("what about the final?") is first rewritten to stand alone.
   await ensureIndex(student, askedIn, apiKey);
@@ -194,33 +241,7 @@ export async function POST(request: Request) {
   if (hits.length === 0) logHealth(db, { kind: "ai", ok: true, source: "advisor-miss" });
   const sources: SourceLine[] = hits.map((h, i) => ({ tag: `S${i + 1}`, title: h.title, text: h.text }));
   const known = Object.fromEntries(hits.map((h, i) => [`S${i + 1}`, { title: h.title, href: h.href }]));
-  // Exact numbers: a quick first pass lets the model ask the grade engine for what-ifs and needed averages, so the
-  // answer quotes real calculations. If it needs none, or the pass fails, the answer simply goes ahead without.
-  const calculations: string[] = [];
-  if (brief.courses.length > 0) {
-    try {
-      const planned = await withAiScope({ studentId: student.id, feature: "chat-tools" }, () =>
-        callGeminiTools(apiKey, {
-          model: gemini.model,
-          system:
-            "You decide whether exact grade calculations are needed to answer the student's latest question. Call a tool for what-ifs, needed averages or best-possible-grade questions about a course (course_status, required_average, what_if), for GPA questions (gpa_what_if for chosen letters, semester_projection for where the GPA could end), for drop-lowest questions (drop_effect), and for what is due soon (next_due). Otherwise reply with nothing. Courses: " +
-            brief.courses.map((c) => c.code).join(", "),
-          turns: toTurns(history.slice(-4), question),
-          tools: TOOLS,
-        }),
-      );
-      for (const c of planned.calls.slice(0, 4))
-        calculations.push(
-          runTool(c.name, c.args, brief.courses, {
-            now: brief.now,
-            timeZone: brief.timeZone,
-            scaleRows: brief.scaleRows,
-          }),
-        );
-    } catch {
-      // Carry on without calculations.
-    }
-  }
+  const calculations = await calculationsPromise;
   const briefText = buildBrief(brief);
   const system = chatSystemPrompt(briefText, sources, calculations);
   const turns = toTurns(history, question);
@@ -245,7 +266,7 @@ export async function POST(request: Request) {
       if (
         CHAT_MODEL === gemini.model ||
         !(error instanceof GeminiApiError) ||
-        ![400, 403, 404, 429].includes(error.status)
+        ![400, 403, 404, 429, 500, 503, 504].includes(error.status)
       )
         throw error;
       chunks = open(gemini.model);

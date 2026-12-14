@@ -44,4 +44,15 @@ describe("unbackedNumbers", () => {
     expect(unbackedNumbers("Focus on the final exam first.", [SHEET])).toEqual([]);
     expect(unbackedNumbers("11.1 22.2 33.3 44.4 55.5 66.6 77.7", ["nothing"])).toHaveLength(5);
   });
+
+  it("does not flag written-out dates like 'March 14' or '14 March'", () => {
+    expect(unbackedNumbers("The final is on March 14 and the paper is due 21 March.", [SHEET])).toEqual([]);
+    expect(unbackedNumbers("Office hours moved to Sept. 23rd.", [SHEET])).toEqual([]);
+  });
+
+  it("accepts a derived percentage rounded to the decimals the answer wrote", () => {
+    // 87.4 + 5.23 = 92.63, written as 92.6%
+    expect(unbackedNumbers("You would land at 92.6%.", ["Current 87.4%. Quiz worth 5.23%."])).toEqual([]);
+    expect(unbackedNumbers("You would land at 93%.", ["Current 87.4%. Quiz worth 5.23%."])).toEqual([]);
+  });
 });
