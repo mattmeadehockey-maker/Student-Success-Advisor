@@ -9,12 +9,11 @@ import {
   LogIn,
   MessageSquareText,
   ShieldCheck,
-  UserCheck,
-  Users,
+  Zap,
   BookOpen,
 } from "lucide-react";
 import Link from "next/link";
-import { Logo } from "@/shared/brand/logo";
+import { Wordmark } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 import { OfficePreview } from "./office-preview";
@@ -29,10 +28,9 @@ export function OrgLanding() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-6 md:gap-20 md:py-8">
       <header className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
-          <Logo size={32} decorative />
-          {APP_NAME}
-        </span>
+        <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
+          <Wordmark logoSize={36} textClassName="text-xl max-sm:text-base md:text-2xl" />
+        </Link>
         <Link
           href="/login"
           className={buttonVariants({
@@ -59,8 +57,9 @@ export function OrgLanding() {
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
               Request a pilot
             </Link>
-            <a href="#included" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              What you get
+            {/* A plain link, not next/link: opening the demo seeds data, so it must never be prefetched. */}
+            <a href="/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Walk through the student view
             </a>
           </div>
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -78,33 +77,32 @@ export function OrgLanding() {
         <OfficePreview />
       </section>
 
-      <section aria-labelledby="offices" className="space-y-6">
-        <div className="space-y-2">
-          <h2 id="offices" className="font-heading text-3xl font-semibold tracking-tight">
-            Your office sees who needs a human, before they ask
-          </h2>
-          <p className="max-w-3xl text-muted-foreground">
-            Advisors cannot watch every student. The Advisor watches the grades for them and brings the right students
-            to the top.
-          </p>
-        </div>
-        <ul className="grid gap-4 md:grid-cols-3">
-          <Point
+      <section aria-labelledby="value" className="space-y-6">
+        <h2 id="value" className="font-heading text-3xl font-semibold tracking-tight">
+          One tool, two wins
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <ValueCard
             icon={Eye}
-            title="Alerts, early"
-            body="A summary for each student and an alert when a grade drops, work goes missing, or a student goes quiet, so advisors spend their time where it counts."
+            who="For your advisors"
+            title="Easy tracking. Insightful advising."
+            points={[
+              "See every student at a glance, with alerts when a grade drops, work goes missing, or a student goes quiet.",
+              "Spot trends across the whole school, then spend your time on the students who need a human.",
+              "When a student weighs a big decision, you get a short brief and they get a link to book you.",
+            ]}
           />
-          <Point
-            icon={UserCheck}
-            title="Hand-offs to your office"
-            body="When a student weighs a big decision, the Advisor sends them to you with a short brief and a booking link."
+          <ValueCard
+            icon={Zap}
+            who="For your students"
+            title="A productivity boost. The insights that matter, on demand."
+            points={[
+              "Instant: an answer in seconds, at any hour, instead of waiting for an appointment.",
+              "Consistent: the same record always gives the same answer, from exact math and labelled projections.",
+              "Direct: straight to the student, from their own grades, syllabi and your school's documents.",
+            ]}
           />
-          <Point
-            icon={Users}
-            title="Your school sign-in"
-            body="Students and advisors join with their school account or an invite code. Your office sees only its own students."
-          />
-        </ul>
+        </div>
       </section>
 
       <section aria-labelledby="students" className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr] md:gap-12">
@@ -117,6 +115,9 @@ export function OrgLanding() {
             never re-type a record, and your office never works from a second copy. Pilots start with what students
             bring; a school-wide connection follows once your IT team approves it.
           </p>
+          <a href="/demo" className={buttonVariants({ variant: "outline" })}>
+            Walk through the student view
+          </a>
         </div>
         <AdvisorPreview />
       </section>
@@ -251,6 +252,38 @@ export function OrgLanding() {
   );
 }
 
+function ValueCard({
+  icon: Icon,
+  who,
+  title,
+  points,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  who: string;
+  title: string;
+  points: string[];
+}) {
+  return (
+    <div className="space-y-4 rounded-2xl border bg-card p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+          <Icon className="size-5" />
+        </span>
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{who}</span>
+      </div>
+      <h3 className="font-heading text-xl font-semibold">{title}</h3>
+      <ul className="space-y-2.5 text-sm text-muted-foreground">
+        {points.map((t) => (
+          <li key={t} className="flex gap-2.5">
+            <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            {t}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Item({ title, body }: { title: string; body: string }) {
   return (
     <li className="flex gap-3">
@@ -285,26 +318,6 @@ function Source({
           </li>
         ))}
       </ul>
-    </li>
-  );
-}
-
-function Point({
-  icon: Icon,
-  title,
-  body,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  body: string;
-}) {
-  return (
-    <li className="space-y-2 rounded-xl border bg-card p-4">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
-        <Icon className="size-5" />
-      </span>
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{body}</p>
     </li>
   );
 }

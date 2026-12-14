@@ -1,17 +1,15 @@
 import Link from "next/link";
-import { Logo } from "@/shared/brand/logo";
+import { Logo, WordmarkText } from "@/shared/brand/logo";
 import { VisitMark } from "@/shared/usage/visit-mark";
-
-const APP_NAME = "Student Success Advisor";
 
 /** Sign-in and sign-up sit outside the app shell: no menu, just the name and a form on a light-gray page. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-muted px-4 py-10">
       <VisitMark />
-      <Link href="/welcome" className="mb-6 flex flex-col items-center gap-3 text-2xl font-bold">
+      <Link href="/welcome" aria-label="Student Success Advisor" className="mb-6 flex flex-col items-center gap-3">
         <Logo size={56} decorative />
-        {APP_NAME}
+        <WordmarkText className="text-3xl" />
       </Link>
       <div className="w-full max-w-sm rounded-md border bg-card p-6 shadow-sm">{children}</div>
     </div>

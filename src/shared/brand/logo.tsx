@@ -4,6 +4,36 @@ import { cn } from "@/shared/lib/utils";
 export const LOGO_NAME = "Student Success Advisor";
 
 /**
+ * The name as text, always set the same way: a bold school-style slab, "Advisor" picked out in the brand bronze.
+ * Size and colour of the first words come from the surrounding text; pass `className` to change them.
+ */
+export function WordmarkText({ className }: { className?: string }) {
+  return (
+    <span className={cn("font-wordmark font-bold tracking-tight whitespace-nowrap", className)}>
+      Student Success <span className="text-primary">Advisor</span>
+    </span>
+  );
+}
+
+/** The logo with the name beside it, at the size that fits the spot. Everywhere the name shows next to the mark. */
+export function Wordmark({
+  logoSize = 32,
+  className,
+  textClassName,
+}: {
+  logoSize?: number;
+  className?: string;
+  textClassName?: string;
+}) {
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
+      <Logo size={logoSize} decorative />
+      <WordmarkText className={textClassName} />
+    </span>
+  );
+}
+
+/**
  * The Student Success Advisor mark (a bold A with a slider track and a bronze knob). Two pictures, one for each theme;
  * the `.dark` class on <html> decides which shows. With `withName` the name sits beside it as real text, and the
  * picture is hidden from screen readers because the text already says it (so is `decorative`, for spots where text elsewhere names the site). `size` is its height: pixels, or any CSS length.
@@ -28,11 +58,7 @@ export function Logo({
     <span className={cn("inline-flex shrink-0 items-center gap-2.5", className)}>
       <Image src="/brand/mark-light.svg" alt={alt} {...common} className="block dark:hidden" />
       <Image src="/brand/mark-dark.svg" alt={alt} {...common} className="hidden dark:block" />
-      {withName ? (
-        <span className={cn("font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]", nameClassName)}>
-          {LOGO_NAME}
-        </span>
-      ) : null}
+      {withName ? <WordmarkText className={nameClassName} /> : null}
     </span>
   );
 }

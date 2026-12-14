@@ -1,7 +1,7 @@
 import { LogIn } from "lucide-react";
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { Logo } from "@/shared/brand/logo";
+import { Wordmark } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 
@@ -35,10 +35,9 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center gap-6 px-5 py-6 md:gap-[clamp(0.5rem,2.5vh,2rem)] md:py-[clamp(0.5rem,2vh,1.5rem)]">
       <header className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
-          <Logo size={32} decorative />
-          {APP_NAME}
-        </span>
+        <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
+          <Wordmark logoSize={36} textClassName="text-xl max-sm:text-base md:text-2xl" />
+        </Link>
         {/* A real button, not a faint link: people with an account look here first. */}
         <Link
           href="/login"
