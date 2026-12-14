@@ -1,4 +1,15 @@
-import { Eye, GraduationCap, LogIn, ShieldCheck, Users } from "lucide-react";
+import {
+  BookOpen,
+  Calculator,
+  Database,
+  Eye,
+  GraduationCap,
+  LineChart,
+  LogIn,
+  MessageSquareText,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import { Logo } from "@/shared/brand/logo";
@@ -40,6 +51,10 @@ export function OrgLanding() {
             <p className="text-lg text-muted-foreground">
               Give every student a personal advisor, and every advising office a view of who needs a human.
             </p>
+            <p className="text-muted-foreground">
+              Built on the records you already keep, Canvas and Workday, and answering from exact math and projections,
+              not guesses.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
@@ -63,6 +78,73 @@ export function OrgLanding() {
           </p>
         </div>
         <AdvisorPreview />
+      </section>
+
+      <section aria-labelledby="data" className="space-y-5">
+        <div className="space-y-2">
+          <h2 id="data" className="font-heading text-2xl font-semibold tracking-tight">
+            Connected to the data you already have
+          </h2>
+          <p className="max-w-3xl text-muted-foreground">
+            Students should not have to re-type their record, and advisors should not work from a second copy of it. The
+            Advisor reads from the systems your school already runs. Pilots start with what students bring; a
+            school-wide connection follows once your IT team approves it.
+          </p>
+        </div>
+        <ul className="grid gap-4 md:grid-cols-4">
+          <Point
+            icon={Database}
+            title="Canvas"
+            body="Grades, assignments and due dates, by a student's own link or key, or one school-wide connection."
+          />
+          <Point
+            icon={GraduationCap}
+            title="Workday"
+            body="Degree progress, requirements and transcripts from the Academic Progress report, read-only."
+          />
+          <Point
+            icon={BookOpen}
+            title="Your rules"
+            body="Handbooks, policies, calendars and each syllabus's real grading weights and dropped scores."
+          />
+          <Point
+            icon={Users}
+            title="Your sign-in"
+            body="School single sign-on, so there are no new passwords and your office sees only its own students."
+          />
+        </ul>
+      </section>
+
+      <section aria-labelledby="how" className="space-y-5">
+        <div className="space-y-2">
+          <h2 id="how" className="font-heading text-2xl font-semibold tracking-tight">
+            How the Advisor gets its answers
+          </h2>
+          <p className="max-w-3xl text-muted-foreground">
+            It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the
+            language model.
+          </p>
+        </div>
+        <ol className="grid gap-4 md:grid-cols-3">
+          <Layer
+            n={1}
+            icon={Calculator}
+            title="Exact math for what is known"
+            body="Grading weights, dropped scores, your GPA scale and what a student needs for each letter grade are calculated, not estimated. The same record always gives the same answer."
+          />
+          <Layer
+            n={2}
+            icon={LineChart}
+            title="Projections for what is next"
+            body="From a student's own pace it projects the final grade, a low, likely and high GPA for the term, and flags a course falling below the student's goal. Predictions are labelled as estimates."
+          />
+          <Layer
+            n={3}
+            icon={MessageSquareText}
+            title="Plain words on top"
+            body="A language model explains the result, quotes your handbook and cites where each rule came from. When a decision is hard to undo, it sends the student to a human advisor."
+          />
+        </ol>
       </section>
 
       <section aria-labelledby="offices" className="space-y-5">
@@ -158,6 +240,31 @@ function Point({
       <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
         <Icon className="size-5" />
       </span>
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-sm text-muted-foreground">{body}</p>
+    </li>
+  );
+}
+
+function Layer({
+  n,
+  icon: Icon,
+  title,
+  body,
+}: {
+  n: number;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  body: string;
+}) {
+  return (
+    <li className="space-y-2 rounded-xl border bg-card p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+          <Icon className="size-5" />
+        </span>
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layer {n}</span>
+      </div>
       <h3 className="font-semibold">{title}</h3>
       <p className="text-sm text-muted-foreground">{body}</p>
     </li>
