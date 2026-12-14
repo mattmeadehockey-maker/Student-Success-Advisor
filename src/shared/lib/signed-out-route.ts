@@ -14,6 +14,8 @@ const SHARE_IMAGE = /^\/(?:opengraph|twitter)-image(?:-[a-z0-9]+)?$/;
 /** A tracked link from an email (/e/<send id>): records the click, then sends them on to the page. */
 const EMAIL_CLICK = /^\/e\/[0-9a-f-]{36}$/;
 const SETUP_PAGE = /^\/school-setup\/[A-Za-z0-9_-]{43}$/; // a school IT contact's private setup link; the token is the key
+/** A school's join page (/join/<school id>): the page a school sends its students; it shows only the school's name. */
+const JOIN_PAGE = /^\/join\/[A-Za-z0-9_-]{1,80}$/;
 const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
 
 /** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
@@ -45,6 +47,7 @@ export function signedOutRoute(pathname: string, hasDemoCookie = false): SignedO
     SHARE_IMAGE.test(pathname) ||
     SHARE_PAGE.test(pathname) ||
     SETUP_PAGE.test(pathname) ||
+    JOIN_PAGE.test(pathname) ||
     EMAIL_CLICK.test(pathname) ||
     hasDemoCookie
   )
