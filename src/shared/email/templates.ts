@@ -172,3 +172,36 @@ export function adminAlertMessage(
     siteUrl,
   );
 }
+
+/** A university's pilot request, sent to the site's admins. Reply goes to the person who asked. */
+export function pilotRequestMessage(
+  to: string,
+  req: { name: string; organization: string; role: string; email: string; message: string },
+  siteUrl: string,
+): EmailMessage {
+  const msg = build(
+    to,
+    `Pilot request: ${req.organization}`,
+    {
+      preheader: `${req.name} (${req.role || "no role given"}) asked about a pilot.`,
+      blocks: [
+        { t: "heading", text: "A school asked about a pilot" },
+        {
+          t: "facts",
+          max: 5,
+          items: [
+            { label: "Name", detail: req.name },
+            { label: "School or office", detail: req.organization },
+            { label: "Role", detail: req.role || "not given" },
+            { label: "Email", detail: req.email },
+          ],
+        },
+        ...(req.message ? [{ t: "p" as const, text: req.message }] : []),
+        { t: "note", text: "Reply to this email to answer them directly." },
+      ],
+      footer: { reason: "You get this because you are an admin of this site." },
+    },
+    siteUrl,
+  );
+  return { ...msg, replyTo: req.email };
+}

@@ -68,3 +68,9 @@ describe("signedOutRoute and school join pages", () => {
       expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
   });
 });
+
+describe("signedOutRoute and the pilot page", () => {
+  it("opens /pilot signed out", () => {
+    expect(signedOutRoute("/pilot")).toEqual({ kind: "allow" });
+  });
+});

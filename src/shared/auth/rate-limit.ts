@@ -41,6 +41,8 @@ export const VERIFY_RESEND_HOUR: Limit = { name: "verify-hour", max: 5, windowMs
 /** "Forgot password" requests, per address and per email typed, so nobody can flood an inbox. */
 export const RESET_REQUESTS_IP: Limit = { name: "reset-ip", max: 10, windowMs: 60 * 60_000 };
 export const RESET_REQUESTS_EMAIL: Limit = { name: "reset-email", max: 3, windowMs: 60 * 60_000 };
+/** Pilot requests from /pilot per address: a real office sends one or two. */
+export const PILOT_REQUESTS: Limit = { name: "pilot", max: 5, windowMs: 60 * 60_000 };
 /** Tries at a link's token (verify or reset) from one address. */
 export const TOKEN_TRIES: Limit = { name: "token", max: 30, windowMs: 15 * 60_000 };
 
