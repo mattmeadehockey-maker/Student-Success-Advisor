@@ -52,8 +52,8 @@ export function OrgLanding() {
               Give every student a personal advisor, and every advising office a view of who needs a human.
             </p>
             <p className="text-muted-foreground">
-              Built on the records you already keep, Canvas and Workday, and answering from exact math and projections,
-              not guesses.
+              All your academic answers, in one place. It connects to the systems you already run and answers from exact
+              math and projections, not guesses.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -83,29 +83,30 @@ export function OrgLanding() {
       <section aria-labelledby="data" className="space-y-5">
         <div className="space-y-2">
           <h2 id="data" className="font-heading text-2xl font-semibold tracking-tight">
-            Connected to the data you already have
+            All your academic answers, in one place
           </h2>
           <p className="max-w-3xl text-muted-foreground">
-            Students should not have to re-type their record, and advisors should not work from a second copy of it. The
-            Advisor reads from the systems your school already runs. Pilots start with what students bring; a
-            school-wide connection follows once your IT team approves it.
+            Grades, degree requirements, syllabi, policies and deadlines live in different systems. The Advisor brings
+            them together, so students do not re-type their record and advisors do not work from a second copy of it. It
+            connects to your student information system, learning platform and documents. Pilots start with what
+            students bring; a school-wide connection follows once your IT team approves it.
           </p>
         </div>
         <ul className="grid gap-4 md:grid-cols-4">
           <Point
             icon={Database}
-            title="Canvas"
-            body="Grades, assignments and due dates, by a student's own link or key, or one school-wide connection."
+            title="Learning platform"
+            body="Grades, assignments and due dates from Canvas or your course site, by a student's own link or key, or one school-wide connection."
           />
           <Point
             icon={GraduationCap}
-            title="Workday"
-            body="Degree progress, requirements and transcripts from the Academic Progress report, read-only."
+            title="Student information system"
+            body="Degree progress, requirements and transcripts from systems like Workday, read-only."
           />
           <Point
             icon={BookOpen}
-            title="Your rules"
-            body="Handbooks, policies, calendars and each syllabus's real grading weights and dropped scores."
+            title="Your documents and rules"
+            body="Handbooks, policies, academic calendars and each syllabus's real grading weights and dropped scores."
           />
           <Point
             icon={Users}
