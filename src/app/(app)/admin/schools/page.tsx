@@ -65,7 +65,7 @@ async function Organizations() {
               <span className="font-medium">Individual students</span>
               <span className="text-muted-foreground">
                 {individuals} not in a school ·{" "}
-                <Link href="/admin/people?scope=individual" className="underline underline-offset-2">
+                <Link href="/admin/people?org=individual" className="underline underline-offset-2">
                   see them
                 </Link>
               </span>

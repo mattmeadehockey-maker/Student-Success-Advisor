@@ -1192,7 +1192,7 @@ export const dismissedWarnings = sqliteTable(
 
 export type DismissedWarningRow = typeof dismissedWarnings.$inferSelect;
 
-export const NOTIFICATION_KINDS = ["transcript", "deadline", "grade", "canvas"] as const;
+export const NOTIFICATION_KINDS = ["transcript", "deadline", "grade", "canvas", "school"] as const;
 
 /**
  * In-app notifications. Each is worked out from the student's data when the app opens (see src/features/notifications),

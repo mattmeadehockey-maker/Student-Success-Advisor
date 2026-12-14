@@ -19,6 +19,8 @@ import { verifyGeminiKey } from "@/shared/gemini/verify";
 import { getSecretKey } from "@/shared/secrets/key";
 import { setSeatLimit } from "./capacity";
 import { removeSchoolConnection, saveSchoolConnection, setConnectionStatus } from "./connections";
+import { saveEventNotification } from "@/features/notifications/store";
+import { moveStudentToSchool, removeStudentFromSchool } from "./membership";
 import { createSchool, endSchoolLicense, listSchools } from "./schools";
 
 export type SchoolResult = { ok: boolean; message: string; secret?: string } | null;
@@ -162,4 +164,56 @@ export async function adminRemoveSso(_prev: SchoolResult, formData: FormData): P
   removeSchoolConnection(db, school.id, "sso");
   log(admin, "removed the school sign-in settings", school.name);
   return done("Removed. Students can still join with an invite code.");
+}
+
+/**
+ * Moves an individual student into a school (the owner does this for students who signed up on their own). The
+ * student gets a notice that the school's advising office can now see summaries and alerts, because their data
+ * visibility changes without them acting.
+ */
+export async function adminMoveStudentToSchool(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
+  const admin = await requireAdmin();
+  const studentId = text(formData, "studentId");
+  const moved = moveStudentToSchool(db, studentId, text(formData, "schoolId"));
+  if (!moved.ok) return { ok: false, message: moved.message };
+  const now = new Date();
+  saveEventNotification(
+    db,
+    studentId,
+    {
+      key: `school:joined:${text(formData, "schoolId")}:${now.getTime()}`,
+      kind: "school",
+      title: `You are now part of ${moved.schoolName}`,
+      body: `${moved.schoolName}'s advising office can see summaries and alerts about your grades, never your chats or journal. See Settings, Privacy for what is shared.`,
+      href: "/settings/privacy",
+    },
+    now,
+  );
+  log(admin, "moved a student into a school", `${studentId} → ${moved.schoolName}`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: `Moved into ${moved.schoolName}.` };
+}
+
+/** Takes a student out of their school; they stay as an individual with their account. */
+export async function adminRemoveStudentFromSchool(_prev: SchoolResult, formData: FormData): Promise<SchoolResult> {
+  const admin = await requireAdmin();
+  const studentId = text(formData, "studentId");
+  const left = removeStudentFromSchool(db, studentId);
+  if (!left) return { ok: false, message: "They are not in a school." };
+  const now = new Date();
+  saveEventNotification(
+    db,
+    studentId,
+    {
+      key: `school:left:${now.getTime()}`,
+      kind: "school",
+      title: `You are no longer part of ${left}`,
+      body: "Its advising office can no longer see anything about you.",
+      href: "/settings/privacy",
+    },
+    now,
+  );
+  log(admin, "removed a student from a school", `${studentId} ← ${left}`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: `Removed from ${left}.` };
 }

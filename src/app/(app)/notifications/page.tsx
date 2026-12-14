@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
-import { AlertTriangle, CalendarClock, FileUp, RefreshCw, TrendingDown, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  CalendarClock,
+  FileUp,
+  RefreshCw,
+  TrendingDown,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
@@ -22,6 +30,7 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   deadline: CalendarClock,
   grade: TrendingDown,
   canvas: RefreshCw,
+  school: Building2,
 };
 
 export default function NotificationsPage() {

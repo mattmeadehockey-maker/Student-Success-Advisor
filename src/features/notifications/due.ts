@@ -12,7 +12,7 @@ import {
   SEMESTER_WEEKS,
 } from "@/shared/config";
 
-export type NotificationKind = "transcript" | "deadline" | "grade" | "canvas";
+export type NotificationKind = "transcript" | "deadline" | "grade" | "canvas" | "school";
 
 /** The kinds a student can turn on or off in Settings → Account, in the order shown there. */
 export const NOTIFICATION_CHOICES: readonly { kind: NotificationKind; label: string; detail: string }[] = [

@@ -41,7 +41,7 @@ export function AttentionCard() {
         )}
         {schools.length > 0 && (
           <div>
-            <h3 className="label-caps mb-1">Schools</h3>
+            <p className="label-caps mb-1">Schools</p>
             <ul className="divide-y">
               {schools.map((s) => (
                 <li key={s.id} className="flex flex-wrap justify-between gap-2 py-1">

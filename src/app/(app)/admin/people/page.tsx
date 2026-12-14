@@ -9,6 +9,8 @@ import { USAGE_LABELS } from "@/shared/usage/usage";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { db } from "@/shared/db/client";
 import { EmailControls, UserActions } from "@/features/admin/admin-forms";
+import { MoveToSchoolForm } from "@/features/admin/school-forms";
+import { listSchools } from "@/shared/school/schools";
 import { getEmailView } from "@/features/email/preferences";
 import { getSegment, SIGNAL_LABELS, STAGE_LABELS } from "@/features/email/segments";
 import { tagsByStudent } from "@/features/email/tags";
@@ -49,6 +51,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/people"
     school: param(sp.school),
     classYear: param(sp.year, 20),
     heardFrom: param(sp.heard, 20),
+    scope: param(sp.org, 80),
   };
   const search = filter.search;
   const everyone = listUsers(db);
@@ -58,12 +61,13 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/people"
     const name = u.profile.school?.trim();
     if (name && !schoolByKey.has(name.toLowerCase())) schoolByKey.set(name.toLowerCase(), name);
   }
+  const orgs = listSchools(db).filter((s) => s.status !== "ended");
   const schools = [...schoolByKey.values()].sort((a, b) => a.localeCompare(b));
   const users = listUsers(db, filter);
   const tags = tagsByStudent(db);
   const now = new Date();
   const segments = new Map(users.map((u) => [u.studentId, getSegment(db, u.studentId, now)]));
-  const filtered = Boolean(search || filter.school || filter.classYear || filter.heardFrom);
+  const filtered = Boolean(search || filter.school || filter.scope || filter.classYear || filter.heardFrom);
   const selectClass = `${nativeSelectClass} h-8`;
 
   return (
@@ -80,7 +84,19 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/people"
           />
         </label>
         <label className="space-y-1 text-xs">
-          <span className="block">School</span>
+          <span className="block">Organization</span>
+          <select name="org" defaultValue={filter.scope} className={selectClass}>
+            <option value="">Any</option>
+            <option value="individual">Individual (no organization)</option>
+            {listSchools(db).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs">
+          <span className="block">School they wrote</span>
           <select name="school" defaultValue={filter.school} className={selectClass}>
             <option value="">Any</option>
             {schools.map((x) => (
@@ -165,6 +181,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/people"
                         <Badge variant="outline">Unconfirmed</Badge>
                       )}
                       {u.isAdmin && <Badge>Admin</Badge>}
+                      {u.schoolName && <Badge variant="outline">{u.schoolName}</Badge>}
                       {segments.get(u.studentId) && (
                         <Badge variant="outline">{STAGE_LABELS[segments.get(u.studentId)!.stage]}</Badge>
                       )}
@@ -192,6 +209,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/people"
                   self={u.id === me.accountId}
                   tags={tags.get(u.studentId) ?? []}
                   segment={segments.get(u.studentId)!}
+                  orgs={orgs.map((o) => ({ id: o.id, name: o.name }))}
                 />
               }
             />
@@ -221,12 +239,14 @@ function UserDetail({
   self,
   tags,
   segment,
+  orgs,
 }: {
   u: AdminUser;
   timezone: string;
   self: boolean;
   tags: string[];
   segment: ReturnType<typeof getSegment>;
+  orgs: { id: string; name: string }[];
 }) {
   const email = getEmailView(db, u.studentId);
   const about = [
@@ -313,6 +333,13 @@ function UserDetail({
           </p>
         )}
         <EmailControls accountId={u.id} tags={tags} cadence={email.cadence} paused={email.pausedUntil !== null} />
+      </Block>
+      <Block title="Organization">
+        <MoveToSchoolForm
+          studentId={u.studentId}
+          current={u.schoolId && u.schoolName ? { id: u.schoolId, name: u.schoolName } : null}
+          schools={orgs}
+        />
       </Block>
       <Block title="Manage">
         <UserActions

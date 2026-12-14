@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { nativeSelectClass } from "@/shared/ui/native-select";
 import {
   adminAddAdvisor,
   adminCreateSchool,
@@ -11,6 +12,8 @@ import {
   adminRemoveAdvisor,
   adminRemoveSchoolAiKey,
   adminRemoveSso,
+  adminMoveStudentToSchool,
+  adminRemoveStudentFromSchool,
   adminSetCapacity,
   adminSetSchoolAiKey,
   adminSetAdvisorView,
@@ -219,5 +222,61 @@ export function SchoolAiKeyForm({
         </form>
       )}
     </div>
+  );
+}
+
+/** On a person's row: put an individual into a school, or take them out of theirs. */
+export function MoveToSchoolForm({
+  studentId,
+  current,
+  schools,
+}: {
+  studentId: string;
+  current: { id: string; name: string } | null;
+  schools: { id: string; name: string }[];
+}) {
+  const [moveState, move, moving] = useActionState<SchoolResult, FormData>(adminMoveStudentToSchool, null);
+  const [removeState, remove, removing] = useActionState<SchoolResult, FormData>(adminRemoveStudentFromSchool, null);
+  if (current) {
+    return (
+      <form action={remove} className="space-y-1">
+        <input type="hidden" name="studentId" value={studentId} />
+        <p className="text-sm">In {current.name}.</p>
+        <Button type="submit" size="sm" variant="outline" disabled={removing}>
+          {removing ? "Removing…" : "Remove from school"}
+        </Button>
+        <Result state={removeState} />
+      </form>
+    );
+  }
+  if (schools.length === 0) return <p className="text-sm text-muted-foreground">No organizations to move them into.</p>;
+  return (
+    <form action={move} className="space-y-1">
+      <input type="hidden" name="studentId" value={studentId} />
+      <p className="text-sm text-muted-foreground">
+        Individual. Moving them tells them their school&apos;s advisors can see grade summaries.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          name="schoolId"
+          aria-label="School to move them into"
+          className={`${nativeSelectClass} h-8`}
+          defaultValue=""
+        >
+          <option value="" disabled>
+            Choose a school
+          </option>
+          {schools.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <Button type="submit" size="sm" disabled={moving}>
+          {moving ? "Moving…" : "Move to school"}
+        </Button>
+      </div>
+      <Result state={moveState} />
+    </form>
   );
 }
