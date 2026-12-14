@@ -16,6 +16,8 @@ const TRENDS: [string, number][] = [
   ["Quiet for 3+ weeks", 4],
 ];
 
+const TILES = ["Students", "With alerts", "Quiet 3+ weeks"];
+
 const ALT =
   "Sample of what an advising office and its students see. The office view shows 120 students with 22 alerts, the most common alerts across all students (a course below goal, missing assignments, grade drops, students gone quiet) and the students who need a human first. Overlapping it, a student asks the Advisor Can I still get a B in CHEM 201, and it answers Yes, but it's tight, you need about 88 percent on what is left. All names and numbers are invented.";
 
@@ -26,7 +28,7 @@ const ALT =
  */
 export function OfficePreview() {
   return (
-    <figure className="space-y-3">
+    <figure data-reveal className="space-y-3" style={{ "--i": 2 } as React.CSSProperties}>
       <div role="img" aria-label={ALT} className="@container pb-[2em]">
         <div aria-hidden className="relative text-[max(8.5px,2.5cqw)] leading-snug">
           <div className="overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-float)]">
@@ -43,7 +45,11 @@ export function OfficePreview() {
                 ["22", "With alerts"],
                 ["4", "Quiet 3+ weeks"],
               ].map(([n, label]) => (
-                <div key={label} className="rounded-[0.7em] border bg-card px-[0.8em] py-[0.7em]">
+                <div
+                  key={label}
+                  className="fx rounded-[0.7em] border bg-card px-[0.8em] py-[0.7em]"
+                  style={{ "--i": 1 + TILES.indexOf(label) } as React.CSSProperties}
+                >
                   <div className="font-heading text-[1.8em] leading-none font-semibold">{n}</div>
                   <div className="mt-[0.3em] text-muted-foreground">{label}</div>
                 </div>
@@ -53,11 +59,18 @@ export function OfficePreview() {
               <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
                 Across all your students
               </div>
-              {TRENDS.map(([label, n]) => (
-                <div key={label} className="flex items-center gap-[0.8em]">
+              {TRENDS.map(([label, n], i) => (
+                <div
+                  key={label}
+                  className="fx flex items-center gap-[0.8em]"
+                  style={{ "--i": 4 + i } as React.CSSProperties}
+                >
                   <span className="w-[42%] shrink-0 truncate">{label}</span>
                   <span className="h-[0.8em] flex-1 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full rounded-full bg-primary/70" style={{ width: `${(n / 11) * 100}%` }} />
+                    <span
+                      className="fx-bar block h-full rounded-full bg-primary/70"
+                      style={{ width: `${(n / 11) * 100}%` }}
+                    />
                   </span>
                   <span className="w-[1.6em] text-right font-semibold tabular-nums">{n}</span>
                 </div>
@@ -67,8 +80,12 @@ export function OfficePreview() {
               <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
                 Needs a human first
               </div>
-              {STUDENTS.map((s) => (
-                <div key={s.name} className="flex items-start gap-[0.8em] rounded-[0.7em] border bg-card p-[0.7em]">
+              {STUDENTS.map((s, i) => (
+                <div
+                  key={s.name}
+                  style={{ "--i": 9 + i } as React.CSSProperties}
+                  className="fx flex items-start gap-[0.8em] rounded-[0.7em] border bg-card p-[0.7em]"
+                >
                   <span className="flex size-[2em] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <UserRound className="size-[1.1em]" />
                   </span>
@@ -92,14 +109,17 @@ export function OfficePreview() {
           </div>
 
           {/* The student's side, overlapping the bottom corner */}
-          <div className="absolute right-[-0.6em] bottom-[-2em] w-[66%] space-y-[0.7em] rounded-[1em] border bg-card p-[1em] shadow-[var(--shadow-float)]">
+          <div
+            className="fx absolute right-[-0.6em] bottom-[-2em] w-[66%] space-y-[0.7em] rounded-[1em] border bg-card p-[1em] shadow-[var(--shadow-float)]"
+            style={{ "--i": 12 } as React.CSSProperties}
+          >
             <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
               What students see
             </div>
-            <p className="ml-auto w-fit rounded-[0.9em] rounded-br-[0.3em] bg-muted px-[0.9em] py-[0.4em]">
+            <p className="fx ml-auto w-fit rounded-[0.9em] rounded-br-[0.3em] bg-muted px-[0.9em] py-[0.4em]">
               Can I still get a B in CHEM 201?
             </p>
-            <div className="flex gap-[0.7em]">
+            <div className="fx flex gap-[0.7em]" style={{ "--i": 14 } as React.CSSProperties}>
               <span className="flex size-[1.8em] shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <AdvisorIcon className="size-[1.1em]" />
               </span>

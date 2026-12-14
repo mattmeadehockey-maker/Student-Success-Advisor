@@ -60,7 +60,7 @@ export function AdvisorPreview() {
   const [view, setView] = useState<View>("desktop");
   const current = VIEWS.find((v) => v.id === view)!;
   return (
-    <div className="space-y-3">
+    <div data-reveal className="space-y-3">
       <div
         id="advisor-preview"
         role="img"

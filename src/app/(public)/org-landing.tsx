@@ -17,6 +17,7 @@ import { Wordmark } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 import { OfficePreview } from "./office-preview";
+import { ScrollFlow } from "./scroll-flow";
 
 const APP_NAME = "Student Success Advisor";
 
@@ -27,6 +28,7 @@ const APP_NAME = "Student Success Advisor";
 export function OrgLanding() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-6 md:gap-20 md:py-8">
+      <ScrollFlow />
       <header className="flex items-center justify-between gap-3">
         <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
           <Wordmark className="text-xl max-sm:text-lg md:text-3xl" />
@@ -47,14 +49,19 @@ export function OrgLanding() {
         <div className="space-y-6">
           <div className="space-y-4">
             <h1 className="font-heading text-4xl leading-[1.06] font-semibold tracking-tight md:text-[3.4rem]">
-              <span className="block text-balance">All your academic answers,</span>
-              <span className="block text-primary">in one place.</span>
+              <span className="hero-in block text-balance">All your academic answers,</span>
+              <span className="hero-in block text-primary" style={{ "--i": 1 } as React.CSSProperties}>
+                in one place.
+              </span>
             </h1>
-            <p className="max-w-lg text-lg leading-relaxed text-pretty text-foreground/70 md:text-xl">
+            <p
+              className="hero-in max-w-lg text-lg leading-relaxed text-pretty text-foreground/70 md:text-xl"
+              style={{ "--i": 2 } as React.CSSProperties}
+            >
               Give every student a personal advisor, and your advising office a view of who needs a human.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="hero-in flex flex-wrap items-center gap-3" style={{ "--i": 3 } as React.CSSProperties}>
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
               Request a pilot
             </Link>
@@ -63,7 +70,10 @@ export function OrgLanding() {
               Walk through the student view
             </a>
           </div>
-          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <p
+            className="hero-in flex items-start gap-2 text-sm text-muted-foreground"
+            style={{ "--i": 4 } as React.CSSProperties}
+          >
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
             <span>
               Advise-only: it never writes to Workday or Canvas, and advisors never see a student&apos;s chats. Your IT
@@ -112,7 +122,7 @@ export function OrgLanding() {
             title="Every student gets an advisor that knows their record"
             lede="They ask in plain words, at any hour, and get answers from everything your school already has. They never re-type a record, and your office never works from a second copy. Pilots start with what students bring; a school-wide connection follows once your IT team approves it."
           />
-          <a href="/demo" className={buttonVariants({ variant: "outline" })}>
+          <a href="/demo" data-reveal className={buttonVariants({ variant: "outline", className: "w-fit" })}>
             Walk through the student view
           </a>
         </div>
@@ -210,7 +220,7 @@ export function OrgLanding() {
             body="An approval packet covering security, data handling and FERPA, and a setup link so IT can connect Canvas and your student information system."
           />
         </ul>
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-reveal className="flex flex-wrap items-center gap-3">
           <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
             Request a pilot
           </Link>
@@ -246,7 +256,7 @@ export function OrgLanding() {
 /** Every section opens the same way: a small bronze label, the title, then one muted line. Keeps the type steady. */
 function SectionHead({ id, eyebrow, title, lede }: { id: string; eyebrow: string; title: string; lede?: string }) {
   return (
-    <div className="space-y-3">
+    <div data-reveal className="space-y-3">
       <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{eyebrow}</p>
       <h2 id={id} className="font-heading text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">
         {title}
@@ -268,7 +278,7 @@ function ValueCard({
   points: string[];
 }) {
   return (
-    <div className="space-y-4 rounded-2xl border bg-card p-6">
+    <div data-reveal className="space-y-4 rounded-2xl border bg-card p-6">
       <div className="flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
           <Icon className="size-5" />
@@ -290,7 +300,7 @@ function ValueCard({
 
 function Item({ title, body }: { title: string; body: string }) {
   return (
-    <li className="flex gap-3">
+    <li data-reveal className="flex gap-3">
       <Check className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
       <div className="space-y-1">
         <h3 className="font-heading text-lg leading-snug font-semibold">{title}</h3>
@@ -310,7 +320,7 @@ function Source({
   asks: string[];
 }) {
   return (
-    <li className="space-y-3 rounded-xl border bg-card p-4">
+    <li data-reveal className="space-y-3 rounded-xl border bg-card p-4">
       <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
         <Icon className="size-5" />
       </span>
@@ -338,7 +348,7 @@ function Layer({
   body: string;
 }) {
   return (
-    <li className="space-y-2 rounded-xl border bg-card p-4">
+    <li data-reveal className="space-y-2 rounded-xl border bg-card p-4">
       <div className="flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
           <Icon className="size-5" />
