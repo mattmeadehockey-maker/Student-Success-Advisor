@@ -1,5 +1,6 @@
 import {
   Calculator,
+  Check,
   Database,
   Eye,
   FileText,
@@ -51,16 +52,15 @@ export function OrgLanding() {
               All your academic answers, <span className="text-primary">in one place.</span>
             </h1>
             <p className="text-lg text-muted-foreground md:text-xl">
-              Give every student a personal advisor, and your advising office a view of who needs a human. Advising that
-              scales.
+              Give every student a personal advisor, and your advising office a view of who needs a human.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
               Request a pilot
             </Link>
-            <a href="#pilot" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              How a pilot works
+            <a href="#included" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              What you get
             </a>
           </div>
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -179,40 +179,50 @@ export function OrgLanding() {
       </section>
 
       <section
-        id="pilot"
-        aria-labelledby="pilot-h"
+        id="included"
+        aria-labelledby="included-h"
         className="scroll-mt-6 space-y-6 rounded-2xl border bg-card p-6 md:p-10"
       >
         <div className="space-y-2">
-          <h2 id="pilot-h" className="font-heading text-3xl font-semibold tracking-tight">
-            How a pilot works
+          <h2 id="included-h" className="font-heading text-3xl font-semibold tracking-tight">
+            What your office gets in a pilot
           </h2>
           <p className="max-w-3xl text-muted-foreground">
-            Small and reversible. Students can start without touching your systems, and nothing is written back to them.
+            The pilot is free. It is small and reversible: students can start without touching your systems, and nothing
+            is ever written back to them.
           </p>
         </div>
-        <ol className="grid gap-4 md:grid-cols-3">
-          <Step
-            n={1}
-            title="Connect"
-            body="Set up school sign-in. Add Canvas and your student information system, read-only, once your IT team approves. Until then students bring their own link or upload."
+        <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+          <Item
+            title="An advisor view for your office"
+            body="A summary and alerts for each student, plus school-wide trends: the most common alerts and who has gone quiet."
           />
-          <Step
-            n={2}
-            title="Students join"
-            body="Send one link. Students join with their school account or an invite code, and finish a short setup that skips what the school already covers."
+          <Item
+            title="An Advisor for every student"
+            body="A chat that answers from Canvas, syllabi, your documents and student records, with exact math and labelled projections."
           />
-          <Step
-            n={3}
-            title="Your office sees"
-            body="Advisors get a summary and alerts for every student. Students get answers at any hour, and a hand-off to your office when it matters."
+          <Item
+            title="Your own sign-in and join link"
+            body="School single sign-on or invite codes, with a seat limit you set. Your office sees only its own students."
           />
-        </ol>
+          <Item
+            title="Your documents behind the answers"
+            body="Load your handbook, policies and academic calendar. Answers cite them, so students get your rules, not a guess."
+          />
+          <Item
+            title="Hand-offs and booking"
+            body="When a student weighs a big decision, your office gets a short brief and the student gets a link to book you."
+          />
+          <Item
+            title="Everything your IT team will ask for"
+            body="An approval packet covering security, data handling and FERPA, and a setup link so IT can connect Canvas and your student information system."
+          />
+        </ul>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
             Request a pilot
           </Link>
-          <span className="text-sm text-muted-foreground">We reply with what your IT team will want to review.</span>
+          <span className="text-sm text-muted-foreground">We reply with a walk-through of the advisor view.</span>
         </div>
       </section>
 
@@ -241,14 +251,14 @@ export function OrgLanding() {
   );
 }
 
-function Step({ n, title, body }: { n: number; title: string; body: string }) {
+function Item({ title, body }: { title: string; body: string }) {
   return (
-    <li className="space-y-2">
-      <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-        {n}
-      </span>
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{body}</p>
+    <li className="flex gap-3">
+      <Check className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
+      <div className="space-y-1">
+        <h3 className="font-semibold">{title}</h3>
+        <p className="text-sm text-muted-foreground">{body}</p>
+      </div>
     </li>
   );
 }

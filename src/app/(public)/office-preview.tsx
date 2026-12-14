@@ -1,89 +1,118 @@
-import { AlertTriangle, MoonStar, UserRound } from "lucide-react";
+import { AlertTriangle, UserRound } from "lucide-react";
+import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import { Logo } from "@/shared/brand/logo";
 
-/** Sample students for the picture: invented names and numbers, never a real student. */
+/** Sample students and counts for the picture: invented, never a real student. */
 const STUDENTS = [
-  { name: "Jordan P.", alerts: ["CHEM 201 fell 6 points", "4 missing assignments"], tone: "high" },
-  { name: "Maya R.", alerts: ["A course is below her own goal"], tone: "mid" },
-  { name: "Sam T.", alerts: ["Has stopped using the app"], tone: "mid" },
-  { name: "Alex W.", alerts: [], tone: "ok" },
+  { name: "Jordan P.", alerts: ["CHEM 201 fell 6 points", "4 missing assignments"] },
+  { name: "Maya R.", alerts: ["A course is below her own goal"] },
 ] as const;
 
+/** The school-wide trends: the most common alerts and how many students have each. */
+const TRENDS: [string, number][] = [
+  ["Course below the student's goal", 11],
+  ["Missing assignments", 9],
+  ["Grade dropped 5+ points", 6],
+  ["Quiet for 3+ weeks", 4],
+];
+
 const ALT =
-  "Sample of the advising office's view. Four tiles: 24 students, 6 with alerts, 2 not active for over 3 weeks, 1 booking this week. A list of students with alerts first, such as Jordan P., whose chemistry grade fell 6 points and who has 4 missing assignments. The names and numbers are invented.";
+  "Sample of what an advising office and its students see. The office view shows 120 students with 22 alerts, the most common alerts across all students (a course below goal, missing assignments, grade drops, students gone quiet) and the students who need a human first. Overlapping it, a student asks the Advisor Can I still get a B in CHEM 201, and it answers Yes, but it's tight, you need about 88 percent on what is left. All names and numbers are invented.";
 
 /**
- * The advising office's view, drawn with the site's own styles (not a screenshot, so it stays sharp and themed). It
- * mirrors what the real advisor page shows: a summary per student and alerts first. Sizes are in em off the stage's
- * width so it scales as one piece.
+ * The hero picture: the advising office's view (macro trends across all students, then who needs a human first) with
+ * the student's side of the tool overlapping it. Drawn with the site's own styles, so it stays sharp and themed. Sizes
+ * are in em off the container's width so it scales as one piece.
  */
 export function OfficePreview() {
   return (
     <figure className="space-y-3">
-      <div
-        role="img"
-        aria-label={ALT}
-        className="@container overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-float)]"
-      >
-        <div aria-hidden className="text-[max(9px,2.6cqw)] leading-snug">
-          <div className="flex items-center gap-[0.7em] border-b bg-sidebar px-[1.2em] py-[0.8em]">
-            <Logo size="1.8em" decorative />
-            <span className="font-semibold">Advising office</span>
-            <span className="ml-auto rounded-full bg-primary/10 px-[0.7em] py-[0.15em] font-medium text-primary">
-              Sample data
-            </span>
-          </div>
-          <div className="grid grid-cols-4 gap-[0.7em] p-[1.2em] pb-[0.8em]">
-            {[
-              ["24", "Students"],
-              ["6", "With alerts"],
-              ["2", "Quiet 3+ weeks"],
-              ["1", "Booking this week"],
-            ].map(([n, label]) => (
-              <div key={label} className="rounded-[0.7em] border bg-card px-[0.8em] py-[0.7em]">
-                <div className="font-heading text-[1.8em] leading-none font-semibold">{n}</div>
-                <div className="mt-[0.3em] text-muted-foreground">{label}</div>
-              </div>
-            ))}
-          </div>
-          <div className="space-y-[0.6em] px-[1.2em] pb-[1.2em]">
-            <div className="font-semibold text-muted-foreground uppercase tracking-wide text-[0.85em]">
-              Needs a human first
+      <div role="img" aria-label={ALT} className="@container pb-[2em]">
+        <div aria-hidden className="relative text-[max(8.5px,2.5cqw)] leading-snug">
+          <div className="overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-float)]">
+            <div className="flex items-center gap-[0.7em] border-b bg-sidebar px-[1.2em] py-[0.8em]">
+              <Logo size="1.8em" decorative />
+              <span className="font-semibold">Advising office</span>
+              <span className="ml-auto rounded-full bg-primary/10 px-[0.7em] py-[0.15em] font-medium text-primary">
+                Sample data
+              </span>
             </div>
-            {STUDENTS.map((s) => (
-              <div key={s.name} className="flex items-start gap-[0.8em] rounded-[0.7em] border bg-card p-[0.8em]">
-                <span className="flex size-[2.2em] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <UserRound className="size-[1.2em]" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold">{s.name}</div>
-                  {s.alerts.length > 0 ? (
+            <div className="grid grid-cols-3 gap-[0.7em] p-[1.2em] pb-[0.8em]">
+              {[
+                ["120", "Students"],
+                ["22", "With alerts"],
+                ["4", "Quiet 3+ weeks"],
+              ].map(([n, label]) => (
+                <div key={label} className="rounded-[0.7em] border bg-card px-[0.8em] py-[0.7em]">
+                  <div className="font-heading text-[1.8em] leading-none font-semibold">{n}</div>
+                  <div className="mt-[0.3em] text-muted-foreground">{label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-[0.5em] px-[1.2em] pb-[0.9em]">
+              <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
+                Across all your students
+              </div>
+              {TRENDS.map(([label, n]) => (
+                <div key={label} className="flex items-center gap-[0.8em]">
+                  <span className="w-[42%] shrink-0 truncate">{label}</span>
+                  <span className="h-[0.8em] flex-1 overflow-hidden rounded-full bg-muted">
+                    <span className="block h-full rounded-full bg-primary/70" style={{ width: `${(n / 11) * 100}%` }} />
+                  </span>
+                  <span className="w-[1.6em] text-right font-semibold tabular-nums">{n}</span>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-[0.5em] border-t px-[1.2em] pt-[0.9em] pb-[9em]">
+              <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
+                Needs a human first
+              </div>
+              {STUDENTS.map((s) => (
+                <div key={s.name} className="flex items-start gap-[0.8em] rounded-[0.7em] border bg-card p-[0.7em]">
+                  <span className="flex size-[2em] shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <UserRound className="size-[1.1em]" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold">{s.name}</div>
                     <ul className="mt-[0.3em] flex flex-wrap gap-[0.4em]">
                       {s.alerts.map((a) => (
                         <li
                           key={a}
                           className="inline-flex items-center gap-[0.35em] rounded-full bg-amber-500/15 px-[0.7em] py-[0.15em] text-amber-800 dark:text-amber-300"
                         >
-                          {a.startsWith("Has stopped") ? (
-                            <MoonStar className="size-[1em]" />
-                          ) : (
-                            <AlertTriangle className="size-[1em]" />
-                          )}
+                          <AlertTriangle className="size-[1em]" />
                           {a}
                         </li>
                       ))}
                     </ul>
-                  ) : (
-                    <div className="mt-[0.2em] text-muted-foreground">On track in every course</div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          {/* The student's side, overlapping the bottom corner */}
+          <div className="absolute right-[-0.6em] bottom-[-2em] w-[66%] space-y-[0.7em] rounded-[1em] border bg-card p-[1em] shadow-[var(--shadow-float)]">
+            <div className="text-[0.85em] font-semibold tracking-wide text-muted-foreground uppercase">
+              What students see
+            </div>
+            <p className="ml-auto w-fit rounded-[0.9em] rounded-br-[0.3em] bg-muted px-[0.9em] py-[0.4em]">
+              Can I still get a B in CHEM 201?
+            </p>
+            <div className="flex gap-[0.7em]">
+              <span className="flex size-[1.8em] shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <AdvisorIcon className="size-[1.1em]" />
+              </span>
+              <p>
+                <span className="font-semibold">Yes, but it&apos;s tight.</span> You need about{" "}
+                <span className="font-semibold">88%</span> on what is left, and the final is 25% of your grade.
+              </p>
+            </div>
           </div>
         </div>
       </div>
       <figcaption className="text-center text-xs text-muted-foreground">
-        What your office sees: a summary and alerts for each student, alerts first. Sample data.
+        Your office sees trends and who needs a human. Students ask the Advisor. Sample data.
       </figcaption>
     </figure>
   );
