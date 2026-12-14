@@ -65,7 +65,10 @@ export function AdvisorPreview() {
         id="advisor-preview"
         role="img"
         aria-label={current.alt}
-        className="@container relative flex aspect-[16/11] items-center justify-center"
+        className={cn(
+          "relative flex items-center justify-center",
+          view === "desktop" ? "@container aspect-[16/11]" : "aspect-[4/5] [container-type:size] md:aspect-[16/11]",
+        )}
       >
         {view === "desktop" ? <Laptop /> : <Phone />}
       </div>
@@ -246,9 +249,9 @@ function Phone() {
   return (
     <div
       aria-hidden
-      className="h-full rounded-[2.4em] bg-neutral-900 p-[0.5em] text-[max(4px,1.45cqw)] leading-snug shadow-[var(--shadow-float)] ring-1 ring-black/10"
+      className="aspect-[9/19] h-full rounded-[2.4em] bg-neutral-900 p-[0.5em] text-[max(5px,2.1cqh)] leading-snug shadow-[var(--shadow-float)] ring-1 ring-black/10"
     >
-      <div className="flex aspect-[9/19] h-full flex-col overflow-hidden rounded-[2em] bg-background">
+      <div className="flex h-full w-full flex-col overflow-hidden rounded-[2em] bg-background">
         <div className="mx-auto mt-[0.8em] h-[1.8em] w-[35%] shrink-0 rounded-full bg-neutral-900" />
         <div className="flex items-center gap-[0.7em] border-b px-[1.3em] py-[0.9em] font-semibold">
           <Menu className="size-[1.3em] shrink-0 text-muted-foreground" />

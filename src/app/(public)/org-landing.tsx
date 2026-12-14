@@ -3,15 +3,16 @@ import {
   Calculator,
   Database,
   Eye,
+  FileText,
   GraduationCap,
   LineChart,
   LogIn,
   MessageSquareText,
   ShieldCheck,
+  UserCheck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import { Logo } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
@@ -44,16 +45,13 @@ export function OrgLanding() {
 
       <section className="grid items-center gap-8 md:grid-cols-2 md:gap-10">
         <div className="space-y-6">
-          <div className="space-y-3">
+          <div className="space-y-4">
             <h1 className="font-heading text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
-              Advising that <span className="text-primary">scales.</span>
+              All your academic answers, <span className="text-primary">in one place.</span>
             </h1>
             <p className="text-lg text-muted-foreground">
-              Give every student a personal advisor, and every advising office a view of who needs a human.
-            </p>
-            <p className="text-muted-foreground">
-              All your academic answers, in one place. It connects to the systems you already run and answers from exact
-              math and projections, not guesses.
+              Advising that scales: give every student a personal advisor, and every advising office a view of who needs
+              a human.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -80,38 +78,37 @@ export function OrgLanding() {
         <AdvisorPreview />
       </section>
 
-      <section aria-labelledby="data" className="space-y-5">
+      <section aria-labelledby="ask" className="space-y-5">
         <div className="space-y-2">
-          <h2 id="data" className="font-heading text-2xl font-semibold tracking-tight">
-            All your academic answers, in one place
+          <h2 id="ask" className="font-heading text-2xl font-semibold tracking-tight">
+            Ask anything. It answers from your real records.
           </h2>
           <p className="max-w-3xl text-muted-foreground">
-            Grades, degree requirements, syllabi, policies and deadlines live in different systems. The Advisor brings
-            them together, so students do not re-type their record and advisors do not work from a second copy of it. It
-            connects to your student information system, learning platform and documents. Pilots start with what
-            students bring; a school-wide connection follows once your IT team approves it.
+            Not just grade math. Students ask in plain words and the Advisor answers from everything your school already
+            has, so nobody re-types a record and advisors never work from a second copy. Pilots start with what students
+            bring; a school-wide connection follows once your IT team approves it.
           </p>
         </div>
-        <ul className="grid gap-4 md:grid-cols-4">
-          <Point
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Source
             icon={Database}
-            title="Learning platform"
-            body="Grades, assignments and due dates from Canvas or your course site, by a student's own link or key, or one school-wide connection."
+            title="Canvas and course sites"
+            asks={["What is due this week?", "Which quiz hurt my grade most?"]}
           />
-          <Point
-            icon={GraduationCap}
-            title="Student information system"
-            body="Degree progress, requirements and transcripts from systems like Workday, read-only."
-          />
-          <Point
+          <Source
             icon={BookOpen}
-            title="Your documents and rules"
-            body="Handbooks, policies, academic calendars and each syllabus's real grading weights and dropped scores."
+            title="Syllabi"
+            asks={["Is my lowest quiz dropped?", "What is the late policy in HIST 115?"]}
           />
-          <Point
-            icon={Users}
-            title="Your sign-in"
-            body="School single sign-on, so there are no new passwords and your office sees only its own students."
+          <Source
+            icon={FileText}
+            title="School documents"
+            asks={["Can I take this pass/fail?", "When is the withdrawal deadline?"]}
+          />
+          <Source
+            icon={GraduationCap}
+            title="Student records, like Workday"
+            asks={["What do I still need for my concentration?", "Am I on track to graduate?"]}
           />
         </ul>
       </section>
@@ -119,7 +116,7 @@ export function OrgLanding() {
       <section aria-labelledby="how" className="space-y-5">
         <div className="space-y-2">
           <h2 id="how" className="font-heading text-2xl font-semibold tracking-tight">
-            How the Advisor gets its answers
+            Answers you can trust
           </h2>
           <p className="max-w-3xl text-muted-foreground">
             It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the
@@ -131,19 +128,19 @@ export function OrgLanding() {
             n={1}
             icon={Calculator}
             title="Exact math for what is known"
-            body="Grading weights, dropped scores, your GPA scale and what a student needs for each letter grade are calculated, not estimated. The same record always gives the same answer."
+            body="Grading weights, dropped scores, GPA and what a student needs for each letter grade are calculated, not estimated. The same record always gives the same answer."
           />
           <Layer
             n={2}
             icon={LineChart}
             title="Projections for what is next"
-            body="From a student's own pace it projects the final grade, a low, likely and high GPA for the term, and flags a course falling below the student's goal. Predictions are labelled as estimates."
+            body="From a student's own pace it projects the final grade and a low, likely and high GPA for the term, and flags a course falling below goal. Estimates are labelled as estimates."
           />
           <Layer
             n={3}
             icon={MessageSquareText}
             title="Plain words on top"
-            body="A language model explains the result, quotes your handbook and cites where each rule came from. When a decision is hard to undo, it sends the student to a human advisor."
+            body="A language model explains the result and cites the syllabus or handbook behind each rule. When a decision is hard to undo, it sends the student to a human advisor."
           />
         </ol>
       </section>
@@ -159,9 +156,9 @@ export function OrgLanding() {
             body="A summary for each student and an alert when a grade drops or work goes missing, so advisors spend their time on the students who need them."
           />
           <Point
-            icon={AdvisorIcon}
-            title="An advisor for every student"
-            body="Students ask the Advisor about their own grades, syllabi and your handbook at any hour, and it points them to a human when it should."
+            icon={UserCheck}
+            title="Hand-offs to a human"
+            body="When a student weighs a big decision, the Advisor sends them to your office with a short brief and a booking link."
           />
           <Point
             icon={Users}
@@ -185,9 +182,9 @@ export function OrgLanding() {
             body="Link Canvas or drop in a screenshot, add your syllabi, and see every grade and what is due."
           />
           <Point
-            icon={AdvisorIcon}
-            title="Ask your Advisor"
-            body="Plain answers worked out from your own grades: can I still get a B, what does the next exam do to my GPA."
+            icon={LineChart}
+            title="See it before the exam"
+            body="Slide a score to see what it does to your course, your semester and your GPA."
           />
           <Point
             icon={ShieldCheck}
@@ -224,6 +221,32 @@ export function OrgLanding() {
         </p>
       </footer>
     </main>
+  );
+}
+
+function Source({
+  icon: Icon,
+  title,
+  asks,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  asks: string[];
+}) {
+  return (
+    <li className="space-y-3 rounded-xl border bg-card p-4">
+      <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
+        <Icon className="size-5" />
+      </span>
+      <h3 className="font-semibold">{title}</h3>
+      <ul className="space-y-1.5 text-sm text-muted-foreground">
+        {asks.map((q) => (
+          <li key={q} className="rounded-lg bg-muted px-2.5 py-1.5">
+            &ldquo;{q}&rdquo;
+          </li>
+        ))}
+      </ul>
+    </li>
   );
 }
 
