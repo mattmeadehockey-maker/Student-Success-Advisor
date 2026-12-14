@@ -36,7 +36,7 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center gap-6 px-5 py-6 md:gap-[clamp(0.5rem,2.5vh,2rem)] md:py-[clamp(0.5rem,2vh,1.5rem)]">
       <header className="flex items-center justify-between gap-3">
         <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
-          <Wordmark logoSize={36} textClassName="text-xl max-sm:text-base md:text-2xl" />
+          <Wordmark className="text-xl max-sm:text-lg md:text-3xl" />
         </Link>
         {/* A real button, not a faint link: people with an account look here first. */}
         <Link

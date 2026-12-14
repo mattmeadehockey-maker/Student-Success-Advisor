@@ -29,7 +29,7 @@ export function OrgLanding() {
     <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-6 md:gap-20 md:py-8">
       <header className="flex items-center justify-between gap-3">
         <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
-          <Wordmark logoSize={36} textClassName="text-xl max-sm:text-base md:text-2xl" />
+          <Wordmark className="text-xl max-sm:text-lg md:text-3xl" />
         </Link>
         <Link
           href="/login"

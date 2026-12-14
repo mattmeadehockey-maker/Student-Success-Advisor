@@ -1,6 +1,6 @@
 import { AlertTriangle, UserRound } from "lucide-react";
 import { AdvisorIcon } from "@/shared/brand/advisor-icon";
-import { Logo } from "@/shared/brand/logo";
+import { Wordmark } from "@/shared/brand/logo";
 
 /** Sample students and counts for the picture: invented, never a real student. */
 const STUDENTS = [
@@ -31,8 +31,8 @@ export function OfficePreview() {
         <div aria-hidden className="relative text-[max(8.5px,2.5cqw)] leading-snug">
           <div className="overflow-hidden rounded-2xl border bg-background shadow-[var(--shadow-float)]">
             <div className="flex items-center gap-[0.7em] border-b bg-sidebar px-[1.2em] py-[0.8em]">
-              <Logo size="1.8em" decorative />
-              <span className="font-semibold">Advising office</span>
+              <Wordmark className="text-[1.15em]" />
+              <span className="text-muted-foreground">Advising office</span>
               <span className="ml-auto rounded-full bg-primary/10 px-[0.7em] py-[0.15em] font-medium text-primary">
                 Sample data
               </span>

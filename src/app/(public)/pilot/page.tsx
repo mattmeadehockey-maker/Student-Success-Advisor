@@ -12,7 +12,7 @@ export default function PilotPage() {
   return (
     <main className="mx-auto max-w-xl space-y-6 px-5 py-8">
       <Link href="/welcome" aria-label="Student Success Advisor" className="inline-flex">
-        <Wordmark logoSize={36} textClassName="text-xl md:text-2xl" />
+        <Wordmark className="text-2xl md:text-3xl" />
       </Link>
       <div className="space-y-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Request a pilot</h1>

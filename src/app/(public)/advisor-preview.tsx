@@ -13,7 +13,7 @@ import {
 import type { IconProps } from "@phosphor-icons/react";
 import { AdvisorIcon } from "@/shared/brand/advisor-icon";
 import { useState, type ComponentType } from "react";
-import { Logo, WordmarkText } from "@/shared/brand/logo";
+import { Wordmark } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 
 /** CHEM 201's colour in the demo, so the picture matches what the demo shows. */
@@ -109,12 +109,10 @@ function Laptop() {
             one rule, then the menu and the page. */}
         <div className="grid aspect-[16/10] grid-cols-[17em_1fr] grid-rows-[3em_1fr] overflow-hidden rounded-[0.4em] bg-background">
           <div className="flex items-center gap-[0.6em] border-r border-b bg-sidebar px-[1em]">
-            <Logo size="2em" decorative />
-            <WordmarkText />
+            <Wordmark />
           </div>
           <div className="flex items-center gap-[0.9em] border-b px-[1em]">
             <Menu className="size-[1.4em] text-muted-foreground" />
-            <Logo size="2em" decorative />
           </div>
 
           <div className="flex flex-col gap-[0.25em] border-r bg-sidebar p-[0.8em]">
@@ -255,8 +253,7 @@ function Phone() {
         <div className="mx-auto mt-[0.8em] h-[1.8em] w-[35%] shrink-0 rounded-full bg-neutral-900" />
         <div className="flex items-center gap-[0.7em] border-b px-[1.3em] py-[0.9em] font-semibold">
           <Menu className="size-[1.3em] shrink-0 text-muted-foreground" />
-          <Logo size="2em" decorative />
-          <WordmarkText className="text-[1.1em]" />
+          <Wordmark className="text-[1.1em]" />
         </div>
         <div className="flex flex-1 flex-col justify-center gap-[1.6em] px-[1.2em] text-center">
           <div className="space-y-[0.6em]">

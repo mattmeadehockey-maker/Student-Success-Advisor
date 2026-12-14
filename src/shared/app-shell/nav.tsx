@@ -19,7 +19,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CourseDot } from "@/shared/components/course-chip";
-import { Logo, WordmarkText } from "@/shared/brand/logo";
+import { Wordmark } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
 import { buildMenu, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
@@ -511,8 +511,7 @@ export function HomeLogo() {
       title="Advisor home"
       className="inline-flex shrink-0 items-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <Logo size={30} decorative />
-      <WordmarkText className="ml-2.5 hidden text-lg sm:inline" />
+      <Wordmark className="text-lg" />
     </Link>
   );
 }
