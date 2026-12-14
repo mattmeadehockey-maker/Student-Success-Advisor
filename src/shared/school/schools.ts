@@ -5,7 +5,7 @@
  * tests use an in-memory database.
  */
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { schools, students } from "@/shared/db/schema";
 
@@ -51,4 +51,9 @@ export function studentIsInSchool(db: Db, studentId: string, schoolId: string): 
 export function endSchoolLicense(db: Db, schoolId: string): void {
   db.update(students).set({ schoolId: null }).where(eq(students.schoolId, schoolId)).run();
   db.update(schools).set({ status: "ended", advisorViewEnabled: false }).where(eq(schools.id, schoolId)).run();
+}
+
+/** Students who are not covered by any school. */
+export function individualStudentCount(db: Db): number {
+  return db.select({ n: count() }).from(students).where(isNull(students.schoolId)).get()?.n ?? 0;
 }
