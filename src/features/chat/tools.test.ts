@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentGrade, highestReachable, remainingItems, requiredAverage, whatIf } from "@/shared/grades";
+import { paceProjection } from "@/shared/grades/insights";
 import { buildSemester } from "@/shared/stats/test-fixtures";
 import { runTool, TOOLS } from "./lib/tools";
 
@@ -31,12 +32,34 @@ describe("chat tools", () => {
     );
   });
 
-  it("what_if applies a score to a matched assignment and matches whatIf", () => {
+  it("what_if applies a score to a matched assignment and assumes the rest at the student's pace", () => {
     const item = open.items.find((i) => i.status !== "graded" && !i.isExtraCredit)!;
     const word = item.title.split(/\s+/)[0];
-    const expected = whatIf(open.input, { [item.id]: 0.8 * item.pointsPossible }).final.percent!;
+    const pace = paceProjection(open.input).assumedPercent;
+    const overrides: Record<string, number> = { [item.id]: 0.8 * item.pointsPossible };
+    for (const other of remainingItems(open.input))
+      if (other.id !== item.id && pace[other.id] !== undefined)
+        overrides[other.id] = (pace[other.id] / 100) * other.pointsPossible;
+    const expected = whatIf(open.input, overrides).final.percent!;
     const out = runTool("what_if", { course: open.code, scores: [{ item: word, percent: 80 }] }, courses);
     expect(out).toContain(`${expected.toFixed(1)}%`);
+    if (remainingItems(open.input).length > 1) expect(out).toContain("own pace");
+  });
+
+  it("what_if with rest_percent applies it to every other remaining item", () => {
+    const item = open.items.find((i) => i.status !== "graded" && !i.isExtraCredit)!;
+    const word = item.title.split(/\s+/)[0];
+    const overrides: Record<string, number> = {};
+    for (const other of remainingItems(open.input)) overrides[other.id] = 0.9 * other.pointsPossible;
+    overrides[item.id] = 0.8 * item.pointsPossible;
+    const expected = whatIf(open.input, overrides).final.percent!;
+    const out = runTool(
+      "what_if",
+      { course: open.code, scores: [{ item: word, percent: 80 }], rest_percent: 90 },
+      courses,
+    );
+    expect(out).toContain(`${expected.toFixed(1)}%`);
+    expect(out).toContain("at 90%");
   });
 
   it("explains instead of guessing when the course or item is unknown", () => {
