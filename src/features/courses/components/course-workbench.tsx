@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { AddAssignmentForm } from "./add-assignment-form";
 import { PasteGradesForm } from "./paste-grades-form";
+import { CourseCompletion, type CompletionState } from "./course-completion";
 import { AssignmentsList, type RowState, type SaveState } from "./assignments-list";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 import { ScrollArea } from "@/shared/ui/scroll-area";
@@ -92,6 +93,8 @@ interface Props {
   initialGradesOpen?: boolean;
   /** GPA points per letter on the student's scale, to show what a letter change is worth. */
   gpaPoints?: Record<string, number>;
+  /** Whether the course is marked completed and graded, and with what mark. */
+  completion: CompletionState;
 }
 
 /** Mirrors the server's normalization in updateAssignmentGrade. */
@@ -117,6 +120,7 @@ export function CourseWorkbench({
   initialScenario,
   initialGradesOpen = false,
   gpaPoints = {},
+  completion,
 }: Props) {
   const scale = input.scale ?? [...DEFAULT_GRADE_SCALE];
   const [rows, setRows] = useState<Record<string, RowState>>(() =>
@@ -676,6 +680,19 @@ export function CourseWorkbench({
           <p className="mb-3 shrink-0 text-xs text-muted-foreground">
             Tap an assignment to change its score or status. Everything else updates at once and saves automatically.
           </p>
+          <CourseCompletion
+            courseId={courseId}
+            letters={scale.map((e) => e.letter)}
+            completion={completion}
+            calculatedPercent={current.percent}
+            calculatedLetter={current.letter}
+            ungradedCount={
+              assignments.filter((a) => {
+                const r = rows[a.id] ?? { score: a.score, status: a.status };
+                return r.score === null && (r.status === "upcoming" || r.status === "submitted");
+              }).length
+            }
+          />
           <AssignmentsList
             assignments={assignments}
             rows={rows}

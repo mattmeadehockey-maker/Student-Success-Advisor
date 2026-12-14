@@ -277,6 +277,10 @@ export interface CourseDetail {
   assignments: AssignmentRow[];
   rules: { id: string; description: string; sourceQuote: string | null }[];
   history: ChartPoint[];
+  /** The final mark the student reported (course marked completed and graded), or null. */
+  reported: { grade: string; percent: number | null } | null;
+  /** The final grade on an imported transcript, which wins over a reported one; null when none. */
+  transcriptGrade: string | null;
 }
 
 export async function getCourseDetail(courseId: string): Promise<CourseDetail | null> {
@@ -337,5 +341,10 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail | 
       sourceQuote: r.sourceQuote,
     })),
     history: courseHistory(bundle, now),
+    reported: found.completedAt && found.finalGrade ? { grade: found.finalGrade, percent: found.finalPercent } : null,
+    transcriptGrade: (() => {
+      const f = loadFinalGrades(db, student.id).get(found.id);
+      return f?.source === "transcript" ? f.grade : null;
+    })(),
   };
 }

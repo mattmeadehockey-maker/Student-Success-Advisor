@@ -452,3 +452,49 @@ export async function setCourseGoals(entries: { courseId: string; goal: string }
   refreshEverywhere();
   return { ok: true, message: saved === 1 ? "Goal saved" : `${saved} goals saved` };
 }
+
+/**
+ * The student says the course is finished and graded: the teacher gave a final mark (a letter from the course's scale,
+ * or Pass / Fail), whether or not every assignment was scored. That mark is what the course shows and counts from then on
+ * (see loadFinalGrades). The percent is optional and only used to compare with the calculated grade.
+ */
+export async function markCourseCompleted(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const student = await requireStudent();
+  const courseId = String(formData.get("courseId") ?? "");
+  if (!courseId || !ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
+
+  const finalGrade = String(formData.get("finalGrade") ?? "").trim();
+  const storedRows = db.select().from(gradeScaleEntries).where(eq(gradeScaleEntries.courseId, courseId)).all();
+  const scale = scaleFor(storedRows, toLetterScale(studentScale(db, student.id)));
+  if (!finalGrade || !(isValidTarget(finalGrade, scale) || finalGrade === "Fail"))
+    return { ok: false, message: "Choose the final grade your teacher gave." };
+
+  const raw = formData.get("finalPercent");
+  const text = typeof raw === "string" ? raw.trim() : "";
+  let finalPercent: number | null = null;
+  if (text) {
+    const n = Number(text);
+    if (!Number.isFinite(n) || n < 0 || n > 150)
+      return { ok: false, message: "The final percent must be from 0 to 150." };
+    finalPercent = n;
+  }
+
+  db.update(courses)
+    .set({ completedAt: new Date(), finalGrade, finalPercent })
+    .where(and(eq(courses.id, courseId), eq(courses.studentId, student.id)))
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: "Saved" };
+}
+
+/** Undo "completed and graded": the course goes back to its live, calculated grade. */
+export async function reopenCourse(courseId: string): Promise<ActionResult> {
+  const student = await requireStudent();
+  if (!courseId || !ownsCourse(student.id, courseId)) return { ok: false, message: "Course not found." };
+  db.update(courses)
+    .set({ completedAt: null, finalGrade: null, finalPercent: null })
+    .where(and(eq(courses.id, courseId), eq(courses.studentId, student.id)))
+    .run();
+  refreshEverywhere();
+  return { ok: true, message: "Reopened" };
+}

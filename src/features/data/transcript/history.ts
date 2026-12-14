@@ -5,7 +5,7 @@
 
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { transcriptCourses, transcriptTerms } from "@/shared/db/schema";
+import { courses, transcriptCourses, transcriptTerms } from "@/shared/db/schema";
 import type { HistoryTermInput } from "@/features/insights/lib/history";
 import {
   effectiveRow,
@@ -49,6 +49,19 @@ export function loadHistory(db: Db, studentId: string, scale: readonly GradeScal
  */
 export function loadFinalGrades(db: Db, studentId: string): Map<string, FinalGrade> {
   const out = new Map<string, FinalGrade>();
+  // A course the student marked finished and graded counts with the mark they reported...
+  for (const c of db.select().from(courses).where(eq(courses.studentId, studentId)).all()) {
+    if (!c.completedAt || !c.finalGrade) continue;
+    const passFail = c.finalGrade === "Pass" || c.finalGrade === "Fail";
+    out.set(c.id, {
+      grade: c.finalGrade,
+      gradeType: passFail ? "pass-fail" : "letter",
+      credits: c.gradedCredits ?? 0,
+      source: "reported",
+      percent: c.finalPercent,
+    });
+  }
+  // ...until the official transcript row for it arrives, which wins.
   for (const row of loadHistoryRows(db, studentId)) {
     if (!row.matchedCourseId || row.gradeType === "in-progress") continue;
     const counted = effectiveRow(row);
@@ -56,6 +69,7 @@ export function loadFinalGrades(db: Db, studentId: string): Map<string, FinalGra
       grade: counted.grade,
       gradeType: counted.gradeType,
       credits: counted.creditsAttempted,
+      source: "transcript",
     });
   }
   return out;

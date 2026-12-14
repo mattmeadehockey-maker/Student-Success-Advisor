@@ -115,6 +115,7 @@ async function CourseDetailContent({
               d.instructor,
               d.term ?? canvasNameParts(s.name)?.term,
               canvasNameParts(s.name)?.section,
+              d.transcriptGrade || d.reported ? "Completed and graded" : null,
               s.gradingMode === "weighted" ? "Weighted categories" : "Total points",
             ]
               .filter((t): t is string => !!t)
@@ -218,6 +219,7 @@ async function CourseDetailContent({
         initialTab={typeof tab === "string" ? tab : undefined}
         initialScenario={typeof scenario === "string" ? scenario : undefined}
         initialGradesOpen={grades === "1"}
+        completion={{ reported: d.reported, transcriptGrade: d.transcriptGrade }}
         gpaPoints={Object.fromEntries(studentScale(db, d.student.id).map((r) => [r.letter, r.points]))}
       />
     </div>

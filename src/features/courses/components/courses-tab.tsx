@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { CheckCircle2, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { changeWords, gradeChange } from "@/features/courses/lib/grade-change";
 import { cn } from "@/shared/lib/utils";
 import { StandingBadge } from "@/shared/components/standing-badge";
@@ -46,11 +46,21 @@ function CourseCard({ c, now, timezone }: { c: SemesterCourseCard; now: Date; ti
         <div className="mt-4 flex items-baseline gap-3">
           <span className="text-4xl font-semibold tracking-tight">{letter ?? "—"}</span>
           {finished ? (
-            <span className="text-sm text-muted-foreground">Final grade</span>
+            <span className="flex items-center gap-1 text-sm text-muted-foreground">
+              <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+              Completed and graded
+            </span>
           ) : (
             <span className="figure text-2xl text-muted-foreground">{formatPercent(c.current.percent)}</span>
           )}
         </div>
+        {finished && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {c.final!.source === "reported"
+              ? `Final grade you reported${c.final!.percent != null ? ` · ${formatPercent(c.final!.percent)}` : ""} · calculated ${formatPercent(c.current.percent)}`
+              : "Final grade from your transcript"}
+          </p>
+        )}
         {!finished && change && (
           <p
             className={cn(

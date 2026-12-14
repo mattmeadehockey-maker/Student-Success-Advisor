@@ -77,6 +77,10 @@ export interface FinalGrade {
   gradeType: TranscriptGradeType;
   /** The credits the transcript counts the course for. */
   credits: number;
+  /** Where it came from: the imported transcript (default), or the student marking the course finished. */
+  source?: "transcript" | "reported";
+  /** The final percent the student reported, when they gave one. */
+  percent?: number | null;
 }
 
 /**

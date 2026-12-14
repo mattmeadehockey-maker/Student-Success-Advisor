@@ -281,6 +281,12 @@ export const courses = sqliteTable(
     canvasScoreSyncedAt: integer("canvas_score_synced_at", {
       mode: "timestamp_ms",
     }),
+    /** When the student marked the course finished and graded (the teacher gave a final mark); null = still live. */
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    /** The teacher's final mark as the student reported it: a letter from the scale, or "Pass" / "Fail". */
+    finalGrade: text("final_grade"),
+    /** The teacher's final percent, when the student knows it. */
+    finalPercent: real("final_percent"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
