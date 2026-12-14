@@ -17,7 +17,7 @@ export function Wordmark({ className }: { className?: string }) {
       <span aria-hidden>
         Student Success{" "}
         <span className="text-[0.8em] tracking-[0.14em] text-primary uppercase">
-          <span className="mr-[0.04em] -ml-[0.06em] inline-block size-[1.6em] -translate-y-[0.12em] align-middle">
+          <span className="-mr-[0.27em] -ml-[0.2em] inline-block size-[1.6em] -translate-y-[0.12em] align-middle">
             <Image src="/brand/mark-light.svg" alt="" {...mark} className="block size-full dark:hidden" />
             <Image src="/brand/mark-dark.svg" alt="" {...mark} className="hidden size-full dark:block" />
           </span>
