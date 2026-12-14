@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   Calculator,
   Database,
   Eye,
@@ -11,21 +10,23 @@ import {
   ShieldCheck,
   UserCheck,
   Users,
+  BookOpen,
 } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
+import { OfficePreview } from "./office-preview";
 
 const APP_NAME = "Student Success Advisor";
 
 /**
- * The page a visitor sees before signing up. It leads with the advising office (the buyer) and gives students their own
- * section. Every claim here is true of the app today; docs/org/approval-packet.md is the source for the trust line.
+ * The page a visitor sees before signing up. It is written for the buyer, an advising office, and treats students as
+ * the people the office serves. Every claim is true of the app today; docs/org/approval-packet.md backs the trust line.
  */
 export function OrgLanding() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-6 md:gap-16 md:py-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-6 md:gap-20 md:py-8">
       <header className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-3 text-lg font-semibold max-sm:gap-2 max-sm:text-[15px]">
           <Logo size={32} decorative />
@@ -43,24 +44,23 @@ export function OrgLanding() {
         </Link>
       </header>
 
-      <section className="grid items-center gap-8 md:grid-cols-2 md:gap-10">
+      <section className="grid items-center gap-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
         <div className="space-y-6">
           <div className="space-y-4">
-            <h1 className="font-heading text-4xl font-semibold leading-[1.1] tracking-tight md:text-5xl">
+            <h1 className="font-heading text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">
               All your academic answers, <span className="text-primary">in one place.</span>
             </h1>
-            <p className="text-lg text-muted-foreground">
-              Advising that scales: give every student a personal advisor, and every advising office a view of who needs
-              a human.
+            <p className="text-lg text-muted-foreground md:text-xl">
+              Give every student a personal advisor, and your advising office a view of who needs a human. Advising that
+              scales.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
               Request a pilot
             </Link>
-            {/* A plain link, not next/link: opening the demo seeds data, so it must never be prefetched. */}
-            <a href="/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Try the student demo
+            <a href="#pilot" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              How a pilot works
             </a>
           </div>
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -75,20 +75,53 @@ export function OrgLanding() {
             </span>
           </p>
         </div>
-        <AdvisorPreview />
+        <OfficePreview />
       </section>
 
-      <section aria-labelledby="ask" className="space-y-5">
+      <section aria-labelledby="offices" className="space-y-6">
         <div className="space-y-2">
-          <h2 id="ask" className="font-heading text-2xl font-semibold tracking-tight">
-            Ask anything. It answers from your real records.
+          <h2 id="offices" className="font-heading text-3xl font-semibold tracking-tight">
+            Your office sees who needs a human, before they ask
           </h2>
           <p className="max-w-3xl text-muted-foreground">
-            Not just grade math. Students ask in plain words and the Advisor answers from everything your school already
-            has, so nobody re-types a record and advisors never work from a second copy. Pilots start with what students
+            Advisors cannot watch every student. The Advisor watches the grades for them and brings the right students
+            to the top.
+          </p>
+        </div>
+        <ul className="grid gap-4 md:grid-cols-3">
+          <Point
+            icon={Eye}
+            title="Alerts, early"
+            body="A summary for each student and an alert when a grade drops, work goes missing, or a student goes quiet, so advisors spend their time where it counts."
+          />
+          <Point
+            icon={UserCheck}
+            title="Hand-offs to your office"
+            body="When a student weighs a big decision, the Advisor sends them to you with a short brief and a booking link."
+          />
+          <Point
+            icon={Users}
+            title="Your school sign-in"
+            body="Students and advisors join with their school account or an invite code. Your office sees only its own students."
+          />
+        </ul>
+      </section>
+
+      <section aria-labelledby="students" className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr] md:gap-12">
+        <div className="space-y-4">
+          <h2 id="students" className="font-heading text-3xl font-semibold tracking-tight">
+            Every student gets an advisor that knows their record
+          </h2>
+          <p className="text-muted-foreground">
+            Students ask in plain words, at any hour, and get answers from everything your school already has. They
+            never re-type a record, and your office never works from a second copy. Pilots start with what students
             bring; a school-wide connection follows once your IT team approves it.
           </p>
         </div>
+        <AdvisorPreview />
+      </section>
+
+      <section aria-label="What students can ask" className="space-y-5">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Source
             icon={Database}
@@ -102,7 +135,7 @@ export function OrgLanding() {
           />
           <Source
             icon={FileText}
-            title="School documents"
+            title="Your school's documents"
             asks={["Can I take this pass/fail?", "When is the withdrawal deadline?"]}
           />
           <Source
@@ -115,8 +148,8 @@ export function OrgLanding() {
 
       <section aria-labelledby="how" className="space-y-5">
         <div className="space-y-2">
-          <h2 id="how" className="font-heading text-2xl font-semibold tracking-tight">
-            Answers you can trust
+          <h2 id="how" className="font-heading text-3xl font-semibold tracking-tight">
+            Answers your office can stand behind
           </h2>
           <p className="max-w-3xl text-muted-foreground">
             It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the
@@ -145,68 +178,52 @@ export function OrgLanding() {
         </ol>
       </section>
 
-      <section aria-labelledby="offices" className="space-y-5">
-        <h2 id="offices" className="font-heading text-2xl font-semibold tracking-tight">
-          For advising offices
-        </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          <Point
-            icon={Eye}
-            title="See who is slipping, early"
-            body="A summary for each student and an alert when a grade drops or work goes missing, so advisors spend their time on the students who need them."
+      <section
+        id="pilot"
+        aria-labelledby="pilot-h"
+        className="scroll-mt-6 space-y-6 rounded-2xl border bg-card p-6 md:p-10"
+      >
+        <div className="space-y-2">
+          <h2 id="pilot-h" className="font-heading text-3xl font-semibold tracking-tight">
+            How a pilot works
+          </h2>
+          <p className="max-w-3xl text-muted-foreground">
+            Small and reversible. Students can start without touching your systems, and nothing is written back to them.
+          </p>
+        </div>
+        <ol className="grid gap-4 md:grid-cols-3">
+          <Step
+            n={1}
+            title="Connect"
+            body="Set up school sign-in. Add Canvas and your student information system, read-only, once your IT team approves. Until then students bring their own link or upload."
           />
-          <Point
-            icon={UserCheck}
-            title="Hand-offs to a human"
-            body="When a student weighs a big decision, the Advisor sends them to your office with a short brief and a booking link."
+          <Step
+            n={2}
+            title="Students join"
+            body="Send one link. Students join with their school account or an invite code, and finish a short setup that skips what the school already covers."
           />
-          <Point
-            icon={Users}
-            title="Sign in with your school"
-            body="Students and advisors join with their school account or an invite code. Your office sees only its own students."
+          <Step
+            n={3}
+            title="Your office sees"
+            body="Advisors get a summary and alerts for every student. Students get answers at any hour, and a hand-off to your office when it matters."
           />
-        </ul>
-        <Link href="/pilot" className={buttonVariants({ variant: "outline" })}>
-          Request a pilot
-        </Link>
-      </section>
-
-      <section aria-labelledby="students" className="space-y-5">
-        <h2 id="students" className="font-heading text-2xl font-semibold tracking-tight">
-          For students
-        </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          <Point
-            icon={GraduationCap}
-            title="Know where every grade stands"
-            body="Link Canvas or drop in a screenshot, add your syllabi, and see every grade and what is due."
-          />
-          <Point
-            icon={LineChart}
-            title="See it before the exam"
-            body="Slide a score to see what it does to your course, your semester and your GPA."
-          />
-          <Point
-            icon={ShieldCheck}
-            title="Yours to control"
-            body="Your chats and journal stay private. Settings shows exactly what your school can see, and you can delete your account."
-          />
-        </ul>
+        </ol>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/signup" className={buttonVariants({ variant: "outline" })}>
-            Create an account
+          <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
+            Request a pilot
           </Link>
-          <span className="text-sm text-muted-foreground">
-            Joining through your school? Use the link your advising office sent you, or{" "}
-            <Link href="/login" className="font-semibold text-primary underline underline-offset-4">
-              sign in with your school email
-            </Link>
-            .
-          </span>
+          <span className="text-sm text-muted-foreground">We reply with what your IT team will want to review.</span>
         </div>
       </section>
 
-      <footer className="space-y-1 border-t pt-4 text-xs text-muted-foreground">
+      <footer className="space-y-2 border-t pt-4 text-xs text-muted-foreground">
+        <p>
+          Student or advisor?{" "}
+          <Link href="/login" className="font-semibold text-primary underline underline-offset-4">
+            Sign in
+          </Link>{" "}
+          or use the join link your advising office sent you.
+        </p>
         <p>
           <Link href="/privacy" className="underline underline-offset-4">
             Privacy
@@ -221,6 +238,18 @@ export function OrgLanding() {
         </p>
       </footer>
     </main>
+  );
+}
+
+function Step({ n, title, body }: { n: number; title: string; body: string }) {
+  return (
+    <li className="space-y-2">
+      <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+        {n}
+      </span>
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-sm text-muted-foreground">{body}</p>
+    </li>
   );
 }
 
