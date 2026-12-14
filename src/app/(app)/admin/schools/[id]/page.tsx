@@ -42,6 +42,20 @@ async function Overview({ params }: Props) {
       </Card>
       <Card size="sm">
         <CardHeader>
+          <CardTitle>Join link</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1 text-sm">
+          <p>
+            <code className="select-all">{`${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "")}/join/${s.id}`}</code>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Send this to the school&apos;s students. They sign in with their school account, or enter an invite code
+            from the Students tab.
+          </p>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
           <CardTitle>Seats</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">

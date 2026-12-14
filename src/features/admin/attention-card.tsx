@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/shared/db/client";
+import { currentSignupPolicy } from "@/shared/auth/site-settings";
 import { inbox } from "@/shared/feedback/feedback";
 import { schoolAttention, schoolSummaries } from "@/shared/school/attention";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -9,6 +10,7 @@ export function AttentionCard() {
   const items = schoolAttention(db);
   const unread = inbox(db).filter((i) => !i.done).length;
   const schools = schoolSummaries(db);
+  const policy = currentSignupPolicy(db);
   const none = items.length === 0 && unread === 0;
   return (
     <Card size="sm">
@@ -39,6 +41,13 @@ export function AttentionCard() {
             )}
           </ul>
         )}
+        <p className="text-muted-foreground">
+          Individual sign-up:{" "}
+          <Link href="/admin/schools" className="underline underline-offset-2">
+            {policy === "open" ? "open to anyone" : policy === "invite" ? "invite only" : "closed"}
+          </Link>
+          . School codes and school sign-in {policy === "closed" ? "(sign-in only)" : "always"} work.
+        </p>
         {schools.length > 0 && (
           <div>
             <p className="label-caps mb-1">Schools</p>

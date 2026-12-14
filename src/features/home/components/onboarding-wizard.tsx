@@ -45,6 +45,8 @@ export function OnboardingWizard({
   siteConnected = false,
   scoresConnected = false,
   aiReady = true,
+  coveredBy = null,
+  schoolUsesCanvas = false,
   demoWayOut,
 }: {
   firstName: string;
@@ -66,10 +68,14 @@ export function OnboardingWizard({
   scoresConnected?: boolean;
   /** Whether PDFs can be read for this account (the site's AI or the student's own key). */
   aiReady?: boolean;
+  /** The school covering this student, if any: its answers replace questions the student would otherwise be asked. */
+  coveredBy?: string | null;
+  /** The school has told us it uses Canvas, so the student is not asked which site it uses. */
+  schoolUsesCanvas?: boolean;
 }) {
   const [step, setStep] = useState<Step>(() => Math.min(Math.max(startAt, 1), 5) as Step);
   const [closing, setClosing] = useState(false);
-  const [platform, setPlatform] = useState<PlatformId>(savedPlatform);
+  const [platform, setPlatform] = useState<PlatformId>(schoolUsesCanvas ? "canvas" : savedPlatform);
   const [connected, setConnected] = useState(siteConnected);
 
   const go = useCallback((next: Step) => {
@@ -155,6 +161,7 @@ export function OnboardingWizard({
               platform={platform}
               setPlatform={setPlatform}
               connected={connected}
+              schoolKnown={coveredBy && schoolUsesCanvas ? coveredBy : null}
               onDone={() => {
                 setConnected(true);
                 go(3);
@@ -259,6 +266,7 @@ function Connect({
   platform,
   setPlatform,
   connected,
+  schoolKnown,
   onDone,
   onByHand,
 }: {
@@ -266,6 +274,8 @@ function Connect({
   platform: PlatformId;
   setPlatform: (p: PlatformId) => void;
   connected: boolean;
+  /** The school that already told us it uses Canvas, so the question is skipped. */
+  schoolKnown: string | null;
   onDone: () => void;
   onByHand: () => void;
 }) {
@@ -318,26 +328,30 @@ function Connect({
           </button>
         </p>
       )}
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Which site does your school use?</p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Your school site">
-          {PLATFORMS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={p.id === platform}
-              onClick={() => setPlatform(p.id)}
-              className={cn(
-                "min-h-9 rounded-full border px-3.5 py-1.5 text-sm",
-                p.id === platform ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground",
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
+      {schoolKnown ? (
+        <p className="text-sm font-medium">{schoolKnown} uses Canvas.</p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Which site does your school use?</p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Your school site">
+            {PLATFORMS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={p.id === platform}
+                onClick={() => setPlatform(p.id)}
+                className={cn(
+                  "min-h-9 rounded-full border px-3.5 py-1.5 text-sm",
+                  p.id === platform ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground",
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <ol className="list-decimal space-y-1.5 pl-5 text-sm">
         {guide.steps.map((s) => (
           <li key={s}>{s}</li>

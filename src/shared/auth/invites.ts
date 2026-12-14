@@ -20,7 +20,7 @@ const DAY_MS = 86_400_000;
 /** What was typed, reduced to the letters and digits that count: case, dashes and spaces don't matter. */
 export const normalizeCode = (typed: string) => typed.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 
-const hashCode = (typed: string) => createHash("sha256").update(normalizeCode(typed)).digest("hex");
+export const hashCode = (typed: string) => createHash("sha256").update(normalizeCode(typed)).digest("hex");
 
 function formatCode(chars: string): string {
   return chars.match(/.{4}/g)!.join("-");

@@ -4,7 +4,9 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { BookingLinkForm } from "@/features/admin/admin-forms";
+import { SignupModeForm } from "@/features/admin/admin-forms";
 import { CreateSchoolForm } from "@/features/admin/school-forms";
+import { currentSignupPolicy } from "@/shared/auth/site-settings";
 import { setupSteps } from "@/shared/school/capacity";
 import { schoolSummaries } from "@/shared/school/attention";
 import { schoolsMatch } from "@/shared/knowledge/store";
@@ -24,6 +26,7 @@ async function Organizations() {
   await requireAdmin();
   const schools = schoolSummaries(db);
   const individuals = individualStudentCount(db);
+  const policy = currentSignupPolicy(db);
   const customers = listSchools(db);
   const other = listSchoolSettings(db).filter((row) => !customers.some((c) => schoolsMatch(c.name, row.school)));
   return (
@@ -79,6 +82,19 @@ async function Organizations() {
         </CardHeader>
         <CardContent>
           <CreateSchoolForm />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Who can sign up on their own</CardTitle>
+          <CardDescription className="text-xs">
+            Students joining a school use its invite code or school sign-in, which work in every setting except Closed.
+            Choose Invite only to stop individuals joining without a code. Each school&apos;s join page is{" "}
+            <code>/join/&lt;school&gt;</code>, linked from its Overview tab.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SignupModeForm mode={policy} />
         </CardContent>
       </Card>
       <Card size="sm">

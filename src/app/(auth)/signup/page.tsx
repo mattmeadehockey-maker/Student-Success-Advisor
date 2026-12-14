@@ -6,7 +6,9 @@ import { SignUpForm } from "@/shared/auth/auth-forms";
 import { countAccounts } from "@/shared/auth/accounts";
 import { signupMode } from "@/shared/auth/signup-policy";
 import { currentSignupPolicy } from "@/shared/auth/site-settings";
+import { SchoolSignInBox } from "@/shared/auth/school-sign-in";
 import { db } from "@/shared/db/client";
+import { inviteSchoolName } from "@/shared/school/join";
 import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -36,7 +38,8 @@ async function SignUpGate({ searchParams }: { searchParams: Search }) {
   if (mode === "closed")
     return (
       <div className="space-y-4 text-sm">
-        <p>Sign-ups are closed. Ask whoever runs this app to add you.</p>
+        <p>New sign-ups are closed. If your school uses this app, sign in with your school email below.</p>
+        <SchoolSignInBox compact label="Sign in with your school" />
         <p className="text-center text-muted-foreground">
           Already have an account?{" "}
           <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
@@ -45,5 +48,21 @@ async function SignUpGate({ searchParams }: { searchParams: Search }) {
         </p>
       </div>
     );
-  return <SignUpForm needsInvite={mode === "invite"} inviteCode={inviteCode} />;
+  const school = inviteCode ? inviteSchoolName(db, inviteCode) : null;
+  return (
+    <div className="space-y-4">
+      {school && (
+        <p className="rounded-md border bg-card px-3 py-2 text-sm">
+          You are joining <span className="font-medium">{school}</span>. Its advising office will be able to see
+          summaries and alerts about your grades, never your chats or journal.
+        </p>
+      )}
+      <SignUpForm needsInvite={mode === "invite"} inviteCode={inviteCode} />
+      {mode === "invite" && !school && (
+        <div className="border-t pt-4">
+          <SchoolSignInBox compact label="Joining through your school? Sign in with your school email" />
+        </div>
+      )}
+    </div>
+  );
 }

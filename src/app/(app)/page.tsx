@@ -7,6 +7,8 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { getStatisticsContext } from "@/shared/data/statistics";
 import { getSemesterChoice } from "@/shared/semester/server";
 import { singleSemesterId } from "@/shared/semester/choice";
+import { schoolOfStudent } from "@/shared/school/schools";
+import { connectionInfo } from "@/shared/school/connections";
 import { guessSchool } from "@/features/home/lib/school-guess";
 import { getAccountSummary } from "@/shared/data/account";
 import { isAdvisorSession } from "@/shared/auth/advisor";
@@ -68,7 +70,12 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
         firstName={student.firstName ?? ""}
         // A visitor demo marks itself in the last name; that is not a name to show.
         lastName={demo ? "" : (student.lastName ?? "")}
-        school={getProfile(db, student.id).school ?? ""}
+        school={getProfile(db, student.id).school || schoolOfStudent(db, student.id)?.name || ""}
+        coveredBy={schoolOfStudent(db, student.id)?.name ?? null}
+        schoolUsesCanvas={(() => {
+          const s = schoolOfStudent(db, student.id);
+          return !!s && !!connectionInfo(db, s.id, "canvas")?.config.baseUrl;
+        })()}
         guessedSchool={guessSchool((await getAccountSummary(student.id))?.email) ?? ""}
         demo={demo}
         demoWayOut={(await isPeekingDemo()) ? "peek" : (await isVisitorDemoActive()) ? "visitor" : undefined}
