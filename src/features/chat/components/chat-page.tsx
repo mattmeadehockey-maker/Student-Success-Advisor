@@ -30,8 +30,8 @@ export async function ChatPage({ student, semesterId }: { student: Student; seme
     <ChatView
       greeting={greetingParts(demo ? null : student.firstName, visit)}
       suggestion={pickForVisit(
-        // In the demo one of the questions shows the Advisor answering from a (sample) school handbook.
-        demo ? [...suggestQuestions(suggestions), "Can I take a class pass/fail?"] : suggestQuestions(suggestions),
+        // The demo shows the Advisor as a school's students see it: requirements, classes, add/drop, pass/fail first.
+        suggestQuestions(demo ? { ...suggestions, office: true } : suggestions),
         visit,
       )}
       lists={listConversations(db, student.id)}

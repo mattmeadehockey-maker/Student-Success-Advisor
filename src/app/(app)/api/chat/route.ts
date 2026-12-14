@@ -132,7 +132,9 @@ export async function GET(request: Request) {
     cookies(),
   ]);
   const visit = parseVisit(jar.get(VISIT_COOKIE)?.value);
-  const list = scope.courseId ? suggestCourseQuestions(suggestions, scope.courseId) : suggestQuestions(suggestions);
+  const list = scope.courseId
+    ? suggestCourseQuestions(suggestions, scope.courseId)
+    : suggestQuestions(demo ? { ...suggestions, office: true } : suggestions);
   return Response.json(
     {
       suggestion: pickForVisit(list, visit),

@@ -19,6 +19,7 @@ import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 import { HeroScenes } from "./hero-scenes";
 import { ScrollFlow } from "./scroll-flow";
+import { SemesterTimeline } from "./semester-timeline";
 
 /**
  * The page a visitor sees before signing up. It is written for the buyer, an advising office, and treats students as
@@ -95,8 +96,8 @@ export function OrgLanding() {
             who="For your advisors"
             title="Easy tracking. Insightful advising."
             points={[
-              "See every student at a glance, with alerts when a grade drops, work goes missing, or a student goes quiet.",
-              "Spot trends across the whole school, then spend your time on the students who need a human.",
+              "See every student at a glance: where they stand on graduation requirements, what they have taken each semester, and who has gone quiet.",
+              "Routine questions about requirements, add/drop and pass/fail are answered for you, so your time goes to the students who need a human.",
               "When a student weighs a big decision, you get a short brief and they get a link to book you.",
             ]}
           />
@@ -105,9 +106,9 @@ export function OrgLanding() {
             who="For your students"
             title="A productivity boost. The insights that matter, on demand."
             points={[
-              "Instant: an answer in seconds, at any hour, instead of waiting for an appointment.",
-              "Consistent: the same record always gives the same answer, from exact math and labelled projections.",
-              "Direct: straight to the student, from their own grades, syllabi and your school's documents.",
+              "Instant: what they still need to graduate, which classes to take, add/drop and pass/fail, answered in seconds at any hour.",
+              "Consistent: the same record always gives the same answer, checked against your requirements and cited to your handbook.",
+              "Direct: straight to the student from their own record and your school's documents, with grades and what-ifs for classes in progress.",
             ]}
           />
         </div>
@@ -120,7 +121,7 @@ export function OrgLanding() {
             id="students"
             eyebrow="Your students"
             title="Every student gets an advisor that knows their record"
-            lede="They ask in plain words, at any hour, and get answers from everything your school already has. They never re-type a record, and your office never works from a second copy. Pilots start with what students bring; a school-wide connection follows once your IT team approves it."
+            lede="They ask about requirements, classes, add/drop and pass/fail in plain words, at any hour, and get answers from everything your school already has. They never re-type a record, and your office never works from a second copy. Pilots start with what students bring; a school-wide connection follows once your IT team approves it."
           />
           <a href="/demo" data-reveal className={buttonVariants({ variant: "outline", className: "w-fit" })}>
             Walk through the student view
@@ -129,30 +130,36 @@ export function OrgLanding() {
         <AdvisorPreview />
       </section>
 
+      <section aria-labelledby="timeline" className="space-y-4">
+        <SectionHead
+          id="timeline"
+          eyebrow="Progress"
+          title="Every class, every semester, in one place"
+          lede="Students and advisors see what has been taken, what counts toward which requirement, and what is planned next, without hunting through systems."
+        />
+        <SemesterTimeline />
+      </section>
+
       <section aria-labelledby="ask" className="space-y-4">
         <h2 id="ask" data-reveal className="text-center font-heading text-2xl font-semibold tracking-tight">
           What students can ask
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Source
-            icon={Database}
-            title="Canvas and course sites"
-            asks={["What is due this week?", "Which quiz hurt my grade most?"]}
-          />
-          <Source
-            icon={BookOpen}
-            title="Syllabi"
-            asks={["Is my lowest quiz dropped?", "What is the late policy in HIST 115?"]}
+            icon={GraduationCap}
+            title="Student records, like Workday"
+            asks={["What do I still need to graduate?", "Which classes count toward my concentration?"]}
           />
           <Source
             icon={FileText}
             title="Your school's documents"
-            asks={["Can I take this pass/fail?", "When is the withdrawal deadline?"]}
+            asks={["Can I take this pass/fail?", "What is the add/drop deadline?"]}
           />
+          <Source icon={BookOpen} title="Syllabi" asks={["What is the attendance policy?", "When are office hours?"]} />
           <Source
-            icon={GraduationCap}
-            title="Student records, like Workday"
-            asks={["What do I still need for my concentration?", "Am I on track to graduate?"]}
+            icon={Database}
+            title="Canvas and course sites"
+            asks={["What is due this week?", "How am I doing in this class?"]}
           />
         </ul>
       </section>
@@ -168,20 +175,20 @@ export function OrgLanding() {
           <Layer
             n={1}
             icon={Calculator}
-            title="Exact math for what is known"
-            body="Grading weights, dropped scores, GPA and what a student needs for each letter grade are calculated, not estimated. The same record always gives the same answer."
+            title="Exact checks for what is known"
+            body="Requirements met and still needed, credits, GPA and deadlines are calculated from the record, not estimated. The same record always gives the same answer."
           />
           <Layer
             n={2}
             icon={LineChart}
-            title="Projections for what is next"
-            body="From a student's own pace it projects the final grade and a low, likely and high GPA for the term, and flags a course falling below goal. Estimates are labelled as estimates."
+            title="Plans for what is next"
+            body="It lays out the classes a student still needs, a balanced load for next term, and a graduation timeline, and flags a student who is falling behind. Plans are labelled as plans."
           />
           <Layer
             n={3}
             icon={MessageSquareText}
             title="Plain words on top"
-            body="A language model explains the result and cites the syllabus or handbook behind each rule. When a decision is hard to undo, it sends the student to a human advisor."
+            body="A language model explains the result and cites the handbook or catalog behind each rule. When a decision is hard to undo, like withdrawing or changing majors, it sends the student to a human advisor."
           />
         </ol>
       </section>

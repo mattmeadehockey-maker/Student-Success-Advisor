@@ -94,6 +94,7 @@ export async function chatContext(
       honors,
       now,
       timeZone: ctx.timeZone,
+      office: school != null,
     },
     staleNote: note,
     semesterId: ctx.selected?.id,

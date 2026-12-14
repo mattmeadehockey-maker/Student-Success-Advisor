@@ -66,6 +66,29 @@ describe("buildBrief", () => {
   });
 });
 
+describe("office suggestions", () => {
+  const base = {
+    courses: [],
+    semesterStart: null,
+    examKeyDates: [],
+    cumulativeGpa: null,
+    honors: [],
+    now: new Date("2026-12-10T12:00:00Z"),
+    timeZone: "UTC",
+  };
+  it("leads with requirements, classes, add/drop and pass/fail for a school's students", () => {
+    expect(suggestQuestions({ ...base, office: true })).toEqual([
+      "What do I still need to graduate?",
+      "Which classes should I take next semester?",
+      "What is the add/drop deadline?",
+      "Can I take a class pass/fail?",
+    ]);
+  });
+  it("keeps the grade starters for individual students", () => {
+    expect(suggestQuestions(base).join(" ")).not.toMatch(/graduate|add\/drop/);
+  });
+});
+
 describe("suggestQuestions", () => {
   it("gives four questions that name the student's own courses or honors", () => {
     const qs = suggestQuestions({

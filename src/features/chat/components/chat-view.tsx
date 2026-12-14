@@ -30,7 +30,7 @@ export interface ChatViewProps {
 }
 
 const RECENT_NOTE = "Your recent chats appear here. Chats are archived after 1 day; pin up to 3 to keep them here.";
-const ABOUT = "Ask about your grades, deadlines, GPA or what you need on the next exam.";
+const ABOUT = "Ask about graduation requirements, classes, add/drop, pass/fail, deadlines, or your grades.";
 const MAX_PINS = 3;
 const PANEL = "w-full rounded-[var(--radius-panel)] border bg-card p-3 shadow-[var(--shadow-box)]";
 
@@ -235,7 +235,11 @@ export function ChatView({
       maxLength={maxLength}
       large={large}
       placeholder={
-        keySet ? (large ? "Ask anything about your grades…" : "Ask a follow-up…") : "Add a Gemini key to start chatting"
+        keySet
+          ? large
+            ? "Ask about your degree, classes or grades…"
+            : "Ask a follow-up…"
+          : "Add a Gemini key to start chatting"
       }
     />
   );

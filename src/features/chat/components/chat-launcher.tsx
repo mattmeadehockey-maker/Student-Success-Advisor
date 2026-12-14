@@ -186,7 +186,7 @@ function ChatPopup({
           <div className="min-w-0 flex-1">
             <p className="text-sm leading-tight font-medium">Advisor</p>
             <p className="truncate text-xs text-muted-foreground">
-              {courseCode ? `Looking at ${courseCode}` : "Ask about your grades"}
+              {courseCode ? `Looking at ${courseCode}` : "Ask about your degree or classes"}
             </p>
           </div>
           {messages.length > 0 && (
@@ -274,7 +274,7 @@ function ChatPopup({
                 ? "Add a Gemini key to start chatting"
                 : courseCode
                   ? `Ask about ${courseCode}…`
-                  : "Ask about your grades…"
+                  : "Ask about your degree, classes or grades…"
             }
           />
           {opening && !opening.keySet && <KeyNote className="text-xs" />}

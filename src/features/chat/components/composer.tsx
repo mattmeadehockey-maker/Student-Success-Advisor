@@ -52,7 +52,7 @@ export const Composer = forwardRef<
       }`}
     >
       <label htmlFor="chat-input" className="sr-only">
-        Ask about your grades
+        Ask about your degree, classes or grades
       </label>
       <textarea
         id="chat-input"
@@ -61,7 +61,7 @@ export const Composer = forwardRef<
         value={value}
         maxLength={maxLength}
         disabled={disabled}
-        placeholder={placeholder ?? "Ask about your grades…"}
+        placeholder={placeholder ?? "Ask about your degree, classes or grades…"}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

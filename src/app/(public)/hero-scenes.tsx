@@ -8,14 +8,14 @@ import { cn } from "@/shared/lib/utils";
 
 /** Invented sample students and counts for the pictures: never a real student. */
 const STUDENTS = [
-  { name: "Jordan P.", alerts: ["CHEM 201 fell 6 points", "4 missing assignments"] },
-  { name: "Maya R.", alerts: ["A course is below her own goal"] },
+  { name: "Jordan P.", alerts: ["Behind on 2 requirements", "No plan for next term"] },
+  { name: "Maya R.", alerts: ["Asked about dropping a course"] },
 ] as const;
 
 const TRENDS: [string, number][] = [
-  ["Course below the student's goal", 11],
-  ["Missing assignments", 9],
-  ["Grade dropped 5+ points", 6],
+  ["Behind on a requirement", 11],
+  ["No plan for next term", 9],
+  ["Add/drop questions this week", 6],
   ["Quiet for 3+ weeks", 4],
 ];
 
@@ -29,17 +29,17 @@ const SCENES = [
   {
     id: "office",
     tab: "Who needs a human",
-    alt: "The advising office's view of a sample school: 120 students, 22 with alerts, 4 quiet for three weeks. The most common alerts across all students, then the students who need a human first. Jordan's row opens a short brief with a link to book. All names and numbers are invented.",
+    alt: "The advising office's view of a sample school: 120 students, 22 needing a nudge, 4 quiet for three weeks. The most common alerts across all students (behind on a requirement, no plan for next term, add/drop questions), then the students who need a human first. Jordan's row opens a short brief with a link to book. All names and numbers are invented.",
   },
   {
     id: "plan",
-    tab: "Planning classes",
-    alt: "A student's degree plan: core requirements 8 of 10, concentration 3 of 5, electives 4 of 6. The Advisor lists what is still needed, suggests a Fall course load of four classes and 15 credits, and offers to send the plan to an advisor. All names and numbers are invented.",
+    tab: "Requirements and classes",
+    alt: "A student's degree plan: core requirements 8 of 10, concentration 3 of 5, electives 4 of 6. The Advisor lists what is still needed, suggests a next-semester load of four classes and 15 credits, and offers to send the plan to an advisor. All names and numbers are invented.",
   },
   {
     id: "rules",
-    tab: "School rules",
-    alt: "A student asks: Can I take this pass/fail? The Advisor answers from the school's handbook, cites it, says the deadline is the end of week 6, and offers a link to book an advisor because the decision is hard to undo. All names and numbers are invented.",
+    tab: "Add/drop and pass/fail",
+    alt: "A student asks: Can I still drop this class? The Advisor answers from the school's handbook, cites it, explains the add/drop and pass/fail deadlines, and offers a link to book an advisor because the decision is hard to undo. All names and numbers are invented.",
   },
 ] as const;
 
@@ -172,7 +172,7 @@ function OfficeScene({ on }: { on: boolean }) {
       <div className="grid grid-cols-3 gap-[0.7em] p-[1.2em] pb-[0.8em]">
         {[
           ["120", "Students"],
-          ["22", "With alerts"],
+          ["22", "Need a nudge"],
           ["4", "Quiet 3+ weeks"],
         ].map(([n, label], k) => (
           <Part key={label} on={on} n={k} className="rounded-[0.7em] border bg-card px-[0.8em] py-[0.7em]">
@@ -226,7 +226,7 @@ function OfficeScene({ on }: { on: boolean }) {
                   className={cn("mt-[0.5em] flex items-center gap-[0.6em] text-muted-foreground", on && "hero-in")}
                   style={i(10)}
                 >
-                  <span>Brief: dropped after the midterm, 4 items missing.</span>
+                  <span>Brief: 2 core courses left, asked about a withdrawal.</span>
                   <span className="inline-flex shrink-0 items-center gap-[0.3em] rounded-full bg-primary px-[0.7em] py-[0.15em] font-medium text-primary-foreground">
                     <CalendarCheck className="size-[1em]" />
                     Book
@@ -280,8 +280,8 @@ function PlanScene({ on }: { on: boolean }) {
           <AdvisorIcon className="size-[1.1em]" />
         </span>
         <p>
-          <span className="font-semibold">A balanced Fall:</span> four classes, 15 credits, with one of each still
-          needed. Want me to send this plan to your advisor?
+          <span className="font-semibold">A balanced next semester:</span> four classes, 15 credits, with one of each
+          still needed. Want me to send this plan to your advisor?
         </p>
       </Part>
     </>
@@ -292,7 +292,7 @@ function RulesScene({ on }: { on: boolean }) {
   return (
     <div className="space-y-[0.8em] p-[1.2em]">
       <Part on={on} n={0} className="ml-auto w-fit rounded-[0.9em] rounded-br-[0.3em] bg-muted px-[0.9em] py-[0.5em]">
-        Can I take this pass/fail?
+        Can I still drop this class, or take it pass/fail?
       </Part>
       <Part on={on} n={2} className="flex gap-[0.7em]">
         <span className="flex size-[1.8em] shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -300,8 +300,8 @@ function RulesScene({ on }: { on: boolean }) {
         </span>
         <div className="space-y-[0.6em]">
           <p>
-            <span className="font-semibold">Yes, for electives only.</span> You can switch until the end of week 6, and
-            it counts toward graduation but not your GPA.
+            <span className="font-semibold">Drop with no record until the end of week 2.</span> Pass/fail is open for
+            one elective a semester until the end of week 3, and it counts toward graduation but not your GPA.
           </p>
           <span className="inline-flex items-center gap-[0.4em] rounded-full border bg-card px-[0.8em] py-[0.25em] text-muted-foreground">
             <FileText className="size-[1em]" />

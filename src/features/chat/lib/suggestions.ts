@@ -17,9 +17,20 @@ export interface SuggestionInput {
   honors: readonly HonorLevel[];
   now: Date;
   timeZone: string;
+  /** The student is covered by a school (or this is the demo): lead with the questions an advising office answers. */
+  office?: boolean;
 }
 
+/** What students ask an advising office, first: requirements, class choice, add/drop, pass/fail. */
+export const OFFICE_QUESTIONS = [
+  "What do I still need to graduate?",
+  "Which classes should I take next semester?",
+  "What is the add/drop deadline?",
+  "Can I take a class pass/fail?",
+];
+
 export function suggestQuestions(input: SuggestionInput): string[] {
+  if (input.office) return [...OFFICE_QUESTIONS];
   const out: string[] = [];
   const rows = computeStanding(input.courses, { timeZone: input.timeZone, semesterStart: input.semesterStart }).rows;
   const today = ymdInTz(input.now, input.timeZone);

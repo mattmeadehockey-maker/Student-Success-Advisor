@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { NavBackdrop, HomeLogo, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
@@ -19,8 +18,6 @@ import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { DemoGuide, TourButton } from "@/features/demo/components/demo-guide";
-import { loadIntro } from "@/features/demo/data/intro";
 import { hiddenKeys } from "@/shared/warnings/store";
 import { hasAnyFile } from "@/features/files/store";
 import { getNotifications } from "@/features/notifications/server";
@@ -54,10 +51,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* The demo guide: a strip under the top bar, above the page rather than over it. */}
-          <Suspense fallback={null}>
-            <DemoGuideSlot />
-          </Suspense>
           <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
             {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
             <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>
@@ -73,19 +66,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
-}
-
-/** The demo's first-minute intro and sign-up offer, for a demo of the sample student (not the empty new-account view). */
-async function DemoGuideSlot() {
-  const peeking = await isPeekingDemo();
-  if (!peeking && !(await isVisitorDemoActive())) return null;
-  const student = peeking ? await peekDemoStudent() : await visitorDemoStudent();
-  if (!student) return null;
-  const isNew = student.onboardingDoneAt == null;
-  // The intro is only for the sample student; the brand-new-account view gets just the "like how that works" offer.
-  // A problem gathering it must never break the demo, so the page simply goes without the intro.
-  const intro = isNew ? null : await loadIntro(student).catch(() => null);
-  return <DemoGuide intro={intro} signedIn={peeking} autoStart={!isNew} />;
 }
 
 /** A strip across the top while demo mode is on, with the button that leaves it. */
@@ -125,27 +105,12 @@ async function DemoBanner() {
               </a>
             )}
           </span>
-          {!isNew && <TourButton className={pill} />}
           <a href="/demo/view?mode=reset" className={pill}>
             Reset demo
           </a>
-          {peeking ? (
-            <a href="/demo/exit" className={pill}>
-              Leave the demo
-            </a>
-          ) : (
-            <>
-              <Link href="/signup?ref=demo" className={pill}>
-                Create an account
-              </Link>
-              <Link href="/login" className={pill}>
-                Sign in
-              </Link>
-              <a href="/demo/exit" className={pill}>
-                Leave the demo
-              </a>
-            </>
-          )}
+          <a href="/demo/exit" className={pill}>
+            {peeking ? "Leave the demo" : "Back to sign in"}
+          </a>
         </div>
       </div>
     );

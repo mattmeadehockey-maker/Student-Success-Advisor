@@ -10,9 +10,9 @@ marked **[not ready]** are not built or not tested, so do not say them out loud 
 
 **One line:** Give every student a personal advisor, and your advising office a view of who needs a human.
 
-**30 seconds (spoken):** "Advisors can't watch every student, and students can't wait a week for an appointment to
-learn whether they can still get a B. Student Success Advisor reads a student's grades, syllabi, your handbook and
-their degree progress, and answers in seconds, from exact math, not guesses. Your advisors get a summary and alerts for
+**30 seconds (spoken):** "Advisors can't watch every student, and students shouldn't wait a week for an appointment to
+learn what they still need to graduate, which classes to take, or whether they can still drop one. Student Success Advisor reads a student's degree progress, your handbook, syllabi and
+grades, and answers in seconds, checked against the record, not guessed. Your advisors get a summary and alerts for
 every student and a roll-up of what's going wrong across the school, so their time goes to the students who need a
 human. It only advises: it never writes to Workday or Canvas."
 
@@ -47,11 +47,13 @@ human. It only advises: it never writes to Workday or Canvas."
 
 ## 4. Demo script (10 minutes)
 
-1. **Student view** (the "Walk through the student view" button on the landing page). Ask the suggested question
-   "Can I still get a B in CHEM 201?" Show the Path-to-goal chart and the sliders. Say: exact math, an estimate when it
-   projects.
-2. **Ask something that is not math.** A syllabus policy question and a school-document question (load the handbook
-   first so it can cite it). Message: it answers anything in the student's record, not just grades.
+1. **Student view** (the "Walk through the student view" button on the landing page). Lead with what students ask an
+   advising office, not grades: "What do I still need to graduate?", "Which classes should I take next semester?",
+   "What is the add/drop deadline?", "Can I take a class pass/fail?". Show the degree plan card. Say: checked against
+   the record and cited to the handbook; the demo's handbook and plan are made up.
+2. **Everything in one place.** The semester-by-semester view: every class a student has taken or planned, tagged by
+   the requirement it counts toward. Advisors see the same view per student. Then one line: for classes in progress,
+   students also get grades and what-ifs (that is for teachers' questions, not the office's).
 3. **Advisor view** on the demo school (`npm run db:school-demo` on a laptop, not the live site): list with alerts
    first, the office roll-up, the "never chats" line. **[a public advisor demo does not exist yet; this needs a
    laptop]**
