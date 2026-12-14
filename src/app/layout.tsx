@@ -18,7 +18,7 @@ const zilla = Zilla_Slab({ variable: "--font-wordmark", subsets: ["latin"], weig
 const APP_NAME = "Student Success Advisor";
 
 const DESCRIPTION =
-  "Know where every grade stands: your courses, GPA and due dates, and an Advisor that does the grade maths.";
+  "All your academic answers, in one place. A personal advisor for every student, and a view of who needs a human for every advising office.";
 
 export const metadata: Metadata = {
   // Share-card image links are made absolute from the site's own address.
