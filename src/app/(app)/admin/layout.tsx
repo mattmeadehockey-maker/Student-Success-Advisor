@@ -8,15 +8,13 @@ import { HealthStrip } from "@/features/admin/health-strip";
 
 export const metadata: Metadata = { title: "Admin" };
 
+const PLATFORM_PATHS = ["/admin/library", "/admin/email", "/admin/feedback", "/admin/costs", "/admin/site"] as const;
+
 const ADMIN_TABS = [
-  { href: "/admin", label: "Users", exact: true, group: "People" },
-  { href: "/admin/schools", label: "Schools", group: "People" },
-  { href: "/admin/library", label: "Library", group: "Content" },
-  { href: "/admin/email", label: "Email", group: "Content" },
-  { href: "/admin/feedback", label: "Feedback", group: "Content" },
-  { href: "/admin/scoreboard", label: "Scoreboard", group: "Numbers" },
-  { href: "/admin/costs", label: "Costs", group: "Numbers" },
-  { href: "/admin/site", label: "Site", group: "System" },
+  { href: "/admin", label: "Home", exact: true },
+  { href: "/admin/schools", label: "Organizations" },
+  { href: "/admin/people", label: "People" },
+  { href: "/admin/site", label: "Platform", match: PLATFORM_PATHS },
 ] as const;
 
 /** Admin: only admins see anything here; everyone else gets "not found". */
@@ -32,7 +30,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
     <>
-      <PageHeader title="Admin" tip="People and schools, content, numbers, and the site itself." />
+      <PageHeader title="Admin" tip="Numbers, schools, people, and the platform itself." />
       <Suspense fallback={<RouteTabLinks tabs={ADMIN_TABS} ariaLabel="Admin" pathname={null} />}>
         <RouteTabs tabs={ADMIN_TABS} ariaLabel="Admin" />
       </Suspense>

@@ -1,331 +1,144 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireAdmin } from "@/shared/auth/admin";
-import { listUsers } from "@/shared/auth/admin-store";
-import { getCurrentStudent } from "@/shared/data/courses";
-import { CLASS_YEAR_LABELS, HEARD_FROM_LABELS } from "@/features/home/lib/profile";
-import { USAGE_LABELS } from "@/shared/usage/usage";
-import { nativeSelectClass } from "@/shared/ui/native-select";
 import { db } from "@/shared/db/client";
-import { EmailControls, UserActions } from "@/features/admin/admin-forms";
-import { getEmailView } from "@/features/email/preferences";
-import { getSegment, SIGNAL_LABELS, STAGE_LABELS } from "@/features/email/segments";
-import { tagsByStudent } from "@/features/email/tags";
-import { UserRow } from "@/features/admin/user-row";
-import { Badge } from "@/shared/ui/badge";
-import { Button, buttonVariants } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Table, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { listDaily, rollUp, scoreboard } from "@/shared/health/daily";
+import { AttentionCard } from "@/features/admin/attention-card";
+import { FunnelCard } from "@/features/admin/funnel-card";
+import { ScoreboardCharts } from "@/features/admin/scoreboard-charts";
+import { activationFunnel } from "@/shared/usage/funnel";
+import { RetentionCard } from "@/features/admin/retention-card";
+import { retentionByWeek } from "@/shared/usage/retention";
+import { signUpSources } from "@/shared/usage/sign-up-sources";
+import { VisitsCard } from "@/features/admin/visits-card";
+import { visitSummary } from "@/shared/usage/visits";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-export default function AdminUsersPage({ searchParams }: PageProps<"/admin">) {
+export default function ScoreboardPage() {
   return (
-    <Suspense fallback={<Loading label="accounts" />}>
-      <Users searchParams={searchParams} />
+    <Suspense fallback={<Loading label="the dashboard" />}>
+      <Scoreboard />
     </Suspense>
   );
 }
 
-function when(d: Date | null, timeZone: string): string {
-  if (!d) return "never";
-  return d.toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" });
-}
-
-const param = (v: string | string[] | undefined, max = 100) => (typeof v === "string" ? v.slice(0, max) : "");
-
-const STEP_LABELS = {
-  timezone: "Time zone",
-  canvas: "Course site",
-  gemini: "Gemini key",
-  syllabus: "Syllabus",
-} as const;
-
-async function Users({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
-  const me = await requireAdmin();
-  const { timezone } = await getCurrentStudent();
-  const sp = await searchParams;
-  const filter = {
-    search: param(sp.q),
-    school: param(sp.school),
-    classYear: param(sp.year, 20),
-    heardFrom: param(sp.heard, 20),
-  };
-  const search = filter.search;
-  const everyone = listUsers(db);
-  // One option per school, ignoring case ("Babson" and "babson" are the same school).
-  const schoolByKey = new Map<string, string>();
-  for (const u of everyone) {
-    const name = u.profile.school?.trim();
-    if (name && !schoolByKey.has(name.toLowerCase())) schoolByKey.set(name.toLowerCase(), name);
-  }
-  const schools = [...schoolByKey.values()].sort((a, b) => a.localeCompare(b));
-  const users = listUsers(db, filter);
-  const tags = tagsByStudent(db);
-  const now = new Date();
-  const segments = new Map(users.map((u) => [u.studentId, getSegment(db, u.studentId, now)]));
-  const filtered = Boolean(search || filter.school || filter.classYear || filter.heardFrom);
-  const selectClass = `${nativeSelectClass} h-8`;
-
+function Answer({ question, big, note }: { question: string; big: string; note: string }) {
   return (
-    <section className="space-y-3" aria-label="Accounts">
-      <form method="get" className="flex flex-wrap items-end gap-2" role="search">
-        <label className="space-y-1 text-xs">
-          <span className="block">Search</span>
-          <Input
-            id="q"
-            name="q"
-            defaultValue={search}
-            placeholder="Name, username, email, school, major, invite"
-            className="h-8 w-64"
-          />
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="block">School</span>
-          <select name="school" defaultValue={filter.school} className={selectClass}>
-            <option value="">Any</option>
-            {schools.map((x) => (
-              <option key={x} value={x}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="block">Year</span>
-          <select name="year" defaultValue={filter.classYear} className={selectClass}>
-            <option value="">Any</option>
-            {Object.entries(CLASS_YEAR_LABELS).map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1 text-xs">
-          <span className="block">Heard from</span>
-          <select name="heard" defaultValue={filter.heardFrom} className={selectClass}>
-            <option value="">Any</option>
-            {Object.entries(HEARD_FROM_LABELS).map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button type="submit" size="sm" variant="outline">
-          Filter
-        </Button>
-        {filtered && (
-          <Link href="/admin" className={buttonVariants({ size: "sm", variant: "ghost" })}>
-            Clear
-          </Link>
-        )}
-      </form>
-      <p className="text-xs text-muted-foreground">
-        {users.length} account{users.length === 1 ? "" : "s"}
-        {filtered ? " matching" : ""}. Sign-ups that never confirm their email are removed after 7 days. About-you
-        answers are optional, so many will be blank.
-      </p>
-      <div className="rounded-md border">
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Person</TableHead>
-              <TableHead className="w-28">Status</TableHead>
-              <TableHead className="w-28">Last active</TableHead>
-              <TableHead className="hidden w-20 text-right lg:table-cell">Courses</TableHead>
-              <TableHead className="hidden w-28 text-right lg:table-cell">Days used (30d)</TableHead>
-            </TableRow>
-          </TableHeader>
-          {users.map((u) => (
-            <UserRow
-              key={u.id}
-              label={u.fullName ?? u.username}
-              person={
-                <>
-                  <div className="font-medium">
-                    {u.fullName ?? u.username}
-                    {u.fullName && (
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">@{u.username}</span>
-                    )}
-                    {u.id === me.accountId && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}
-                  </div>
-                  <div className="text-xs [overflow-wrap:anywhere] text-muted-foreground">{u.email}</div>
-                </>
-              }
-              cells={
-                <>
-                  <td className="p-2">
-                    <div className="flex flex-wrap gap-1">
-                      {u.disabled ? (
-                        <Badge variant="destructive">Off</Badge>
-                      ) : u.verified ? (
-                        <Badge variant="secondary">Confirmed</Badge>
-                      ) : (
-                        <Badge variant="outline">Unconfirmed</Badge>
-                      )}
-                      {u.isAdmin && <Badge>Admin</Badge>}
-                      {segments.get(u.studentId) && (
-                        <Badge variant="outline">{STAGE_LABELS[segments.get(u.studentId)!.stage]}</Badge>
-                      )}
-                      {(tags.get(u.studentId) ?? []).map((t) => (
-                        <Badge key={t} variant="outline" className="font-normal">
-                          {t}
-                        </Badge>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="p-2 text-sm">{when(u.lastActive, timezone)}</td>
-                  <td className="hidden p-2 text-right tabular-nums lg:table-cell">
-                    {u.courseCount}
-                    {u.semesterCount > 1 && (
-                      <span className="block text-xs text-muted-foreground">{u.semesterCount} semesters</span>
-                    )}
-                  </td>
-                  <td className="hidden p-2 text-right tabular-nums lg:table-cell">{u.activeDays30}</td>
-                </>
-              }
-              detail={
-                <UserDetail
-                  u={u}
-                  timezone={timezone}
-                  self={u.id === me.accountId}
-                  tags={tags.get(u.studentId) ?? []}
-                  segment={segments.get(u.studentId)!}
-                />
-              }
-            />
-          ))}
-        </Table>
-      </div>
-    </section>
-  );
-}
-
-type AdminUser = ReturnType<typeof listUsers>[number];
-
-/** One labelled block of the detail panel. */
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <h3 className="label-caps">{title}</h3>
-      <div className="space-y-0.5 text-sm">{children}</div>
+    <div className="rounded-md border p-3">
+      <h3 className="text-xs text-muted-foreground">{question}</h3>
+      <p className="mt-0.5 text-2xl font-semibold tabular-nums">{big}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }
 
-/** Everything about one account that doesn't fit the row: who they are, setup, activity and the admin actions. */
-function UserDetail({
-  u,
-  timezone,
-  self,
-  tags,
-  segment,
-}: {
-  u: AdminUser;
-  timezone: string;
-  self: boolean;
-  tags: string[];
-  segment: ReturnType<typeof getSegment>;
-}) {
-  const email = getEmailView(db, u.studentId);
-  const about = [
-    u.profile.school,
-    u.profile.classYear && CLASS_YEAR_LABELS[u.profile.classYear as keyof typeof CLASS_YEAR_LABELS],
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const study = [u.profile.major, u.profile.expectedGraduation && `grad ${u.profile.expectedGraduation}`]
-    .filter(Boolean)
-    .join(" · ");
-  const lastUsed = Object.entries(u.lastUsed);
+async function Scoreboard() {
+  await requireAdmin();
+  rollUp(db);
+  const s = scoreboard(db);
+  const points = listDaily(db, 60);
+  const funnel = activationFunnel(db);
+  const sources = signUpSources(db);
+  const visits = visitSummary(db);
+  const retention = retentionByWeek(db);
+  const change = s.signups7 - s.signupsPrev7;
   return (
-    <div className="space-y-4 pt-2">
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-        <Block title="About">
-          {u.profile.status === "answered" ? (
-            <>
-              <p>{about || "—"}</p>
-              {study && <p className="text-muted-foreground">{study}</p>}
-            </>
+    <div className="space-y-4">
+      <AttentionCard />
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>The four questions</CardTitle>
+          <CardDescription className="text-xs">
+            Day-level counts only, kept 13 months. Nobody is named and nothing they wrote is stored here.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Answer
+              question="Are we growing?"
+              big={`${s.signups7} new`}
+              note={`Last 7 days (${change === 0 ? "same as" : `${change > 0 ? "+" : ""}${change} vs`} the week before). ${s.accounts} ${s.accounts === 1 ? "student" : "students"} in total.`}
+            />
+            <Answer
+              question="Do they stick?"
+              big={s.stillActive === null ? "Too early" : `${s.stillActive}%`}
+              note={
+                s.stillActive === null
+                  ? "Shows once someone has had an account for two weeks."
+                  : "Of students who joined over two weeks ago, the share who used the site in the last 7 days."
+              }
+            />
+            <Answer
+              question="Are they using it?"
+              big={`${s.active7} ${s.active7 === 1 ? "student" : "students"}`}
+              note="Used a counted feature in the last 7 days."
+            />
+            <Answer
+              question="Is anything broken?"
+              big={`${s.errors7} errors`}
+              note={`Last 7 days${s.aiFailureRate7 === null ? "" : `; ${s.aiFailureRate7}% of AI calls failed`}. Details are under Platform, Site.`}
+            />
+          </div>
+        </CardContent>
+      </Card>
+      <FunnelCard funnel={funnel} />
+      <RetentionCard retention={retention} />
+      <VisitsCard visits={visits} />
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Where sign-ups came from</CardTitle>
+          <CardDescription className="text-xs">
+            Add <code>?ref=orientation</code> (any short word: letters, digits, - and _) to a link, for example{" "}
+            <code>/welcome?ref=finclub</code>, and sign-ups through it are counted here. Counts only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {sources.rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No sign-up has come through a code yet.</p>
           ) : (
-            <p className="text-muted-foreground">{u.profile.status === "skipped" ? "Skipped" : "Not asked yet"}</p>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-muted-foreground">
+                  <th scope="col" className="pb-1 font-normal">
+                    Code
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    7 days
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    30 days
+                  </th>
+                  <th scope="col" className="pb-1 text-right font-normal">
+                    All time
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sources.rows.map((r) => (
+                  <tr key={r.ref} className="border-t">
+                    <th scope="row" className="py-1 text-left font-medium">
+                      {r.ref}
+                    </th>
+                    <td className="py-1 text-right tabular-nums">{r.last7}</td>
+                    <td className="py-1 text-right tabular-nums">{r.last30}</td>
+                    <td className="py-1 text-right tabular-nums">{r.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-        </Block>
-        <Block title="Found us">
-          {u.inviteLabel && <p>Invite: {u.inviteLabel}</p>}
-          {u.profile.heardFrom && (
-            <p className="text-muted-foreground">
-              {HEARD_FROM_LABELS[u.profile.heardFrom as keyof typeof HEARD_FROM_LABELS]}
-              {u.profile.heardFromNote ? `: ${u.profile.heardFromNote}` : ""}
-            </p>
-          )}
-          {!u.inviteLabel && !u.profile.heardFrom && <p className="text-muted-foreground">—</p>}
-        </Block>
-        <Block title={`Setup · ${u.setupDone} of 4`}>
-          <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
-            {(Object.keys(STEP_LABELS) as (keyof typeof STEP_LABELS)[]).map((k) => (
-              <li key={k} className={u.setup[k] ? "" : "text-muted-foreground"}>
-                {u.setup[k] ? "✓" : "○"} {STEP_LABELS[k]}
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground">
-            {u.syllabiConfirmed} syllab{u.syllabiConfirmed === 1 ? "us" : "i"} ·{" "}
-            {u.transcriptApplied ? "transcript added" : "no transcript"} · Canvas synced{" "}
-            {when(u.lastCanvasSync, timezone)}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {sources.withoutCode} {sources.withoutCode === 1 ? "account" : "accounts"} came without a code.
           </p>
-          <p className="text-muted-foreground">Time zone: {u.timezone}</p>
-        </Block>
-        <Block title="Activity">
-          <p>
-            Signed up {when(u.createdAt, timezone)} · last active {when(u.lastActive, timezone)}
-          </p>
-          <p className="text-muted-foreground">
-            {u.courseCount} course{u.courseCount === 1 ? "" : "s"}
-            {u.semesterCount > 1 ? ` in ${u.semesterCount} semesters` : ""} · {u.activeDays30} day
-            {u.activeDays30 === 1 ? "" : "s"} used in the last 30
-          </p>
-          {lastUsed.length > 0 && (
-            <p className="text-muted-foreground">
-              Last used:{" "}
-              {lastUsed.map(([k, day]) => `${USAGE_LABELS[k as keyof typeof USAGE_LABELS]} ${day}`).join(", ")}
-            </p>
-          )}
-        </Block>
-      </div>
-      <Block title="Email">
-        <p>
-          {STAGE_LABELS[segment.stage]} · engagement {segment.engagement}/100 ·{" "}
-          {email.unsubscribedAt
-            ? "unsubscribed"
-            : email.pausedUntil
-              ? `paused until ${when(email.pausedUntil, timezone)}`
-              : `${email.cadence} cadence${email.cadenceSource === "default" ? "" : ` (set by ${email.cadenceSource === "user" ? "them" : email.cadenceSource})`}`}
-        </p>
-        {segment.signals.length > 0 && (
-          <p className="text-muted-foreground">{segment.signals.map((s) => SIGNAL_LABELS[s]).join(" · ")}</p>
-        )}
-        {segment.betweenTerms && <p className="text-muted-foreground">No semester in progress</p>}
-        {email.recent.length > 0 && (
-          <p className="text-muted-foreground">
-            Last email: {email.recent[0].subject} ({when(email.recent[0].at, timezone)})
-          </p>
-        )}
-        <EmailControls accountId={u.id} tags={tags} cadence={email.cadence} paused={email.pausedUntil !== null} />
-      </Block>
-      <Block title="Manage">
-        <UserActions
-          user={{
-            id: u.id,
-            username: u.username,
-            verified: u.verified,
-            isAdmin: u.isAdmin,
-            disabled: u.disabled,
-            self,
-          }}
+        </CardContent>
+      </Card>
+      {points.length >= 2 ? (
+        <ScoreboardCharts
+          points={points.map((p) => ({ day: p.day, accounts: p.accounts, signups: p.signups, active: p.active }))}
         />
-      </Block>
+      ) : (
+        <p className="text-sm text-muted-foreground">Charts appear after the first couple of days.</p>
+      )}
     </div>
   );
 }

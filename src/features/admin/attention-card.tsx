@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { db } from "@/shared/db/client";
+import { inbox } from "@/shared/feedback/feedback";
+import { schoolAttention, schoolSummaries } from "@/shared/school/attention";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+
+/** Admin home: what needs attention now, then each school's seats. */
+export function AttentionCard() {
+  const items = schoolAttention(db);
+  const unread = inbox(db).filter((i) => !i.done).length;
+  const schools = schoolSummaries(db);
+  const none = items.length === 0 && unread === 0;
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Needs attention</CardTitle>
+        <CardDescription className="text-xs">
+          {none ? "Nothing right now." : "Things that are waiting on you."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {!none && (
+          <ul className="space-y-1">
+            {items.map((i) => (
+              <li key={`${i.schoolId}-${i.text}`}>
+                <Link href="/admin/schools" className="underline underline-offset-2">
+                  {i.school}
+                </Link>{" "}
+                {i.text}.
+              </li>
+            ))}
+            {unread > 0 && (
+              <li>
+                <Link href="/admin/feedback" className="underline underline-offset-2">
+                  {unread} feedback {unread === 1 ? "item" : "items"}
+                </Link>{" "}
+                not marked done.
+              </li>
+            )}
+          </ul>
+        )}
+        {schools.length > 0 && (
+          <div>
+            <h3 className="label-caps mb-1">Schools</h3>
+            <ul className="divide-y">
+              {schools.map((s) => (
+                <li key={s.id} className="flex flex-wrap justify-between gap-2 py-1">
+                  <span>{s.name}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {s.seatsUsed}
+                    {s.seatLimit !== null ? ` of ${s.seatLimit}` : ""} students ·{" "}
+                    {s.status === "ended" ? "ended" : s.advisorViewEnabled ? "live" : "setting up"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

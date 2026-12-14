@@ -11,6 +11,8 @@ export interface RouteTab {
   exact?: boolean;
   /** A small label shown before the first tab of each group (tabs of one group sit side by side). */
   group?: string;
+  /** Extra address prefixes that also light this tab (a tab that stands for a whole section). */
+  match?: readonly string[];
 }
 
 /**
@@ -46,7 +48,10 @@ export function RouteTabLinks({
       <ul className="ui-pill-track overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t, i) => {
           const startsGroup = !!t.group && t.group !== tabs[i - 1]?.group;
-          const active = pathname === t.href || (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false));
+          const active =
+            pathname === t.href ||
+            (!t.exact && (pathname?.startsWith(`${t.href}/`) ?? false)) ||
+            (t.match?.some((m) => pathname === m || (pathname?.startsWith(`${m}/`) ?? false)) ?? false);
           return (
             <li key={t.href} className="flex shrink-0 items-center">
               {startsGroup && (
