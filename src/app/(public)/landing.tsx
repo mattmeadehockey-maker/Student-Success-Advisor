@@ -5,7 +5,6 @@ import { Wordmark } from "@/shared/brand/logo";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
 
-const APP_NAME = "Student Success Advisor";
 
 export interface LandingPoint {
   icon: ComponentType<{ className?: string }>;
@@ -35,7 +34,7 @@ export function Landing({ headline, highlight, lede, points, schoolNote }: Landi
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center gap-6 px-5 py-6 md:gap-[clamp(0.5rem,2.5vh,2rem)] md:py-[clamp(0.5rem,2vh,1.5rem)]">
       <header className="flex items-center justify-between gap-3">
-        <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
+        <Link href="/welcome" className="min-w-0">
           <Wordmark className="text-xl max-sm:text-lg md:text-3xl" />
         </Link>
         {/* A real button, not a faint link: people with an account look here first. */}

@@ -14,12 +14,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Wordmark } from "@/shared/brand/logo";
+import { cn } from "@/shared/lib/utils";
 import { buttonVariants } from "@/shared/ui/button";
 import { AdvisorPreview } from "./advisor-preview";
-import { OfficePreview } from "./office-preview";
+import { HeroScenes } from "./hero-scenes";
 import { ScrollFlow } from "./scroll-flow";
-
-const APP_NAME = "Student Success Advisor";
 
 /**
  * The page a visitor sees before signing up. It is written for the buyer, an advising office, and treats students as
@@ -27,10 +26,10 @@ const APP_NAME = "Student Success Advisor";
  */
 export function OrgLanding() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-14 px-5 py-6 md:gap-20 md:py-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-9 px-5 py-4 md:gap-12 md:py-6">
       <ScrollFlow />
       <header className="flex items-center justify-between gap-3">
-        <Link href="/welcome" aria-label={APP_NAME} className="min-w-0">
+        <Link href="/welcome" className="min-w-0">
           <Wordmark className="text-xl max-sm:text-lg md:text-3xl" />
         </Link>
         <Link
@@ -45,7 +44,7 @@ export function OrgLanding() {
         </Link>
       </header>
 
-      <section className="grid items-center gap-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
+      <section className="grid items-center gap-6 md:grid-cols-[1.05fr_1fr] md:gap-8">
         <div className="space-y-6">
           <div className="space-y-4">
             <h1 className="font-heading text-4xl leading-[1.06] font-semibold tracking-tight md:text-[3.4rem]">
@@ -85,12 +84,12 @@ export function OrgLanding() {
             </span>
           </p>
         </div>
-        <OfficePreview />
+        <HeroScenes />
       </section>
 
-      <section aria-labelledby="value" className="space-y-6">
+      <section aria-labelledby="value" className="space-y-5">
         <SectionHead id="value" eyebrow="The value" title="One tool, two wins" />
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <ValueCard
             icon={Eye}
             who="For your advisors"
@@ -114,9 +113,10 @@ export function OrgLanding() {
         </div>
       </section>
 
-      <section aria-labelledby="students" className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr] md:gap-12">
+      <section aria-labelledby="students" className="grid items-center gap-6 md:grid-cols-[1fr_1.1fr] md:gap-8">
         <div className="space-y-4">
           <SectionHead
+            left
             id="students"
             eyebrow="Your students"
             title="Every student gets an advisor that knows their record"
@@ -129,8 +129,11 @@ export function OrgLanding() {
         <AdvisorPreview />
       </section>
 
-      <section aria-label="What students can ask" className="space-y-5">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-labelledby="ask" className="space-y-4">
+        <h2 id="ask" data-reveal className="text-center font-heading text-2xl font-semibold tracking-tight">
+          What students can ask
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Source
             icon={Database}
             title="Canvas and course sites"
@@ -154,14 +157,14 @@ export function OrgLanding() {
         </ul>
       </section>
 
-      <section aria-labelledby="how" className="space-y-5">
+      <section aria-labelledby="how" className="space-y-4">
         <SectionHead
           id="how"
           eyebrow="Trust"
           title="Answers your office can stand behind"
           lede="It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the language model."
         />
-        <ol className="grid gap-4 md:grid-cols-3">
+        <ol className="grid gap-3 md:grid-cols-3">
           <Layer
             n={1}
             icon={Calculator}
@@ -186,7 +189,7 @@ export function OrgLanding() {
       <section
         id="included"
         aria-labelledby="included-h"
-        className="scroll-mt-6 space-y-6 rounded-2xl border bg-card p-6 md:p-10"
+        className="scroll-mt-6 space-y-5 rounded-2xl border bg-card p-5 md:p-7"
       >
         <SectionHead
           id="included-h"
@@ -220,7 +223,7 @@ export function OrgLanding() {
             body="An approval packet covering security, data handling and FERPA, and a setup link so IT can connect Canvas and your student information system."
           />
         </ul>
-        <div data-reveal className="flex flex-wrap items-center gap-3">
+        <div data-reveal className="flex flex-wrap items-center justify-center gap-3">
           <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
             Request a pilot
           </Link>
@@ -228,7 +231,7 @@ export function OrgLanding() {
         </div>
       </section>
 
-      <footer className="space-y-2 border-t pt-4 text-xs text-muted-foreground">
+      <footer className="space-y-1.5 border-t pt-3 text-center text-xs text-muted-foreground">
         <p>
           Student or advisor?{" "}
           <Link href="/login" className="font-semibold text-primary underline underline-offset-4">
@@ -254,14 +257,31 @@ export function OrgLanding() {
 }
 
 /** Every section opens the same way: a small bronze label, the title, then one muted line. Keeps the type steady. */
-function SectionHead({ id, eyebrow, title, lede }: { id: string; eyebrow: string; title: string; lede?: string }) {
+function SectionHead({
+  id,
+  eyebrow,
+  title,
+  lede,
+  left,
+}: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  lede?: string;
+  /** Left-aligned, for a head that sits beside a picture. Everything else is centered. */
+  left?: boolean;
+}) {
   return (
-    <div data-reveal className="space-y-3">
+    <div data-reveal className={cn("space-y-2", !left && "mx-auto text-center")}>
       <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{eyebrow}</p>
       <h2 id={id} className="font-heading text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">
         {title}
       </h2>
-      {lede ? <p className="max-w-2xl text-lg leading-relaxed text-pretty text-foreground/70">{lede}</p> : null}
+      {lede ? (
+        <p className={cn("max-w-2xl text-lg leading-relaxed text-pretty text-foreground/70", !left && "mx-auto")}>
+          {lede}
+        </p>
+      ) : null}
     </div>
   );
 }
