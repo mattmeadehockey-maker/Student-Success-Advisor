@@ -4,13 +4,14 @@ import { cn } from "@/shared/lib/utils";
 export const LOGO_NAME = "Student Success Advisor";
 
 /**
- * The name as text, always set the same way: a bold school-style slab, "Advisor" picked out in the brand bronze.
+ * The name as text, always set the same way: a refined serif (Newsreader, an open-licence font) with "ADVISOR" in
+ * small, widely spaced bronze capitals, like lettering on a school's stationery.
  * Size and colour of the first words come from the surrounding text; pass `className` to change them.
  */
 export function WordmarkText({ className }: { className?: string }) {
   return (
     <span className={cn("font-wordmark font-bold tracking-tight whitespace-nowrap", className)}>
-      Student Success <span className="text-primary">Advisor</span>
+      Student Success <span className="text-[0.8em] tracking-[0.14em] text-primary uppercase">Advisor</span>
     </span>
   );
 }

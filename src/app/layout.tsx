@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Inter, Zilla_Slab } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Newsreader } from "next/font/google";
 import { NAV_STORAGE_KEY } from "@/shared/app-shell/nav-state";
 import { restoreHiddenScript } from "@/shared/components/hideable-state";
 import { applyThemeScript } from "@/shared/theme/theme";
@@ -12,8 +12,8 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
-/** The school-style slab used only for the name "Student Success Advisor" (see Wordmark). */
-const zilla = Zilla_Slab({ variable: "--font-wordmark", subsets: ["latin"], weight: ["600", "700"] });
+/** A refined text serif used only for the name "Student Success Advisor" (see Wordmark). Open Font License. */
+const newsreader = Newsreader({ variable: "--font-wordmark", subsets: ["latin"], weight: ["600", "700"] });
 
 const APP_NAME = "Student Success Advisor";
 
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-nav="open"
       suppressHydrationWarning
-      className={`${inter.variable} ${plexMono.variable} ${zilla.variable} h-full antialiased`}
+      className={`${inter.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: restoreNav }} />
