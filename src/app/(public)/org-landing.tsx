@@ -46,10 +46,11 @@ export function OrgLanding() {
       <section className="grid items-center gap-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
         <div className="space-y-6">
           <div className="space-y-4">
-            <h1 className="font-heading text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">
-              All your academic answers, <span className="text-primary">in one place.</span>
+            <h1 className="font-heading text-4xl leading-[1.06] font-semibold tracking-tight md:text-[3.4rem]">
+              <span className="block text-balance">All your academic answers,</span>
+              <span className="block text-primary">in one place.</span>
             </h1>
-            <p className="text-lg text-muted-foreground md:text-xl">
+            <p className="max-w-lg text-lg leading-relaxed text-pretty text-foreground/70 md:text-xl">
               Give every student a personal advisor, and your advising office a view of who needs a human.
             </p>
           </div>
@@ -78,9 +79,7 @@ export function OrgLanding() {
       </section>
 
       <section aria-labelledby="value" className="space-y-6">
-        <h2 id="value" className="font-heading text-3xl font-semibold tracking-tight">
-          One tool, two wins
-        </h2>
+        <SectionHead id="value" eyebrow="The value" title="One tool, two wins" />
         <div className="grid gap-4 md:grid-cols-2">
           <ValueCard
             icon={Eye}
@@ -107,14 +106,12 @@ export function OrgLanding() {
 
       <section aria-labelledby="students" className="grid items-center gap-10 md:grid-cols-[1fr_1.1fr] md:gap-12">
         <div className="space-y-4">
-          <h2 id="students" className="font-heading text-3xl font-semibold tracking-tight">
-            Every student gets an advisor that knows their record
-          </h2>
-          <p className="text-muted-foreground">
-            Students ask in plain words, at any hour, and get answers from everything your school already has. They
-            never re-type a record, and your office never works from a second copy. Pilots start with what students
-            bring; a school-wide connection follows once your IT team approves it.
-          </p>
+          <SectionHead
+            id="students"
+            eyebrow="Your students"
+            title="Every student gets an advisor that knows their record"
+            lede="They ask in plain words, at any hour, and get answers from everything your school already has. They never re-type a record, and your office never works from a second copy. Pilots start with what students bring; a school-wide connection follows once your IT team approves it."
+          />
           <a href="/demo" className={buttonVariants({ variant: "outline" })}>
             Walk through the student view
           </a>
@@ -148,15 +145,12 @@ export function OrgLanding() {
       </section>
 
       <section aria-labelledby="how" className="space-y-5">
-        <div className="space-y-2">
-          <h2 id="how" className="font-heading text-3xl font-semibold tracking-tight">
-            Answers your office can stand behind
-          </h2>
-          <p className="max-w-3xl text-muted-foreground">
-            It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the
-            language model.
-          </p>
-        </div>
+        <SectionHead
+          id="how"
+          eyebrow="Trust"
+          title="Answers your office can stand behind"
+          lede="It is not a chatbot guessing. Each answer is built in three layers, and the numbers never come from the language model."
+        />
         <ol className="grid gap-4 md:grid-cols-3">
           <Layer
             n={1}
@@ -184,15 +178,12 @@ export function OrgLanding() {
         aria-labelledby="included-h"
         className="scroll-mt-6 space-y-6 rounded-2xl border bg-card p-6 md:p-10"
       >
-        <div className="space-y-2">
-          <h2 id="included-h" className="font-heading text-3xl font-semibold tracking-tight">
-            What your office gets in a pilot
-          </h2>
-          <p className="max-w-3xl text-muted-foreground">
-            The pilot is free. It is small and reversible: students can start without touching your systems, and nothing
-            is ever written back to them.
-          </p>
-        </div>
+        <SectionHead
+          id="included-h"
+          eyebrow="The pilot"
+          title="What your office gets"
+          lede="The pilot is free. It is small and reversible: students can start without touching your systems, and nothing is ever written back to them."
+        />
         <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2">
           <Item
             title="An advisor view for your office"
@@ -252,6 +243,19 @@ export function OrgLanding() {
   );
 }
 
+/** Every section opens the same way: a small bronze label, the title, then one muted line. Keeps the type steady. */
+function SectionHead({ id, eyebrow, title, lede }: { id: string; eyebrow: string; title: string; lede?: string }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{eyebrow}</p>
+      <h2 id={id} className="font-heading text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">
+        {title}
+      </h2>
+      {lede ? <p className="max-w-2xl text-lg leading-relaxed text-pretty text-foreground/70">{lede}</p> : null}
+    </div>
+  );
+}
+
 function ValueCard({
   icon: Icon,
   who,
@@ -271,8 +275,8 @@ function ValueCard({
         </span>
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{who}</span>
       </div>
-      <h3 className="font-heading text-xl font-semibold">{title}</h3>
-      <ul className="space-y-2.5 text-sm text-muted-foreground">
+      <h3 className="font-heading text-2xl leading-snug font-semibold text-balance">{title}</h3>
+      <ul className="space-y-2.5 text-[15px] leading-relaxed text-muted-foreground">
         {points.map((t) => (
           <li key={t} className="flex gap-2.5">
             <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -289,8 +293,8 @@ function Item({ title, body }: { title: string; body: string }) {
     <li className="flex gap-3">
       <Check className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
       <div className="space-y-1">
-        <h3 className="font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground">{body}</p>
+        <h3 className="font-heading text-lg leading-snug font-semibold">{title}</h3>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">{body}</p>
       </div>
     </li>
   );
@@ -310,7 +314,7 @@ function Source({
       <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden>
         <Icon className="size-5" />
       </span>
-      <h3 className="font-semibold">{title}</h3>
+      <h3 className="font-heading text-lg leading-snug font-semibold">{title}</h3>
       <ul className="space-y-1.5 text-sm text-muted-foreground">
         {asks.map((q) => (
           <li key={q} className="rounded-lg bg-muted px-2.5 py-1.5">
@@ -341,8 +345,8 @@ function Layer({
         </span>
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layer {n}</span>
       </div>
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{body}</p>
+      <h3 className="font-heading text-lg leading-snug font-semibold">{title}</h3>
+      <p className="text-[15px] leading-relaxed text-muted-foreground">{body}</p>
     </li>
   );
 }
