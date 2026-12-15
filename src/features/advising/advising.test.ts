@@ -3,7 +3,7 @@ import { createAccount } from "@/shared/auth/accounts";
 import { openDb } from "@/shared/db/connection";
 import { accountProfiles } from "@/shared/db/schema";
 import type { GeminiClient, GenerateJsonRequest, GenerateJsonResult } from "@/shared/gemini/client";
-import { bookingLinkFor, checkBookingUrl, listSchoolSettings, setBookingLink } from "@/shared/school/booking";
+import { bookingLinkFor, checkBookingUrl, listSchoolSettings, setBookingLink } from "@/shared/institution/booking";
 import { runAction } from "@/features/chat/lib/do";
 import { chatSystemPrompt, parseReply } from "@/features/chat/lib/prompt";
 import { actionLabel, extractActions } from "@/features/chat/lib/suggest";

@@ -44,7 +44,7 @@ export async function afterLibraryChange(docId: string): Promise<{ dates: number
           });
           return r.text;
         });
-        replaceSchoolDates(db, doc.id, doc.school, found);
+        replaceSchoolDates(db, doc.id, { school: doc.school, institutionId: doc.institutionId }, found);
         dates = found.length;
       } catch {
         // The calendar stays searchable; its dates just aren't on the fact sheet.

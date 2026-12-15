@@ -6,8 +6,8 @@ import { DeleteAccountCard, DownloadDataCard, YourDataCard } from "@/shared/sett
 import { JournalSwitch } from "@/features/chat/components/journal-switch";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
-import { ADVISOR_SEES_NOTICE } from "@/shared/school/advisor";
-import { schoolOfStudent } from "@/shared/school/schools";
+import { ADVISOR_SEES_NOTICE } from "@/shared/institution/advisor";
+import { institutionOfStudent } from "@/shared/institution/institutions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     <SettingsScreen title="Privacy" tip="What the Advisor can read, what's kept about you, and how to remove it.">
       <Suspense fallback={<Loading label="your privacy settings" />}>
         <AdvisorReading />
-        <SchoolSees />
+        <InstitutionSees />
       </Suspense>
       <YourDataCard />
       <DownloadDataCard />
@@ -45,9 +45,9 @@ async function AdvisorReading() {
 }
 
 /** For a student covered by a school: exactly what its advising office can and cannot see. Nothing for individuals. */
-async function SchoolSees() {
+async function InstitutionSees() {
   const student = await getCurrentStudent();
-  const school = schoolOfStudent(db, student.id);
+  const school = institutionOfStudent(db, student.id);
   if (!school) return null;
   return (
     <Card size="sm">

@@ -1,6 +1,6 @@
 /** Gathers what the chat needs for one student: the fact sheet's input and the empty-screen questions. */
 
-import { studentSchool } from "@/shared/knowledge/store";
+import { studentAudience } from "@/shared/knowledge/store";
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { supportText } from "@/shared/auth/site-settings";
@@ -47,7 +47,8 @@ export async function chatContext(
   }));
   const note = staleNote(ctx.gradesNotice, ctx.timeZone);
   const p = db.select().from(accountProfiles).where(eq(accountProfiles.studentId, student.id)).get();
-  const school = studentSchool(db, student.id);
+  const audience = studentAudience(db, student.id);
+  const school = audience.school;
   const degree = currentDegreeReport(db, student.id);
   return {
     brief: {
@@ -73,7 +74,7 @@ export async function chatContext(
         expectedGraduation: p?.expectedGraduation?.trim() || null,
         creditsRequired: student.creditsRequired ?? null,
       },
-      schoolDates: upcomingSchoolDates(db, school, ymdInTz(now, ctx.timeZone)),
+      schoolDates: upcomingSchoolDates(db, audience, ymdInTz(now, ctx.timeZone)),
       degree: degree
         ? {
             progress: degree.progressJson,

@@ -4,7 +4,7 @@ import { serverEnv } from "@/shared/lib/env";
 import { readGeminiKey } from "@/shared/integrations/gemini-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
-import { claimSchoolAi, schoolAiKeyFor } from "@/shared/school/school-ai";
+import { claimInstitutionAi, institutionAiKeyFor } from "@/shared/institution/institution-ai";
 import { claimHosted, type HostedAllowance, type HostedKind } from "./hosted";
 import { siteKeyFrom, siteKeySource, type SiteKeySource } from "./site-key";
 
@@ -38,7 +38,7 @@ export function resolveGemini(studentId: string): {
   if (saved) return { apiKey: saved, ...m, source: "settings" };
   if (env.geminiApiKey && isSetupOwner(studentId)) return { apiKey: env.geminiApiKey, ...m, source: "env" };
   // A student covered by a school with its own key uses that key, within the school's monthly allowance.
-  const school = schoolAiKeyFor(db, studentId, getSecretKey());
+  const school = institutionAiKeyFor(db, studentId, getSecretKey());
   if (school) return { apiKey: school.apiKey, ...m, source: "school" };
   // Everyone else uses the app's own key, within the allowance (see hosted.ts), when one is set up.
   const site = siteKey();
@@ -53,8 +53,8 @@ export function resolveGemini(studentId: string): {
 export function claimAi(studentId: string, kind: HostedKind): HostedAllowance {
   const source = resolveGemini(studentId).source;
   if (source === "school") {
-    const school = schoolAiKeyFor(db, studentId, getSecretKey());
-    return school ? claimSchoolAi(db, studentId, school.monthlyCap) : { ok: true };
+    const school = institutionAiKeyFor(db, studentId, getSecretKey());
+    return school ? claimInstitutionAi(db, studentId, school.monthlyCap) : { ok: true };
   }
   if (source !== "hosted") return { ok: true };
   return claimHosted(db, studentId, kind, new Date(), serverEnv().hostedMonthlyCap);

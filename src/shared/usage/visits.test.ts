@@ -44,7 +44,7 @@ describe("recordVisit", () => {
     expect(recordVisit(db, { page: "/welcome", source: "direct" }, NOW)).toBe(true);
     recordVisit(db, { page: "/welcome", source: "direct" }, NOW);
     recordVisit(db, { page: "/signup", source: "ref:finclub" }, NOW);
-    expect(recordVisit(db, { page: "/admin", source: "direct" }, NOW)).toBe(false);
+    expect(recordVisit(db, { page: "/owner", source: "direct" }, NOW)).toBe(false);
     expect(recordVisit(db, { page: { x: 1 }, source: "direct" }, NOW)).toBe(false);
     expect(
       db

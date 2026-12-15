@@ -512,6 +512,20 @@
       "when": 1801500000000,
       "tag": "0073_course_completed",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1801600000000,
+      "tag": "0074_institutions",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1801700000000,
+      "tag": "0075_institution_keys",
+      "breakpoints": true
     }
   ]
 }

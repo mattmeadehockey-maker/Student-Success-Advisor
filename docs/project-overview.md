@@ -34,8 +34,8 @@ One SQLite file means exactly one machine; never scale out.
 
 **Code layout** (`src/`):
 
-- `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `(public)` the welcome, Babson and pilot pages, `healthz`, `privacy`, `terms`, `sso`, `school-setup`, `share`, `feeds`.
-- `features/`: `chat` (Advisor), `home` (setup and standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA tab), `data` (Canvas, transcript, degree report and plan), `files`, `habits`, `insights`, `planner` (Calendar), `journal`, `notifications`, `email`, `advising` (human-advisor brief), `school-setup`, `feedback`, `demo`, `admin`.
+- `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `(public)` the welcome, Babson and pilot pages, `healthz`, `privacy`, `terms`, `sso`, `institution-setup`, `share`, `feeds`.
+- `features/`: `chat` (Advisor), `home` (setup and standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA tab), `data` (Canvas, transcript, degree report and plan), `files`, `habits`, `insights`, `planner` (Calendar), `journal`, `notifications`, `email`, `advising` (human-advisor brief), `institution-setup`, `feedback`, `demo`, `admin`.
 - `shared/`: `auth`, `db` (schema; migrations in `drizzle/`), `grades` (grade engine), `gpa`, `stats`, `integrations` (Canvas), `gemini` (the AI client, keys and limits), `knowledge` (what the Advisor searches), `school` (schools, advisor view, sign-in, connections), `email`, `secrets`, `semesters`, `settings`, `usage`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
@@ -63,7 +63,7 @@ only, never Instructure branding. Pages may scroll.
 
 ## 4. Configuration (Fly `[env]` in fly.toml, secrets via `fly secrets set`)
 
-- `ALLOW_SIGNUPS` (open / invite / closed; Admin → Site overrides it), `APP_URL`, `EMAIL_FROM`, `TRUST_PROXY=fly`.
+- `ALLOW_SIGNUPS` (open / invite / closed; Owner → Platform → Site overrides it), `APP_URL`, `EMAIL_FROM`, `TRUST_PROXY=fly`.
 - Secrets: `RESEND_API_KEY`, `HOSTED_GEMINI_API_KEY` (the site's own AI key, used until a student or school adds one), optional `APP_ENCRYPTION_KEY`. The full list is in the README's environment table.
 - Data volume `data` mounted at `/app/data` (database, uploads, backups).
 - Health check: `/healthz`.
@@ -89,14 +89,14 @@ Then check `/healthz` and sign in.
 
 The custom domain is done: `APP_URL` and `REDIRECT_FROM_HOSTS` are in `fly.toml` (`src/shared/lib/canonical-host.ts` does the redirect).
 
-Make someone an admin: `npm run admin -- grant <username>`. If sign-ups are abused: Admin → Site, set to
+Make someone an admin: `npm run admin -- grant <username>`. If sign-ups are abused: Owner → Platform → Site, set to
 invite or closed (see `running-the-site.md` section 6).
 
 ## 7. For schools
 
-One product, two kinds of customer. A student with no school is an individual; a student under a school is covered by it. The platform only advises: it never registers, drops or files anything. Details: `docs/org/README.md`.
+One product, two kinds of customer. A student with no Institution is an individual (new individual accounts are frozen since 2026-12-15: sign-up is by invite only and classmate invites are off); a student under an Institution is covered by it. "Institution" replaced "school" for the licensing customer; the owner area is `/owner` (was `/admin`). The platform only advises: it never registers, drops or files anything. Details: `docs/org/README.md`.
 
-- **Schools and invites:** Admin → Organizations makes a school and one-use invite codes that put a student under it.
+- **Institutions and invites:** Owner → Institutions makes an institution and one-use invite codes that put a student under it.
 - **Advisor view** (`/advisor`): for advisors at a school, once the admin turns it on (after the data agreement is signed). Per student: name, course codes with letter and percent, missing-assignment count, alerts, how recently active. Never chats, journal, notes, files or syllabi. Office totals hide groups under 3 students.
 - **Ending a license** turns the school's students back into individuals; they keep their accounts and data.
 - **School connections:** Microsoft sign-in, the school's Canvas address, a Workday report, and a school Gemini key with a monthly allowance per student. None of these has run against a real school yet, and nothing reads students' Workday records today.

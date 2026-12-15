@@ -4,8 +4,8 @@
  */
 
 import type { Db } from "@/shared/db/connection";
-import { RecordSourceError, type AcademicRecordSource, type RecordRef } from "@/shared/school/connectors/types";
-import { schoolOfStudent } from "@/shared/school/schools";
+import { RecordSourceError, type AcademicRecordSource, type RecordRef } from "@/shared/institution/connectors/types";
+import { institutionOfStudent } from "@/shared/institution/institutions";
 import { failDegreeReport, finishDegreeReport, startDegreeReport } from "./store";
 
 export const OFFICIAL_FILE_NAME = "Workday (official record)";
@@ -19,7 +19,7 @@ export async function syncOfficialProgress(
   studentId: string,
   ref: RecordRef,
 ): Promise<OfficialSyncResult> {
-  if (!schoolOfStudent(db, studentId)) return { ok: false, message: "This student is not covered by a school." };
+  if (!institutionOfStudent(db, studentId)) return { ok: false, message: "This student is not covered by a school." };
   const report = startDegreeReport(db, studentId, OFFICIAL_FILE_NAME);
   try {
     const progress = await source.readProgress(ref);

@@ -162,8 +162,16 @@ export function UserActions({ user }: { user: ManagedUser }) {
 }
 
 const MODES: { value: SignupPolicy; label: string; hint: string }[] = [
-  { value: "open", label: "Open", hint: "Anyone with the link can sign up (they confirm their email first)." },
-  { value: "invite", label: "Invite only", hint: "New accounts need a one-time invite code. School codes and school sign-in always work." },
+  {
+    value: "open",
+    label: "Open",
+    hint: "Anyone with the link can sign up as an individual (they confirm their email first). Individuals are frozen: use Invite only.",
+  },
+  {
+    value: "invite",
+    label: "Invite only",
+    hint: "New accounts need a one-time invite code. Institution codes and school sign-in always work. This is the setting while individuals are frozen.",
+  },
   { value: "closed", label: "Closed", hint: "Nobody new can sign up with a code. School sign-in still works." },
 ];
 
@@ -618,7 +626,7 @@ function OneShot({
   );
 }
 
-/** Admin → Site: choose the key the site's own AI runs on, check it, or stop using it. */
+/** Owner → Platform: choose the key the site's own AI runs on, check it, or stop using it. */
 export function SiteGeminiKeyButtons({ usingMine, hasKey }: { usingMine: boolean; hasKey: boolean }) {
   return (
     <div className="flex flex-wrap items-start gap-2">

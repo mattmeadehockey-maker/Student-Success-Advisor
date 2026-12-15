@@ -4,12 +4,12 @@ import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { requireAdvisor } from "@/shared/auth/advisor";
 import { db } from "@/shared/db/client";
-import { advisorStudents, officeView, MIN_GROUP } from "@/shared/school/advisor";
+import { advisorStudents, officeView, MIN_GROUP } from "@/shared/institution/advisor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Advisor view" };
 
-/** The advising office's view: a short summary and alerts for its school's students. Never their chats. */
+/** The advising office's view: a short summary and alerts for its institution's students. Never their chats. */
 export default function AdvisorPage() {
   return (
     <Suspense fallback={<Loading label="the advisor view" />}>
@@ -19,14 +19,14 @@ export default function AdvisorPage() {
 }
 
 async function AdvisorView() {
-  const { school } = await requireAdvisor();
-  const rows = advisorStudents(db, school.id);
+  const { institution } = await requireAdvisor();
+  const rows = advisorStudents(db, institution.id);
   const office = officeView(rows);
   return (
     <>
       <PageHeader
         title="Advisor view"
-        tip={`${school.name}. Summaries and alerts only: you never see students' Advisor chats, journals, notes or files.`}
+        tip={`${institution.name}. Summaries and alerts only: you never see students' Advisor chats, journals, notes or files.`}
       />
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
@@ -64,7 +64,7 @@ async function AdvisorView() {
           <CardContent>
             {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No students are covered by {school.name} yet. Students join with a school invite link.
+                No students are covered by {institution.name} yet. Students join with an institution invite link.
               </p>
             ) : (
               <ul className="divide-y">

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { db } from "@/shared/db/client";
 import { currentSignupPolicy } from "@/shared/auth/site-settings";
 import { inbox } from "@/shared/feedback/feedback";
-import { schoolAttention, schoolSummaries } from "@/shared/school/attention";
+import { institutionAttention, institutionSummaries } from "@/shared/institution/attention";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-/** Admin home: what needs attention now, then each school's seats. */
+/** Admin home: what needs attention now, then each institution's seats. */
 export function AttentionCard() {
-  const items = schoolAttention(db);
+  const items = institutionAttention(db);
   const unread = inbox(db).filter((i) => !i.done).length;
-  const schools = schoolSummaries(db);
+  const schools = institutionSummaries(db);
   const policy = currentSignupPolicy(db);
   const none = items.length === 0 && unread === 0;
   return (
@@ -24,8 +24,8 @@ export function AttentionCard() {
         {!none && (
           <ul className="space-y-1">
             {items.map((i) => (
-              <li key={`${i.schoolId}-${i.text}`}>
-                <Link href="/admin/schools" className="underline underline-offset-2">
+              <li key={`${i.institutionId}-${i.text}`}>
+                <Link href="/owner/institutions" className="underline underline-offset-2">
                   {i.school}
                 </Link>{" "}
                 {i.text}.
@@ -33,7 +33,7 @@ export function AttentionCard() {
             ))}
             {unread > 0 && (
               <li>
-                <Link href="/admin/feedback" className="underline underline-offset-2">
+                <Link href="/owner/feedback" className="underline underline-offset-2">
                   {unread} feedback {unread === 1 ? "item" : "items"}
                 </Link>{" "}
                 not marked done.
@@ -43,14 +43,14 @@ export function AttentionCard() {
         )}
         <p className="text-muted-foreground">
           Individual sign-up:{" "}
-          <Link href="/admin/schools" className="underline underline-offset-2">
+          <Link href="/owner/institutions" className="underline underline-offset-2">
             {policy === "open" ? "open to anyone" : policy === "invite" ? "invite only" : "closed"}
           </Link>
-          . School codes and school sign-in {policy === "closed" ? "(sign-in only)" : "always"} work.
+          . Institution codes and school sign-in {policy === "closed" ? "(sign-in only)" : "always"} work.
         </p>
         {schools.length > 0 && (
           <div>
-            <p className="label-caps mb-1">Schools</p>
+            <p className="label-caps mb-1">Institutions</p>
             <ul className="divide-y">
               {schools.map((s) => (
                 <li key={s.id} className="flex flex-wrap justify-between gap-2 py-1">

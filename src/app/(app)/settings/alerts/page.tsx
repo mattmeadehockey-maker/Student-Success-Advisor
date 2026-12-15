@@ -6,8 +6,6 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { db } from "@/shared/db/client";
 import { getCurrentStudent } from "@/shared/data/courses";
-import { InviteCard } from "@/shared/auth/invite-card";
-import { listStudentInvites } from "@/shared/auth/invites";
 import { FeedCard } from "@/shared/feed/feed-card";
 import { hasLiveFeed } from "@/shared/feed/feed";
 import { EmailCard } from "@/features/email/email-card";
@@ -78,11 +76,6 @@ async function AlertsDetails() {
   const feedLive = hasLiveFeed(db, student.id);
   const day = (d: Date) =>
     new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: student.timezone }).format(d);
-  const inviteRows = listStudentInvites(db, student.id).map((i) => ({
-    id: i.id,
-    status: i.status,
-    when: day(i.createdAt),
-  }));
   const shareLinks = listLiveShareLinks(db, student.id).map((l) => ({
     id: l.id,
     expires: day(l.expiresAt),
@@ -139,17 +132,6 @@ async function AlertsDetails() {
         </CardHeader>
         <CardContent>
           <ShareCard links={shareLinks} />
-        </CardContent>
-      </Card>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>Invite a classmate</CardTitle>
-          <CardDescription className="text-xs">
-            A one-time sign-up link. You only see whether it was used, never who used it.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InviteCard invites={inviteRows} />
         </CardContent>
       </Card>
     </>

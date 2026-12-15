@@ -13,8 +13,8 @@ const SHARE_IMAGE = /^\/(?:opengraph|twitter)-image(?:-[a-z0-9]+)?$/;
 /** A read-only grades link from Settings → Privacy (/share/<43-character token>); the token in the link is the key. */
 /** A tracked link from an email (/e/<send id>): records the click, then sends them on to the page. */
 const EMAIL_CLICK = /^\/e\/[0-9a-f-]{36}$/;
-const SETUP_PAGE = /^\/school-setup\/[A-Za-z0-9_-]{43}$/; // a school IT contact's private setup link; the token is the key
-/** A school's join page (/join/<school id>): the page a school sends its students; it shows only the school's name. */
+const SETUP_PAGE = /^\/(?:institution|school)-setup\/[A-Za-z0-9_-]{43}$/; // an institution IT contact's private setup link (the old /school-setup address still works); the token is the key
+/** An institution's join page (/join/<institution id>): the page it sends its students; it shows only its name. */
 const JOIN_PAGE = /^\/join\/[A-Za-z0-9_-]{1,80}$/;
 const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
 

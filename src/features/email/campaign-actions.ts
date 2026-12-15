@@ -42,11 +42,11 @@ export async function saveCampaign(formData: FormData): Promise<void> {
       .values({ ...values, createdBy: admin.username })
       .returning({ id: emailCampaigns.id })
       .get();
-    revalidatePath("/admin/email/broadcasts");
-    redirect(`/admin/email/broadcasts?c=${row.id}`);
+    revalidatePath("/owner/email/broadcasts");
+    redirect(`/owner/email/broadcasts?c=${row.id}`);
   }
-  revalidatePath("/admin/email/broadcasts");
-  redirect(`/admin/email/broadcasts?c=${id}&saved=1`);
+  revalidatePath("/owner/email/broadcasts");
+  redirect(`/owner/email/broadcasts?c=${id}&saved=1`);
 }
 
 /** One copy to the signed-in admin's own address. */
@@ -55,9 +55,9 @@ export async function testCampaign(formData: FormData): Promise<void> {
   const id = str(formData, "id", 64);
   const c = db.select().from(emailCampaigns).where(eq(emailCampaigns.id, id)).get();
   const me = db.select({ email: accounts.email }).from(accounts).where(eq(accounts.id, admin.accountId)).get();
-  if (!c || !me) redirect("/admin/email/broadcasts");
+  if (!c || !me) redirect("/owner/email/broadcasts");
   const res = await sendTest(c, emailConfig(), me.email, sendEmail);
-  redirect(`/admin/email/broadcasts?c=${id}&test=${res.ok ? "sent" : "failed"}`);
+  redirect(`/owner/email/broadcasts?c=${id}&test=${res.ok ? "sent" : "failed"}`);
 }
 
 /** Sends to the audience, but only when the admin typed "SEND <count>" with the count they were shown. */
@@ -65,12 +65,12 @@ export async function sendCampaignNow(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = str(formData, "id", 64);
   const c = db.select().from(emailCampaigns).where(eq(emailCampaigns.id, id)).get();
-  if (!c) redirect("/admin/email/broadcasts");
+  if (!c) redirect("/owner/email/broadcasts");
   const count = resolveAudience(db, c.audience).length;
-  if (str(formData, "confirm", 20) !== `SEND ${count}`) redirect(`/admin/email/broadcasts?c=${id}&err=confirm`);
+  if (str(formData, "confirm", 20) !== `SEND ${count}`) redirect(`/owner/email/broadcasts?c=${id}&err=confirm`);
   const res = await sendCampaign(db, c, emailConfig(), sendEmail);
-  revalidatePath("/admin/email/broadcasts");
+  revalidatePath("/owner/email/broadcasts");
   redirect(
-    `/admin/email/broadcasts?c=${id}&${"error" in res ? `err=${encodeURIComponent(res.error)}` : `done=${res.sent + res.dryRun}`}`,
+    `/owner/email/broadcasts?c=${id}&${"error" in res ? `err=${encodeURIComponent(res.error)}` : `done=${res.sent + res.dryRun}`}`,
   );
 }

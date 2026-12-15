@@ -45,6 +45,13 @@ const nextConfig: NextConfig = {
       { source: "/statistics", destination: "/", permanent: false },
       // Data checks are on Settings → Data & backups.
       { source: "/data", destination: "/settings/data", permanent: false },
+      // Organizations became Institutions and the Admin pages became the Owner pages. Links in old emails still work,
+      // and setup links already sent to a school's IT contact keep opening.
+      { source: "/admin/schools/:path*", destination: "/owner/institutions/:path*", permanent: false },
+      { source: "/admin/schools", destination: "/owner/institutions", permanent: false },
+      { source: "/admin/:path*", destination: "/owner/:path*", permanent: false },
+      { source: "/admin", destination: "/owner", permanent: false },
+      { source: "/school-setup/:token", destination: "/institution-setup/:token", permanent: false },
     ];
   },
   async headers() {

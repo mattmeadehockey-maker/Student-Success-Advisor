@@ -94,7 +94,17 @@ describe("shared syllabus setups", () => {
     shareSetup(db, student("Babson"), draft());
     const row = db.select().from(sharedSyllabi).get()!;
     expect(Object.keys(row).sort()).toEqual(
-      ["codeKey", "confirmedCount", "createdAt", "id", "school", "setupJson", "termKey", "updatedAt"].sort(),
+      [
+        "codeKey",
+        "confirmedCount",
+        "createdAt",
+        "id",
+        "institutionId",
+        "school",
+        "setupJson",
+        "termKey",
+        "updatedAt",
+      ].sort(),
     );
     expect(row.setupJson).not.toContain("Secret");
     expect(row.setupJson).not.toContain("Corporate");

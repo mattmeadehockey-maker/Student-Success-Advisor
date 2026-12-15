@@ -8,7 +8,7 @@ import { and, asc, eq, gte, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/shared/db/connection";
 import { schoolDates, SCHOOL_DATE_KINDS } from "@/shared/db/schema";
-import { schoolsMatch } from "./store";
+import { isForAudience, type Audience } from "./store";
 
 export type SchoolDateKind = (typeof SCHOOL_DATE_KINDS)[number];
 
@@ -70,21 +70,26 @@ export async function readSchoolDates(text: string, generate: GenerateJson): Pro
 }
 
 /** Replaces a calendar document's dates. */
-export function replaceSchoolDates(db: Db, docId: string, school: string | null, dates: SchoolDate[]): void {
+export function replaceSchoolDates(
+  db: Db,
+  docId: string,
+  tag: { school: string | null; institutionId: string | null },
+  dates: SchoolDate[],
+): void {
   db.transaction((tx) => {
     tx.delete(schoolDates).where(eq(schoolDates.docId, docId)).run();
     if (dates.length)
       tx.insert(schoolDates)
-        .values(dates.map((d) => ({ ...d, docId, school })))
+        .values(dates.map((d) => ({ ...d, docId, school: tag.school, institutionId: tag.institutionId })))
         .run();
   });
 }
 
 /**
- * The school dates still to come (or under way) within `days` of `today`, for the student's school (and calendars
- * left for every school), soonest first.
+ * The school dates still to come (or under way) within `days` of `today`, for the student's institution (and calendars
+ * left for everyone), soonest first.
  */
-export function upcomingSchoolDates(db: Db, school: string | null, today: string, days = 75, limit = 12): SchoolDate[] {
+export function upcomingSchoolDates(db: Db, aud: Audience, today: string, days = 75, limit = 12): SchoolDate[] {
   const until = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
   const rows = db
     .select()
@@ -93,7 +98,7 @@ export function upcomingSchoolDates(db: Db, school: string | null, today: string
     .orderBy(asc(schoolDates.date))
     .all();
   return rows
-    .filter((r) => r.school === null || schoolsMatch(r.school, school))
+    .filter((r) => isForAudience(r, aud))
     .slice(0, limit)
     .map((r) => ({ date: r.date, endDate: r.endDate, title: r.title, kind: r.kind }));
 }

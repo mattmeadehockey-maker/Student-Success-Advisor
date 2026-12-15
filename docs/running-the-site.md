@@ -36,7 +36,7 @@ If you ever deploy by hand, do the same things in the same order: `fly ssh conso
 | `APP_ENCRYPTION_KEY`                                    | Fly secret            | `fly secrets set APP_ENCRYPTION_KEY=...` (keep a copy in your password manager) |
 | `RESEND_API_KEY`                                        | Fly secret            | `fly secrets set RESEND_API_KEY=...`                                            |
 | `APP_URL`, `EMAIL_FROM`, `ALLOW_SIGNUPS`, `TRUST_PROXY` | `[env]` in `fly.toml` | Edit, commit, `fly deploy --ha=false`                                           |
-| Who can sign up                                         | **Admin → Site**      | Takes effect at once; wins over `ALLOW_SIGNUPS`                                 |
+| Who can sign up                                         | **Owner → Platform → Site**      | Takes effect at once; wins over `ALLOW_SIGNUPS`                                 |
 
 `fly secrets list` shows which secrets are set, never their values. Setting a secret restarts the app by itself.
 
@@ -55,9 +55,9 @@ The site sends two emails: "confirm your email" after sign-up and "reset your pa
    ```toml
    EMAIL_FROM = "Student Success Advisor <no-reply@mail.yourdomain.com>"
    ```
-6. **Test it:** sign up with a second email address of yours, confirm it from the email, then use **Forgot password?** with it. **Admin → Site** shows "Email sending: Set up".
+6. **Test it:** sign up with a second email address of yours, confirm it from the email, then use **Forgot password?** with it. **Owner → Platform → Site** shows "Email sending: Set up".
 
-Until the domain is verified, Resend's test sender only delivers to the email address you signed up to Resend with, so other people's confirmation emails won't arrive. Your own account is already confirmed, so you're never locked out. While email isn't working, you can let someone in from **Admin → Users → Manage → Mark email confirmed**.
+Until the domain is verified, Resend's test sender only delivers to the email address you signed up to Resend with, so other people's confirmation emails won't arrive. Your own account is already confirmed, so you're never locked out. While email isn't working, you can let someone in from **Owner → People → Manage → Mark email confirmed**.
 
 If emails don't arrive: check `fly logs` for `[email] Resend refused the message` (it gives Resend's reason, such as an unverified domain), and the **Emails** log in Resend's dashboard.
 
@@ -108,8 +108,8 @@ fly ssh console -u node -C "npm run admin -- grant <username>"
 
 ## 6. If sign-ups get abused
 
-1. **Admin → Site → Who can sign up → Invite only** (or **Closed**). This takes effect immediately.
-2. **Admin → Users:** turn off or delete the junk accounts. Accounts that never confirm their email are removed by themselves after 7 days.
+1. **Owner → Platform → Site → Who can sign up → Invite only** (or **Closed**). This takes effect immediately.
+2. **Owner → People:** turn off or delete the junk accounts. Accounts that never confirm their email are removed by themselves after 7 days.
 3. Limits already in place, per connection: 10 sign-up attempts an hour, 20 wrong passwords per 15 minutes, 1 confirmation email a minute per account, and 3 reset emails an hour per address.
 
 ## 7. Cost and usage
@@ -123,7 +123,7 @@ fly ssh console -u node -C "npm run admin -- grant <username>"
 
 The site's own alerts run inside the app, so they can't tell you the app is down. A free outside service can. You make the account; nothing in the app signs up for anything.
 
-**What to watch:** `https://studentsuccessadvisor.com/healthz`. It returns `ok` (HTTP 200) when the app can read its database, and 503 when it can't. It says nothing else and is open to anyone, so it is safe to monitor. If the custom domain ever changes, watch the new address; the Admin → Site page shows the current one.
+**What to watch:** `https://studentsuccessadvisor.com/healthz`. It returns `ok` (HTTP 200) when the app can read its database, and 503 when it can't. It says nothing else and is open to anyone, so it is safe to monitor. If the custom domain ever changes, watch the new address; the Owner → Platform → Site page shows the current one.
 
 **Which service** (free plans, checked 2026-12-09; look at the current limits before you sign up):
 
@@ -138,14 +138,14 @@ Either is enough. Neither free plan checks every minute; 3 to 5 minutes is fine 
 2. Add a monitor: type **HTTP(S)** (or "URL"), URL `https://studentsuccessadvisor.com/healthz`, interval as short as the free plan allows.
 3. Set it to alert when the status code isn't 200, or the page doesn't contain `ok` if you want a keyword check. Send alerts to your email. For a text message, use your carrier's email-to-text address (for example `<number>@vtext.com`) as a second alert contact.
 4. Set the alert to fire after 2 failed checks in a row, so a restart during a deploy (about 30 seconds) doesn't wake you.
-5. Paste the monitor's page link into **Admin → Site → External monitor**, so the Admin page can open it for you.
+5. Paste the monitor's page link into **Owner → Platform → Site → External monitor**, so the Admin page can open it for you.
 6. Test it: briefly point the monitor at `https://studentsuccessadvisor.com/healthz-test` (a 404), confirm the alert email arrives, then set it back.
 
-**Also worth doing:** the monitor only sees the app from outside. The Admin → Site health tiles still cover what the monitor can't (backups, email, sync errors).
+**Also worth doing:** the monitor only sees the app from outside. The Owner → Platform → Site health tiles still cover what the monitor can't (backups, email, sync errors).
 
 ## 7b. For schools
 
-Admin → Organizations is where a school is set up. Nothing changes for anyone until an admin makes a school invite and turns an advisor view on.
+Owner → Institutions is where a school is set up. Nothing changes for anyone until an admin makes a school invite and turns an advisor view on.
 
 1. **Make the school,** then a one-use invite code (students who sign up with it are covered by the school), and set its seat limit and email domains.
 2. **Advisors:** name the accounts that are advisors. They see `/advisor` only while the school's advisor view is on and its license has not ended.

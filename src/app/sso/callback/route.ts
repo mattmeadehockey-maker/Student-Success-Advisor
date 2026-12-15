@@ -2,10 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
 import { createSession } from "@/shared/auth/accounts";
 import { db } from "@/shared/db/client";
-import { entraSettings, redirectUri, SSO_COOKIE } from "@/shared/school/sso/flow";
-import { setConnectionStatus } from "@/shared/school/connections";
-import { signInWithSso } from "@/shared/school/sso/identity";
-import { exchangeCode, fetchJwks, verifyIdToken } from "@/shared/school/sso/oidc";
+import { entraSettings, redirectUri, SSO_COOKIE } from "@/shared/institution/sso/flow";
+import { setConnectionStatus } from "@/shared/institution/connections";
+import { signInWithSso } from "@/shared/institution/sso/identity";
+import { exchangeCode, fetchJwks, verifyIdToken } from "@/shared/institution/sso/oidc";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -20,7 +20,7 @@ function fail(message: string) {
 
 /** Microsoft sends the browser back here with a one-time code. Everything is checked before a session starts. */
 export async function GET(request: NextRequest) {
-  let saved: { state: string; nonce: string; verifier: string; schoolId: string } | null = null;
+  let saved: { state: string; nonce: string; verifier: string; institutionId: string } | null = null;
   try {
     saved = JSON.parse(request.cookies.get(SSO_COOKIE)?.value ?? "null");
   } catch {
@@ -29,8 +29,8 @@ export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
   if (!saved?.state || q.get("state") !== saved.state) return fail("That sign-in link expired. Start again.");
   if (q.get("error") || !q.get("code")) return fail("Microsoft did not complete the sign-in.");
-  const settings = entraSettings(saved.schoolId);
-  if (!settings) return fail("This school is not set up for sign-in.");
+  const settings = entraSettings(saved.institutionId);
+  if (!settings) return fail("This institution is not set up for sign-in.");
   const got = await exchangeCode(settings.cfg, {
     code: q.get("code")!,
     redirectUri: redirectUri(),
@@ -42,9 +42,9 @@ export async function GET(request: NextRequest) {
   if (!jwks) return fail("Could not reach Microsoft. Try again.");
   const verified = verifyIdToken(got.idToken, { cfg: settings.cfg, nonce: saved.nonce, jwks, now: new Date() });
   if (!verified.ok) return fail(verified.reason);
-  const result = signInWithSso(db, saved.schoolId, verified.claims);
+  const result = signInWithSso(db, saved.institutionId, verified.claims);
   if (!result.ok) return fail(result.message);
-  setConnectionStatus(db, saved.schoolId, "sso", "ok"); // a real sign-in is the best test of the connection
+  setConnectionStatus(db, saved.institutionId, "sso", "ok"); // a real sign-in is the best test of the connection
   const res = new NextResponse(null, { status: 303, headers: { ...NO_STORE, Location: "/" } });
   res.cookies.set(SESSION_COOKIE, createSession(db, result.accountId), sessionCookieOptions());
   res.cookies.delete({ name: SSO_COOKIE, path: "/sso" });

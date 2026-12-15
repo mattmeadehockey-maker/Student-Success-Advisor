@@ -4,8 +4,8 @@ import { serverEnv } from "@/shared/lib/env";
 import { readCanvasConnection } from "@/shared/integrations/canvas-store";
 import { isSetupOwner } from "@/shared/integrations/owner";
 import { getSecretKey } from "@/shared/secrets/key";
-import { connectionInfo } from "@/shared/school/connections";
-import { schoolOfStudent } from "@/shared/school/schools";
+import { connectionInfo } from "@/shared/institution/connections";
+import { institutionOfStudent } from "@/shared/institution/institutions";
 import { hostOf } from "./paste";
 import { platformOf, type PlatformId } from "./platforms";
 import type { CanvasConfig } from "./sync";
@@ -41,9 +41,9 @@ export function resolveCanvasConfig(studentId: string): { config: CanvasConfig; 
     }
   }
   // A student covered by a school starts with the school's Canvas site filled in (they still add their own token).
-  const school = schoolOfStudent(db, studentId);
-  const schoolSite = school ? connectionInfo(db, school.id, "canvas")?.config.baseUrl : undefined;
-  return { config: typeof schoolSite === "string" ? { baseUrl: schoolSite } : {}, source: "none" };
+  const school = institutionOfStudent(db, studentId);
+  const institutionSite = school ? connectionInfo(db, school.id, "canvas")?.config.baseUrl : undefined;
+  return { config: typeof institutionSite === "string" ? { baseUrl: institutionSite } : {}, source: "none" };
 }
 
 /** Safe for the browser: which pieces are set and the Canvas host, never a link or a token. */

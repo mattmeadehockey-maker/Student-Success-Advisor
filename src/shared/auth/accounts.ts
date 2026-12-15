@@ -8,8 +8,8 @@ import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
 import { accountProfiles, accounts, invites, sessions, students } from "@/shared/db/schema";
-import { consumeInvite, inviteIsValid, inviteSchoolId, markInviteUsedBy } from "./invites";
-import { capacityOf } from "@/shared/school/capacity";
+import { consumeInvite, inviteIsValid, inviteInstitutionId, markInviteUsedBy } from "./invites";
+import { capacityOf } from "@/shared/institution/capacity";
 import type { SignupPolicy } from "./signup-policy";
 
 export type CreateAccountResult =
@@ -89,8 +89,8 @@ export function createAccount(
           ? consumeInvite(tx, access.inviteCode ?? "", now)
           : null;
       // A school's code stops working once its seats are full (checked in the same transaction as the insert).
-      const codeSchool = inviteId ? inviteSchoolId(tx, inviteId) : null;
-      if (inviteId && codeSchool && capacityOf(tx, codeSchool).full) {
+      const codeInstitution = inviteId ? inviteInstitutionId(tx, inviteId) : null;
+      if (inviteId && codeInstitution && capacityOf(tx, codeInstitution).full) {
         tx.update(invites).set({ usedAt: null }).where(eq(invites.id, inviteId)).run(); // hand the code back
         return {
           ok: false,
@@ -116,7 +116,7 @@ export function createAccount(
             name: fullName || username,
             firstName,
             lastName,
-            schoolId: codeSchool,
+            institutionId: codeInstitution,
           })
           .returning({ id: students.id })
           .get().id;

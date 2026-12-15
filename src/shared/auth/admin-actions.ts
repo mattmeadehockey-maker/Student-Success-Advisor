@@ -51,7 +51,7 @@ import { serverEnv } from "@/shared/lib/env";
 import { setDone } from "@/shared/feedback/feedback";
 import { addCost, removeCost } from "@/shared/costs/costs";
 import { resetPassword } from "./reset";
-import { checkBookingUrl, setBookingLink } from "@/shared/school/booking";
+import { checkBookingUrl, setBookingLink } from "@/shared/institution/booking";
 import { isCadence, pauseFor, resume, setCadence } from "@/features/email/preferences";
 import { addTag, removeTag } from "@/features/email/tags";
 import {
@@ -71,7 +71,7 @@ const text = (fd: FormData, key: string) => {
 };
 
 function done(message: string, secret?: string): AdminResult {
-  revalidatePath("/admin", "layout");
+  revalidatePath("/owner", "layout");
   return { ok: true, message, secret };
 }
 
@@ -190,7 +190,7 @@ export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData
   if (!checked.ok) return checked;
   setMonitorLink(db, checked.url);
   log(admin, checked.url ? "saved the monitor link" : "removed the monitor link");
-  revalidatePath("/admin/site");
+  revalidatePath("/owner/site");
   return done(checked.url ? "Saved." : "Removed.");
 }
 
@@ -203,7 +203,7 @@ export async function adminSetBookingLink(_prev: AdminResult, formData: FormData
   if (!checked.ok) return checked;
   setBookingLink(db, school, checked.url, text(formData, "label"));
   log(admin, checked.url ? `saved the booking link for ${school}` : `removed the booking link for ${school}`);
-  revalidatePath("/admin/library");
+  revalidatePath("/owner/library");
   return done(checked.url ? "Saved." : "Removed.");
 }
 
@@ -214,7 +214,7 @@ export async function adminSetSupportText(_prev: AdminResult, formData: FormData
   if (!checked.ok) return checked;
   setSupportText(db, checked.text);
   log(admin, checked.text ? "saved the support contacts" : "reset the support contacts");
-  revalidatePath("/admin/site");
+  revalidatePath("/owner/site");
   return done(checked.text ? "Saved. The Advisor uses this from the next question." : "Back to the default text.");
 }
 
@@ -264,7 +264,7 @@ export async function exitDemo(): Promise<void> {
   (await cookies()).delete(DEMO_COOKIE);
   log(admin, "ended demo mode");
   revalidatePath("/", "layout");
-  redirect("/admin/site");
+  redirect("/owner/site");
 }
 
 export async function adminCreateInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
@@ -488,11 +488,11 @@ export async function adminSetAiPrices(_prev: AdminResult, formData: FormData): 
   if (!checked.ok) return checked;
   setAiPrices(db, checked.prices);
   log(admin, "set the included-AI prices");
-  revalidatePath("/admin/costs");
+  revalidatePath("/owner/costs");
   return done("Saved.");
 }
 
-/** Makes the admin's own saved Gemini key the site's key (Admin → Site). The key never leaves the server. */
+/** Makes the admin's own saved Gemini key the site's key (Owner → Platform). The key never leaves the server. */
 export async function adminUseMyGeminiKeyForSite(): Promise<AdminResult> {
   const admin = await requireAdmin();
   const me = findAccountById(db, admin.accountId);

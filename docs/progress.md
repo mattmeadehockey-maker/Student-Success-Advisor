@@ -77,3 +77,21 @@ README.md only; no code changed. Each section was checked against the code, not 
 - Env table: added `HOSTED_GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBED_MODEL`, `BACKUP_KEY`,
   `RESEND_WEBHOOK_SECRET`, `VAPID_*`; moved Admin → Site to Admin → Platform → Site.
 - Not checked in a running app: only read from code. Microsoft sign-in, Workday and school Canvas are stated as untested.
+
+## Institution words and freeze (branch institution-words, 2026-12-15)
+
+Phase 1 of `docs/org/roles-restructure-plan.md`. No new screens; names, ids and one switch-off.
+- **Names.** Tables `schools`, `school_connections`, `school_setup_links` are now `institutions`, `institution_connections`,
+  `institution_setup_links`, and `school_id` columns are `institution_id` (migration 0074). Code moved from `shared/school`
+  to `shared/institution`. `/admin` is `/owner` (menu label **Owner**), Admin → Organizations is **Owner → Institutions**,
+  `/school-setup/<token>` is `/institution-setup/<token>`, and `/join/<school>` takes an institution id. Old addresses
+  redirect (`next.config.ts`). A student's own school, school sign-in and school email keep the word school.
+- **Documents by id.** The library, school dates, shared syllabi and booking settings carry `institution_id` (migration
+  0075, filled by matching the old school name). A covered student gets their institution's documents by id; an
+  individual whose profile school names a customer (for example Babson) still gets that institution's documents by name,
+  as before. Free-text `school` stays for schools that are not customers.
+- **Individuals frozen.** Classmate invite links are off (the Settings card is gone, `makeInviteLink` refuses, and open
+  classmate links expire in migration 0075). `/signup` without a code says the app is offered through your institution.
+  Owner-made codes still work. Privacy and Terms are unchanged: the live pages change in the deploy that ships each feature.
+- **Checked:** `tsc`, `eslint`, full `vitest` (the export test names the new tables). Not yet deployed.
+- **Before deploying:** rehearse migrations 0074 and 0075 on a copy of the live database and run `docs/release-checklist.md`.
