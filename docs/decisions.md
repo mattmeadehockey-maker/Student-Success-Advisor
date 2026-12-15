@@ -732,3 +732,10 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **Calendar feed and custom domain.** Both are live; removed as "not deployed" from the docs. The `custom-domain` branch (1 commit) and `claude/advisor-premium-phase2` (the Stripe premium work, 1 commit) are unmerged; I did not delete them.
 - **README.md** was not touched here: its refresh is on the `readme-refresh` branch.
 - **Overview section order.** "For schools" became section 7 and "Where to read more" section 8.
+
+## Docs rule (2026-12-14)
+
+- **Placed above the generated Next.js block** in `AGENTS.md`, because `next dev` rewrites that block. The rule is 5 lines of text plus a heading.
+- **No `CLAUDE.md` exists**, so nothing was repeated there.
+- **"Hosting guide"** is taken to mean both `docs/running-the-site.md` and `docs/deploy.md`.
+- **Checklist wording for to-do items** covers `docs/owner-todo.md` as well as `docs/progress.md`.

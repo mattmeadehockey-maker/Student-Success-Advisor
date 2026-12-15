@@ -104,6 +104,6 @@ One product, two kinds of customer. A student with no school is an individual; a
 
 ## 8. Where to read more
 
-- `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost. `release-checklist.md`: run before a deploy (on the `docs-rule` branch until merged).
+- `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost. `release-checklist.md`: run before every deploy.
 - `deploy.md`: Fly setup, backups and restore, outages.
 - `multi-user-plan.md`, `statistics-spec.md`, `plan-spec.md`, `decisions.md`, `glossary.md`.

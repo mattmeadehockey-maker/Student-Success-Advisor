@@ -1,3 +1,9 @@
+## Docs stay in step with the code
+
+1. Any change that adds, removes or renames a feature, page, setting or menu item also updates `README.md`, `docs/project-overview.md`, the hosting guides (`docs/running-the-site.md`, `docs/deploy.md`) if relevant, and `docs/progress.md`, in the same branch, before the last commit.
+2. Privacy and Terms are promises to students. Never edit them on your own. If a change affects what data is collected, who can see it, tracking, the AI provider, sign-in or school access, stop and show Matt a draft of the Privacy and Terms wording to approve.
+3. Before any deploy, run `docs/release-checklist.md` and report what is stale.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
