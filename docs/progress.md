@@ -31,3 +31,9 @@ Checks: tsc, eslint and vitest pass (160+ files).
 - Dark mode and the 44px thumb were looked at only in the phone-sized screenshots, not measured in code (the CSS asks
   for 44px). Safari and real touch were not tried.
 - Reduced motion: the intro has no animation at all, so there is nothing to switch off.
+
+## Docs rule (branch docs-rule, 2026-12-14)
+
+Docs only. `AGENTS.md` now opens with a short standing rule ("Docs stay in step with the code"): update README, overview,
+hosting guides and this file in the same branch as a feature change; never edit Privacy or Terms without Matt's approved
+draft; run `docs/release-checklist.md` before every deploy. There is no `CLAUDE.md` in the repo, so only `AGENTS.md` changed.

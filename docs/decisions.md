@@ -715,3 +715,10 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - The Advisor suggests a human advisor only on high-stakes moves (dropping below full-time, withdrawing, changing a major or concentration, probation, graduation risk, aid/visa/eligibility). It adds `[[do:advisor|topic]]`, which shows a card instead of a one-tap action; `runAction` refuses it.
 - The card drafts a brief with Gemini from that conversation and the student's fact sheet, in the student's voice, with no name or contact details. The student edits it, copies it and opens their school's booking page. The app sends nothing; how a brief might reach the advisor directly (private link or email) is still undecided.
 - Booking pages are data (`school_settings`, Admin → Library), matched to the profile school. Babson's Advisor Link (https://advising.babson.edu) is seeded by migration 0067.
+
+## Docs rule (2026-12-14)
+
+- **Placed above the generated Next.js block** in `AGENTS.md`, because `next dev` rewrites that block. The rule is 5 lines of text plus a heading.
+- **No `CLAUDE.md` exists**, so nothing was repeated there.
+- **"Hosting guide"** is taken to mean both `docs/running-the-site.md` and `docs/deploy.md`.
+- **Checklist wording for to-do items** covers `docs/owner-todo.md` as well as `docs/progress.md`.
