@@ -1,17 +1,42 @@
-# Progress: demo first minute (branch demo-first-minute)
+# Progress
 
-Status: all four phases built and checked in the browser on a copy of the demo database. Not pushed, not deployed.
+## Docs refresh (branch docs-refresh, 2026-12-14)
+
+Wording and docs only, apart from two small labels. Facts were read from the code, not from the old docs. Not pushed, not deployed.
+
+**What changed**
+
+- **Privacy page** (approved draft): school advisor view (what advisors can and never see), what happens when a license ends, Microsoft school sign-in, school Canvas and Workday, the email kinds with how to change levels or unsubscribe, honest click tracking (no open pixel), Gemini and a school's own key, and that transcript and degree-report PDFs are not kept but what was read from them is. "Not affiliated with any school" now reads "not run by or affiliated with any school", plus a line that some schools license it.
+- **Terms page:** same school and license wording; "runs on your own Gemini key" replaced by the real key order. Minimum age left at 18.
+- **Overview, hosting guides, to-do list:** live site is studentsuccessadvisor.com, AI is Gemini, new code locations, a "For schools" section in the overview and a short one in `running-the-site.md`. Stale items removed (GitHub remote, calendar feed "not deployed", custom domain steps) and old "Settings, Account" paths fixed to the real pages (for example Settings → Alerts and sharing).
+- **Fact sheet:** `docs/growth/how-it-works.md` updated with the school features, the grade screenshots and the Degree tab.
+- **Labels:** the Journal page's note about "the Habits tab"; the username field on Account and Admin (see `docs/decisions.md`).
+
+**Decisions for you**
+
+1. **Minimum age.** Terms say 18 (`MINIMUM_AGE` in `src/app/terms/page.tsx`). Say if you want 13+ for dual-enrolment students; that needs more care in Terms and Privacy.
+2. **Delete the `claude/advisor-premium-phase2` branch (the Stripe premium work, 1 commit) and the `custom-domain` branch (1 commit)?** Neither is merged. The domain went live without the second one. I did not delete either.
+3. **Resend's own open/click tracking setting.** The code has no tracking pixel, but I could not see Resend's dashboard. Please check that it is off for the sending domain, or the Privacy email wording needs a line about it.
+4. **Workday.** Privacy says nothing reads students' Workday records today (no caller outside tests). Revisit the wording the day something does.
+
+---
+
+# Earlier: demo first minute (branch demo-first-minute) — superseded
+
+The four-step demo intro described below was removed on master in commit 250bf61 ("tour removed"); the demo is now a sample student or a new account with one Back to sign in bar. Kept as a record of how it was checked.
 
 ## Commits
+
 1. Pure hook-sentence function and tests (reachable, safe, out of reach, fallback to the worst course).
 2. and 3. The four-step intro in `src/features/demo/components/demo-guide.tsx`, data in
    `src/features/demo/data/intro.ts`, wired into `DemoGuideSlot` in `src/app/(app)/layout.tsx`. Old seven stops
    removed. (Phases 2 and 3 landed in one commit: the intro was not worth showing without the slider and the answer.)
-4. `DEMO_STARTS` 6 to 60 an hour, a cleanup test, the demo bar's sign-up link, docs.
+3. `DEMO_STARTS` 6 to 60 an hour, a cleanup test, the demo bar's sign-up link, docs.
 
 Checks: tsc, eslint and vitest pass (160+ files).
 
 ## Browser steps (dev server on port 3300, copy of data/demo.db)
+
 1. 375px, /demo: intro starts on step 1 by itself; the sentence is about CHEM 201 and matches the course page
    ("A B+ is out of reach in CHEM 201. A B needs 95% on Final Exam.").
 2. Step 2: Home and End keys on the slider: 0% gives 59.3% F, GPA 2.50; 100% gives 84.3% B, GPA 3.36. The course
@@ -28,6 +53,7 @@ Checks: tsc, eslint and vitest pass (160+ files).
    was sent.
 
 ## Not checked
+
 - Dark mode and the 44px thumb were looked at only in the phone-sized screenshots, not measured in code (the CSS asks
   for 44px). Safari and real touch were not tried.
 - Reduced motion: the intro has no animation at all, so there is nothing to switch off.
