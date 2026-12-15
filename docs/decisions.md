@@ -739,3 +739,16 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **No `CLAUDE.md` exists**, so nothing was repeated there.
 - **"Hosting guide"** is taken to mean both `docs/running-the-site.md` and `docs/deploy.md`.
 - **Checklist wording for to-do items** covers `docs/owner-todo.md` as well as `docs/progress.md`.
+
+## README refresh (2026-12-14)
+
+- **Demo.** The request said to describe the new 4-step demo. Master no longer has it: commit 250bf61 removed
+  `demo-guide.tsx` and `intro.ts` ("tour removed"). The README describes the demo as the code does today (sample student
+  or new account, one bar with a way back) and says the tour and 4-step intro are gone.
+- **Username sign-in.** Not fully gone: sign-up is email only, but the sign-in box accepts an email or a username for
+  older accounts. The README says exactly that.
+- **Setup step names.** The README uses the request's names for steps 4 and 5; the code's labels are "Your grades" and
+  "Your files" (screens "Your current grades" and "Teach your Advisor").
+- **Dismissed warnings.** The old "Settings → Warnings → Show hidden warnings" does not exist; it is now
+  "Dismissed warnings" on Settings → Checks and backups.
+- **Left alone.** The GPA and Canvas-sync sections were only renamed, not re-audited line by line.

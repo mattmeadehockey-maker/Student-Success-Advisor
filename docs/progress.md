@@ -65,3 +65,15 @@ Checks: tsc, eslint and vitest pass (160+ files).
 Docs only. `AGENTS.md` now opens with a short standing rule ("Docs stay in step with the code"): update README, overview,
 hosting guides and this file in the same branch as a feature change; never edit Privacy or Terms without Matt's approved
 draft; run `docs/release-checklist.md` before every deploy. There is no `CLAUDE.md` in the repo, so only `AGENTS.md` changed.
+
+## README refresh (branch readme-refresh, 2026-12-14)
+
+README.md only; no code changed. Each section was checked against the code, not the old docs.
+- Menu, Gradebook tabs (Courses, GPA, Degree; Habits now in Journal), Settings page names (`menu.ts`, `gradebook/routes.ts`).
+- Accounts: sign-up is email and password; the sign-in box still takes a username for older accounts (`auth/actions.ts`).
+- Setup is 5 steps (`home/lib/setup-steps.ts`). Pasting grades is gone; screenshots only.
+- Added sections: Course finished and graded, Degree (and plan), Files, The Advisor (sources, human-advisor brief),
+  Email (11 kinds, levels, off by default), For schools, Admin (Home, Organizations, People, Platform), Demo.
+- Env table: added `HOSTED_GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBED_MODEL`, `BACKUP_KEY`,
+  `RESEND_WEBHOOK_SECRET`, `VAPID_*`; moved Admin → Site to Admin → Platform → Site.
+- Not checked in a running app: only read from code. Microsoft sign-in, Workday and school Canvas are stated as untested.
