@@ -752,3 +752,19 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **Dismissed warnings.** The old "Settings → Warnings → Show hidden warnings" does not exist; it is now
   "Dismissed warnings" on Settings → Checks and backups.
 - **Left alone.** The GPA and Canvas-sync sections were only renamed, not re-audited line by line.
+
+## Institutions, Administrators, Advisors and Students: restructure plan (2026-12-14)
+
+- **The plan is `docs/org/roles-restructure-plan.md`.** Section 2 lists 40 decisions (D1 to D40), each marked with who
+  made it. Nothing is built yet.
+- **The model:** a Student belongs to one Institution and one Advisor; an Advisor belongs to one Institution; one
+  primary Administrator (plus co-Administrators, who may also advise) runs each Institution; Matt is the Owner. Staff
+  accounts stop being student accounts.
+- **Privacy and Terms wording approved by Matt (D40),** as drafted in section 11 of the plan. Under AGENTS.md rule 2
+  the wording is approved, but the live pages are **not** edited yet: each paragraph goes live in the same deploy as
+  the feature it describes, so the pages never promise something the site doesn't do. Today's live Privacy page still
+  says a student keeps their account as an individual when a license ends. That stays true until the license-end
+  feature (Phase 8) ships with the new wording.
+- **AI is paid by the Institution (D39):** its own paid Gemini key, no fallback to the site's key for its students.
+- **Still open:** advisor notes when a student graduates, Babson's AI provider, and Babson IT's answers on the
+  Workday fields and a Canvas Developer Key (plan section 16).
