@@ -31,3 +31,15 @@ Checks: tsc, eslint and vitest pass (160+ files).
 - Dark mode and the 44px thumb were looked at only in the phone-sized screenshots, not measured in code (the CSS asks
   for 44px). Safari and real touch were not tried.
 - Reduced motion: the intro has no animation at all, so there is nothing to switch off.
+
+## README refresh (branch readme-refresh, 2026-12-14)
+
+README.md only; no code changed. Each section was checked against the code, not the old docs.
+- Menu, Gradebook tabs (Courses, GPA, Degree; Habits now in Journal), Settings page names (`menu.ts`, `gradebook/routes.ts`).
+- Accounts: sign-up is email and password; the sign-in box still takes a username for older accounts (`auth/actions.ts`).
+- Setup is 5 steps (`home/lib/setup-steps.ts`). Pasting grades is gone; screenshots only.
+- Added sections: Course finished and graded, Degree (and plan), Files, The Advisor (sources, human-advisor brief),
+  Email (11 kinds, levels, off by default), For schools, Admin (Home, Organizations, People, Platform), Demo.
+- Env table: added `HOSTED_GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBED_MODEL`, `BACKUP_KEY`,
+  `RESEND_WEBHOOK_SECRET`, `VAPID_*`; moved Admin → Site to Admin → Platform → Site.
+- Not checked in a running app: only read from code. Microsoft sign-in, Workday and school Canvas are stated as untested.

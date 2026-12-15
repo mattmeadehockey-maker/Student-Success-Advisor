@@ -1,28 +1,33 @@
 # Student Success Advisor
 
-A web app that pulls your courses into one place: where each grade stands against your target, what to do next, a calendar of what's due, and what your scores say about how you work.
+A web app that pulls a student's courses into one place: where each grade stands against the target, what to do next, a calendar of what's due, progress toward the degree, and an AI Advisor that answers from the student's own grades and school documents. Schools can also use it for their advising office (see [For schools](#for-schools)).
 
-Runs on your machine. Data lives in a local SQLite file (`data/app.db`). You sign in with a username and password (see [Accounts](#accounts)).
+The live site is at **studentsuccessadvisor.com**; the logo reads "Student Success ADVISOR". You can also run it on your own machine: data lives in a local SQLite file (`data/app.db`). You sign in with your email and a password (see [Accounts](#accounts)).
 
 ## Site map
 
-The menu has six pages, then Settings. Pages that show a semester carry it in the address (`?semester=<id>`, or `?scope=all` on Insights), and the semester picker at the top changes it.
+The menu has Advisor, Gradebook, Calendar, Journal and Files, then Settings, Notifications and Demo. Admins also get Admin, and advisors at a school get the advisor view. Pages that show a semester carry it in the address (`?semester=<id>`), and the semester picker at the top changes it.
 
 **Past semesters can be filled in by hand** (Gradebook → Courses → Earlier semesters). Each past course has **Edit grade, credits, note** (what you type counts for GPA in place of the transcript's value), **Track assignments and scores** (makes it a normal course you can add assignments to under its Assignments tab; the final grade still comes from the transcript), and **Remove** if you added it yourself. **Add a past course** at the bottom adds a course the transcript lacks, in an existing or new semester. Uploading a newer transcript keeps everything entered by hand.
 
-Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until **Settings → Warnings → Show hidden warnings**.
+Warnings and finding boxes have a **Dismiss** button; dismissed ones stay hidden in that browser until you bring them back under **Dismissed warnings** on **Settings → Checks and backups**.
 
-| Page           | Address                                                                              | What is on it                                                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Advisor**    | `/`                                                                                  | A chat about your grades (Gemini, your own key); Getting started for new accounts. A floating button opens the same chat on every page                                   |
-| **Gradebook**  | `/gradebook`                                                                         | Tabs: **Courses** (GPA cards, semesters with their courses, earlier semesters), **GPA** (`?tab=gpa`: cumulative GPA, honors lines, GPA path), **Habits** (`?tab=habits`) |
-| ↳ a course     | `/courses/<id>`                                                                      | Tabs: **Outlook** (what-if sliders), **Breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                               |
-| **Journal**    | `/journal`                                                                           | Journal entries; the floating button adds one from any page                                                                                                              |
-| **Calendar**   | `/calendar`                                                                          | Month and list views (`?view=list`), events you add, and **Needs review** for Canvas changes                                                                             |
-| **Settings**   | `/settings`                                                                          | Account, **Links & API connectors** (course site, Gemini key, uploads, data checks and backups), Grade scale & GPA, and one screen per course (`/settings/courses/<id>`) |
-| (no menu item) | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/login`, `/signup`, `/healthz` | Syllabus review, transcript history and review, sign-in, sign-up, health check                                                                                           |
+| Page              | Address                                                                                                                                       | What is on it                                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Advisor**       | `/`                                                                                                                                           | The Advisor chat about your grades, degree and school rules; setup and next steps for new accounts. A floating button opens the same chat on every page                   |
+| **Gradebook**     | `/gradebook`                                                                                                                                  | Tabs: **Courses** (GPA cards, semesters with their courses, earlier semesters), **GPA** (`?tab=gpa`), **Degree** (`?tab=degree`: requirements and the plan to graduation) |
+| ↳ a course        | `/courses/<id>`                                                                                                                               | Tabs: **Outlook** (what-if sliders), **Breakdown**, **Assignments** (`?tab=breakdown`, `?tab=assignments`)                                                                |
+| **Calendar**      | `/calendar`                                                                                                                                   | Month and list views (`?view=list`), events you add, and **Needs review** for course-site changes                                                                         |
+| **Journal**       | `/journal`                                                                                                                                    | Journal entries (the floating button adds one from any page) and your habits                                                                                              |
+| **Files**         | `/files`                                                                                                                                      | Syllabi, transcripts, the degree report and school documents (see [Files](#files))                                                                                        |
+| **Settings**      | `/settings`                                                                                                                                   | Overview, You, School site, Syllabi and transcript, Grades and GPA, Alerts and sharing, Privacy, Your own AI key, Checks and backups, and one screen per course           |
+| **Notifications** | `/notifications`                                                                                                                              | What the site told you, with a badge for unread ones                                                                                                                      |
+| **Demo**          | `/preview`                                                                                                                                    | A sample student or a brand-new account, with made-up data (see [Demo](#demo))                                                                                            |
+| **Admin**         | `/admin`                                                                                                                                      | Admins only (see [Admin](#admin))                                                                                                                                         |
+| **Advisor view**  | `/advisor`                                                                                                                                    | Advisors at a school whose advisor view is on (see [For schools](#for-schools))                                                                                           |
+| (no menu item)    | `/syllabus/<id>`, `/transcript`, `/transcript/<id>`, `/library/<id>`, `/login`, `/signup`, `/join/<school>`, `/welcome`, `/pilot`, `/healthz` | Syllabus review, transcript history and review, a library document, sign-in, sign-up, a school's join page, the public welcome and pilot pages, health check              |
 
-Old addresses (`/courses`, `/progress`, `/planner/*`, `/plan`, `/settings/plan`, `/insights/*`, `/data`, the old Statistics links) redirect to their new pages; the list is in `next.config.ts`.
+Old addresses (`/courses`, `/progress`, `/planner/*`, `/plan`, `/insights/*`, `/data`, the Habits tab) redirect to their new pages; the list is in `next.config.ts`.
 
 **Names.** Every label, heading, message and code identifier uses the words in [docs/glossary.md](docs/glossary.md) (course, semester, score, grade, category, kind of work…). Its second table maps the old page and section names to the new ones.
 
@@ -37,7 +42,7 @@ npm run db:seed     # loads a demo student with 4 made-up courses, to look aroun
 npm run dev         # http://localhost:3000
 ```
 
-When you're ready for your own courses, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then create your account at http://localhost:3000/signup and add courses by uploading a syllabus (Settings → Syllabi) or linking Canvas courses (Settings → Canvas). You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
+When you're ready for your own courses, run `npm run db:fresh`. It deletes the demo data and leaves an empty dashboard with your computer's time zone (and your daily cap, if you changed it). Then create your account at http://localhost:3000/signup. The quick setup (see [Getting started](#getting-started-a-new-account)) walks you through adding courses. You can skip the demo entirely by running `db:fresh` instead of `db:seed`.
 
 The database is created and migrated automatically the first time the app or a script opens it.
 
@@ -86,20 +91,23 @@ Tests sit next to the code they cover (`grade-chart.tsx` → its tests in the sa
 
 Put these in `.env.local` (never committed). All are optional; each turns on the feature it is used for.
 
-| Variable                                            | Used for                                                                                                                                                                                                                                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_PATH`                                     | SQLite file location. Default `data/app.db`.                                                                                                                                                                                                                                         |
-| `GEMINI_API_KEY`                                    | Optional. A Gemini key for the first account only, until it saves one in **Settings → Links & API connectors**; other accounts never use it.                                                                                                                                         |
-| `GEMINI_DOC_MODEL` | Model for reading syllabi and transcripts. Default `gemini-3.6-flash`; `GEMINI_DOC_FALLBACK_MODEL` (default `gemini-2.5-flash`) is tried when it keeps failing. |
-| `GEMINI_MODEL`                                      | Model used for everyone's Advisor chat, PDF reading and study steps. Default `gemini-3.5-flash-lite`.                                                                                                                                                                                |
-| `ALLOW_SIGNUPS`                                     | Who may create an account once the first one exists, until an admin picks on **Admin → Site** (which then wins). Unset = invite code needed (see [Accounts](#accounts)); `open`/`true` = anyone; `closed`/`false` = nobody.                                                          |
-| `RESEND_API_KEY`                                    | Secret. Sends the confirm-your-email and reset-your-password emails through [Resend](https://resend.com). Without it, development prints the emails (with their links) to the server console and production sends nothing.                                                           |
-| `EMAIL_FROM`                                        | Who emails come from, e.g. `Student Success Advisor <no-reply@yourdomain.com>`. The domain must be verified in Resend. Default: Resend's test sender, which only delivers to your own Resend account's address.                                                                      |
-| `APP_URL`                                           | The site's public address, used for the links in emails (never the request's Host header). Default `http://localhost:3000`.                                                                                                                                                          |
-| `REDIRECT_FROM_HOSTS`                               | Comma-separated hosts (e.g. `ssadvisor.fly.dev,www.studentsuccessadvisor.com`) whose visitors are sent to `APP_URL`, same path. Unset = no redirect. Never applies to `/healthz`.                                                                                                    |
-| `TRUST_PROXY`                                       | Lets the per-address sign-in and sign-up limits tell visitors apart behind a proxy: `fly` on Fly.io (uses Fly's `Fly-Client-IP`), or `true` for exactly one proxy that appends to `X-Forwarded-For`. Never set it when the app is reachable directly: anyone could fake the headers. |
-| `APP_ENCRYPTION_KEY`                                | Optional. Any string of 16+ characters used to encrypt the Canvas links and tokens saved in the database. Without it, a random key is created once in `data/secret.key`.                                                                                                             |
-| `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL` | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → Canvas**; after that they are ignored and can be deleted.                                                                                                                |
+| Variable                                                 | Used for                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_PATH`                                          | SQLite file location. Default `data/app.db`.                                                                                                                                                                                                                                                                                                                        |
+| `GEMINI_API_KEY`                                         | Optional. A Gemini key for the first account only, until it saves one in **Settings → Your own AI key**; other accounts never use it.                                                                                                                                                                                                                               |
+| `GEMINI_DOC_MODEL`                                       | Model for reading syllabi and transcripts. Default `gemini-3.6-flash`; `GEMINI_DOC_FALLBACK_MODEL` (default `gemini-2.5-flash`) is tried when it keeps failing.                                                                                                                                                                                                     |
+| `GEMINI_MODEL`                                           | Model for study steps and other short wording. Default `gemini-3.5-flash-lite`. `GEMINI_CHAT_MODEL` sets the Advisor chat model (default `gemini-3.6-flash`); `GEMINI_EMBED_MODEL` (default `gemini-embedding-001`) is used to search documents by meaning.                                                                                                         |
+| `HOSTED_GEMINI_API_KEY`                                  | Secret. The site's own Gemini key, used for accounts that have no key of their own. Each account gets 20 hosted chats a day and 5 document readings a week, and the whole site is capped each month (`HOSTED_GEMINI_MONTHLY_CAP`, default 3000). An admin can also choose the site key on **Admin → Platform → Site**.                                              |
+| `ALLOW_SIGNUPS`                                          | Who may create an account once the first one exists, until an admin picks on **Admin → Platform → Site** (which then wins). Unset = invite code needed (see [Accounts](#accounts)); `open`/`true` = anyone; `closed`/`false` = nobody.                                                                                                                              |
+| `RESEND_API_KEY`                                         | Secret. Sends every email (confirm your email, reset your password, and the [Email](#email) system) through [Resend](https://resend.com). Without it, development prints the emails (with their links) to the server console and production sends nothing. `RESEND_WEBHOOK_SECRET` signs Resend's delivery reports (bounces, complaints) to `/api/webhooks/resend`. |
+| `EMAIL_FROM`                                             | Who emails come from, e.g. `Student Success Advisor <no-reply@yourdomain.com>`. The domain must be verified in Resend. Default: Resend's test sender, which only delivers to your own Resend account's address.                                                                                                                                                     |
+| `APP_URL`                                                | The site's public address, used for the links in emails (never the request's Host header). Default `http://localhost:3000`.                                                                                                                                                                                                                                         |
+| `REDIRECT_FROM_HOSTS`                                    | Comma-separated hosts (e.g. `ssadvisor.fly.dev,www.studentsuccessadvisor.com`) whose visitors are sent to `APP_URL`, same path. Unset = no redirect. Never applies to `/healthz`.                                                                                                                                                                                   |
+| `TRUST_PROXY`                                            | Lets the per-address sign-in and sign-up limits tell visitors apart behind a proxy: `fly` on Fly.io (uses Fly's `Fly-Client-IP`), or `true` for exactly one proxy that appends to `X-Forwarded-For`. Never set it when the app is reachable directly: anyone could fake the headers.                                                                                |
+| `APP_ENCRYPTION_KEY`                                     | Optional. Any string of 16+ characters used to encrypt the saved course-site links, tokens and AI keys in the database. Without it, a random key is created once in `data/secret.key`.                                                                                                                                                                              |
+| `BACKUP_KEY`                                             | Secret. Encrypts the nightly off-site backup (database copy and syllabus PDFs) pushed to S3-compatible storage. Keep it somewhere that survives the server, or the copies can't be opened. See [docs/running-the-site.md](docs/running-the-site.md).                                                                                                                |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Turn on phone (web push) alerts. Without them the Phone alerts card stays off.                                                                                                                                                                                                                                                                                      |
+| `CANVAS_BASE_URL`, `CANVAS_TOKEN`, `CANVAS_ICS_URL`      | Old way to connect Canvas. Still honoured for the first account until it saves a connection in **Settings → School site**; after that they are ignored and can be deleted.                                                                                                                                                                                          |
 
 Restart `npm run dev` after changing `.env.local`. Keys are read only on the server; the Settings page shows whether each one is set, never its value.
 
@@ -120,7 +128,7 @@ Every number the analysis uses lives in [src/shared/config.ts](src/shared/config
 
 Input limits, security settings (sign-in throttling, password cost, sessions) and chart padding are kept next to the code they protect, not in the config. The colour and size tokens (`--chart-sm/md/lg`, the light and dark palettes) are in `src/app/globals.css`. The light/dark switch is in the page header; the choice is saved in the browser (`localStorage.theme`); with none saved the app follows the device.
 
-**Canvas is connected in the app, not in `.env.local`:** open **Settings → Canvas**, paste the links below and press **Save and sync**. Each account keeps its own connection. The calendar feed link and the token are stored encrypted (AES-256-GCM, key outside the database) and are never shown again or logged; the page shows only the Canvas host and whether each piece is saved. Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach.
+**The course site is connected in the app, not in `.env.local`:** open **Settings → School site**, pick your site (Canvas, Moodle, Blackboard, Brightspace, or a Google, Outlook or Apple calendar), paste the link and press **Save**. Each account keeps its own connection. The calendar feed link and the token are stored encrypted (AES-256-GCM, key outside the database) and are never shown again or logged; the page shows only the Canvas host and whether each piece is saved. Use the token, the calendar feed, or both. With both, the token is used and the feed covers any linked course the token can't reach. A student covered by a school may find the site already chosen (see [For schools](#for-schools)).
 
 ### Getting a Canvas API token
 
@@ -128,7 +136,7 @@ Input limits, security settings (sign-in throttling, password cost, sessions) an
 2. In Canvas, click **Account** (your profile picture) → **Settings**.
 3. Under **Approved Integrations**, click **+ New Access Token**. Enter a purpose ("student dashboard") and, if you like, an expiry date, then **Generate Token**.
 4. Copy the token right away; Canvas shows it only once.
-5. In the app, go to **Settings → Canvas**, paste the address and the token, and press **Save and sync**.
+5. In the app, go to **Settings → School site**, paste the token into **Canvas key** and the address into **Your Canvas web address**, and press **Save**.
 
 The token can do anything you can do in Canvas, so treat it like a password. This app only reads (courses, assignment groups, assignments and your submissions). Delete it from the same Settings page to revoke it. Some schools turn off student tokens; if there's no **New Access Token** button, use the calendar feed.
 
@@ -136,43 +144,47 @@ The token can do anything you can do in Canvas, so treat it like a password. Thi
 
 1. In Canvas, open **Calendar** (left menu).
 2. In the right-hand sidebar, click **Calendar Feed**, then copy the link shown (it ends in `.ics`).
-3. In the app, go to **Settings → Canvas**, paste it into **Calendar feed link** (it looks like `https://school.instructure.com/feeds/calendars/user_abc123.ics`) and press **Save and sync**. That alone is enough; the Canvas address is worked out from it.
+3. In the app, go to **Settings → School site**, paste it into **Paste the link here** (it looks like `https://school.instructure.com/feeds/calendars/user_abc123.ics`) and press **Save**. That alone is enough; the Canvas address is worked out from it.
 
 The link contains a private key that lets anyone read your calendar, so keep it secret. The app never shows or logs it. Only `https://` links to a public Canvas site are accepted (not localhost or private network addresses). The feed only has titles and due dates: no points, scores or categories.
 
 ### Getting a Gemini API key (free)
 
 1. Sign in at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) with a Google account and choose **Create API key**. No card is needed.
-2. In the app, go to **Settings → Links & API connectors**, paste it into **Gemini API key** and press **Save key**. It is checked with Google first (a wrong key is refused), then stored encrypted and never shown again. Each account uses its own key, so each person uses their own free-tier quota. Without a key, PDF reading is off and the plan uses built-in wording and study-step templates.
+2. In the app, go to **Settings → Your own AI key**, paste it into **Gemini API key** and press **Save key**. It is checked with Google first (a wrong key is refused), then stored encrypted and never shown again. Each account uses its own key, so each person uses their own free-tier quota.
+
+A key is optional. Without one, an account uses the site's included AI (see `HOSTED_GEMINI_API_KEY` above) within a daily and weekly allowance. A student covered by a school may be using the school's AI key instead, within a monthly allowance; a key of the student's own removes the allowance. The Your own AI key page says which one is in use.
 
 Reading one syllabus is a single request, well inside the free tier.
 
 ## Accounts
 
-Sign up at `/signup` with a username, an email address and a password (8 characters or more). Signing in needs the username and password.
+Sign up at `/signup` with an email address and a password (8 characters or more). Sign in with the same email and password. A username is made from the email and shown in **Settings → You**; older accounts may still sign in with their username, so the sign-in box takes either. A person at a school can also sign in with Microsoft (see [For schools](#for-schools)).
 
 - **Confirm your email.** Every account after the first gets an email with a link (it works once, for 24 hours). Until it is clicked, the account sees only a "check your email" page, which can send the link again (once a minute) or fix a mistyped address. The link opens a page with a **Confirm my email** button, so email scanners that open links can't use it up. Sign-ups never confirmed are removed after 7 days, freeing the username and address. Accounts that existed before this was added count as confirmed.
 - **First account keeps your data and runs the site.** When no account exists yet, the first sign-up takes over the existing student (courses, grades, settings), needs no code or email confirmation, and is an **admin**. Every later account starts empty.
-- **Admin page.** Admins get an **Admin** item in the menu: **Users** lists every account (confirmed or not, sign-up date, last active, courses) with actions to resend the confirmation email, mark it confirmed, email a reset link, make a one-time password, turn the account off or on, make or remove an admin, and delete the account with its data. **Site** has the sign-up switch, invites, counts, whether email is set up, the latest backup and a log of what admins did. `npm run admin -- grant <username>` (or `revoke`, `list`) is the way in if no admin can sign in.
-- **Who can sign up.** Chosen on **Admin → Site**: open (anyone with the link), invite only, or closed. Until an admin picks, `ALLOW_SIGNUPS` decides (`open`/`true` = anyone, `closed`/`false` = nobody, unset = invite code). Make a code with `npm run invite -- create "Sam"` (it works once, for 7 days, or `--days 30`); the code is shown only then, so copy it and send it privately. Friends type it on the Create account page. `npm run invite -- list` shows who has been invited and what became of each, and `npm run invite -- revoke <id>` deletes one that is unused. Only a hash of each code is stored.
-- **Per-address limits.** One address gets 20 wrong sign-in passwords per 15 minutes and 10 sign-up attempts per hour, on top of the per-username lock. Counted in memory, so they reset when the server restarts. They need `TRUST_PROXY=true` behind a proxy; without it, every visitor shares one address, which is fine on your own machine but not for a shared host.
+- **Admin page.** Admins get an **Admin** item in the menu (see [Admin](#admin)). `npm run admin -- grant <username>` (or `revoke`, `list`) is the way in if no admin can sign in.
+- **Who can sign up.** Chosen on **Admin → Platform → Site**: open (anyone with the link), invite only, or closed. Until an admin picks, `ALLOW_SIGNUPS` decides (`open`/`true` = anyone, `closed`/`false` = nobody, unset = invite code). Make a code with `npm run invite -- create "Sam"` (it works once, for 7 days, or `--days 30`); the code is shown only then, so copy it and send it privately. Friends type it on the Create account page. `npm run invite -- list` shows who has been invited and what became of each, and `npm run invite -- revoke <id>` deletes one that is unused. Only a hash of each code is stored. Students can also invite a classmate from **Settings → Alerts and sharing**. A school's students join through the school's own page (see [For schools](#for-schools)).
+- **Per-address limits.** One address gets 20 wrong sign-in passwords per 15 minutes and 10 sign-up attempts per hour, on top of the per-account lock. Counted in memory, so they reset when the server restarts. They need `TRUST_PROXY=true` behind a proxy; without it, every visitor shares one address, which is fine on your own machine but not for a shared host.
 - **Stays signed in.** After signing in, a cookie (`ssa_session`, httpOnly) keeps you signed in. Its lifetime is renewed on every visit, up to the 400-day maximum browsers allow, and the session itself never expires on the server. **Settings → You → Sign out** ends it.
-- **Change password / sign out everywhere / delete account.** Password and sign-out are in **Settings → You**; deleting the account is in **Settings → Privacy**. Changing the password needs the current one and signs out every other browser. **Sign out everywhere** ends all of the account's sessions. **Delete my account and data** needs the password and a tick-box, then removes the account, its courses, grades, syllabi (including the PDFs) and saved keys. It cannot be undone.
-- **Forgot password.** **Forgot password or username?** on the sign-in page emails a reset link (it works once, for 1 hour; the email also names the username). The page answers the same whether or not the address has an account. Setting the new password signs out every browser. As a fallback, an admin can make a one-time password on the Admin page, or run `npm run account:reset -- <username>` on the server.
-- **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for a username lock sign-in for it for 15 minutes.
+- **Change password / sign out everywhere / delete account.** Password and sign-out are in **Settings → You**; deleting the account is in **Settings → Privacy**. Changing the password needs the current one and signs out every other browser. **Sign out everywhere** ends all of the account's sessions. **Delete my account and data** needs the password and a tick-box, then removes the account, its courses, grades, syllabi (including the PDFs) and saved keys. It cannot be undone. **Settings → Privacy** also shows what the Advisor can read and has a data download.
+- **Forgot password.** **Forgot your password?** on the sign-in page emails a reset link (it works once, for 1 hour). The page answers the same whether or not the address has an account. Setting the new password signs out every browser. As a fallback, an admin can make a one-time password on the Admin page, or run `npm run account:reset -- <username>` on the server.
+- **Passwords** are stored as salted scrypt hashes; session tokens are stored as SHA-256 hashes, so the database never holds a usable password or token. Five wrong passwords for an account lock sign-in for it for 15 minutes.
 - **Hosting:** [docs/deploy.md](docs/deploy.md) is the step-by-step guide for setting up one copy on Fly.io (setup, backups, restore), and [docs/running-the-site.md](docs/running-the-site.md) is the day-to-day guide (shipping updates, email, your own domain, the Admin page, handling abuse).
 - **Security headers:** production builds send a Content-Security-Policy, HSTS and the usual frame, referrer and content-type headers. Run the app behind https; configure your host or proxy not to log request bodies.
 - **Plain HTTP:** the cookie is marked `secure` only in production builds. If you serve `next start` over plain http on another machine, browsers will drop it; use https or localhost.
 
 ## Getting started (a new account)
 
-A new account opens on Advisor with a **Getting started** card of three steps, each a link to where it is done:
+A new account opens a quick setup of 5 steps. Every step after the first can be skipped, it remembers where you stopped, and a **Finish setup** bar on the Advisor page takes you back to it.
 
-1. **Confirm your time zone** (Settings → You). New accounts start on New York time; the picker can use your device's zone in one click. It decides what "today" is and which day each due time lands on, and changing it rebuilds your daily plan.
-2. **Connect your course site** (Settings → Links & API connectors): paste your calendar feed link.
-3. **Upload your first syllabus** (same page; it asks you to add your free Gemini API key first).
+1. **About you:** your name, school and time zone. New accounts start on New York time; it decides what "today" is and which day each due time lands on.
+2. **School site:** pick your course site and paste its calendar link (Canvas, Moodle, Blackboard, Brightspace, or a Google, Outlook or Apple calendar). If your school has already told us it uses Canvas, you are not asked which site.
+3. **Courses:** the courses found from the link are listed to confirm, or you add them by hand.
+4. **Your grades** (the screen is called "Your current grades"): upload screenshots of your course site's Grades page, one course at a time (several screenshots per course are fine). Gemini reads the rows and you check every score before it counts. No course-site key is needed. Pasting grades as text is gone; screenshots are the one way in.
+5. **Teach your Advisor:** drop syllabi, your transcript and handbooks or policies. The Advisor answers from them.
 
-The card goes away once all three are done, or sooner with **Hide this**. Accounts that existed before this feature start with it hidden. The demo-data commands below are for trying the app on your own computer; a hosted copy never needs them.
+Reading PDFs and screenshots needs AI: the site's included AI, a key from your school, or your own key (see [Getting a Gemini API key](#getting-a-gemini-api-key-free)). If a classmate invited you, the setup can start from their course list. The demo commands in [Setup](#setup) are for trying the app on your own computer; a hosted copy never needs them.
 
 ## GPA and grade scale
 
@@ -180,7 +192,7 @@ The top of the Gradebook's Courses tab shows two GPAs, both **as of today** from
 
 - GPA is credit-weighted: the sum of (graded credits x GPA points) divided by the total credits, rounded to hundredths, which is how Babson College describes it.
 - **Graded credits** are a whole number from 1 to 12 set per course in Settings (the course's row). The box is greyed out when the course's target is **Pass / Fail**, and pass/fail courses are not counted. Courses with no credits set or no grade yet are listed as "Not counted" under the figure.
-- **Settings → Grade scale & GPA** holds one table: each letter, the lowest percent that earns it and its GPA points. It starts as Babson's undergraduate scale (A 4.00, A- 3.67, B+ 3.33, B 3.00, B- 2.67, C+ 2.33, C 2.00, C- 1.67, D+ 1.33, D 1.00, D- 0.67, F 0.00; the percent cutoffs are the 93/90/87/83/80/77/73/70/67/63/60 this app has always used, because Babson's catalog gives points but no percentages). "Use Babson defaults" refills the table; Save keeps your changes.
+- **Settings → Grades and GPA** holds one table: each letter, the lowest percent that earns it and its GPA points. It starts as Babson's undergraduate scale (A 4.00, A- 3.67, B+ 3.33, B 3.00, B- 2.67, C+ 2.33, C 2.00, C- 1.67, D+ 1.33, D 1.00, D- 0.67, F 0.00; the percent cutoffs are the 93/90/87/83/80/77/73/70/67/63/60 this app has always used, because Babson's catalog gives points but no percentages). "Use Babson defaults" refills the table; Save keeps your changes.
 - A course whose syllabus gave its own cutoffs keeps them; your table supplies the cutoffs for every other course and the points for all of them. A letter that isn't in your table counts as nothing (an "A+" counts as "A" if you have no A+ row).
 - Old semesters use the grade the entered assignments work out to today, not a transcript grade, so enter or correct final grades there if you want the cumulative figure to match your transcript.
 
@@ -194,13 +206,70 @@ The **Courses** page shows your GPA and then lists courses under semesters ("Fal
 - Courses made some other way (Canvas, a syllabus uploaded from Settings without choosing one) are filed under a semester named after the course's term, or "Fall 2026"-style from its start date, creating it if needed.
 - Semesters can't be deleted yet; an empty one is harmless.
 
+## Course finished and graded
+
+On a course's **Assignments** tab, **Is this course finished and graded?** lets you mark it completed and type the teacher's final mark. The app compares that mark with the grade your entered scores work out to, and the course card then shows the teacher's mark instead of the calculated one.
+
+## Degree
+
+**Gradebook → Degree** shows every degree requirement as done, in progress or still needed, with the courses, transfer credit and credit totals.
+
+- **Where it comes from:** upload Workday's "View My Academic Progress" PDF on **Files**. Gemini reads it into requirements (up to 5 readings a day per student). The Advisor's facts about you include a "Degree progress" section.
+- **Plan to graduation:** under the requirements. Pick a graduation term (it starts at the one in your profile, or enough terms for the credits left) and credits per term (16 to start). The AI drafts the courses for each term from your open requirements, the courses already on the report and the school documents it can find; you move, remove or add courses, or ask for another draft (5 drafts a day). Only fall and spring are planned, and the term under way is never planned.
+- **Checks need no AI:** requirements nothing covers, terms below 12 or above 20 credits, credits by graduation, and a course taken or planned twice. A course can fill more than one requirement when the report shows Workday counting it twice.
+
+## Files
+
+**Files** (`/files`) is one place to drop any PDF: a syllabus, your transcript, the degree report, a school policy, a handbook or a list of requirements. The app guesses the type from the PDF's own text (no AI, no cost) and asks you to check it when it is unsure. Syllabi and transcripts go to their usual review; the rest are kept private and become things your Advisor can read. The same page has the grade-screenshot reader (also in setup) and a list of what you have added, with actions on each file. **Settings → Privacy** shows what the Advisor can read and how to remove it.
+
+## The Advisor
+
+The Advisor (the home page, and the button on every page) answers in chat from your own grades, courses, journal, calendar, degree progress and files. It also answers school-rule questions (add/drop, pass/fail, withdrawing, requirements) from the documents it can search: the PDFs you added on Files, and the school library an admin keeps (documents for your school plus the ones that apply to every school). Answers from documents show a **Sources** line with citations. Admins can see the questions it found nothing for (**Admin → Platform → Library**).
+
+- **Talk to a human advisor.** On high-stakes moves (dropping below full-time, withdrawing, changing a major or concentration, probation, graduation risk, aid, visa or eligibility), the Advisor suggests seeing a person and shows a card. The card drafts a short brief from that chat and your facts, in your voice and with no name or contact details. You edit it, copy it and open your school's booking page. The app sends nothing to the advisor. Booking pages are set per school (**Admin → Organizations →** a school **→ Booking and dates**, or the booking pages for other schools on **Admin → Organizations**); Babson's Advisor Link is built in.
+- In the demo, the Advisor shows sample answers worked out from the made-up grades.
+- Each chat uses AI, so the limits in [Getting a Gemini API key](#getting-a-gemini-api-key-free) apply.
+
+## Email
+
+The site can send 11 kinds of email besides the sign-up and password ones: Deadline heads-up, Grade changed, Weekly recap, Syllabus ready to review, Welcome, Finish setting up, What changed while you were away, New semester, Semester recap, Product news (broadcasts), and Canvas connection problem. The code is in `src/features/email`; `kinds.ts` lists them with their rules.
+
+- **Off until an admin turns it on.** The engine starts **off**. On **Admin → Platform → Email** an admin moves it to **dry run** (decides and logs, sends nothing), **admins only**, or **live**. Resend (`RESEND_API_KEY`) must be set before anything is sent.
+- **Student levels:** each student picks **Normal** (up to two emails a week, only when there is something to say), **Light** (the weekly recap and big deadlines, at most one a week), **Minimal** (a recap every two weeks) or **Off** (account emails only) under **Settings → Alerts and sharing → Email**. They can also switch groups of emails on or off, and every email links to the settings to change this.
+- Emails about classes pause between terms. Admins can change each kind's limits, preview them, send a broadcast, and see a log on the same page.
+
+## For schools
+
+A school (an advising office) can run the app for its students and advisors. The school version is built, and schools can ask for a pilot at `/pilot`. These parts have **not been tested with a real school yet: Microsoft sign-in, Workday, and a school's own Canvas connection.** They are written to the providers' documents and covered by unit tests only.
+
+- **Adding a school:** an admin adds it under **Admin → Organizations**. Each school has tabs: Overview, Students, Advisors, Connections, Booking and dates, Documents and License. The Overview has a checklist (seats and email domains, sign-in tested, advisors added, data agreement signed, live).
+- **Join page and invites:** each school has a join page, `/join/<school>`, with the school's name, Microsoft sign-in when it is set up, and a field for an invite code. The Students tab makes student invite codes. Students who join are counted as seats and get the school's answers in setup (for example, they are not asked which course site it uses).
+- **Per-school settings:** a **seat limit** and **email domains** (a Microsoft sign-in is accepted only for those domains); **Microsoft sign-in** (Microsoft Entra ID); a **Canvas** connection; a **Workday** progress report (read only); and a **school AI key**, used for the school's students within a monthly allowance after their own key and before the site's. Each saved connection is encrypted and has a test; the school's IT contact can enter them through a private setup link (`/school-setup/<token>`, good for 14 days, no account needed) that can change connection settings and nothing else.
+- **The advisor view** (`/advisor`, in the menu for advisors): a short summary and alerts per student (a course below the student's own goal, 3 or more missing assignments, a course that fell 5 or more points, someone who stopped using the app) and an office roll-up. It shows students of the advisor's own school only, and only while the school's advisor view is on (it stays off until the data agreement is signed) and the license has not ended. Roll-up groups smaller than 3 are not shown. **Advisors can never see** chat conversations, journal entries, notes or file contents. Students can see what their school's office can see, on their Settings page.
+- **When a license ends:** its students become individual students again and keep their own data, the advisor view turns off, and the join page stops working.
+
+## Admin
+
+Admins see **Admin** in the menu. Its tabs:
+
+- **Home:** the numbers that matter, such as where sign-ups came from.
+- **Organizations:** schools and who can sign up on their own (see [For schools](#for-schools)).
+- **People:** every account, with what they used and how they found the site, and actions to resend the confirmation email, mark it confirmed, email a reset link, make a one-time password, turn the account off or on, make or remove an admin, and delete the account with its data.
+- **Platform:** **Library** (school documents the Advisor reads, and questions it found nothing for), **Email** (the engine, email types, broadcasts, log), **Feedback**, **Costs** and **Site** (the sign-up switch, invites, server and monitoring, and student safety and demo settings).
+
+## Demo
+
+**Demo** (`/preview` in the menu) and the demo link on the welcome page (`/demo`) open made-up data, kept apart from any real account: a **sample student** with four courses (weighted and points-based grading, drop-lowest rules, missing and excused items, extra credit and one rule the engine can't model) or a **brand-new account** with the first-time setup. A bar at the top says it is a demo and has one button back (**Back to sign in** for a visitor, **Leave the demo** for a signed-in student). Visitor demos are read-only and last a day. The Advisor gives sample answers, and Settings pages that need a real account show a short explanation. The old tour and 4-step intro are gone.
+
+The seed is built relative to today: the term always started 14 weeks ago, so you're in week 15 with finals about two weeks out. They show one course at risk, one to watch, and two on track.
+
 ## Settings
 
-Settings is a list; each row opens its own screen: **Account** (username, email, time zone, sign out), **Syllabi** (upload, with a choice of semester for a new course), **Transcript** (your Workday transcript, for the full college history), **Canvas** (connection, sync, linking), **Grade scale & GPA**, and one row per course (target grade, term start). How healthy the Canvas sync is, the gradebook audit and backups are on the **Data** page.
+Settings is a list; each row opens its own screen: **Overview**, **You** (name, school, email, time zone, password, sign out), **School site** (your course site's link, sync and linking courses), **Syllabi and transcript** (upload, with a choice of semester for a new course), **Grades and GPA**, **Alerts and sharing** (what to be told about, phone alerts, email, a calendar feed, sharing grades, inviting a classmate), **Privacy** (what the Advisor can read, a data download and deleting your account), **Your own AI key**, **Checks and backups** (sync health, the gradebook audit, dismissed warnings, backups), and one screen per course (target grade, credits, term start).
 
 ## Syllabus upload
 
-**Courses → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Links & API connectors** (pick the semester there), or **Update syllabus** on a course page (opens that page with the course chosen).
+**Courses → open a semester → Upload a syllabus** (new courses go into that semester), or **Settings → Syllabi and transcript** (pick the semester there), or drop it on **Files**, or **Update syllabus** on a course page (opens that page with the course chosen).
 
 1. Pick "New course" or an existing course, drag the PDF onto the box (or click it to browse; 10 MB max) and click **Upload and read**. The PDF is sent to Google's Gemini API and saved locally in `data/uploads/<your student id>/`, where only your account can read it.
 2. Gemini returns the course details, grading categories and weights, drop-lowest counts, letter scale, assignments with due dates, key dates (breaks, deadlines) and any grading rules the calculator can't model. Each item carries a short quote from the syllabus so you can check it.
@@ -209,11 +278,11 @@ Settings is a list; each row opens its own screen: **Account** (username, email,
    - Assignments without a time are due at 11:59 PM in your time zone. In a weighted course, assignments without stated points are scored out of 100.
    - Problems that block importing are listed at the bottom (for example a missing course code, or a points-based course with assignments lacking points), along with softer warnings (weights not adding to 100, assignments with no date or category).
    - For an existing course, categories with the same name are updated, and assignments, key dates and rules the course already has are marked "Already in course" and skipped. Nothing is deleted.
-4. Uploads that are read but not imported stay listed in the Gradebook and in Settings → Links & API connectors. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
+4. Uploads that are read but not imported stay listed in the Gradebook and in Settings → Syllabi and transcript. If reading fails, the review page shows why, with **Read again** and **Discard upload**.
 
 ## Canvas sync
 
-**Settings → Canvas** shows when each source last synced, any error, and a **Sync now** button; **Data → Canvas sync** shows the same health at a glance. The app also syncs on its own when you open it and the last sync is more than 6 hours old.
+**Settings → School site** shows when each source last synced, any error, and a **Check for updates** button; **Settings → Checks and backups** shows the same health at a glance. The app also syncs on its own when you open it and the last sync is more than 6 hours old.
 
 1. The first sync lists your Canvas courses under **Canvas courses**. Nothing is imported yet.
 2. For each one, choose a course of yours to link it to (a match by course code is preselected), **Create a new course from Canvas**, or **Ignore**. Saving a link syncs that course right away.
@@ -232,10 +301,6 @@ The course page compares the app's calculated grade with Canvas's own current sc
 
 With only the calendar feed, sync adds assignments and keeps due dates current. Courses seen in the feed appear under Canvas courses by their bracketed label, for example `CHEM-201-01`.
 
-## Demo data
-
-The seed is built relative to today: the term always started 14 weeks ago, so you're in week 15 with finals about two weeks out. The four courses cover weighted and points-based grading, drop-lowest rules, missing/excused/submitted items, extra credit, and one grading rule the engine can't model. They show one course at risk, one to watch, and two on track.
-
 ## Project layout
 
 Code is grouped by feature. A page in `src/app` is a thin shell that puts a feature's sections in `<Suspense>`; the feature folder owns the components, data reads and pure logic behind it. `src/shared` is what more than one feature uses.
@@ -243,16 +308,22 @@ Code is grouped by feature. A page in `src/app` is a thin shell that puts a feat
 ```
 src/app/                  Pages and routes (App Router). (app)/ needs a signed-in account, (auth)/ is sign-in and sign-up
 src/features/
-  chat/                   Advisor: the grade chat, its fact sheet and the pop-up
-  home/                   Getting started, profile, course standing maths
+  chat/                   Advisor: the grade chat, its fact sheet, document search and the pop-up
+  advising/               The brief for a human advisor
+  home/                   Setup, profile, course standing maths
   courses/                The Courses tab and a course's page: GPA cards, semesters, grade chart, syllabus reading and import
-  gradebook/              The Gradebook's tabs (Courses, GPA, Habits)
-  insights/               Statistics maths the Advisor and Habits use: drivers, lost points, trajectory; transcript history maths
-  journal/                Journal page, quick add, journal analysis
+  gradebook/              The Gradebook's tabs (Courses, GPA, Degree)
+  insights/               Statistics maths the Advisor uses: drivers, lost points, trajectory; transcript history maths
+  habits/, journal/       Journal page, quick add, journal analysis and habits
   planner/                The Calendar: timeline, events you add, busy-week load and hour estimates
-  progress/               The GPA and Habits tabs and the GPA path maths
-  data/                   Data checks (on Links & API connectors): gradebook audit, backups; canvas/ is the Canvas client, sync and review,
-                          transcript/ the Workday transcript reader
+  progress/               The GPA tab and the GPA path maths
+  files/                  The Files page: kinds of document, reading and listing
+  email/                  The email engine: kinds, levels, rules, broadcasts, tracking
+  notifications/          Notifications page and phone alerts
+  admin/, school-setup/   Admin screens and the school IT setup page
+  demo/, feedback/        Demo helpers and the feedback form
+  data/                   Data checks (on Checks and backups): gradebook audit, backups; canvas/ is the Canvas client, sync and review,
+                          transcript/ the transcript reader, degree/ the degree report reader and the plan to graduation
   <feature>/components/   UI       <feature>/data/   server-only reads       <feature>/lib/   pure logic, unit-tested
 src/shared/
   config.ts               Every analysis threshold (see Config reference)
@@ -265,7 +336,9 @@ src/shared/
   semester/, semesters/   The semester picker and the semester list
   app-shell/              Menu, page header, loading and empty states
   components/, ui/        Shared components (stat box, chart frame, section header) and shadcn/ui
-  gemini/, integrations/, secrets/, settings/, theme/, lib/
+  school/                 Schools: seats, join, advisor view, connections, Microsoft sign-in, Workday
+  knowledge/              The Advisor's document search: school library, passages, sources
+  email/, gemini/, integrations/, secrets/, settings/, theme/, lib/
 drizzle/                  SQL migrations
 docs/                     glossary.md, deploy.md and the specs
 ```

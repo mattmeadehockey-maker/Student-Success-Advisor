@@ -715,3 +715,16 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - The Advisor suggests a human advisor only on high-stakes moves (dropping below full-time, withdrawing, changing a major or concentration, probation, graduation risk, aid/visa/eligibility). It adds `[[do:advisor|topic]]`, which shows a card instead of a one-tap action; `runAction` refuses it.
 - The card drafts a brief with Gemini from that conversation and the student's fact sheet, in the student's voice, with no name or contact details. The student edits it, copies it and opens their school's booking page. The app sends nothing; how a brief might reach the advisor directly (private link or email) is still undecided.
 - Booking pages are data (`school_settings`, Admin → Library), matched to the profile school. Babson's Advisor Link (https://advising.babson.edu) is seeded by migration 0067.
+
+## README refresh (2026-12-14)
+
+- **Demo.** The request said to describe the new 4-step demo. Master no longer has it: commit 250bf61 removed
+  `demo-guide.tsx` and `intro.ts` ("tour removed"). The README describes the demo as the code does today (sample student
+  or new account, one bar with a way back) and says the tour and 4-step intro are gone.
+- **Username sign-in.** Not fully gone: sign-up is email only, but the sign-in box accepts an email or a username for
+  older accounts. The README says exactly that.
+- **Setup step names.** The README uses the request's names for steps 4 and 5; the code's labels are "Your grades" and
+  "Your files" (screens "Your current grades" and "Teach your Advisor").
+- **Dismissed warnings.** The old "Settings → Warnings → Show hidden warnings" does not exist; it is now
+  "Dismissed warnings" on Settings → Checks and backups.
+- **Left alone.** The GPA and Canvas-sync sections were only renamed, not re-audited line by line.
