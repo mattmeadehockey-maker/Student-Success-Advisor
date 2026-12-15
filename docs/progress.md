@@ -2,7 +2,7 @@
 
 ## Docs refresh (branch docs-refresh, 2026-12-14)
 
-Wording and docs only, apart from two small labels. Facts were read from the code, not from the old docs. Not pushed, not deployed.
+Wording and docs only, apart from two small labels. Facts were read from the code, not from the old docs. Merged into master and pushed; not deployed.
 
 **What changed**
 
