@@ -21,8 +21,8 @@ export const metadata: Metadata = { title: "Journal" };
 /**
  * Journal: short dated notes about the semester (a busy week, a trip, being sick). Quick add at the top (inline, so it
  * works on a phone), then every entry with filters by tag, course and how it affected you, and edit / delete. Entries
- * are stored exactly as before; the floating button still adds them from any page. My habits (saved from the
- * suggestions on the Habits tab) sit at the top, apart from the entries and their statistics.
+ * are stored exactly as before; the floating button still adds them from any page. The Habits tab here (Journal → Habits)
+ * holds the suggested habits and My habits, apart from the entries and their statistics.
  */
 export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (

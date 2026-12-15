@@ -10,7 +10,7 @@ Wording and docs only, apart from two small labels. Facts were read from the cod
 - **Terms page:** same school and license wording; "runs on your own Gemini key" replaced by the real key order. Minimum age left at 18.
 - **Overview, hosting guides, to-do list:** live site is studentsuccessadvisor.com, AI is Gemini, new code locations, a "For schools" section in the overview and a short one in `running-the-site.md`. Stale items removed (GitHub remote, calendar feed "not deployed", custom domain steps) and old "Settings, Account" paths fixed to the real pages (for example Settings → Alerts and sharing).
 - **Fact sheet:** `docs/growth/how-it-works.md` updated with the school features, the grade screenshots and the Degree tab.
-- **Labels:** the Journal page's note about "the Habits tab"; the username field on Account and Admin (see `docs/decisions.md`).
+- **Labels:** the Journal page's note about "the Habits tab" now says Journal → Habits. Usernames are still used to sign in (email or username), and the Account page already says so, so that field was left as it is.
 
 **Decisions for you**
 
