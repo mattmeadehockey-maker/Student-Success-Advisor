@@ -12,6 +12,8 @@ Wording and docs only, apart from two small labels. Facts were read from the cod
 - **Fact sheet:** `docs/growth/how-it-works.md` updated with the school features, the grade screenshots and the Degree tab.
 - **Labels:** the Journal page's note about "the Habits tab" now says Journal → Habits. Usernames are still used to sign in (email or username), and the Account page already says so, so that field was left as it is.
 
+**Checks:** tsc, eslint (0 errors; one old unused-import warning in `school-forms.tsx`) and vitest (1779 tests) pass after each phase. `/privacy` and `/terms` were read in the browser at 900px wide in light and dark mode (dark by the app's `dark` class); both read correctly. Phone width not checked.
+
 **Decisions for you**
 
 1. **Minimum age.** Terms say 18 (`MINIMUM_AGE` in `src/app/terms/page.tsx`). Say if you want 13+ for dual-enrolment students; that needs more care in Terms and Privacy.
