@@ -12,8 +12,9 @@ export default function PrivacyPage() {
       <article className="mx-auto max-w-2xl space-y-5 rounded-md border bg-card p-6 text-sm leading-relaxed shadow-sm">
         <h1 className="font-heading text-2xl font-semibold">Privacy</h1>
         <p>
-          Student Success Advisor is a small study tool run by one student for friends and classmates. It is not
-          affiliated with any school. Here is what it keeps and why.
+          Student Success Advisor is a small study tool run by one student for friends and classmates. It is not run by
+          or affiliated with any school. Some schools license it for their students, and those students&apos; accounts
+          are covered by &ldquo;If your school covers your account&rdquo; below. Here is what it keeps and why.
         </p>
 
         <section className="space-y-2">
@@ -76,25 +77,30 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-lg font-semibold">How it is used</h2>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              Your email is used only to confirm your address, to send password-reset links you ask for and, if you turn
-              it on, your weekly summary.
+              Your email address is used to confirm your account, to send password-reset links you ask for and, as set
+              out under &ldquo;Email&rdquo; below, study emails you can turn down or off.
             </li>
             <li>
               Your course site is read with your own calendar link (and, for Canvas, your own token), only to bring your
               courses, due dates and grades in.
             </li>
             <li>
-              Syllabi and transcripts you upload are sent to Google&apos;s Gemini, using your own free API key or, if
-              you haven&apos;t added one, the AI this site provides, to read out grading rules and dates.{" "}
+              Syllabi, transcripts and degree reports you upload are sent to Google&apos;s Gemini to read out grading
+              rules, dates, courses and requirements. Transcript and degree-report PDFs are not kept; what was read from
+              them (your courses and grades, your requirements) is. Syllabi and other files you upload are kept.{" "}
               <GoogleDataNote /> Skip the upload if you&apos;re not comfortable with that (you can enter a transcript by
               hand). We don&apos;t sell or share your data with anyone else.
+            </li>
+            <li>
+              The AI is Google Gemini. It uses your own key if you add one, otherwise your school&apos;s key if your
+              school supplied one (with a monthly limit per student), otherwise the site&apos;s own key.
             </li>
             <li>
               When you ask the Advisor a question, this site first searches your own syllabus text, to-dos, dates,
               grades, earlier chats and (unless you turn it off in Settings) journal notes, plus any school documents
               the site owner has added. Only the passages that match, with your question and your grades, are sent to
-              Gemini (with your key, or the site&apos;s own) to write the answer. The search happens on this server and
-              the search index is deleted with your account.
+              Gemini (with your key, your school&apos;s or the site&apos;s own) to write the answer. The search happens
+              on this server and the search index is deleted with your account.
             </li>
             <li>
               Feedback, ideas and one-question surveys you send are shown to the site owner without your name, and are
@@ -102,6 +108,70 @@ export default function PrivacyPage() {
               The site also keeps day-level counts (how many students used it, how many errors), never who or what.
             </li>
             <li>{RATING_NOTICE}</li>
+          </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">Email</h2>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              Account emails (confirming your address, resetting your password) always come. Depending on your settings
+              you may also get short study emails: deadline heads-ups, grade changes, a weekly recap, setup and syllabus
+              reminders, a welcome, check-ins after time away or at the start and end of a term, a semester recap,
+              product news, and a notice if your Canvas connection breaks.
+            </li>
+            <li>
+              Choose how often (Normal, Light, Minimal or Off) and which kinds in <b>Settings → Alerts → Email</b>.
+              Every study email has Email settings, Fewer emails and Unsubscribe links, and your mail app&apos;s own
+              Unsubscribe button works too. Account emails still come if you unsubscribe from the rest.
+            </li>
+            <li>
+              <b>What we track:</b> links in these emails go through this site, which notes whether and when you first
+              clicked. We also note whether you used the site within 3 days after an email. The site owner sees counts
+              per kind of email. If you ignore three emails in a row, we send you fewer. We use no tracking pixel to see
+              whether you opened an email. A mail scanner can register a click that wasn&apos;t you. A bounce or a spam
+              complaint puts your address on a do-not-send list.
+            </li>
+          </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">If your school covers your account</h2>
+          <p>
+            You are covered by a school only if you signed up with that school&apos;s invite code or Microsoft school
+            sign-in, or the site owner moved your account into it (you get a notification if so).
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              <b>What the school&apos;s advisors can see,</b> once the school&apos;s advisor view is switched on: your
+              name, your course codes with current letter grade and percent, how many assignments are missing, a few
+              alerts, and how recently you used the app. The alerts are a course below your own goal, 3 or more missing
+              assignments, a course that fell 5 or more points, and having stopped using the app. They also see office
+              totals, and groups under 3 students are hidden.
+            </li>
+            <li>
+              <b>What they can never see:</b> your Advisor chats, your journal, your notes, your files or your syllabi.
+            </li>
+            <li>You can see this on Settings → Privacy, and you can delete your account at any time.</li>
+            <li>
+              <b>When a school&apos;s license ends,</b> its advisors lose access straight away. You become an individual
+              user and keep your account and your own data. The school&apos;s AI key stops being used for you, and the
+              school&apos;s Microsoft sign-in stops working; use &ldquo;Forgot password&rdquo; on the sign-in page to
+              set a password.
+            </li>
+            <li>
+              <b>Microsoft school sign-in:</b> if your school uses it, we receive your name, your email and an ID for
+              you in the school&apos;s directory (we ask for sign-in, profile and email only). We store them to make or
+              link your account. We do not store a Microsoft password.
+            </li>
+            <li>
+              <b>Canvas:</b> the school can only fill in its Canvas address for you. Your grades still come through your
+              own Canvas link or token.
+            </li>
+            <li>
+              <b>Workday:</b> a school can save the settings for a read-only Workday report. Nothing reads
+              students&apos; Workday records today. If that changes, this page will say what is read and kept.
+            </li>
           </ul>
         </section>
 

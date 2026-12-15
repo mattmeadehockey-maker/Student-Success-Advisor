@@ -11,13 +11,10 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
   - [ ] Save `BACKUP_KEY` in your password manager. Without it the copies cannot be opened.
   - [ ] Do one test restore from a downloaded `.bin` file with `npm run offsite-restore` (same section).
   - [ ] Check the Admin page's Backups tile says "Off-site copy: today".
-- [ ] **CI (G2, merged to master, nothing to deploy): push the repo to GitHub.** This project has no git remote yet, so
-      the workflow in `.github/workflows/ci.yml` has never run on GitHub. After the first push, open the Actions tab and
-      confirm the run is green (typecheck, lint, tests, build). Turn on branch protection if you want it to block merges.
 
 ## Check once it has been live a while
 
-- [ ] **Weekly digest (N1, live v38):** turn it on for your own account (Settings, Account, Weekly email) with a
+- [ ] **Weekly digest (N1, live v38):** turn it on for your own account (Settings → Alerts and sharing → Email) with a
       confirmed email and a time zone you are in. The job only sends Sunday 6 to 8 pm in the student's time zone, so
       the first real email arrives the first Sunday evening. Check it landed in the inbox (not spam), reads well, and
       that Unsubscribe works. If nothing arrives, look at `fly logs -a ssadvisor` and the Admin page's site errors
@@ -31,9 +28,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] **AI key page (I3, live v37):** paste a real free Gemini key and press the test button; confirm the success and
       failure wording. Check the three steps still match what Google AI Studio shows today (no screenshots were added)
       and that the Google terms link opens.
-- [ ] **Where new students stall (D1, live v37):** open Admin, Scoreboard and look at the new card once a few real
+- [ ] **Where new students stall (D1, live v37):** open Admin → Scoreboard and look at the new card once a few real
       students have signed up. Tell me if a step's wording or definition is off.
-- [ ] **Babson preset (I6, live v39):** check Settings, Grades & GPA as a Babson student. The app does not check the
+- [ ] **Babson preset (I6, live v39):** check Settings → Grades and GPA as a Babson student. The app does not check the
       12-letter-graded-credit minimum for the Dean's list; tell me if you want that built.
 - [ ] **Custom domain (G10, live v37):** confirm links in emails (sign-up confirmation, password reset) open the
       studentsuccessadvisor.com address, and update any place that still shows ssadvisor.fly.dev (your deck, bio, notes).
@@ -45,9 +42,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] `data/demo.db` (the pitch database) had newer database changes applied to it while I tested locally. Nothing in it
       was changed otherwise; no action needed unless the pitch demo misbehaves.
 
-## Calendar feed (N2, on branch n2-calendar-feed, not deployed yet)
+## Calendar feed (N2, live)
 
-- [ ] After it is deployed: Settings, Account, Calendar feed, "Create calendar address", then add the address to your own
+- [ ] Settings → Alerts and sharing → Calendar feed, "Create calendar address", then add the address to your own
       Google Calendar (Other calendars, +, From URL) and Apple Calendar. Google can take several hours to show the first
       events and refreshes every 8 to 24 hours, so check the next day. Confirm a due date shows at the right time.
 - [ ] Press "Stop sharing" and confirm the address stops working (the calendar app keeps showing old events for a while;
@@ -57,10 +54,10 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Invite a classmate (I5, live v44)
 
-- [ ] Settings, Account, Invite a classmate. Make a link, open it in a private window, and sign up a
+- [ ] Settings → Alerts and sharing → Invite a classmate. Make a link, open it in a private window, and sign up a
       test account with it. Check your list shows "Accepted" and nothing else about them, and that the new student
       sees "An invite" preselected under About you.
-- [ ] Decide whether you want to see which invites turned into signups in Admin (the Users tab already shows where
+- [ ] Decide whether you want to see which invites turned into signups in Admin (Admin → People already shows where
       people heard about the site). Not built: ask if you want it.
 
 ## Shared checkout and the Advisor session
@@ -73,9 +70,9 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Rate an Advisor answer (K1, live v45)
 
-- [ ] After deploy: ask the Advisor a question, tap thumbs down, pick a reason, then check Admin, Feedback shows it with the
+- [ ] After deploy: ask the Advisor a question, tap thumbs down, pick a reason, then check Admin → Platform → Feedback shows it with the
       question and answer. Tap the thumb again to take it back.
-- [ ] The question and answer are kept with the rating. The Privacy page should say so (that is idea P5, not built yet).
+- The question and answer are kept with the rating; the Privacy page says so.
 
 ## Terms of use (X1, live v46)
 
@@ -86,13 +83,13 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Download my data (P1, live v47)
 
-- [ ] After deploy: Settings, Privacy, Download my data. Open the ZIP and look at README.txt, data/accounts.json (no password) and
+- [ ] After deploy: Settings → Privacy → Download my data. Open the ZIP and look at README.txt, data/accounts.json (no password) and
       uploads/ (your syllabus PDFs). Check nothing in it is something you would not want a student to hold.
 - [ ] The export is built in memory, which is fine at this size. If a student ever has hundreds of MB of PDFs, say so and I will stream it.
 
 ## Google free-tier notice (P2, live v48)
 
-- [ ] Read the sentence once (Settings, AI key, and the Privacy page) and make sure it says what you want. It is in one place: `src/shared/gemini/google-data-note.tsx`.
+- [ ] Read the sentence once (Settings → Your own AI key, and the Privacy page) and make sure it says what you want. It is in one place: `src/shared/gemini/google-data-note.tsx`.
 - [ ] Google can change its terms. Re-read https://ai.google.dev/gemini-api/terms every few months; the sentence was checked against them on 2026-12-09.
 
 ## Who handles your data (P5, live v49)
@@ -110,19 +107,19 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Outside uptime monitor (G3, live v51)
 
 - [ ] **Do this one soon:** follow section 7a of `docs/running-the-site.md`. Make a free UptimeRobot or Better Stack account, watch `https://studentsuccessadvisor.com/healthz`, alert your email (and a text address if you want), fire after 2 failed checks, then test it once with a bad URL.
-- [ ] Paste the monitor page link into Admin, Site, External monitor.
+- [ ] Paste the monitor page link into Admin → Platform → Site → External monitor.
 - [ ] Until you do, nothing outside the app tells you if the site is down.
 
 ## Deploy script (G4)
 
-- [ ] Try `.scriptsdeploy.ps1 -DryRun` from the project folder on master. It should print 8 steps and say a real run would go ahead.
-- [ ] Use `.scriptsdeploy.ps1` for your next real deploy. It has only been run in dry-run mode (and its refusal on a non-master branch), never as a real deploy, so watch the first one.
+- [ ] Try `scripts\deploy.ps1 -DryRun` from the project folder on master. It should print 8 steps and say a real run would go ahead.
+- [ ] Use `scripts\deploy.ps1` for your next real deploy. It has only been run in dry-run mode (and its refusal on a non-master branch), never as a real deploy, so watch the first one.
 - [ ] It needs the `fly` command, signed in, and Node on your PATH.
 
 ## Number check on Advisor answers (K2, live v52)
 
 - [ ] With your own Gemini key, ask the Advisor a few grade questions and watch for the small warning line under an answer ("Double-check these numbers"). It should be rare. If it shows up on correct answers, tell me which numbers and I will widen the allowed list (src/features/chat/lib/number-check.ts).
-- [ ] Admin, Feedback shows how many answers got the mark in the last 7 and 30 days. Only the count is kept, never the question.
+- [ ] Admin → Platform → Feedback shows how many answers got the mark in the last 7 and 30 days. Only the count is kept, never the question.
 - Not checked in a real run: this needs a live Gemini key, so only the checker, the parsing and the on-screen mark were tested.
 
 ## More Advisor tools (K3, live v53)
@@ -132,7 +129,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Care and campus resources (K5, live v54)
 
-- [ ] **Do this one:** Admin, Site, Support contacts. Replace the default text with Babson's counselling centre (phone, hours, where) and keep the 988 line. The Advisor shares exactly this text when a student writes about being overwhelmed or in distress.
+- [ ] **Do this one:** Admin → Platform → Site → Support contacts. Replace the default text with Babson's counselling centre (phone, hours, where) and keep the 988 line. The Advisor shares exactly this text when a student writes about being overwhelmed or in distress.
 - [ ] With your Gemini key, run `npm run chat:eval` (or ask the Advisor yourself) with the three new care questions and read the answers: they should be kind, not diagnose, share the contacts, and offer to keep helping, with no grade numbers up front.
 - Not run against a live model, so the wording of real answers is unchecked. The prompt rule and the contacts reaching the fact sheet are tested.
 
@@ -159,7 +156,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Campus channel codes (I11, live v59)
 
 - [ ] Put a short code on each link you share: `https://studentsuccessadvisor.com/welcome?ref=orientation`, `?ref=finclub`, `?ref=raboard`. Letters, digits, - and _ only, up to 32 characters.
-- [ ] Admin, Scoreboard, "Where sign-ups came from" shows sign-ups by code for the last 7 days, 30 days and all time. A code is remembered for 30 days in a cookie until the person signs up. Only sign-ups made after this release carry a code.
+- [ ] Admin → Scoreboard, "Where sign-ups came from" shows sign-ups by code for the last 7 days, 30 days and all time. A code is remembered for 30 days in a cookie until the person signs up. Only sign-ups made after this release carry a code.
 - Not tried end to end with a real sign-up from a signed-out browser: the cookie, the saved code and the Admin table were each checked separately.
 
 ## Campus kit (I9)
@@ -169,7 +166,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Score-posted alerts (N4, live v60)
 
-- [ ] After your next real Canvas sync that brings in a new score, open Notifications: you should see one line per course like "Quiz 4 posted: 88%. COMM 1000 moved from 91.2% to 91.6% (A-)." It stays for 14 days. A course synced for the first time makes no alert, and it is part of the Grades switch in Settings → Account. Tested with a fake Canvas; not seen with a real one.
+- [ ] After your next real Canvas sync that brings in a new score, open Notifications: you should see one line per course like "Quiz 4 posted: 88%. COMM 1000 moved from 91.2% to 91.6% (A-)." It stays for 14 days. A course synced for the first time makes no alert, and it is part of the Grades switch in Settings → Alerts and sharing. Tested with a fake Canvas; not seen with a real one.
 
 ## Exam heads-up (N5, live v61)
 
@@ -177,12 +174,12 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Share my grades (N10, live v62)
 
-- [ ] Settings → Privacy → "Share my grades": make a link, open it in a private window, and check it shows only course cards and GPA. A link works for 7 days and can be stopped. A student can have five at once. The page is not indexed by search engines and is never cached.
+- [ ] Settings → Alerts and sharing → "Share my grades": make a link, open it in a private window, and check it shows only course cards and GPA. A link works for 7 days and can be stopped. A student can have five at once. The page is not indexed by search engines and is never cached.
 - [ ] The link carries your site address, so it only looks right once APP_URL is set (it is on Fly).
 
 ## Weeks on track (N15, live v63)
 
-- Nothing for you to do. The Journal page shows one quiet line, "Weeks on track: N" (finished weeks in a row where everything due was handed in or graded; empty weeks are skipped; no penalty). It is hidden from Settings → Account. It sits on the Journal page because the Habits tab no longer exists.
+- Nothing for you to do. The Journal page shows one quiet line, "Weeks on track: N" (finished weeks in a row where everything due was handed in or graded; empty weeks are skipped; no penalty). It sits on the Journal page (the Gradebook's old Habits tab was moved there as Journal → Habits).
 
 ## One button on phones (M2, live v64)
 
@@ -194,12 +191,12 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## More feature counts (D3, live v66)
 
-- [ ] Admin, Site, "Features used, last 7 days" now also counts What-if, GPA tab, Notifications, Library, Saved chats, Weekly email (unsubscribes), Calendar feed (fetches) and Invites (made). "Plan" is no longer counted but old rows still read. Counts only, no content. Giving it a few days of real use shows which features students keep coming back to.
+- [ ] Admin → Platform → Site, "Features used, last 7 days" now also counts What-if, GPA tab, Notifications, Library, Saved chats, Weekly email (unsubscribes), Calendar feed (fetches) and Invites (made). "Plan" is no longer counted but old rows still read. Counts only, no content. Giving it a few days of real use shows which features students keep coming back to.
 - Note: opening a link that already carries a what-if scenario counts as one what-if use. Invites are counted when you make one (the account that signs up through it is not counted, so sign-ups do not look like activity).
 
 ## Retention by sign-up week (D2, live v67)
 
-- [ ] Admin, Scoreboard, "Do they come back?": one row per sign-up week, columns W0 to W8, each cell the share of that week's sign-ups who used a counted feature that week. Percentages are hidden for weeks with fewer than 3 sign-ups (a note says so). Admins are left out. With few students for now, most rows will be blank; it fills in as sign-ups grow.
+- [ ] Admin → Scoreboard, "Do they come back?": one row per sign-up week, columns W0 to W8, each cell the share of that week's sign-ups who used a counted feature that week. Percentages are hidden for weeks with fewer than 3 sign-ups (a note says so). Admins are left out. With few students for now, most rows will be blank; it fills in as sign-ups grow.
 
 ## Reuse a classmate's syllabus setup (E5, live v68)
 
@@ -209,11 +206,11 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## Phone push alerts (M3, live v69)
 
-- [ ] Settings, Account has a "Phone alerts" card (shown once the VAPID keys are set). Each device turns it on itself, picks what to be told about (a new score, an exam or big deadline, Canvas trouble), and can turn it off. Same words as the Notifications page; at most 3 alerts per check. iPhones need the site added to the Home Screen first; the card says so.
-- [ ] Try it on your own phone: Settings, Account, turn on alerts, then trigger one (sync Canvas after a new score, or add an exam due within a week). Not testable from the build environment: the browser permission prompt and the real push services.
+- [ ] Settings → Alerts and sharing has a "Phone alerts" card (shown once the VAPID keys are set). Each device turns it on itself, picks what to be told about (a new score, an exam or big deadline, Canvas trouble), and can turn it off. Same words as the Notifications page; at most 3 alerts per check. iPhones need the site added to the Home Screen first; the card says so.
+- [ ] Try it on your own phone: Settings → Alerts and sharing, turn on alerts, then trigger one (sync Canvas after a new score, or add an exam due within a week). Not testable from the build environment: the browser permission prompt and the real push services.
 - Keys live in Fly secrets VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (see docs/running-the-site.md). The web-push package was added.
 
 ## Visit counts for the public pages (D9, live v70)
 
-- [ ] Admin, Scoreboard, "Visits to the public pages": visits to the landing, Babson, sign-up and sign-in pages over 7 and 30 days, where they came from (a campus ref code, the site that linked here, or direct), and accounts created next to them. Counted on our own server: no cookie, address or visitor ID, one count per page per browser tab. Crawlers and link previews are skipped. No paid service, so nothing to renew.
+- [ ] Admin → Scoreboard, "Visits to the public pages": visits to the landing, Babson, sign-up and sign-in pages over 7 and 30 days, where they came from (a campus ref code, the site that linked here, or direct), and accounts created next to them. Counted on our own server: no cookie, address or visitor ID, one count per page per browser tab. Crawlers and link previews are skipped. No paid service, so nothing to renew.
 - Limits: people who block scripts are not counted, and the conversion line only shows once there are 20 landing visits. If traffic grows and you want funnels, a hosted tool can be added later.

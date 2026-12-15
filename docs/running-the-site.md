@@ -116,7 +116,7 @@ fly ssh console -u node -C "npm run admin -- grant <username>"
 
 - **Fly:** `fly dashboard` opens billing and metrics. One `shared-cpu-1x` 1 GB machine plus a 1 GB volume is a few dollars a month. Don't add machines: the app must run on exactly one (see [deploy.md](deploy.md)).
 - **Resend:** the free plan's 3,000 emails a month (100 a day) is plenty for sign-ups and resets.
-- **Claude:** each person uses their own API key, so syllabus reading costs you nothing.
+- **Gemini (the AI):** a student's own free Google key costs you nothing. Students without one use the site's key (`HOSTED_GEMINI_API_KEY`), limited to 20 Advisor questions a day and 5 PDF reads a week each, and 3,000 uses a month across the site by default. A school can supply its own key, with a monthly allowance per student.
 - **Disk:** `fly ssh console -u node -C "df -h /app/data"`. If it gets full, grow it with `fly volumes extend <volume-id> --size 3`.
 
 ## 7a. An outside monitor (so you hear when the site is down)
@@ -142,6 +142,18 @@ Either is enough. Neither free plan checks every minute; 3 to 5 minutes is fine 
 6. Test it: briefly point the monitor at `https://studentsuccessadvisor.com/healthz-test` (a 404), confirm the alert email arrives, then set it back.
 
 **Also worth doing:** the monitor only sees the app from outside. The Admin → Site health tiles still cover what the monitor can't (backups, email, sync errors).
+
+## 7b. For schools
+
+Admin → Organizations is where a school is set up. Nothing changes for anyone until an admin makes a school invite and turns an advisor view on.
+
+1. **Make the school,** then a one-use invite code (students who sign up with it are covered by the school), and set its seat limit and email domains.
+2. **Advisors:** name the accounts that are advisors. They see `/advisor` only while the school's advisor view is on and its license has not ended.
+3. **Turn the advisor view on** only after the data agreement with the school is signed (the switch asks you to confirm). Students see what advisors can see on Settings → Privacy.
+4. **Connections** (optional): Microsoft sign-in, the school's Canvas address, a Workday report, and a school Gemini key with a monthly cap per student. None has been tried against a real school yet. The school's IT contact can enter these through a private setup link.
+5. **Ending a license** turns the school's students back into individuals, who keep their data.
+
+More: `docs/org/README.md`. The Privacy and Terms pages describe this to students; never change them without Matt's approved draft.
 
 ## 8. Quick reference
 

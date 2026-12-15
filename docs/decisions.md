@@ -663,6 +663,7 @@ them copy the course site's Grades page and paste it, so they type nothing.
   rows. Fine for the volume. If bots ever do this, lower the number or add a global cap.
 
 ## Screenshot-first "Your current grades" (branch grade-screenshots, Dec 2026)
+
 - **Setup is 5 steps** (About you, School site, Courses, **Your grades**, Your files). `SETUP_DONE` is 6. Migration 0064 moves
   accounts that finished the old setup (stored 5) to 6 so they don't get a "Finish setup" bar. Old step 4 lands on the new
   grades step.
@@ -673,6 +674,7 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - Not run against real Gemini; verify once live with a real screenshot.
 
 ## Screenshots v2: every row, several pictures, visible progress (branch grade-shots-v2, Dec 2026)
+
 - **Why:** the first live try found only a couple of rows. The reader returned loose text that the paste parser dropped lines from,
   one screenshot shows only part of Canvas's long Grades page, and the wait had no feedback.
 - **Structured reader:** Gemini returns `{rows:[{name, score, outOf, excused}]}`; `rowsToText` turns it into the tab-separated shape
@@ -685,11 +687,13 @@ them copy the course site's Grades page and paste it, so they type nothing.
   the panel shows, plus a "Paste from clipboard" button. Big pictures are shrunk in the browser first (`prepareImage`).
 
 ## Paste option removed (Dec 2026)
+
 - The "Paste your grades" tile and text box are gone from the grades panel: screenshots are the one way in (several per course).
   The paste reader (`parseGradesPaste`, `planPaste`, `previewPastedGrades`, `applyPastedGrades`) stays, since the screenshot reader
   feeds it. Consequence: no way in when no Gemini key is set, and the demo can't try it (pictures are refused there).
 
 ## Degree progress and plan to graduation (branches degree-progress, degree-planner, Dec 2026)
+
 - **Degree progress (live):** the student uploads Workday's "View My Academic Progress" PDF on Files; Gemini reads it into
   requirements (`features/data/degree`). Checked against a real Babson report: 30 requirements, every course, transfer credit
   (grade "TR") and totals read exactly. Gradebook → Degree shows it; the Advisor's fact sheet gets a "Degree progress" section.
@@ -715,3 +719,16 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - The Advisor suggests a human advisor only on high-stakes moves (dropping below full-time, withdrawing, changing a major or concentration, probation, graduation risk, aid/visa/eligibility). It adds `[[do:advisor|topic]]`, which shows a card instead of a one-tap action; `runAction` refuses it.
 - The card drafts a brief with Gemini from that conversation and the student's fact sheet, in the student's voice, with no name or contact details. The student edits it, copies it and opens their school's booking page. The app sends nothing; how a brief might reach the advisor directly (private link or email) is still undecided.
 - Booking pages are data (`school_settings`, Admin → Library), matched to the profile school. Babson's Advisor Link (https://advising.babson.edu) is seeded by migration 0067.
+
+## Docs refresh: Privacy, Terms, project docs (2026-12-14)
+
+- **Privacy and Terms.** Wording on school access and email tracking was drafted, shown to Matt and approved before it went in. Everything else in them came from the code.
+- **Transcript PDFs "not kept".** True for the PDF only: the courses and grades read from it are stored. Privacy says both. Degree-report PDFs behave the same way (no file is saved by their upload path).
+- **Workday.** No code outside tests reads a student's Workday record, so Privacy says nothing does today, and that this page will change if it does.
+- **Resend tracking.** The code adds no open-tracking pixel and records only a first click per email (`/e/<id>`) and a return visit within 3 days. Resend's own dashboard setting could not be checked from the code; listed as an open decision in `docs/progress.md`.
+- **Minimum age left at 18.** Listed in `docs/progress.md` as Matt's decision.
+- **Usernames.** Sign-in still takes an email or a username (`findAccountByLogin`), and the Account page already says so, so the field was left alone: it is not unused. Admin's People search already reads "Name, username, email...".
+- **Journal "Habits tab" wording.** The only text was a code comment that read as if Habits lived elsewhere. Journal does have a Habits tab (`?tab=habits`); the comment now says so. The Gradebook's old Habits tab redirects to GPA.
+- **Calendar feed and custom domain.** Both are live; removed as "not deployed" from the docs. The `custom-domain` branch (1 commit) and `claude/advisor-premium-phase2` (the Stripe premium work, 1 commit) are unmerged; I did not delete them.
+- **README.md** was not touched here: its refresh is on the `readme-refresh` branch.
+- **Overview section order.** "For schools" became section 7 and "Where to read more" section 8.

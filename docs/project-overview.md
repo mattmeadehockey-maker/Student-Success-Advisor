@@ -1,28 +1,27 @@
 # Student Success Advisor: project overview
 
-> **Note (Dec 2026):** PDFs (syllabi, transcripts) are now read by Google Gemini with each student's own free key, and the plan features also run on Gemini; mentions of Claude/Anthropic below describe earlier decisions. Paths such as `src/lib/...` predate the move to `src/features` and `src/shared`.
+> **Updated 2026-12-14.** The AI is Google Gemini everywhere (chat, PDF reading, degree plan). Each student can add their own free key; otherwise the site's key, or a school's key, is used.
 
-Snapshot written 2026-12-06. For day-to-day operating steps see `running-the-site.md` and `deploy.md`; this page is the map.
+Snapshot first written 2026-12-06, refreshed 2026-12-14. For day-to-day operating steps see `running-the-site.md` and `deploy.md`; this page is the map.
 
 ## 1. What it is
 
 A web app where a student uploads syllabi, links Canvas, and gets grade math, a calendar, GPA, statistics and a plan
-of what to do next. Built so friends can use it too: each account has its own classes, Canvas link and Claude key.
+of what to do next. Built so friends can use it too: each account has its own classes and Canvas link, and can add its own Gemini key. Schools can also use it for their advising office (section 7).
 
 ## 2. Where things stand
 
-| Item          | State                                                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live site     | https://ssadvisor.fly.dev (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB)                                                                                        |
-| Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                                    |
-| Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                                |
-| Custom domain | studentsuccessadvisor.com: DNS and Fly certs done, and it now loads on campus. Switch-over is rebased onto master on branch `g10-custom-domain`, **not yet merged or deployed** |
-| Branch rule   | `master` = what is live (`main` is only git's default branch). Deploy only with `scripts/deploy.ps1`. `statistics-and-plan` and `site-reorg` are already merged into master     |
-| Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                              |
+| Item          | State                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live site     | https://studentsuccessadvisor.com (Fly app `ssadvisor`, region ewr, one always-on machine, 1 GB). `ssadvisor.fly.dev` and `www.` redirect to it                             |
+| Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                                |
+| Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                            |
+| Custom domain | Done: studentsuccessadvisor.com is live (since 2026-12-09), with `APP_URL` and `REDIRECT_FROM_HOSTS` set in `fly.toml`                                                      |
+| Branch rule   | `master` = what is live (`main` is only git's default branch). Deploy only with `scripts/deploy.ps1`. `statistics-and-plan` and `site-reorg` are already merged into master |
+| Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                          |
 
 ### Open items
 
-- Merge and deploy `custom-domain` once the domain loads on campus Wi-Fi (steps in section 6).
 - Statistics/Plan questions never answered: scorecard-to-outcome link (needs a schema change); a "syllabus weights add up to 100" audit check.
 - Semesters can't be deleted yet. Old semesters show computed grades, not transcript grades.
 - AQM 2000 scale cutoffs other than A=94 are copied from OIM/FIN and unverified.
@@ -30,25 +29,17 @@ of what to do next. Built so friends can use it too: each account has its own cl
 ## 3. How it works
 
 **Stack:** Next.js 16 (App Router, read `node_modules/next/dist/docs/` before changing framework-level code; it
-differs from older versions), React 19, SQLite via better-sqlite3 + Drizzle, Tailwind 4, Recharts, Zod, Claude SDK.
+differs from older versions), React 19, SQLite via better-sqlite3 + Drizzle, Tailwind 4, Recharts, Zod, Google Gemini (called over its web API).
 One SQLite file means exactly one machine; never scale out.
 
 **Code layout** (`src/`):
 
-- `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `healthz`, `privacy`.
-- `features/`: `chat` (Advisor), `home` (getting started, profile, standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA tab), `habits` (the Advisor's daily habit), `insights` (statistics maths), `planner` (Calendar),
-  `journal`, `data`, `admin`.
-- `shared/`: `auth`, `db` (schema, migrations in `drizzle/`, seed), `grades` (grade engine), `gpa`, `stats`,
-  `integrations` (Canvas), `claude` (syllabus reading), `email`, `secrets`, `semesters`, `settings`, `app-shell`.
+- `app/`: routes. `(app)` is the signed-in shell, `(auth)` sign-in/sign-up, `(public)` the welcome, Babson and pilot pages, `healthz`, `privacy`, `terms`, `sso`, `school-setup`, `share`, `feeds`.
+- `features/`: `chat` (Advisor), `home` (setup and standing), `courses` (Courses tab, course pages), `gradebook` (its tabs), `progress` (GPA tab), `data` (Canvas, transcript, degree report and plan), `files`, `habits`, `insights`, `planner` (Calendar), `journal`, `notifications`, `email`, `advising` (human-advisor brief), `school-setup`, `feedback`, `demo`, `admin`.
+- `shared/`: `auth`, `db` (schema; migrations in `drizzle/`), `grades` (grade engine), `gpa`, `stats`, `integrations` (Canvas), `gemini` (the AI client, keys and limits), `knowledge` (what the Advisor searches), `school` (schools, advisor view, sign-in, connections), `email`, `secrets`, `semesters`, `settings`, `usage`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation** (since 2026-12-08, branch `gradebook`): a left sidebar with Advisor (the grade chat at `/`), Gradebook
-(`/gradebook?tab=courses|gpa`; the old `?tab=habits` redirects to GPA; it expands to each course of the selected semester, whose pages stay at
-`/courses/<id>`), Calendar (`/calendar`), Journal, Settings (Overview / Account / Connections / Grade scale & GPA) and
-Admin for admins. Course tabs: Outlook, Breakdown, Assignments. The Plan pages (study plan, semester view) and the
-Insights list were removed; the Advisor chat answers those questions. Old addresses redirect (`next.config.ts`).
-Syllabus upload lives in Settings. Older notes call these pages Home, Today, Courses, Plan, Progress, Insights, Planner,
-Dashboard and Statistics.
+**Navigation** (from `src/shared/app-shell/menu.ts`): Advisor (the grade chat at `/`), Gradebook (`/gradebook?tab=courses|gpa|degree`; it expands to each course of the selected semester, whose pages stay at `/courses/<id>`), Calendar, Journal (entries, and a Habits tab), Files, then Settings (Overview, You, School site, Syllabi and transcript, Grades and GPA, Alerts and sharing, Privacy, Your own AI key, Checks and backups), Notifications and Demo. Admins also get Admin (Home, Organizations, People, Platform); advisors at a school get the advisor view. Course tabs: Outlook, Breakdown, Assignments. Old addresses redirect (`next.config.ts`). Older notes call these pages Home, Today, Courses, Plan, Progress, Insights, Planner, Dashboard and Statistics.
 
 **Core rules**
 
@@ -61,8 +52,8 @@ Dashboard and Statistics.
 
 **Accounts and security**
 
-- Username + email + password. Cookie `ssa_session` (400 days, DB sessions). Unconfirmed users go to /verify-email.
-- Canvas link/token and Claude key are stored per student, encrypted (`APP_ENCRYPTION_KEY` or `data/secret.key`).
+- Sign-up is email + password. The sign-in box still accepts an email or a username, for older accounts. Cookie `ssa_session` (400 days, DB sessions). Unconfirmed users go to /verify-email. Students of a school can also sign in with Microsoft.
+- Canvas link/token and Gemini key are stored per student, encrypted (`APP_ENCRYPTION_KEY` or `data/secret.key`).
 - Uploads in `data/uploads/<studentId>/`. Isolation tests, security headers, upload limits, outbound-address guard
   and per-IP sign-in/sign-up limits are in place.
 - Never create accounts on the real DB from tests; tests use in-memory DBs.
@@ -73,7 +64,7 @@ only, never Instructure branding. Pages may scroll.
 ## 4. Configuration (Fly `[env]` in fly.toml, secrets via `fly secrets set`)
 
 - `ALLOW_SIGNUPS` (open / invite / closed; Admin → Site overrides it), `APP_URL`, `EMAIL_FROM`, `TRUST_PROXY=fly`.
-- Secret: `RESEND_API_KEY`. Optional `APP_ENCRYPTION_KEY`.
+- Secrets: `RESEND_API_KEY`, `HOSTED_GEMINI_API_KEY` (the site's own AI key, used until a student or school adds one), optional `APP_ENCRYPTION_KEY`. The full list is in the README's environment table.
 - Data volume `data` mounted at `/app/data` (database, uploads, backups).
 - Health check: `/healthz`.
 
@@ -96,19 +87,23 @@ fly deploy --ha=false
 
 Then check `/healthz` and sign in.
 
-Switch to the custom domain (it loads on campus Wi-Fi now):
-
-1. Confirm https://studentsuccessadvisor.com loads.
-2. `git merge g10-custom-domain` into master (fast-forward).
-3. Back up, then `fly deploy --ha=false`.
-4. Verify fly.dev answers 307 to the new domain and `/healthz` is OK. The commit sets `APP_URL` and
-   `REDIRECT_FROM_HOSTS` (`src/shared/lib/canonical-host.ts`).
+The custom domain is done: `APP_URL` and `REDIRECT_FROM_HOSTS` are in `fly.toml` (`src/shared/lib/canonical-host.ts` does the redirect).
 
 Make someone an admin: `npm run admin -- grant <username>`. If sign-ups are abused: Admin → Site, set to
 invite or closed (see `running-the-site.md` section 6).
 
-## 7. Where to read more
+## 7. For schools
 
-- `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost.
+One product, two kinds of customer. A student with no school is an individual; a student under a school is covered by it. The platform only advises: it never registers, drops or files anything. Details: `docs/org/README.md`.
+
+- **Schools and invites:** Admin → Organizations makes a school and one-use invite codes that put a student under it.
+- **Advisor view** (`/advisor`): for advisors at a school, once the admin turns it on (after the data agreement is signed). Per student: name, course codes with letter and percent, missing-assignment count, alerts, how recently active. Never chats, journal, notes, files or syllabi. Office totals hide groups under 3 students.
+- **Ending a license** turns the school's students back into individuals; they keep their accounts and data.
+- **School connections:** Microsoft sign-in, the school's Canvas address, a Workday report, and a school Gemini key with a monthly allowance per student. None of these has run against a real school yet, and nothing reads students' Workday records today.
+- Student-facing wording is on `/privacy` and `/terms`; change them only with the owner's approved draft.
+
+## 8. Where to read more
+
+- `running-the-site.md`: shipping, secrets, email, domain, Admin, abuse, cost. `release-checklist.md`: run before a deploy (on the `docs-rule` branch until merged).
 - `deploy.md`: Fly setup, backups and restore, outages.
 - `multi-user-plan.md`, `statistics-spec.md`, `plan-spec.md`, `decisions.md`, `glossary.md`.

@@ -22,11 +22,11 @@ export const PROCESSORS: readonly Processor[] = [
     name: "Resend",
     role: "email",
     receives:
-      "Your email address and the text of the emails the site sends you: the confirmation and password-reset links, and the weekly summary if you turn it on.",
+      "Your email address and the text of the emails the site sends you: the confirmation and password-reset links, and the study emails you have not turned off.",
   },
   {
     name: "Google Gemini",
-    role: "reads your PDFs and writes Advisor answers, with the site's key or your own if you add one",
+    role: "reads your PDFs and writes Advisor answers, with the site's key, your school's, or your own if you add one",
     receives:
       "Your Advisor questions, the grade details and notes needed to answer them, and any PDF you upload. Google's own terms apply to it.",
   },
