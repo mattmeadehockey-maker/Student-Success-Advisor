@@ -12,7 +12,7 @@ import { chatMessages } from "@/shared/db/schema";
 import { createGeminiClient } from "@/shared/gemini/client";
 import { claimAi, geminiConfigured, resolveGemini } from "@/shared/gemini/config";
 import { withAiScope } from "@/shared/gemini/usage-scope";
-import { bookingLinkFor, type BookingLink } from "@/shared/school/booking";
+import { bookingLinkFor, type BookingLink } from "@/shared/institution/booking";
 import { recordUse } from "@/shared/usage/usage";
 import { chatContext } from "@/features/chat/data/context";
 import { buildBrief } from "@/features/chat/lib/brief";

@@ -7,7 +7,7 @@ the requester); nothing is stored or set up automatically, so every step below i
 
 1. **Reply within a day** with the template below. Ask who the advisors are, how many students, and whether they use
    single sign-on.
-2. **Create the school** in Admin > Organizations: name, seat limit (start small, 25 to 50), sign-in method.
+2. **Create the school** in Owner > Institutions: name, seat limit (start small, 25 to 50), sign-in method.
 3. **Join path:** a join link (invite codes) for students, or SSO if their IT has approved it. Personal-address accounts
    do not link to a school, so tell students to use their school email.
 4. **Add the advisors** to the school. Check they can sign in.

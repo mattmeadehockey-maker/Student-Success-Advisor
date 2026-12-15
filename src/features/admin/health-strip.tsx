@@ -37,7 +37,7 @@ export async function HealthStrip({ compact = false }: { compact?: boolean } = {
       <p aria-label="Site health" className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span className={cn("size-2 shrink-0 rounded-full", DOT[worst])} aria-hidden />
         {summaryLine(tiles)}
-        <Link href="/admin/site#health" className="text-primary underline underline-offset-4">
+        <Link href="/owner/site#health" className="text-primary underline underline-offset-4">
           Details
         </Link>
       </p>

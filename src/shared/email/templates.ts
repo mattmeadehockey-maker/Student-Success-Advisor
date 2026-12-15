@@ -165,7 +165,7 @@ export function adminAlertMessage(
       blocks: [
         { t: "heading", text: "Something needs attention" },
         { t: "facts", max: 5, items: items.map((t) => ({ label: t.label, detail: `${t.headline}. ${t.hint}` })) },
-        { t: "button", label: "Open the Admin page", url: `${siteUrl}/admin` },
+        { t: "button", label: "Open the Admin page", url: `${siteUrl}/owner` },
       ],
       footer: { reason: "You get this because you are an admin of this site. At most one email per problem per day." },
     },

@@ -13,7 +13,7 @@ import {
   courses,
   invites,
   semesters,
-  schools,
+  institutions,
   sessions,
   students,
   studentIntegrations,
@@ -45,8 +45,8 @@ export interface AdminProfile {
 export interface AdminUserRow {
   id: string;
   /** The school covering this student (organization version), or null for an individual. */
-  schoolId: string | null;
-  schoolName: string | null;
+  institutionId: string | null;
+  institutionName: string | null;
   studentId: string;
   username: string;
   /** "First Last", or null for an account that never added a name. */
@@ -108,12 +108,12 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
       lastActive: lastActive.at,
       timezone: students.timezone,
       timezoneSet: students.timezoneSet,
-      schoolId: students.schoolId,
-      schoolName: schools.name,
+      institutionId: students.institutionId,
+      institutionName: institutions.name,
     })
     .from(accounts)
     .innerJoin(students, eq(students.id, accounts.studentId))
-    .leftJoin(schools, eq(schools.id, students.schoolId))
+    .leftJoin(institutions, eq(institutions.id, students.institutionId))
     .leftJoin(lastActive, eq(lastActive.accountId, accounts.id))
     .orderBy(desc(accounts.createdAt))
     .all();
@@ -201,8 +201,8 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
     const p = profiles.get(r.studentId);
     return {
       id: r.id,
-      schoolId: r.schoolId,
-      schoolName: r.schoolName,
+      institutionId: r.institutionId,
+      institutionName: r.institutionName,
       studentId: r.studentId,
       username: r.username,
       fullName: r.lastName ? r.fullName : null,
@@ -242,8 +242,8 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
       if (!hay.some((h) => h.includes(q))) return false;
     }
     if (f.school && lower(u.profile.school) !== f.school.toLowerCase()) return false;
-    if (f.scope === "individual" && u.schoolId !== null) return false;
-    if (f.scope && f.scope !== "individual" && u.schoolId !== f.scope) return false;
+    if (f.scope === "individual" && u.institutionId !== null) return false;
+    if (f.scope && f.scope !== "individual" && u.institutionId !== f.scope) return false;
     if (f.classYear && u.profile.classYear !== f.classYear) return false;
     if (f.heardFrom && u.profile.heardFrom !== f.heardFrom) return false;
     return true;

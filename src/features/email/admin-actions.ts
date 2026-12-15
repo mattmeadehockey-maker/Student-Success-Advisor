@@ -21,7 +21,7 @@ export async function adminSetMode(formData: FormData): Promise<void> {
   await requireAdmin();
   const mode = formData.get("mode");
   if ((ENGINE_MODES as readonly string[]).includes(String(mode))) setEngineMode(db, mode as EngineMode);
-  revalidatePath("/admin/email");
+  revalidatePath("/owner/email");
 }
 
 export async function adminSetBudget(formData: FormData): Promise<void> {
@@ -29,7 +29,7 @@ export async function adminSetBudget(formData: FormData): Promise<void> {
   const weekly = num(formData.get("weekly"));
   const gap = num(formData.get("gap"));
   if (weekly !== null && gap !== null) setBudget(db, weekly, gap);
-  revalidatePath("/admin/email");
+  revalidatePath("/owner/email");
 }
 
 export async function adminSetKind(formData: FormData): Promise<void> {
@@ -42,7 +42,7 @@ export async function adminSetKind(formData: FormData): Promise<void> {
     maxPerWindow: num(formData.get("max")),
     windowDays: num(formData.get("days")),
   });
-  revalidatePath("/admin/email");
+  revalidatePath("/owner/email");
 }
 
 /** Tag (or untag) every student currently in a stage. */
@@ -52,5 +52,5 @@ export async function adminBulkTag(formData: FormData): Promise<void> {
   const tag = normalizeTag(String(formData.get("tag") ?? ""));
   if (!(STAGES as readonly string[]).includes(stage) || !TAG_PATTERN.test(tag)) return;
   bulkTag(db, studentIdsInStage(db, stage), tag, formData.get("remove") !== "on", admin.username);
-  revalidatePath("/admin/email");
+  revalidatePath("/owner/email");
 }

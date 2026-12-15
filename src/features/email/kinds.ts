@@ -1,6 +1,6 @@
 /**
  * Every kind of email the engine knows about, with its default rules. Pure data: admins can override the caps on
- * Admin → Email (email_kind_settings), and students switch groups of kinds on or off in Settings.
+ * Owner → Email (email_kind_settings), and students switch groups of kinds on or off in Settings.
  *
  * `class`:  service = about their account or a broken connection (never counted against the budget);
  *           lifecycle = getting started and coming back; academic = about their own classes.

@@ -8,7 +8,7 @@ import { signupMode } from "@/shared/auth/signup-policy";
 import { currentSignupPolicy } from "@/shared/auth/site-settings";
 import { SchoolSignInBox } from "@/shared/auth/school-sign-in";
 import { db } from "@/shared/db/client";
-import { inviteSchoolName } from "@/shared/school/join";
+import { inviteInstitutionName } from "@/shared/institution/join";
 import { RedirectIfSignedIn } from "../redirect-if-signed-in";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -48,17 +48,22 @@ async function SignUpGate({ searchParams }: { searchParams: Search }) {
         </p>
       </div>
     );
-  const school = inviteCode ? inviteSchoolName(db, inviteCode) : null;
+  const institution = inviteCode ? inviteInstitutionName(db, inviteCode) : null;
   return (
     <div className="space-y-4">
-      {school && (
+      {institution && (
         <p className="rounded-md border bg-card px-3 py-2 text-sm">
-          You are joining <span className="font-medium">{school}</span>. Its advising office will be able to see
+          You are joining <span className="font-medium">{institution}</span>. Its advising office will be able to see
           summaries and alerts about your grades, never your chats or journal.
         </p>
       )}
+      {mode === "invite" && !institution && (
+        <p className="text-sm text-muted-foreground">
+          Student Success Advisor is offered through your institution. Ask your advising office for your invite link.
+        </p>
+      )}
       <SignUpForm needsInvite={mode === "invite"} inviteCode={inviteCode} />
-      {mode === "invite" && !school && (
+      {mode === "invite" && !institution && (
         <div className="border-t pt-4">
           <SchoolSignInBox compact label="Joining through your school? Sign in with your school email" />
         </div>

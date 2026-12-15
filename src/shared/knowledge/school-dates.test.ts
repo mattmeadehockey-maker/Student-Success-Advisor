@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { openDb } from "@/shared/db/connection";
+import { libraryDocs } from "@/shared/db/schema";
+import { createInstitution, listInstitutions } from "@/shared/institution/institutions";
 import { addLibraryDoc, deleteLibraryDoc, replaceLibraryText, staleWebDocs } from "./library";
 import { readSchoolDates, replaceSchoolDates, upcomingSchoolDates } from "./school-dates";
 
@@ -36,21 +39,23 @@ describe("school dates in the database", () => {
     const db = openDb(":memory:");
     const babson = addLibraryDoc(db, { title: "Calendar", kind: "calendar", school: "Babson College", text: "x y z" })!;
     const other = addLibraryDoc(db, { title: "Calendar", kind: "calendar", school: "Bentley", text: "x y z" })!;
-    replaceSchoolDates(db, babson, "Babson College", [
+    replaceSchoolDates(db, babson, { school: "Babson College", institutionId: null }, [
       { date: "2026-11-01", endDate: null, title: "Past", kind: "other" },
       { date: "2026-12-05", endDate: "2026-12-15", title: "Finals", kind: "exams" },
       { date: "2027-01-20", endDate: null, title: "Classes begin", kind: "term" },
       { date: "2027-06-01", endDate: null, title: "Too far", kind: "other" },
     ]);
-    replaceSchoolDates(db, other, "Bentley", [{ date: "2027-01-10", endDate: null, title: "Bentley", kind: "term" }]);
-    const titles = upcomingSchoolDates(db, "Babson", "2026-12-10").map((d) => d.title);
+    replaceSchoolDates(db, other, { school: "Bentley", institutionId: null }, [
+      { date: "2027-01-10", endDate: null, title: "Bentley", kind: "term" },
+    ]);
+    const titles = upcomingSchoolDates(db, { school: "Babson", institutionId: null }, "2026-12-10").map((d) => d.title);
     expect(titles).toEqual(["Finals", "Classes begin"]);
-    expect(upcomingSchoolDates(db, null, "2026-12-10")).toEqual([]);
+    expect(upcomingSchoolDates(db, { school: null, institutionId: null }, "2026-12-10")).toEqual([]);
     // Replacing and deleting the document take its dates with it.
-    replaceSchoolDates(db, babson, "Babson College", []);
-    expect(upcomingSchoolDates(db, "Babson", "2026-12-10")).toEqual([]);
+    replaceSchoolDates(db, babson, { school: "Babson College", institutionId: null }, []);
+    expect(upcomingSchoolDates(db, { school: "Babson", institutionId: null }, "2026-12-10")).toEqual([]);
     expect(deleteLibraryDoc(db, other)).toBe(true);
-    expect(upcomingSchoolDates(db, "Bentley", "2026-12-10")).toEqual([]);
+    expect(upcomingSchoolDates(db, { school: "Bentley", institutionId: null }, "2026-12-10")).toEqual([]);
   });
 });
 
@@ -73,5 +78,26 @@ describe("re-reading web documents", () => {
     expect(staleWebDocs(db, now)).toEqual([]);
     expect(replaceLibraryText(db, web, "Pass/fail deadline is week 9.", now)).toBe(true);
     expect(replaceLibraryText(db, web, "   ", now)).toBe(false);
+  });
+});
+
+describe("institution documents match by id", () => {
+  it("shows a calendar to its institution's students by id, whatever school name is typed, and to no other", () => {
+    const db = openDb(":memory:");
+    // Babson College is already there (seeded by the migration).
+    const babson = listInstitutions(db).find((i) => i.name === "Babson College")!;
+    const bentley = createInstitution(db, "Bentley University")!;
+    // "Babson" means the customer Babson College, so the document is stored under its id.
+    const docId = addLibraryDoc(db, { title: "Calendar", kind: "calendar", school: "Babson", text: "x y z" })!;
+    const dates = [{ date: "2026-12-12", endDate: null, title: "Finals begin", kind: "exams" as const }];
+    const doc = db.select().from(libraryDocs).where(eq(libraryDocs.id, docId)).get()!;
+    expect(doc.institutionId).toBe(babson.id);
+    expect(doc.school).toBe("Babson College");
+    replaceSchoolDates(db, docId, { school: doc.school, institutionId: doc.institutionId }, dates);
+    const titles = (aud: { institutionId: string | null; school: string | null }) =>
+      upcomingSchoolDates(db, aud, "2026-12-10").map((d) => d.title);
+    expect(titles({ institutionId: babson.id, school: "a typo" })).toEqual(["Finals begin"]);
+    expect(titles({ institutionId: bentley.id, school: "Babson College" })).toEqual([]);
+    expect(titles({ institutionId: null, school: null })).toEqual([]);
   });
 });

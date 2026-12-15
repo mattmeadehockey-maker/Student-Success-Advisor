@@ -3,7 +3,7 @@
  * one, write it, and send it. Takes the database and a send function, so tests run it on an in-memory database with
  * a recording transport. No Next imports.
  *
- * Modes (Admin → Email): off = does nothing; dry_run = decides and logs but sends nothing; admins_only = sends only
+ * Modes (Owner → Email): off = does nothing; dry_run = decides and logs but sends nothing; admins_only = sends only
  * to admin accounts; live = sends to everyone the policy allows.
  */
 

@@ -7,7 +7,7 @@ describe("signedOutRoute", () => {
   });
 
   it("sends every other private page to sign-in", () => {
-    for (const path of ["/gradebook", "/calendar", "/journal", "/settings", "/admin", "/courses/3", "/welcome/x"]) {
+    for (const path of ["/gradebook", "/calendar", "/journal", "/settings", "/owner", "/courses/3", "/welcome/x"]) {
       expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
     }
   });
@@ -65,6 +65,21 @@ describe("signedOutRoute and school join pages", () => {
     expect(signedOutRoute("/join/babson-college")).toEqual({ kind: "allow" });
     expect(signedOutRoute("/join/0f3a4c2e-4d01-4071-b03d-678523d72b0c")).toEqual({ kind: "allow" });
     for (const path of ["/join", "/join/", "/join/babson/more", "/xjoin/babson", `/join/${"a".repeat(81)}`])
+      expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
+  });
+});
+
+describe("signedOutRoute and institution setup links", () => {
+  it("opens /institution-setup/<token> and the old /school-setup/<token> signed out, and nothing look-alike", () => {
+    const token = "a".repeat(43);
+    expect(signedOutRoute(`/institution-setup/${token}`)).toEqual({ kind: "allow" });
+    expect(signedOutRoute(`/school-setup/${token}`)).toEqual({ kind: "allow" });
+    for (const path of [
+      "/institution-setup",
+      `/institution-setup/${"a".repeat(42)}`,
+      `/institution-setup/${token}/x`,
+      `/x-setup/${token}`,
+    ])
       expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });
   });
 });

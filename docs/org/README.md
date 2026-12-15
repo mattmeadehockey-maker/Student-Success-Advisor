@@ -6,7 +6,7 @@ Workday. The strategy doc is the Claude Doc "Student Success Advisor for Institu
 ## One product, two kinds of customer
 
 - Every account is a student. `students.school_id` empty = an **individual**; set = covered by a **school**.
-- A school invite code (Admin → Schools) puts the student who signs up with it under that school. Nothing else does.
+- A school invite code (Owner → Institutions) puts the student who signs up with it under that school. Nothing else does.
 - An **advisor** is an ordinary account listed in `school_advisors` for one school. They reach `/advisor` only while that
   school's advisor view is on and its license has not ended.
 - Ending a license turns the school's students back into individuals; they keep their own data.
@@ -22,21 +22,21 @@ Students covered by a school with the view on are told this on Settings → Priv
 
 | Piece | Where |
 | --- | --- |
-| Schools, school invites, school-scoped student lists | `src/shared/school/schools.ts`, migration 0068 |
-| Advisor access, summaries, alerts, office view | `src/shared/school/advisor.ts`, migration 0069 |
+| Schools, school invites, school-scoped student lists | `src/shared/institution/schools.ts`, migration 0068 |
+| Advisor access, summaries, alerts, office view | `src/shared/institution/advisor.ts`, migration 0069 |
 | Advisor page and menu entry | `src/app/(app)/advisor`, `src/shared/auth/advisor.ts` |
-| Admin → Schools (make school, invite codes, advisors, view on/off, end license) | `src/app/(app)/admin/schools`, `src/shared/school/admin-actions.ts` |
-| Read-only record sources: sample and Workday report | `src/shared/school/connectors/` |
+| Owner → Institutions (make school, invite codes, advisors, view on/off, end license) | `src/app/(app)/owner/institutions`, `src/shared/institution/admin-actions.ts` |
+| Read-only record sources: sample and Workday report | `src/shared/institution/connectors/` |
 | Saving an official reading like a PDF reading | `src/features/data/degree/official.ts` |
-| Seats, school AI key with a monthly cap, setup checklist | `src/shared/school/capacity.ts`, `school-ai.ts`, migration 0070 |
-| Microsoft (Entra) school sign-in, domain lookup, account linking | `src/shared/school/sso/`, `src/app/sso/`, migration 0071 |
-| Connection settings for SSO, Canvas, Workday; private setup link for school IT | `src/shared/school/connection-settings.ts`, `setup-link.ts`, `src/app/school-setup/[token]`, migration 0072 |
+| Seats, school AI key with a monthly cap, setup checklist | `src/shared/institution/capacity.ts`, `institution-ai.ts`, migration 0070 |
+| Microsoft (Entra) school sign-in, domain lookup, account linking | `src/shared/institution/sso/`, `src/app/sso/`, migration 0071 |
+| Connection settings for SSO, Canvas, Workday; private setup link for school IT | `src/shared/institution/connection-settings.ts`, `setup-link.ts`, `src/app/institution-setup/[token]`, migration 0072 |
 | Demo school with 18 fake students (never run on the live DB) | `npm run db:school-demo` with `DATABASE_PATH=data/school-demo.db` |
 | Approval packet (security, FERPA, DPA, HECVAT, gaps) | `docs/org/approval-packet.md` |
 
 ## Not built, and why
 
-- **Real SSO, Workday and Canvas have never run against a real tenant.** Settings can now be saved (Admin → Schools
+- **Real SSO, Workday and Canvas have never run against a real tenant.** Settings can now be saved (Owner → Institutions
   or the school IT link) but nothing has been tried with Babson's values.
 - **Real Workday connection.** Needs Babson IT to create a read-only integration user and a report. The report's
   address and field names are unknown, so `workdayReportSource` takes a `map` function and has only been tested against a
@@ -45,7 +45,7 @@ Students covered by a school with the view on are told this on Settings → Priv
 - **School id on every school-owned record.** Library documents, shared syllabi and booking settings still match a
   school by the name on the student's profile. Move them over when a second school is added.
 - **Advisor meeting briefs delivered to the advisor.** Students still copy their brief and open Babson's Advisor Link.
-- **Render check done (2026-12-13)** on a scratch database: the advisor page, Admin → Schools (made a school invite
+- **Render check done (2026-12-13)** on a scratch database: the advisor page, Owner → Institutions (made a school invite
   code), the student privacy notice, and the 404s for non-advisors and non-admins all worked. Later the same day: signed up with
   a school invite link on the real sign-up page, confirmed the email, and the new student landed under the school (the
   advising-office notice showed on Settings → Privacy).

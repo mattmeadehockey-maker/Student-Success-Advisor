@@ -34,7 +34,7 @@ The rules the setup follows, so you don't undo them by accident:
    ```powershell
    fly secrets set APP_ENCRYPTION_KEY=PASTE_KEY
    ```
-   Don't set any `CANVAS_*` variable on the server: each person pastes their own in Settings. The site's own AI key is `HOSTED_GEMINI_API_KEY` (a secret; Admin → Platform can also hold one), optional, for students who haven't added a key.
+   Don't set any `CANVAS_*` variable on the server: each person pastes their own in Settings. The site's own AI key is `HOSTED_GEMINI_API_KEY` (a secret; Owner → Platform can also hold one), optional, for students who haven't added a key.
 5. **Deploy:**
    ```powershell
    fly deploy --ha=false
@@ -71,7 +71,7 @@ fly ssh console -C "sh -c 'tar xzf /app/data/uploads.tgz -C /app/data && rm /app
 
 ## 3. Who can sign up
 
-Sign-ups are open by default (`ALLOW_SIGNUPS = "open"` in `fly.toml`). Change it any time on **Admin → Site** (open, invite only, closed); that takes effect at once and wins over `fly.toml`. Invite codes are made on the same page, or from the command line:
+Sign-ups are open by default (`ALLOW_SIGNUPS = "open"` in `fly.toml`). Change it any time on **Owner → Platform → Site** (open, invite only, closed); that takes effect at once and wins over `fly.toml`. Invite codes are made on the same page, or from the command line:
 
 ```powershell
 fly ssh console -u node -C "npm run invite -- create Sam"
@@ -84,7 +84,7 @@ Always add `-u node` to these commands: running them as root could leave root-ow
 | Need                          | Command                                                                                                                                                                                             |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Is it up?                     | `fly status`, `fly logs`                                                                                                                                                                            |
-| Someone forgot their password | They use **Forgot password?** on the sign-in page. Or Admin → Users → Manage → email a reset link / make a one-time password. Or `fly ssh console -u node -C "npm run account:reset -- <username>"` |
+| Someone forgot their password | They use **Forgot password?** on the sign-in page. Or Owner → People → Manage → email a reset link / make a one-time password. Or `fly ssh console -u node -C "npm run account:reset -- <username>"` |
 | Ship new code                 | `fly ssh console -u node -C "npm run backup"` first, then `fly deploy --ha=false`                                                                                                                   |
 | Roll back a bad deploy        | `fly releases`, then `fly deploy --image <the earlier image> --ha=false`. The database only ever moves forward, so if the bad release changed it, restore a backup too (section 5).                 |
 | Look at the disk              | `fly ssh console -u node -C "ls -la /app/data"`                                                                                                                                                     |

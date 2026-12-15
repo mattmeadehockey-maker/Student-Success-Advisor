@@ -81,31 +81,31 @@ export interface CategoryCanvasSnapshot {
 // ---------------------------------------------------------------------------
 
 /**
- * A customer school (an advising office with a license), kept apart from the individual students who use the app on
- * their own. A student with `schoolId` null is an individual; one with a school id is covered by that school and is
- * the only kind an advisor of that school may see. Every school-owned record carries the school id (see
- * shared/school/schools.ts), so one school never reads another's.
+ * An institution: a college or university that holds a license (its advising office runs it), kept apart from the
+ * individual students who use the app on their own. A student with `institutionId` null is an individual; one with an
+ * institution id is covered by that institution and is the only kind its advisors may see. Every institution-owned
+ * record carries the institution id (see shared/institution/institutions.ts), so one institution never reads another's.
  */
-export const schools = sqliteTable(
-  "schools",
+export const institutions = sqliteTable(
+  "institutions",
   {
     id: id(),
     name: text("name").notNull(),
-    /** "pilot" (free semester) or "licensed"; "ended" keeps the row but ends the school's reach into its students. */
+    /** "pilot" (free semester) or "licensed"; "ended" keeps the row but ends the institution's reach into its students. */
     status: text("status", { enum: ["pilot", "licensed", "ended"] })
       .notNull()
       .default("pilot"),
     /** The advisor view (summaries, alerts, briefs) stays off until the data agreement is signed. */
     advisorViewEnabled: integer("advisor_view_enabled", { mode: "boolean" }).notNull().default(false),
-    /** Most students the school may have; null = no limit set yet. Sign-up with the school's code stops at the limit. */
+    /** Most students the institution may have; null = no limit set yet. Sign-up with its code stops at the limit. */
     seatLimit: integer("seat_limit"),
-    /** Email domains the school's students use (comma separated, e.g. "babson.edu"); used for SSO matching later. */
+    /** Email domains the institution's students use (comma separated, e.g. "babson.edu"); used for SSO matching. */
     emailDomains: text("email_domains"),
-    /** Monthly AI requests per student when the school's own key is used; null = the app default. */
+    /** Monthly AI requests per student when the institution's own key is used; null = the app default. */
     aiMonthlyCapPerStudent: integer("ai_monthly_cap_per_student"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("schools_name_unique").on(sql`lower(${t.name})`)],
+  (t) => [uniqueIndex("institutions_name_unique").on(sql`lower(${t.name})`)],
 );
 
 export const students = sqliteTable("students", {
@@ -114,8 +114,8 @@ export const students = sqliteTable("students", {
   /** What the student told us at sign-up (null for accounts made before names were collected). `name` is "First Last". */
   firstName: text("first_name"),
   lastName: text("last_name"),
-  /** The school that covers this student (null = an individual using the app on their own). Set by a school invite. */
-  schoolId: text("school_id").references(() => schools.id, { onDelete: "set null" }),
+  /** The institution that covers this student (null = an individual on their own). Set by an institution invite. */
+  institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
@@ -871,8 +871,8 @@ export const invites = sqliteTable("invites", {
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   usedAt: integer("used_at", { mode: "timestamp_ms" }),
   usedByAccountId: text("used_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
-  /** A school invite puts the new student under that school; null = an ordinary invite. */
-  schoolId: text("school_id").references(() => schools.id, { onDelete: "cascade" }),
+  /** An institution invite puts the new student under that institution; null = an ordinary invite. */
+  institutionId: text("institution_id").references(() => institutions.id, { onDelete: "cascade" }),
   /** The student who made this link for a classmate, or null for one the site's admin made. */
   invitedByStudentId: text("invited_by_student_id").references(() => students.id, { onDelete: "set null" }),
 });
@@ -1053,6 +1053,8 @@ export const sharedSyllabi = sqliteTable(
   "shared_syllabi",
   {
     id: id(),
+    /** Set for students covered by an institution: classmates match on this id, not the name. */
+    institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
     school: text("school").notNull(),
     codeKey: text("code_key").notNull(),
     termKey: text("term_key").notNull(),
@@ -1276,7 +1278,9 @@ export const knowledgeChunks = sqliteTable(
   {
     id: id(),
     studentId: text("student_id").references(() => students.id, { onDelete: "cascade" }),
-    /** Library passages only: the school they apply to (null = every school). */
+    /** Library passages only: the institution they apply to (null with no `school` = every institution). */
+    institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+    /** Library passages only: a school named in free text, for schools that are not customers (null = no tag). */
     school: text("school"),
     kind: text("kind", { enum: KNOWLEDGE_KINDS }).notNull(),
     /** The row this came from (a journal entry id, a syllabus doc id, ...). A source can have several chunks. */
@@ -1314,7 +1318,9 @@ export const LIBRARY_KINDS = ["handbook", "policy", "catalog", "guide", "calenda
 /** A document in the shared school library (admin-curated). Its passages live in `knowledge_chunks` (kind "library"). */
 export const libraryDocs = sqliteTable("library_docs", {
   id: id(),
-  /** The school it applies to, as students write it on their profile; null = every school. */
+  /** The institution it applies to; null with no `school` = every institution. */
+  institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+  /** A school named in free text (as students write it on their profile), for schools that are not customers. */
   school: text("school"),
   title: text("title").notNull(),
   kind: text("kind", { enum: LIBRARY_KINDS }).notNull(),
@@ -1385,13 +1391,16 @@ export const degreeReports = sqliteTable(
 export type DegreeReport = typeof degreeReports.$inferSelect;
 
 /**
- * Settings an admin keeps per school (matched to a student's profile school with `schoolsMatch`): for now the advising
- * office's booking page, which the Advisor's "talk to your advisor" card opens. Seeded with Babson's Advisor Link.
+ * Settings an admin keeps per institution (by `institutionId`) or per other school (matched to a student's profile
+ * school with `schoolsMatch`): for now the advising office's booking page, which the Advisor's "talk to your advisor"
+ * card opens. Seeded with Babson's Advisor Link.
  */
 export const schoolSettings = sqliteTable(
   "school_settings",
   {
     id: id(),
+    /** Set when the row is an institution's own booking page; null for other schools (matched by name). */
+    institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
     school: text("school").notNull(),
     bookingUrl: text("booking_url"),
     /** What the booking page is called at the school ("Advisor Link"); null shows "the booking page". */
@@ -1402,17 +1411,17 @@ export const schoolSettings = sqliteTable(
 );
 
 /**
- * An advising-office account: it may open the advisor view for one school (once that school's advisor view is on). Not a
- * role over students in general: shared/school/advisor.ts only ever reaches the students of this school, and only
- * summaries and alerts, never chat text.
+ * An advising-office account: it may open the advisor view for one institution (once its advisor view is on). Not a
+ * role over students in general: shared/institution/advisor.ts only ever reaches the students of this institution,
+ * and only summaries and alerts, never chat text. (Replaced by institution staff in Phase 2 of the restructure plan.)
  */
 export const schoolAdvisors = sqliteTable(
   "school_advisors",
   {
     id: id(),
-    schoolId: text("school_id")
+    institutionId: text("institution_id")
       .notNull()
-      .references(() => schools.id, { onDelete: "cascade" }),
+      .references(() => institutions.id, { onDelete: "cascade" }),
     accountId: text("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
@@ -1463,6 +1472,7 @@ export const schoolDates = sqliteTable(
       .notNull()
       .references(() => libraryDocs.id, { onDelete: "cascade" }),
     /** Copied from the document. */
+    institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
     school: text("school"),
     /** "YYYY-MM-DD". */
     date: text("date").notNull(),
@@ -1689,16 +1699,16 @@ export const adminSegments = sqliteTable("admin_segments", {
   createdAt: createdAt(),
 });
 
-/** A school's connection settings, one row per kind. Secrets are encrypted; config holds non-secret JSON. */
-export const SCHOOL_CONNECTION_KINDS = ["sso", "workday", "canvas", "gemini"] as const;
-export const schoolConnections = sqliteTable(
-  "school_connections",
+/** An institution's connection settings, one row per kind. Secrets are encrypted; config holds non-secret JSON. */
+export const INSTITUTION_CONNECTION_KINDS = ["sso", "workday", "canvas", "gemini"] as const;
+export const institutionConnections = sqliteTable(
+  "institution_connections",
   {
     id: id(),
-    schoolId: text("school_id")
+    institutionId: text("institution_id")
       .notNull()
-      .references(() => schools.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: SCHOOL_CONNECTION_KINDS }).notNull(),
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: INSTITUTION_CONNECTION_KINDS }).notNull(),
     configJson: text("config_json"),
     secretEnc: text("secret_enc"),
     status: text("status", { enum: ["untested", "ok", "failed"] })
@@ -1707,17 +1717,17 @@ export const schoolConnections = sqliteTable(
     lastCheckedAt: integer("last_checked_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("school_connections_kind_unique").on(t.schoolId, t.kind)],
+  (t) => [uniqueIndex("institution_connections_kind_unique").on(t.institutionId, t.kind)],
 );
 
-/** Links a school sign-in (the person's id inside the school's directory) to the account made for them. */
+/** Links a school sign-in (the person's id inside the institution's directory) to the account made for them. */
 export const ssoIdentities = sqliteTable(
   "sso_identities",
   {
     id: id(),
-    schoolId: text("school_id")
+    institutionId: text("institution_id")
       .notNull()
-      .references(() => schools.id, { onDelete: "cascade" }),
+      .references(() => institutions.id, { onDelete: "cascade" }),
     subject: text("subject").notNull(),
     accountId: text("account_id")
       .notNull()
@@ -1725,23 +1735,23 @@ export const ssoIdentities = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [
-    uniqueIndex("sso_identities_school_subject_unique").on(t.schoolId, t.subject),
+    uniqueIndex("sso_identities_institution_subject_unique").on(t.institutionId, t.subject),
     uniqueIndex("sso_identities_account_unique").on(t.accountId),
   ],
 );
 
-/** A private link a school's IT contact opens, without an account, to enter the school's connection settings. */
-export const schoolSetupLinks = sqliteTable(
-  "school_setup_links",
+/** A private link an institution's IT contact opens, without an account, to enter its connection settings. */
+export const institutionSetupLinks = sqliteTable(
+  "institution_setup_links",
   {
     id: id(),
-    schoolId: text("school_id")
+    institutionId: text("institution_id")
       .notNull()
-      .references(() => schools.id, { onDelete: "cascade" }),
+      .references(() => institutions.id, { onDelete: "cascade" }),
     /** SHA-256 of the token in the link, so a copy of the database cannot open one. */
     tokenHash: text("token_hash").notNull(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("school_setup_links_token_unique").on(t.tokenHash)],
+  (t) => [uniqueIndex("institution_setup_links_token_unique").on(t.tokenHash)],
 );

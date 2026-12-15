@@ -28,7 +28,7 @@ function formatCode(chars: string): string {
 
 export function createInvite(
   db: Db,
-  input: { label: string; days?: number; now?: Date; invitedBy?: string; schoolId?: string },
+  input: { label: string; days?: number; now?: Date; invitedBy?: string; institutionId?: string },
 ): { code: string; expiresAt: Date } {
   const now = input.now ?? new Date();
   const days = Math.min(Math.max(input.days ?? DEFAULT_INVITE_DAYS, 1), MAX_INVITE_DAYS);
@@ -41,7 +41,7 @@ export function createInvite(
       label: input.label.trim().slice(0, 60) || "(no label)",
       expiresAt,
       invitedByStudentId: input.invitedBy ?? null,
-      schoolId: input.schoolId ?? null,
+      institutionId: input.institutionId ?? null,
     })
     .run();
   return { code, expiresAt };
@@ -75,9 +75,10 @@ export function inviteIsValid(db: Conn, typed: string, now: Date): boolean {
 }
 
 /** The school an invite belongs to (null for an ordinary invite). */
-export function inviteSchoolId(db: Conn, inviteId: string): string | null {
+export function inviteInstitutionId(db: Conn, inviteId: string): string | null {
   return (
-    db.select({ schoolId: invites.schoolId }).from(invites).where(eq(invites.id, inviteId)).get()?.schoolId ?? null
+    db.select({ institutionId: invites.institutionId }).from(invites).where(eq(invites.id, inviteId)).get()
+      ?.institutionId ?? null
   );
 }
 

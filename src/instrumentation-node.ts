@@ -79,7 +79,7 @@ function startAlertChecks() {
 const eg = globalThis as unknown as { __emailEngineTimer?: NodeJS.Timeout };
 
 /**
- * Every 15 minutes, let the email engine decide what (if anything) each student should get. Admin → Email's mode
+ * Every 15 minutes, let the email engine decide what (if anything) each student should get. Owner → Email's mode
  * switch controls it: "off" (the default) makes this a no-op.
  */
 function startEmailEngine() {

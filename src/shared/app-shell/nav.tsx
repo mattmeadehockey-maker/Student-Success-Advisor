@@ -312,22 +312,22 @@ export function SidebarLinks({
         <>
           <div className="my-2 h-px bg-border" aria-hidden />
           <Link
-            href="/admin"
-            aria-current={pathname !== null && pathname.startsWith("/admin") ? "page" : undefined}
-            title="Admin"
+            href="/owner"
+            aria-current={pathname !== null && pathname.startsWith("/owner") ? "page" : undefined}
+            title="Owner"
             onClick={closeOnPhone}
             className={cn(
               linkClass,
               "flex-none",
-              pathname?.startsWith("/admin") && "bg-accent font-medium text-foreground hover:bg-accent",
+              pathname?.startsWith("/owner") && "bg-accent font-medium text-foreground hover:bg-accent",
             )}
           >
             <ShieldCheck
               weight="duotone"
-              className={cn("size-[22px] shrink-0", pathname?.startsWith("/admin") && "text-primary")}
+              className={cn("size-[22px] shrink-0", pathname?.startsWith("/owner") && "text-primary")}
               aria-hidden
             />
-            <span className={labelClass}>Admin</span>
+            <span className={labelClass}>Owner</span>
           </Link>
         </>
       )}

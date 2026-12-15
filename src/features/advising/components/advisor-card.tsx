@@ -3,7 +3,7 @@
 import { Check, Copy, ExternalLink, Loader2, UserRound } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
-import type { BookingLink } from "@/shared/school/booking";
+import type { BookingLink } from "@/shared/institution/booking";
 import { draftAdvisorBrief } from "../actions";
 
 /**

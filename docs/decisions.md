@@ -768,3 +768,12 @@ them copy the course site's Grades page and paste it, so they type nothing.
 - **AI is paid by the Institution (D39):** its own paid Gemini key, no fallback to the site's key for its students.
 - **Still open:** advisor notes when a student graduates, Babson's AI provider, and Babson IT's answers on the
   Workday fields and a Canvas Developer Key (plan section 16).
+
+## Institution words and the individual freeze (2026-12-15)
+
+- "Institution" is the licensing customer in code, tables, routes and screens; "school" stays for a student's own school
+  and school sign-in. Stored strings that existing data depends on keep their old spelling (the `school:` notification key
+  prefix, the `school` notification kind, the `school_settings`, `school_dates`, `shared_syllabi` and `school_advisors` tables).
+- The owner area is `/owner`, labelled **Owner**, because the Administrator role now belongs to each Institution.
+- Classmate invite links were switched off rather than kept for individuals (plan D1, D23). Open ones were expired in the
+  migration. Owner-made codes are the only way to add an individual until the Babson pilot has been judged.

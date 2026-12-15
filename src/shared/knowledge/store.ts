@@ -1,13 +1,13 @@
 /**
  * The Advisor's search index: write passages for a source, drop stale ones, and search by keyword (SQLite FTS5, BM25).
- * Every search is limited to the student's own passages plus the shared school library; that rule lives in `search`
+ * Every search is limited to the student's own passages plus the shared library; that rule lives in `search`
  * and nowhere else. No Next imports, so tests run it on an in-memory database.
  */
 
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { accountProfiles, knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
-import { schoolOfStudent } from "@/shared/school/schools";
+import { accountProfiles, institutions, knowledgeChunks, type KNOWLEDGE_KINDS } from "@/shared/db/schema";
+import { institutionOfStudent } from "@/shared/institution/institutions";
 import { courseCodeTerms, searchWords } from "./chunk";
 
 export type KnowledgeKind = (typeof KNOWLEDGE_KINDS)[number];
@@ -16,7 +16,9 @@ export interface Passage {
   kind: KnowledgeKind;
   sourceId: string;
   courseId?: string | null;
-  /** Library passages: the school they apply to (null = every school). */
+  /** Library passages: the institution they apply to (null with no `school` = every institution). */
+  institutionId?: string | null;
+  /** Library passages: a school named in free text, for schools that are not customers. */
   school?: string | null;
   title: string;
   text: string;
@@ -26,7 +28,7 @@ export interface Passage {
   position?: number;
 }
 
-/** Who owns the passages: a student, or null for the shared school library. */
+/** Who owns the passages: a student, or null for the shared library. */
 type Owner = string | null;
 
 const ownerIs = (owner: Owner) =>
@@ -48,6 +50,7 @@ export function writeSource(db: Db, owner: Owner, passages: Passage[]): boolean 
           kind: p.kind,
           sourceId: p.sourceId,
           courseId: p.courseId ?? null,
+          institutionId: p.institutionId ?? null,
           school: p.school ?? null,
           title: p.title,
           text: p.text,
@@ -107,47 +110,87 @@ export function schoolsMatch(a: string | null | undefined, b: string | null | un
 }
 
 /**
- * The school a student belongs to, for matching school documents, dates, booking pages and shared syllabi. A student
- * covered by a customer school gets that school's own name (set by the site owner, so a typo or a different school
- * typed on their profile cannot send them another school's documents). Everyone else gets what they wrote (null if none).
+ * Who a record is for: an institution (by id) or, for a school that is not a customer, a school named in free text.
+ * A record with neither is for everyone.
  */
-export function studentSchool(db: Db, studentId: string): string | null {
-  const covered = schoolOfStudent(db, studentId);
-  if (covered) return covered.name;
+export interface Audience {
+  institutionId: string | null;
+  school: string | null;
+}
+
+/**
+ * The audience a student belongs to, for matching institution documents, dates, booking pages and shared syllabi. A
+ * student covered by an institution gets that institution (set by the site owner, so a typo or a different school
+ * typed on their profile cannot send them another institution's documents). Everyone else gets what they wrote on
+ * their profile, and if that names a customer institution ("Babson" for Babson College), that institution too, as it
+ * always has.
+ */
+export function studentAudience(db: Db, studentId: string): Audience {
+  const covered = institutionOfStudent(db, studentId);
+  if (covered) return { institutionId: covered.id, school: covered.name };
   const row = db
     .select({ s: accountProfiles.school })
     .from(accountProfiles)
     .where(eq(accountProfiles.studentId, studentId))
     .get();
-  return row?.s?.trim() || null;
+  const school = row?.s?.trim() || null;
+  return { institutionId: school ? institutionIdForName(db, school) : null, school };
 }
 
-/** The library school tags that mean this student's school. */
-function schoolsFor(db: Db, studentId: string): string[] {
-  const mine = studentSchool(db, studentId);
-  if (!mine) return [];
+/** The school name that goes with a student: their institution's name, else what they wrote (null if none). */
+export function studentSchool(db: Db, studentId: string): string | null {
+  return studentAudience(db, studentId).school;
+}
+
+/** The customer institution a school name means ("Babson" is Babson College), or null. */
+export function institutionIdForName(db: Db, name: string | null | undefined): string | null {
+  if (!name?.trim()) return null;
+  return (
+    db
+      .select({ id: institutions.id, name: institutions.name })
+      .from(institutions)
+      .all()
+      .find((i) => schoolsMatch(i.name, name))?.id ?? null
+  );
+}
+
+/** Whether a record tagged for `tag` is meant for this audience: by id, else by school name, else everyone. */
+export function isForAudience(tag: { institutionId?: string | null; school?: string | null }, aud: Audience): boolean {
+  if (tag.institutionId) return tag.institutionId === aud.institutionId;
+  if (tag.school) return schoolsMatch(tag.school, aud.school);
+  return true;
+}
+
+/** The free-text school tags in the library that mean this student's school (only untagged-by-institution ones). */
+function schoolsFor(db: Db, aud: Audience): string[] {
+  if (!aud.school) return [];
   const tags = db
     .selectDistinct({ s: knowledgeChunks.school })
     .from(knowledgeChunks)
-    .where(and(isNull(knowledgeChunks.studentId), isNotNull(knowledgeChunks.school)))
+    .where(
+      and(isNull(knowledgeChunks.studentId), isNull(knowledgeChunks.institutionId), isNotNull(knowledgeChunks.school)),
+    )
     .all();
-  return tags.map((t) => t.s as string).filter((t) => schoolsMatch(mine, t));
+  return tags.map((t) => t.s as string).filter((t) => schoolsMatch(aud.school, t));
 }
 
 /**
  * The one rule for which passages a student may get back (as SQL over `knowledge_chunks c`): their own, plus library
- * passages for every school or theirs, narrowed by the search options.
+ * passages for every institution or theirs, narrowed by the search options.
  */
 function visibleTo(
   db: Db,
   studentId: string,
   opts: SearchOptions,
 ): { clauses: string[]; params: Record<string, string> } {
-  const mine = schoolsFor(db, studentId);
+  const aud = studentAudience(db, studentId);
+  const mine = schoolsFor(db, aud);
+  const tagged = `c.institution_id IS NULL AND (c.school IS NULL${mine.length ? ` OR c.school IN (${mine.map((_, i) => `@s${i}`).join(",")})` : ""})`;
   const clauses = [
-    `(c.student_id = @student OR (c.student_id IS NULL AND (c.school IS NULL${mine.length ? ` OR c.school IN (${mine.map((_, i) => `@s${i}`).join(",")})` : ""})))`,
+    `(c.student_id = @student OR (c.student_id IS NULL AND ((${tagged})${aud.institutionId ? " OR c.institution_id = @inst" : ""})))`,
   ];
   const params: Record<string, string> = { student: studentId };
+  if (aud.institutionId) params.inst = aud.institutionId;
   mine.forEach((m, i) => (params[`s${i}`] = m));
   if (opts.kinds?.length) clauses.push(`c.kind IN (${opts.kinds.map((_, i) => `@k${i}`).join(",")})`);
   opts.kinds?.forEach((k, i) => (params[`k${i}`] = k));
@@ -160,7 +203,7 @@ function visibleTo(
 
 const HIT_COLUMNS = "c.id, c.kind, c.source_id AS sourceId, c.course_id AS courseId, c.title, c.text, c.href";
 
-/** The best passages for a question by keyword: this student's own passages, plus library passages for their school. */
+/** The best passages for a question by keyword: this student's own passages, plus library passages for their institution. */
 export function search(db: Db, studentId: string, query: string, opts: SearchOptions = {}): Hit[] {
   // Course codes count in both spellings ("law3560" and the phrase "law 3560"), next to the plain words.
   const terms = [...new Set([...courseCodeTerms(query), ...searchWords(query)])];
@@ -325,14 +368,11 @@ export async function embedMissing(db: Db, owner: Owner, embed: Embedder, model:
 /** Passages by id (only ones this student may see), for turning citations back into links. */
 export function passagesByIds(db: Db, studentId: string, ids: readonly string[]) {
   if (ids.length === 0) return [];
+  const aud = studentAudience(db, studentId);
   return db
     .select()
     .from(knowledgeChunks)
     .where(and(inArray(knowledgeChunks.id, [...ids])))
     .all()
-    .filter(
-      (r) =>
-        r.studentId === studentId ||
-        (r.studentId === null && (!r.school || schoolsMatch(r.school, studentSchool(db, studentId)))),
-    );
+    .filter((r) => r.studentId === studentId || (r.studentId === null && isForAudience(r, aud)));
 }

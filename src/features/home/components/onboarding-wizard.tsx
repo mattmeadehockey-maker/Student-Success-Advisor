@@ -161,7 +161,7 @@ export function OnboardingWizard({
               platform={platform}
               setPlatform={setPlatform}
               connected={connected}
-              schoolKnown={coveredBy && schoolUsesCanvas ? coveredBy : null}
+              institutionKnown={coveredBy && schoolUsesCanvas ? coveredBy : null}
               onDone={() => {
                 setConnected(true);
                 go(3);
@@ -266,7 +266,7 @@ function Connect({
   platform,
   setPlatform,
   connected,
-  schoolKnown,
+  institutionKnown,
   onDone,
   onByHand,
 }: {
@@ -275,7 +275,7 @@ function Connect({
   setPlatform: (p: PlatformId) => void;
   connected: boolean;
   /** The school that already told us it uses Canvas, so the question is skipped. */
-  schoolKnown: string | null;
+  institutionKnown: string | null;
   onDone: () => void;
   onByHand: () => void;
 }) {
@@ -328,8 +328,8 @@ function Connect({
           </button>
         </p>
       )}
-      {schoolKnown ? (
-        <p className="text-sm font-medium">{schoolKnown} uses Canvas.</p>
+      {institutionKnown ? (
+        <p className="text-sm font-medium">{institutionKnown} uses Canvas.</p>
       ) : (
         <div className="space-y-2">
           <p className="text-sm font-medium">Which site does your school use?</p>

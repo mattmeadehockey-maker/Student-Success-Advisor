@@ -21,8 +21,8 @@ describe("admin actions", () => {
     });
   }
 
-  it("the admin layout gates every /admin page", () => {
-    const layout = readFileSync("src/app/(app)/admin/layout.tsx", "utf8");
+  it("the owner layout gates every /owner page", () => {
+    const layout = readFileSync("src/app/(app)/owner/layout.tsx", "utf8");
     expect(layout).toContain("await requireAdmin()");
   });
 });

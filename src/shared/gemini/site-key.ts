@@ -1,6 +1,6 @@
 /**
  * The site's own Gemini key: the AI for every account without a key of its own, and for the school library. An admin
- * can make their own saved key the site's key with one click (Admin → Site), so nobody copies a key around; it is
+ * can make their own saved key the site's key with one click (Owner → Platform), so nobody copies a key around; it is
  * stored encrypted like the other admin keys. Otherwise the HOSTED_GEMINI_API_KEY server setting is used. Pure over the
  * database; the secret key and Google's check are passed in so tests need neither.
  */

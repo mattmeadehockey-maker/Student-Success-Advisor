@@ -1,15 +1,16 @@
 /**
- * The shared school library: documents an admin adds (handbooks, policies, catalogs, study guides), tagged with the
- * school they apply to. Each is split into passages the Advisor can search; students only ever get their own school's
- * documents plus the ones tagged for every school. No Next imports, so tests run it on an in-memory database.
+ * The shared library: documents an admin adds (handbooks, policies, catalogs, study guides), tagged with the
+ * institution they apply to (by id; a school that is not a customer is tagged by name). Each is split into passages the
+ * Advisor can search; students only ever get their own institution's documents plus the ones tagged for everyone. No
+ * Next imports, so tests run it on an in-memory database.
  */
 
 import { and, asc, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { accountProfiles, knowledgeChunks, libraryDocs, type LIBRARY_KINDS } from "@/shared/db/schema";
+import { accountProfiles, institutions, knowledgeChunks, libraryDocs, type LIBRARY_KINDS } from "@/shared/db/schema";
 import { splitText } from "./chunk";
 import { passagesFor } from "./sources";
-import { schoolsMatch, studentSchool, writeSource } from "./store";
+import { institutionIdForName, isForAudience, studentAudience, writeSource } from "./store";
 
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
@@ -36,12 +37,19 @@ export function addLibraryDoc(
   const text = input.text.trim().slice(0, MAX_LIBRARY_CHARS);
   const title = input.title.trim();
   if (!title || splitText(text).length === 0) return null;
-  const school = cleanSchool(input.school);
+  const typed = cleanSchool(input.school);
+  // A name that means a customer institution ("Babson") is stored as that institution, by id.
+  const institutionId = institutionIdForName(db, typed);
+  const school = institutionId
+    ? (db.select({ n: institutions.name }).from(institutions).where(eq(institutions.id, institutionId)).get()?.n ??
+      typed)
+    : typed;
   const row = db
     .insert(libraryDocs)
     .values({
       title,
       kind: input.kind,
+      institutionId,
       school,
       sourceUrl: input.sourceUrl?.trim() || null,
       followLinks: input.followLinks ?? false,
@@ -49,15 +57,19 @@ export function addLibraryDoc(
     })
     .returning({ id: libraryDocs.id })
     .get();
-  indexLibraryText(db, { id: row.id, title, school }, text);
+  indexLibraryText(db, { id: row.id, title, school, institutionId }, text);
   return row.id;
 }
 
-function indexLibraryText(db: Db, doc: { id: string; title: string; school: string | null }, text: string): boolean {
+function indexLibraryText(
+  db: Db,
+  doc: { id: string; title: string; school: string | null; institutionId: string | null },
+  text: string,
+): boolean {
   const passages = passagesFor(
     { kind: "library", sourceId: doc.id, title: doc.title, href: `/library/${doc.id}` },
     text,
-  ).map((p) => ({ ...p, school: doc.school }));
+  ).map((p) => ({ ...p, school: doc.school, institutionId: doc.institutionId }));
   return writeSource(db, null, passages);
 }
 
@@ -117,12 +129,11 @@ export function knownSchools(db: Db): string[] {
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
-/** A document and its text for one student, or null if it does not exist or is for another school. */
+/** A document and its text for one student, or null if it does not exist or is for another institution. */
 export function libraryDocFor(db: Db, studentId: string, docId: string, asAdmin = false) {
   const doc = db.select().from(libraryDocs).where(eq(libraryDocs.id, docId)).get();
   if (!doc) return null;
-  const mine = studentSchool(db, studentId);
-  if (!asAdmin && doc.school && !schoolsMatch(doc.school, mine)) return null;
+  if (!asAdmin && !isForAudience(doc, studentAudience(db, studentId))) return null;
   return { doc, text: libraryText(db, doc.id) };
 }
 
