@@ -2,7 +2,7 @@
 
 ## Docs refresh (branch docs-refresh, 2026-12-14)
 
-Wording and docs only, apart from two small labels. Facts were read from the code, not from the old docs. Merged into master and pushed; not deployed.
+Wording and docs only, apart from two small labels. Facts were read from the code, not from the old docs. Merged into master and deployed with Phase 1 (2026-12-15).
 
 **What changed**
 
@@ -93,5 +93,4 @@ Phase 1 of `docs/org/roles-restructure-plan.md`. No new screens; names, ids and 
 - **Individuals frozen.** Classmate invite links are off (the Settings card is gone, `makeInviteLink` refuses, and open
   classmate links expire in migration 0075). `/signup` without a code says the app is offered through your institution.
   Owner-made codes still work. Privacy and Terms are unchanged: the live pages change in the deploy that ships each feature.
-- **Checked:** `tsc`, `eslint`, full `vitest` (the export test names the new tables). Not yet deployed.
-- **Before deploying:** rehearse migrations 0074 and 0075 on a copy of the live database and run `docs/release-checklist.md`.
+- **Checked:** `tsc`, `eslint`, `vitest`, `npm run build`, migrations on a copy of the demo database. Deployed 2026-12-15.
