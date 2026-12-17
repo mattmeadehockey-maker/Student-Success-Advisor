@@ -211,4 +211,5 @@ From `docs/org/prompt-audit-refine.md`. Not merged, not deployed.
 - **Advisor home (`/advising`):** two cards, "Needs attention" (students with an alert) and "Doing fine". Due follow-ups come with feature D (tasks), not built.
 - **Owner home:** already institutions, then growth; health is the strip above. No change beyond the wording fix.
 - **Purpose copy:** README intro. The public landing page is unchanged.
-- **Not done:** the context panel beside the chat, a bell and account menu in the top bar, features A to D (and their Privacy/Terms paragraphs), landing page copy.
+- **Context panel:** "Where you stand" beside the Ask Advisor chat on desktop and below it on a phone: each course's letter, percent and goal, cumulative GPA, and what is due in two weeks (`context-panel.tsx`). Only figures the student already sees; nothing new is sent to the AI. Checked in the browser with the sample student.
+- **Not done:** a bell and account menu in the top bar, features A to D (and their Privacy/Terms paragraphs), landing page copy.

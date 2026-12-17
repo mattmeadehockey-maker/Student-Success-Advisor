@@ -10,13 +10,14 @@ import { greetingParts } from "../lib/greetings";
 import { suggestQuestions } from "../lib/suggestions";
 import { parseVisit, pickForVisit, VISIT_COOKIE } from "../lib/visit";
 import { ChatView } from "./chat-view";
+import { ContextPanel } from "./context-panel";
 
 /**
  * Loads this visit's greeting, suggested question (both picked by the visit counter) and the student's chat
  * lists, then hands over to the client chat. No chat is opened: every visit starts on the empty screen.
  */
 export async function ChatPage({ student, semesterId }: { student: Student; semesterId?: string }) {
-  const [{ suggestions, staleNote }, demo, jar, sent] = await Promise.all([
+  const [{ brief, suggestions, staleNote }, demo, jar, sent] = await Promise.all([
     chatContext(student, semesterId),
     isAnyDemoActive(),
     cookies(),
@@ -27,21 +28,26 @@ export async function ChatPage({ student, semesterId }: { student: Student; seme
   const counted = parseVisit(jar.get(VISIT_COOKIE)?.value);
   const visit = sent.has("next-action") ? Math.max(0, counted - 1) : counted;
   return (
-    <ChatView
-      greeting={greetingParts(demo ? null : student.firstName, visit)}
-      suggestion={pickForVisit(
-        // The demo shows the Advisor as a school's students see it: requirements, classes, add/drop, pass/fail first.
-        suggestQuestions(demo ? { ...suggestions, office: true } : suggestions),
-        visit,
-      )}
-      lists={listConversations(db, student.id)}
-      visit={visit}
-      semesterId={semesterId}
-      keySet={demo || geminiConfigured(student.id)}
-      filesEmpty={!demo && !hasAnyFile(db, student.id)}
-      staleNote={staleNote}
-      maxLength={MAX_QUESTION_LENGTH}
-    />
+    <div className="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <ChatView
+          greeting={greetingParts(demo ? null : student.firstName, visit)}
+          suggestion={pickForVisit(
+            // The demo shows the Advisor as a school's students see it: requirements, classes, add/drop, pass/fail first.
+            suggestQuestions(demo ? { ...suggestions, office: true } : suggestions),
+            visit,
+          )}
+          lists={listConversations(db, student.id)}
+          visit={visit}
+          semesterId={semesterId}
+          keySet={demo || geminiConfigured(student.id)}
+          filesEmpty={!demo && !hasAnyFile(db, student.id)}
+          staleNote={staleNote}
+          maxLength={MAX_QUESTION_LENGTH}
+        />
+      </div>
+      <ContextPanel brief={brief} />
+    </div>
   );
 }
 
