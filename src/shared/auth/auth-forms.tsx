@@ -106,7 +106,9 @@ function PasswordField({
 export function SignInForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, null);
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
+    // `action` is the fallback for a submit before the page's script has loaded: it posts the form instead of putting the
+    // email and password in the address bar. Once loaded, onSubmit takes over (and keeps what was typed after an error).
+    <form action={action} onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
       <Field
         id="username"
         label="Email"
@@ -148,7 +150,9 @@ export function SignUpForm({ needsInvite = false, inviteCode }: { needsInvite?: 
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, null);
   const f = state?.fields ?? {};
   return (
-    <form onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
+    // `action` is the fallback for a submit before the page's script has loaded: it posts the form instead of putting the
+    // email and password in the address bar. Once loaded, onSubmit takes over (and keeps what was typed after an error).
+    <form action={action} onSubmit={submitWithoutReset(action)} className="space-y-4" aria-busy={pending}>
       {needsInvite && (
         <Field
           id="invite"

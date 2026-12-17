@@ -51,7 +51,7 @@ async function People() {
           {waiting.length === 0 && <p className="text-muted-foreground">No one is waiting.</p>}
           {waiting.map((s) => (
             <div key={s.accountId} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">{s.email}</span>
+              <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">{s.email}</span>
               <ApproveButton accountId={s.accountId} />
               <DeclineButton accountId={s.accountId} />
             </div>
@@ -68,7 +68,7 @@ async function People() {
           )}
           {advisors.map((s) => (
             <div key={s.accountId} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">{s.email}</span>
+              <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">{s.email}</span>
               <RemoveStaffButton accountId={s.accountId} />
             </div>
           ))}
@@ -81,7 +81,7 @@ async function People() {
         <CardContent className="space-y-2 text-sm">
           {admins.map((s) => (
             <div key={s.accountId} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">
                 {s.email} {s.isPrimary && <span className="text-xs text-muted-foreground">primary</span>}
               </span>
               {me.staff.isPrimary && !s.isPrimary && <RemoveStaffButton accountId={s.accountId} />}
@@ -105,7 +105,7 @@ async function People() {
           )}
           {students.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0">
                 {s.name}{" "}
                 <span className="text-xs text-muted-foreground">
                   {s.email}

@@ -17,7 +17,9 @@ export function AttentionCard() {
       <CardHeader>
         <CardTitle>Needs attention</CardTitle>
         <CardDescription className="text-xs">
-          {none ? "Nothing right now." : "Things that are waiting on you."}
+          {none
+            ? "No institution or feedback items waiting. Site health is the line above."
+            : "Things that are waiting on you."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
