@@ -19,8 +19,15 @@ export function listAdvisors(db: Db, institutionId: string): { accountId: string
 }
 
 /** Turns an institution's advisor view on or off. Off until the data agreement is signed. */
-export function setAdvisorView(db: Db, institutionId: string, on: boolean): void {
-  db.update(institutions).set({ advisorViewEnabled: on }).where(eq(institutions.id, institutionId)).run();
+export function setAdvisorView(db: Db, institutionId: string, on: boolean, signedBy?: string | null): void {
+  db.update(institutions)
+    .set(
+      on
+        ? { advisorViewEnabled: true, agreementSignedAt: new Date(), agreementSignedBy: signedBy ?? null }
+        : { advisorViewEnabled: false },
+    )
+    .where(eq(institutions.id, institutionId))
+    .run();
 }
 
 /**

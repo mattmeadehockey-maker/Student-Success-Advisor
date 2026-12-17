@@ -20,7 +20,7 @@ import {
 } from "@/features/data/transcript/types";
 import { DEGREE_REPORT_STATUSES, type DegreeProgress } from "@/features/data/degree/types";
 import type { DegreePlan } from "@/features/data/degree/plan/types";
-import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { type AnySQLiteColumn, blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const id = () =>
   text("id")
@@ -103,6 +103,15 @@ export const institutions = sqliteTable(
     emailDomains: text("email_domains"),
     /** Monthly AI requests per student when the institution's own key is used; null = the app default. */
     aiMonthlyCapPerStudent: integer("ai_monthly_cap_per_student"),
+    /** License facts, set by the Owner. `priceNote` is free text and never shown to the institution's people. */
+    licenseStartsAt: integer("license_starts_at", { mode: "timestamp_ms" }),
+    renewsAt: integer("renews_at", { mode: "timestamp_ms" }),
+    priceNote: text("price_note"),
+    /** When the Owner ticked "data agreement signed", and who. No staff view shows student data before this. */
+    agreementSignedAt: integer("agreement_signed_at", { mode: "timestamp_ms" }),
+    agreementSignedBy: text("agreement_signed_by").references((): AnySQLiteColumn => accounts.id, {
+      onDelete: "set null",
+    }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("institutions_name_unique").on(sql`lower(${t.name})`)],
@@ -885,6 +894,32 @@ export const invites = sqliteTable("invites", {
   institutionId: text("institution_id").references(() => institutions.id, { onDelete: "cascade" }),
   /** The student who made this link for a classmate, or null for one the site's admin made. */
   invitedByStudentId: text("invited_by_student_id").references(() => students.id, { onDelete: "set null" }),
+  /** 'student' (the default) or 'administrator': an invite for the institution's primary or a co-Administrator. */
+  role: text("role", { enum: ["student", "administrator"] })
+    .notNull()
+    .default("student"),
+  isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+  /** For an Administrator invite: the address it was emailed to (shown on the join page). */
+  email: text("email"),
+});
+
+/** A request from the public "Request access" form. Kept so nothing is lost if an email fails. */
+export const institutionRequests = sqliteTable("institution_requests", {
+  id: id(),
+  contactName: text("contact_name").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  contactRole: text("contact_role"),
+  institutionName: text("institution_name").notNull(),
+  emailDomain: text("email_domain"),
+  approxStudents: integer("approx_students"),
+  message: text("message"),
+  status: text("status", { enum: ["new", "approved", "declined"] })
+    .notNull()
+    .default("new"),
+  declineNote: text("decline_note"),
+  institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
 });
 
 export const EMAIL_TOKEN_PURPOSES = ["verify", "reset"] as const;

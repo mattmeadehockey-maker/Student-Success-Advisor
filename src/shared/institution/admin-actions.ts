@@ -26,6 +26,10 @@ import { removeInstitutionConnection, saveInstitutionConnection, setConnectionSt
 import { saveEventNotification } from "@/features/notifications/store";
 import { moveStudentToInstitution, removeStudentFromInstitution } from "./membership";
 import { createInstitution, endInstitutionLicense, listInstitutions } from "./institutions";
+import { approveRequest, createAdministratorInvite, declineRequest } from "./requests";
+import { sendLogged } from "@/shared/auth/mailer";
+import { appLink, emailConfig } from "@/shared/email/config";
+import { administratorInviteMessage } from "@/shared/email/templates";
 
 export type InstitutionResult = { ok: boolean; message: string; secret?: string } | null;
 
@@ -64,7 +68,7 @@ export async function adminSetAdvisorView(_prev: InstitutionResult, formData: Fo
   if (on && text(formData, "agreement") !== "yes")
     return { ok: false, message: "Tick the box: the data agreement with the institution is signed." };
   if (on && institution.status === "ended") return { ok: false, message: "This institution's license has ended." };
-  setAdvisorView(db, institution.id, on);
+  setAdvisorView(db, institution.id, on, admin.accountId);
   log(admin, on ? "turned the advisor view on" : "turned the advisor view off", institution.name);
   return done(on ? "The advisor view is on for this institution." : "The advisor view is off.");
 }
@@ -264,4 +268,56 @@ export async function adminRemoveStudentFromInstitution(
   log(admin, "removed a student from an institution", `${studentId} ← ${left}`);
   revalidatePath("/owner", "layout");
   return { ok: true, message: `Removed from ${left}.` };
+}
+
+/** Requests: approve one (makes the institution as a free pilot). */
+export async function ownerApproveRequest(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
+  const admin = await requireOwner();
+  const seats = Number(text(formData, "seats"));
+  const result = approveRequest(db, text(formData, "requestId"), {
+    seatLimit: Number.isInteger(seats) && seats > 0 ? seats : undefined,
+  });
+  if (!result.ok) return { ok: false, message: result.message };
+  log(admin, "approved an institution request");
+  revalidatePath("/owner/requests");
+  return done("Approved. The institution is made. Now invite its primary Administrator below.");
+}
+
+export async function ownerDeclineRequest(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
+  const admin = await requireOwner();
+  const result = declineRequest(db, text(formData, "requestId"), text(formData, "note"));
+  if (!result.ok) return { ok: false, message: result.message };
+  log(admin, "declined an institution request");
+  revalidatePath("/owner/requests");
+  return done("Declined.");
+}
+
+/** Emails a 14-day, one-use link that makes the institution's primary Administrator (or a co-Administrator). */
+export async function ownerInviteAdministrator(
+  _prev: InstitutionResult,
+  formData: FormData,
+): Promise<InstitutionResult> {
+  const admin = await requireOwner();
+  const institution = listInstitutions(db).find((s) => s.id === text(formData, "institutionId"));
+  if (!institution) return { ok: false, message: "That institution no longer exists." };
+  const email = text(formData, "email").trim().toLowerCase();
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))
+    return { ok: false, message: "Enter a valid email address." };
+  const { code } = createAdministratorInvite(db, {
+    institutionId: institution.id,
+    email,
+    primary: text(formData, "primary") !== "no",
+  });
+  const link = appLink(emailConfig(), "/join/administrator", { code });
+  const sent = await sendLogged("admin-invite", administratorInviteMessage(email, institution.name, link));
+  log(admin, "invited an Administrator", `${email} → ${institution.name}`);
+  return sent.ok
+    ? done(
+        `Invite emailed to ${email}. It works once and expires in 14 days. Link, in case the email doesn't arrive:`,
+        link,
+      )
+    : done(
+        `The email could not be sent (${sent.message}). Give them this link yourself. It works once and expires in 14 days:`,
+        link,
+      );
 }

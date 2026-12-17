@@ -63,7 +63,7 @@ export function OrgLanding() {
           </div>
           <div className="hero-in flex flex-wrap items-center gap-3" style={{ "--i": 3 } as React.CSSProperties}>
             <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
-              Request a pilot
+              Request access
             </Link>
             {/* A plain link, not next/link: opening the demo seeds data, so it must never be prefetched. */}
             <a href="/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
@@ -232,7 +232,7 @@ export function OrgLanding() {
         </ul>
         <div data-reveal className="flex flex-wrap items-center justify-center gap-3">
           <Link href="/pilot" className={buttonVariants({ size: "lg" })}>
-            Request a pilot
+            Request access
           </Link>
           <span className="text-sm text-muted-foreground">We reply with a walk-through of the advisor view.</span>
         </div>

@@ -119,3 +119,20 @@ Phase 2 of `docs/org/roles-restructure-plan.md`. Advisors and Administrators are
   staff blocked from student and Owner pages, Owner adds an Administrator. Not tried on a copy of the live database
   (only the old local one): **rehearse on a download of the live database before deploying.**
 - Also fixed: `npm run db:institution-demo` did nothing since the Phase 1 rename (its file-name check still said school).
+
+## Institution requests and the first Administrator (branch institution-signup, 2026-12-15)
+
+Phase 3 of `docs/org/roles-restructure-plan.md`, stacked on `staff-accounts`. Not deployed.
+- **Migration 0077:** `institution_requests`; license fields on `institutions` (`license_starts_at`, `renews_at`,
+  `price_note`, `agreement_signed_at`, `agreement_signed_by`); `role`, `is_primary`, `email` on `invites`.
+- **Public form** (`/pilot`, button now "Request access", two new optional fields) saves the request, then emails the Owner as before.
+- **Owner → Requests:** approve (makes a pilot institution, domain and seats filled in), decline (private note), then
+  "Email invite" for the primary Administrator (14 days, one use; the link is shown too in case the email fails).
+- **`/join/administrator?code=`:** password and a terms tick; makes the staff account (email taken from the invite, so
+  confirmed), the primary Administrator row, signs in, lands on `/institution`.
+- **Agreement gate:** the existing advisor-view switch now records `agreement_signed_at` and who ticked it.
+- **Left for later:** route rename `/pilot` → `/institutions/request`, status values `requested/closing/closed` (needed in
+  Phase 8), co-Administrator invites from the Administrator console (Phase 4), the Institution terms text on the join page
+  links to the live Terms (wording unchanged, per AGENTS rule 2).
+- **Checked:** `tsc`, targeted tests (`requests.test.ts`: form checks, approve once, duplicate name, decline, invite
+  success, expiry, second primary refused, email already used, agreement record). Not clicked through in a browser.

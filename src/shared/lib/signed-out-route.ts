@@ -30,6 +30,7 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/terms",
   "/welcome",
   "/babson",
+  "/join/administrator", // an Administrator opens the emailed invite here; the code in the link is the key
   "/pilot", // a university asks for a pilot; the form emails the site's admins
   "/unsubscribe", // opened from the weekly email; the token in the link is the key
   "/unsubscribe/one-click", // a mail app's own Unsubscribe button POSTs here (RFC 8058); the token is the key

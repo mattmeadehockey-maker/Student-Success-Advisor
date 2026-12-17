@@ -58,6 +58,8 @@ export function PilotForm() {
         error={state?.field === "organization"}
       />
       <Field id="role" label="Your role" autoComplete="organization-title" />
+      <Field id="students" label="About how many students" type="number" />
+      <Field id="domain" label="Student email domain, e.g. babson.edu" />
       <Field
         id="email"
         label="Work email"

@@ -13,6 +13,7 @@ const PLATFORM_PATHS = ["/owner/library", "/owner/email", "/owner/feedback", "/o
 const ADMIN_TABS = [
   { href: "/owner", label: "Home", exact: true },
   { href: "/owner/institutions", label: "Institutions" },
+  { href: "/owner/requests", label: "Requests" },
   { href: "/owner/people", label: "People" },
   { href: "/owner/site", label: "Platform", match: PLATFORM_PATHS },
 ] as const;

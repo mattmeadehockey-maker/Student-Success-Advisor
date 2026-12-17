@@ -56,6 +56,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   institution_connections: "institution connection settings and encrypted keys, set by the site owner",
   institution_setup_links: "private setup links for an institution, made by the site owner",
   sso_identities: "which school sign-in belongs to which account",
+  institution_requests: "requests from institutions asking for access; not about a student",
   institution_staff: "which accounts are advisors or administrators of an institution; staff have no student data",
   school_dates: "dates from school calendars added by the site owner",
   push_subscriptions: "phone alert addresses and keys (secrets); turn them off in Settings",

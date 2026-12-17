@@ -205,3 +205,26 @@ export function pilotRequestMessage(
   );
   return { ...msg, replyTo: req.email };
 }
+
+/** The invite for an institution's Administrator: a link, good for 14 days, one use. */
+export function administratorInviteMessage(to: string, institutionName: string, link: string): EmailMessage {
+  return build(
+    to,
+    `Set up ${institutionName} on ${APP_NAME}`,
+    {
+      preheader: "Your invite works once and expires in 14 days.",
+      blocks: [
+        { t: "heading", text: `Set up ${institutionName}` },
+        {
+          t: "p",
+          text: `You've been invited to run **${institutionName}** on ${APP_NAME}: your advisors, your students and their assignments. Open the link to create your account.`,
+        },
+        { t: "button", label: "Create your account", url: link },
+        { t: "link", url: link },
+        { t: "note", text: "The link works once and expires in 14 days. If you weren't expecting it, ignore this email." },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}

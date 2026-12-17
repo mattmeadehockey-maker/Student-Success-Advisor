@@ -8,6 +8,7 @@ import { sendLogged } from "@/shared/auth/mailer";
 import { db } from "@/shared/db/client";
 import { emailConfig } from "@/shared/email/config";
 import { pilotRequestMessage } from "@/shared/email/templates";
+import { checkAccessRequest, saveRequest } from "@/shared/institution/requests";
 import { checkPilotRequest, pilotRecipients } from "./request";
 
 export type PilotState = { ok: boolean; message: string; field?: string } | null;
@@ -22,6 +23,9 @@ export async function requestPilot(_prev: PilotState, formData: FormData): Promi
   const checked = checkPilotRequest(Object.fromEntries(formData));
   if (!checked.ok) return { ok: false, message: checked.message, field: checked.field };
   recordHit(PILOT_REQUESTS, ip);
+  // Kept in the database first, so the Owner's Requests page has it even if the email fails.
+  const stored = checkAccessRequest(Object.fromEntries(formData));
+  if (stored.ok) saveRequest(db, stored.value);
   const to = pilotRecipients(db);
   if (to.length === 0) return { ok: false, message: "We couldn't send that right now. Please try again later." };
   const siteUrl = emailConfig().appUrl;
