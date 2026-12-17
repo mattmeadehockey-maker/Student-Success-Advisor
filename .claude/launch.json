@@ -39,6 +39,21 @@
       "env": {
         "DATABASE_PATH": "data/ux-dev.db"
       }
+    },
+    {
+      "name": "dev-check",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3400"
+      ],
+      "port": 3400,
+      "env": {
+        "DATABASE_PATH": "data/browsercheck.db"
+      }
     }
   ]
 }

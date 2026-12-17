@@ -225,3 +225,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Still open from the roles restructure: **Phase 5 (assignments)** needs your advisor list or rule and Babson IT's answer on the Workday fields; **Phase 10** is the end-to-end browser check on a scratch institution, with all four roles, phone and desktop. None of Phases 3 to 9 has been clicked through in a browser yet.
 - [ ] Before the first real license ending: rehearse the 30-day deletion on a copy of the live database and check the backup folder has room.
 - [ ] Privacy and Terms still lack the Workday and graduation-reminder paragraphs; add them with those features.
+
+## Advisor workspace decisions (2026-12-17)
+
+- [x] Matt approved A to D (advisor AI over student records, advisor activity record, email stays opt-in, student tasks). Wording: `docs/org/privacy-terms-draft-advisor-workspace.md`. Not yet built or live. The paste-ready prompt is `docs/org/prompt-audit-refine.md`.
