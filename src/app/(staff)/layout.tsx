@@ -21,6 +21,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
         </Suspense>
       </header>
       <Suspense fallback={null}>
+        <SupportBar />
         <StaffClosingNote />
       </Suspense>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:px-6">{children}</main>
@@ -66,5 +67,25 @@ async function StaffClosingNote() {
       {me.institution.deleteAfter?.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.
       Everything is read only now. Check your email for your download link.
     </p>
+  );
+}
+
+/** The coloured bar across the top while the owner is looking in read only. */
+async function SupportBar() {
+  const me = await currentStaff();
+  if (!me.support) return null;
+  return (
+    <form
+      action="/support"
+      method="post"
+      className="flex flex-wrap items-center gap-3 border-b bg-violet-600 px-4 py-2 text-sm text-white"
+    >
+      <input type="hidden" name="exit" value="1" />
+      <input type="hidden" name="institution" value={me.institution.id} />
+      <span>Viewing {me.institution.name} as support · read only · every page you open is recorded</span>
+      <Button type="submit" size="sm" variant="secondary">
+        Exit
+      </Button>
+    </form>
   );
 }

@@ -24,10 +24,10 @@ export default function TermsPage() {
         <section className="space-y-2">
           <h2 className="font-heading text-lg font-semibold">Not official school advice</h2>
           <p>
-            This site is not run or endorsed by any school. Some schools license it for their students; that does not
-            make it an official school system, and it never registers, drops or files anything for you. Nothing here,
-            including what the Advisor says, is academic, financial, medical or legal advice. For decisions that matter
-            (dropping a course, graduation requirements, financial aid), check with your school or your advisor.
+            This site is not run or endorsed by any school. Some institutions license it for their students; that does
+            not make it an official school system, and it never registers, drops or files anything for you. Nothing
+            here, including what the Advisor says, is academic, financial, medical or legal advice. For decisions that
+            matter (dropping a course, graduation requirements, financial aid), check with your school or your advisor.
           </p>
         </section>
 
@@ -51,13 +51,15 @@ export default function TermsPage() {
               Sign-ups can be limited or closed at any time, and the person running the site can remove an account.
             </li>
             <li>
-              If your school covers your account (you joined with its invite code or Microsoft sign-in, or the site
-              owner moved you into it), its advising office can see a short summary as described in the{" "}
+              If your institution provides your account (you joined with its invite link or school sign-in), your
+              institution decides who joins and which academic advisor you have. Your advisor and your
+              institution&apos;s administrators see only what the{" "}
               <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
                 privacy notice
-              </Link>
-              . It never sees your chats, journal, notes, files or syllabi. If the school&apos;s license ends, you keep
-              your account as an individual.
+              </Link>{" "}
+              describes, and never your chats, journal, notes, files or syllabi unless you send them. Your account lasts
+              while you&apos;re at the institution and its license is active. When you graduate or leave, or the license
+              ends, you get 30 days to download your data, then the account and its data are deleted.
             </li>
           </ul>
         </section>
@@ -78,10 +80,21 @@ export default function TermsPage() {
             </li>
             <li>
               The Advisor runs on Google Gemini. If you add your own key, keep to Google&apos;s terms for it, and know
-              that its usage and limits are between you and Google. A school&apos;s key comes with a monthly limit per
-              student, and the site&apos;s own key may have limits too.
+              that its usage and limits are between you and Google. An institution&apos;s key comes with a monthly limit
+              per student, and the site&apos;s own key may have limits too.
             </li>
           </ul>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-heading text-lg font-semibold">Institution licenses</h2>
+          <p>
+            An institution&apos;s license lets its students, advisors and administrators use the service. Seats count
+            students only. When they run out, new students can&apos;t join until the institution adds seats. Advisor and
+            administrator accounts are for advising students of their own institution only, and must not be shared. The
+            institution provides and pays for the AI its people use, through its own key, and sets a monthly limit per
+            student. Each institution also signs a separate data agreement with us.
+          </p>
         </section>
 
         <section className="space-y-2">

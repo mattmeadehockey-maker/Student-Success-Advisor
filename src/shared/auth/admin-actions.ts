@@ -5,6 +5,9 @@
  * account named by id, never on the admin's own account where that could lock them out, and is logged.
  */
 
+import { recordEvent } from "@/shared/institution/events";
+import { institutionOfStudent } from "@/shared/institution/institutions";
+import { notifyOwnerAction } from "@/shared/institution/notify";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -94,6 +97,14 @@ async function studentTarget(formData: FormData, notSelf: boolean) {
   return { ok: true, admin: t.admin, account: t.account, studentId: t.account.studentId } as const;
 }
 
+/** The owner acting on an institution student's account is written to the institution's record and emailed to its Administrators, unless it is to stop abuse or a security problem. */
+async function tellInstitution(studentId: string | null, what: string, security: boolean) {
+  const inst = studentId ? institutionOfStudent(db, studentId) : null;
+  if (!inst) return;
+  recordEvent(db, inst.id, "owner.account_action", "Support", security ? `${what} (security)` : what);
+  if (!security) await notifyOwnerAction(inst.id, what);
+}
+
 const log = (admin: { accountId: string; username: string }, action: string, targetName?: string) =>
   logAdminEvent(db, { actorAccountId: admin.accountId, actorName: admin.username, action, target: targetName });
 
@@ -142,6 +153,11 @@ export async function adminSetDisabled(_prev: AdminResult, formData: FormData): 
   const disable = text(formData, "disable") === "yes";
   if (disable && t.account.isOwner && adminCount(db) <= 1)
     return { ok: false, message: "That's the last admin; make someone else admin first." };
+  await tellInstitution(
+    t.account.studentId,
+    disable ? "switched off" : "switched on",
+    text(formData, "security") === "yes",
+  );
   setDisabled(db, t.account.id, disable);
   log(t.admin, disable ? "turned off account" : "turned on account", t.account.username);
   return done(
@@ -167,6 +183,7 @@ export async function adminDeleteAccount(_prev: AdminResult, formData: FormData)
     return { ok: false, message: `Type ${t.account.username} exactly to confirm.` };
   if (t.account.isOwner && adminCount(db) <= 1)
     return { ok: false, message: "That's the last admin; make someone else admin first." };
+  await tellInstitution(t.account.studentId, "deleted", text(formData, "security") === "yes");
   const studentId = deleteAccountAndData(db, t.account.id);
   if (studentId) {
     await deleteStudentUploads(studentId);

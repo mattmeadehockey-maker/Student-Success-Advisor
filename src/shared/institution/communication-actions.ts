@@ -2,6 +2,7 @@
 
 /** Staff actions for announcements and groups. Each starts with a role guard; the audience rules are in announcements.ts. */
 
+import { staffReadOnly } from "@/shared/auth/guards";
 import { revalidatePath } from "next/cache";
 import { requireAdministrator, requireStaff } from "@/shared/auth/guards";
 import { db } from "@/shared/db/client";
@@ -10,7 +11,7 @@ import { retractAnnouncement, sendAnnouncement, type Audience } from "./announce
 import { addMember, createGroup, deleteGroup, removeMember, setLiaison } from "./groups";
 
 export type CommResult = { ok: boolean; message: string } | null;
-const READ_ONLY = { ok: false, message: "This institution's license is ending, so everything is read only now." } as const;
+const READ_ONLY = { ok: false, message: "This is read only right now (a support view, or the license is ending)." } as const;
 const text = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 const refresh = () => {
   revalidatePath("/advising", "layout");
@@ -19,7 +20,7 @@ const refresh = () => {
 
 export async function sendAnnouncementAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireStaff();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const audience = text(fd, "audience") as Audience;
   if (!ANNOUNCEMENT_AUDIENCES.includes(audience)) return { ok: false, message: "Choose who it goes to." };
   if (!me.staff.advises && me.staff.role !== "administrator") return { ok: false, message: "Not allowed." };
@@ -41,7 +42,7 @@ export async function sendAnnouncementAction(_p: CommResult, fd: FormData): Prom
 
 export async function retractAnnouncementAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireStaff();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const ok = retractAnnouncement(
     db,
     me.institution.id,
@@ -57,7 +58,7 @@ export async function retractAnnouncementAction(_p: CommResult, fd: FormData): P
 
 export async function createGroupAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = createGroup(db, me.institution.id, text(fd, "name"), text(fd, "liaison") || null);
   if (!r.ok) return r;
   refresh();
@@ -66,7 +67,7 @@ export async function createGroupAction(_p: CommResult, fd: FormData): Promise<C
 
 export async function setLiaisonAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = setLiaison(db, me.institution.id, text(fd, "groupId"), text(fd, "liaison") || null);
   if (!r.ok) return r;
   refresh();
@@ -75,7 +76,7 @@ export async function setLiaisonAction(_p: CommResult, fd: FormData): Promise<Co
 
 export async function addGroupMemberAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = addMember(db, me.institution.id, text(fd, "groupId"), text(fd, "studentId"));
   if (!r.ok) return r;
   refresh();
@@ -84,7 +85,7 @@ export async function addGroupMemberAction(_p: CommResult, fd: FormData): Promis
 
 export async function removeGroupMemberAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   removeMember(db, me.institution.id, text(fd, "groupId"), text(fd, "studentId"));
   refresh();
   return { ok: true, message: "Removed." };
@@ -92,7 +93,7 @@ export async function removeGroupMemberAction(_p: CommResult, fd: FormData): Pro
 
 export async function deleteGroupAction(_p: CommResult, fd: FormData): Promise<CommResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   deleteGroup(db, me.institution.id, text(fd, "groupId"));
   refresh();
   return { ok: true, message: "Group deleted." };

@@ -13,8 +13,9 @@ export default function PrivacyPage() {
         <h1 className="font-heading text-2xl font-semibold">Privacy</h1>
         <p>
           Student Success Advisor is a small study tool run by one student for friends and classmates. It is not run by
-          or affiliated with any school. Some schools license it for their students, and those students&apos; accounts
-          are covered by &ldquo;If your school covers your account&rdquo; below. Here is what it keeps and why.
+          or affiliated with any school. Some institutions license it for their students, and those students&apos;
+          accounts are covered by &ldquo;If your institution provides your account&rdquo; below. Here is what it keeps
+          and why.
         </p>
 
         <section className="space-y-2">
@@ -92,15 +93,16 @@ export default function PrivacyPage() {
               hand). We don&apos;t sell or share your data with anyone else.
             </li>
             <li>
-              The AI is Google Gemini. It uses your own key if you add one, otherwise your school&apos;s key if your
-              school supplied one (with a monthly limit per student), otherwise the site&apos;s own key.
+              The AI is Google Gemini. It uses your own key if you add one, otherwise the site&apos;s own key. If your
+              institution provides your account, it uses only your institution&apos;s own paid key, with a monthly limit
+              per student.
             </li>
             <li>
               When you ask the Advisor a question, this site first searches your own syllabus text, to-dos, dates,
               grades, earlier chats and (unless you turn it off in Settings) journal notes, plus any school documents
               the site owner has added. Only the passages that match, with your question and your grades, are sent to
-              Gemini (with your key, your school&apos;s or the site&apos;s own) to write the answer. The search happens
-              on this server and the search index is deleted with your account.
+              Gemini (with your key, your institution&apos;s or the site&apos;s own) to write the answer. The search
+              happens on this server and the search index is deleted with your account.
             </li>
             <li>
               Feedback, ideas and one-question surveys you send are shown to the site owner without your name, and are
@@ -136,43 +138,85 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-heading text-lg font-semibold">If your school covers your account</h2>
-          <p>
-            You are covered by a school only if you signed up with that school&apos;s invite code or Microsoft school
-            sign-in, or the site owner moved your account into it (you get a notification if so).
-          </p>
+          <h2 className="font-heading text-lg font-semibold">If your institution provides your account</h2>
+          <p>You&apos;re covered by an institution only if you joined with its invite link or its school sign-in.</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              <b>What the school&apos;s advisors can see,</b> once the school&apos;s advisor view is switched on: your
-              name, your course codes with current letter grade and percent, how many assignments are missing, a few
-              alerts, and how recently you used the app. The alerts are a course below your own goal, 3 or more missing
-              assignments, a course that fell 5 or more points, and having stopped using the app. They also see office
-              totals, and groups under 3 students are hidden.
+              <b>Your academic advisor.</b> Your institution assigns you one academic advisor. Once your
+              institution&apos;s data agreement with us is in place, your advisor can see: your name; your courses with
+              current letter grade and percent; how many assignments are missing; a few alerts; how recently you used
+              the app; and your degree progress and draft degree plan. The alerts are a course below your own goal, 3 or
+              more missing assignments, a course that fell 5 or more points, and having stopped using the app. Your
+              advisor also sees anything you choose to send them, such as a meeting brief or a journal entry, until you
+              withdraw it.
             </li>
             <li>
-              <b>What they can never see:</b> your Advisor chats, your journal, your notes, your files or your syllabi.
-            </li>
-            <li>You can see this on Settings → Privacy, and you can delete your account at any time.</li>
-            <li>
-              <b>When a school&apos;s license ends,</b> its advisors lose access straight away. You become an individual
-              user and keep your account and your own data. The school&apos;s AI key stops being used for you, and the
-              school&apos;s Microsoft sign-in stops working; use &ldquo;Forgot password&rdquo; on the sign-in page to
-              set a password.
+              <b>What staff can never see:</b> your chats with the AI Advisor, your journal, your notes, your files or
+              your syllabi, unless you send one of them to your advisor yourself.
             </li>
             <li>
-              <b>Microsoft school sign-in:</b> if your school uses it, we receive your name, your email and an ID for
-              you in the school&apos;s directory (we ask for sign-in, profile and email only). We store them to make or
-              link your account. We do not store a Microsoft password.
+              <b>Advisor notes.</b> Your advisor may keep private notes about your advising. You can&apos;t see them. If
+              your institution assigns you a new advisor, the new advisor sees what you shared and these notes, and your
+              previous advisor loses access.
             </li>
             <li>
-              <b>Canvas:</b> the school can only fill in its Canvas address for you. Your grades still come through your
-              own Canvas link or token.
+              <b>Your institution&apos;s administrators</b> see your name, email, advisor, advising groups, when you
+              joined, and whether you&apos;re active or on leave. They see grade trends only as totals for groups of
+              three or more students, never yours alone, unless they are also your advisor.
             </li>
             <li>
-              <b>Workday:</b> a school can save the settings for a read-only Workday report. Nothing reads
-              students&apos; Workday records today. If that changes, this page will say what is read and kept.
+              <b>Announcements.</b> Your advisor can send messages to you, or to all the students they advise. Your
+              institution&apos;s administrators can send messages to every student, or to a group you&apos;re in. They
+              appear in the app, and by email only if you turn that on. Nobody can see whether you&apos;ve read them.
+            </li>
+            <li>
+              <b>Groups.</b> Your institution may place you in advising groups (for example, student-athletes or
+              exchange students). You can see your groups in Settings → Privacy. Your advisor and administrators use
+              them to sort lists and send messages. A group&apos;s liaison sees only your name, your advisor and whether
+              you&apos;re active, unless they are your own advisor.
+            </li>
+            <li>
+              <b>Microsoft school sign-in.</b> If your institution uses it, we receive your name, your email and an ID
+              for you in the institution&apos;s directory (we ask for sign-in, profile and email only). We store them to
+              make or link your account. We never store a Microsoft password.
+            </li>
+            <li>
+              <b>Support.</b> To help your institution, Student Success Advisor&apos;s owner can view your
+              institution&apos;s pages, read only. Every view is recorded, and your institution can see the record.
+            </li>
+            <li>
+              <b>On a leave of absence,</b> your account and data are kept. Your advisor stops seeing your information,
+              and the AI Advisor pauses until your institution marks you as returned.
+            </li>
+            <li>
+              <b>When you leave,</b> your institution can mark you as having left. Your advisor stops seeing your
+              information at once. You then have 30 days to download your data before your account is deleted.
+            </li>
+            <li>
+              <b>When your institution&apos;s license ends,</b> everyone at the institution (students, advisors and
+              administrators) is told by email and in the app, and gets a personal link to download their data. The link
+              works for 30 days. After that, your account and all its data are deleted. Your institution receives its
+              own advising records (who advised whom, and advisor notes).
+            </li>
+            <li>
+              <b>Personal email (optional).</b> Your school account may close when you leave. You can add a personal
+              email so you can still sign in and download your data. We use it only for that and for notices about your
+              account closing.
+            </li>
+            <li>
+              <b>Deleted means deleted.</b> Deleted data is gone from the live site at once. Copies in backups age out
+              within 30 days. You can also delete your account yourself at any time in Settings.
             </li>
           </ul>
+          <h3 className="font-heading font-semibold">If you&apos;re an advisor or administrator</h3>
+          <p>
+            We keep your name, work email, title and school sign-in ID; the notes and announcements you write; and a
+            record of what you do in the app (approvals, assignments, uploads, announcements). Your institution&apos;s
+            administrators and Student Success Advisor&apos;s owner can see that record. Your account is for advising
+            your own institution&apos;s students only. When you leave the institution, or its license ends, your account
+            is deleted after 30 days. The notes you wrote stay with the students as your institution&apos;s advising
+            records.
+          </p>
         </section>
 
         <section className="space-y-2">
@@ -188,14 +232,64 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-heading text-lg font-semibold">Who can see it</h2>
-          <p>
-            Other users can&apos;t see your data. The person who runs the site has access to the server, so they can
-            technically read what is stored there, including your saved keys (they hold the encryption key), but never
-            your password. They don&apos;t look at it except to fix problems you ask about. The site is hosted on Fly.io
-            in the United States, and the database is backed up daily; backups are kept about a week on the server and
-            up to 30 days in Fly&apos;s disk snapshots.
-          </p>
+          <h2 className="font-heading text-lg font-semibold">
+            What the site owner can and can&apos;t do with your data
+          </h2>
+          <p>Student Success Advisor is run by one person, the site owner. Other users can&apos;t see your data.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              <b>What the owner&apos;s console shows.</b> For each account: name, email, institution, the optional
+              &ldquo;about you&rdquo; answers, when you signed up, when you last used the site, and your email settings.
+              The owner can resend a confirmation email, send a password reset, switch an account off, or delete it. For
+              a student covered by an institution, the owner tells the institution when they switch off or delete an
+              account, unless it&apos;s to stop abuse or a security problem.
+            </li>
+            <li>
+              <b>Server access.</b> The owner has access to the server and holds the encryption key, so they can
+              technically read what is stored there, including saved keys, but never your password. They use that access
+              only to run, secure and fix the site, or when you or your institution ask for help. They never browse
+              students&apos; data. When they look at one institution&apos;s data, the look is recorded in that
+              institution&apos;s activity record, the same as a support view.
+            </li>
+            <li>
+              <b>Your chats.</b> The owner never reads your chats with the AI Advisor. The only exception is an answer
+              you choose to send: rating an answer with a thumbs up or down shares that one question and answer, without
+              your name.
+            </li>
+            <li>
+              <b>Combined numbers.</b> The owner may use combined, anonymous numbers about how the site is used (for
+              example, &ldquo;most students used the Advisor every week&rdquo;), including on the website and in
+              presentations. They never include names, never name your institution, and never describe a group of fewer
+              than 10 students.
+            </li>
+            <li>
+              <b>AI.</b> The AI is Google Gemini. For students covered by an institution, it runs only on your
+              institution&apos;s own paid Gemini key, under your institution&apos;s agreement with Google, which does
+              not let Google use the content to improve its products. Your institution sets a monthly limit per student.
+              We never use your data to train AI models. Individual students who add their own free Gemini key are told
+              that Google&apos;s free-tier terms apply to what they send with it.
+            </li>
+            <li>
+              <b>Never.</b> Your data is never sold, never used for ads, and never used to sell you or your institution
+              anything else.
+            </li>
+            <li>
+              <b>Legal requests.</b> We hand over data only when the law requires it. We tell you and your institution
+              first, unless the law forbids it.
+            </li>
+            <li>
+              <b>If something goes wrong.</b> If your data is exposed in a security breach, we tell your institution and
+              you promptly.
+            </li>
+            <li>
+              <b>If the site is sold or closes.</b> Institutions are told in advance. Your data moves only with the
+              service, under these same promises, or it is deleted after everyone has had 30 days to download it.
+            </li>
+            <li>
+              <b>Hosting.</b> The site is hosted on Fly.io in the United States. The database is backed up daily.
+              Backups are kept about a week on the server, and up to 30 days in Fly&apos;s disk snapshots.
+            </li>
+          </ul>
         </section>
 
         <section className="space-y-2">

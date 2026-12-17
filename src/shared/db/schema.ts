@@ -1987,3 +1987,20 @@ export const announcementRecipients = sqliteTable(
     index("announcement_recipients_student_idx").on(t.studentId),
   ],
 );
+
+/**
+ * What the site owner did at an institution (support views, server look-ups, acting on a student's account). The
+ * institution's Administrators can read it. No student names: the actor and a short detail only.
+ */
+export const institutionEvents = sqliteTable("institution_events", {
+  id: id(),
+  institutionId: text("institution_id")
+    .notNull()
+    .references(() => institutions.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  actor: text("actor").notNull(),
+  detail: text("detail"),
+  at: integer("at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});

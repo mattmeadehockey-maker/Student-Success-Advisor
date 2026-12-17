@@ -2,6 +2,7 @@
 
 /** What an institution's Administrator can do in their console. Every action starts with requireAdministrator. */
 
+import { staffReadOnly } from "@/shared/auth/guards";
 import { revalidatePath } from "next/cache";
 import { logAdminEvent } from "@/shared/auth/admin-store";
 import { requireAdministrator, type StaffContext } from "@/shared/auth/guards";
@@ -36,7 +37,7 @@ export type ConsoleResult = { ok: boolean; message: string; secret?: string } | 
 
 const READ_ONLY = {
   ok: false,
-  message: "This institution's license is ending, so everything is read only now.",
+  message: "This is read only right now (a support view, or the license is ending).",
 } as const;
 const text = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 const log = (me: StaffContext, action: string, target?: string) =>
@@ -52,7 +53,7 @@ const refresh = () => revalidatePath("/institution", "layout");
 
 export async function approveAdvisor(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = approveStaff(db, me.institution.id, text(fd, "accountId"), me.accountId);
   if (!r.ok) return no(r.message);
   await notifyAdvisorApproved(me.institution.id, r.email);
@@ -63,7 +64,7 @@ export async function approveAdvisor(_p: ConsoleResult, fd: FormData): Promise<C
 
 export async function declineAdvisor(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = declineStaff(db, me.institution.id, text(fd, "accountId"));
   if (!r.ok) return no(r.message);
   log(me, "declined an advisor", `${r.email} at ${me.institution.name}`);
@@ -74,7 +75,7 @@ export async function declineAdvisor(_p: ConsoleResult, fd: FormData): Promise<C
 /** Takes an advisor or co-Administrator off the institution. The primary Administrator and yourself stay. */
 export async function removeStaffMember(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const id = text(fd, "accountId");
   const row = staffRow(db, id);
   if (!row || row.institutionId !== me.institution.id) return no("That person isn't on your staff.");
@@ -91,7 +92,7 @@ export async function removeStaffMember(_p: ConsoleResult, fd: FormData): Promis
 /** The primary Administrator invites a co-Administrator by email. */
 export async function inviteCoAdministrator(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   if (!me.staff.isPrimary) return no("Only the primary Administrator invites Administrators.");
   const email = text(fd, "email").trim().toLowerCase();
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) return no("Enter a valid email address.");
@@ -107,7 +108,7 @@ export async function inviteCoAdministrator(_p: ConsoleResult, fd: FormData): Pr
 /** A one-use code for a student to join this institution. */
 export async function makeStudentInvite(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const days = Math.min(Math.max(Math.floor(Number(text(fd, "days") || 30)), 1), 90);
   const { code, expiresAt } = createInvite(db, {
     label: `${me.institution.name} student`,
@@ -120,7 +121,7 @@ export async function makeStudentInvite(_p: ConsoleResult, fd: FormData): Promis
 
 export async function removeStudent(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const id = text(fd, "studentId");
   const students = listInstitutionStudents(db, me.institution.id);
   if (!students.some((s) => s.id === id)) return no("That student isn't in your institution.");
@@ -132,7 +133,7 @@ export async function removeStudent(_p: ConsoleResult, fd: FormData): Promise<Co
 
 export async function requestMoreSeats(): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const cap = capacityOf(db, me.institution.id);
   const link = appLink(emailConfig(), "/owner/institutions");
   for (const to of pilotRecipients(db))
@@ -144,7 +145,7 @@ export async function requestMoreSeats(): Promise<ConsoleResult> {
 /** The AI key: saved only after Google accepts it and the paid-plan box is ticked. The key can never be read back. */
 export async function saveAiSettings(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const raw = text(fd, "monthlyCap").trim();
   const cap = raw === "" ? null : Math.floor(Number(raw));
   if (cap !== null && (!Number.isFinite(cap) || cap < 1 || cap > 100000))
@@ -168,7 +169,7 @@ export async function saveAiSettings(_p: ConsoleResult, fd: FormData): Promise<C
 /** Sends one tiny request to Google with the stored key. */
 export async function testAiKey(): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const secret = connectionInfo(db, me.institution.id, "gemini")?.secretSet
     ? connectionSecret(db, me.institution.id, "gemini", getSecretKey())
     : null;
@@ -181,7 +182,7 @@ export async function testAiKey(): Promise<ConsoleResult> {
 
 export async function removeAiKey(): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   removeInstitutionConnection(db, me.institution.id, "gemini");
   log(me, "removed the institution AI key");
   refresh();
@@ -191,7 +192,7 @@ export async function removeAiKey(): Promise<ConsoleResult> {
 /** The student has left (withdrew, transferred): the seat is freed now and the account closes after 30 days. */
 export async function markStudentLeft(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const r = await leaveStudent(me.institution.id, text(fd, "studentId"));
   if (!r.ok) return no(r.message);
   log(me, "marked a student as left");
@@ -202,7 +203,7 @@ export async function markStudentLeft(_p: ConsoleResult, fd: FormData): Promise<
 /** Leave of absence: the seat is freed and the student leaves the staff view. Their data is kept. */
 export async function setStudentLeave(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
   const me = await requireAdministrator();
-  if (me.institution.status === "closing") return READ_ONLY;
+  if (staffReadOnly(me)) return READ_ONLY;
   const on = text(fd, "on") === "yes";
   const r = setOnLeave(db, me.institution.id, text(fd, "studentId"), on);
   if (!r.ok) return no(r.message);

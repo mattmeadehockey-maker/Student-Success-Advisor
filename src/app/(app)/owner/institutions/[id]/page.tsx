@@ -1,3 +1,5 @@
+import { ActivityCard } from "@/features/institution/activity-card";
+import { Button } from "@/shared/ui/button";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { requireInstitutionAdmin } from "@/shared/auth/institution-admin";
@@ -23,6 +25,24 @@ async function Overview({ params }: Props) {
   const doneCount = steps.filter((st) => st.done).length;
   return (
     <div className="space-y-4">
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Support</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1 text-sm">
+          <form action="/support" method="post">
+            <input type="hidden" name="institution" value={s.id} />
+            <Button type="submit" size="sm" variant="outline">
+              View as Administrator (read only)
+            </Button>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            Opens this institution&apos;s Administrator pages. You can&apos;t change anything. Every page you open is
+            written to the record below, which its Administrators can read.
+          </p>
+        </CardContent>
+      </Card>
+      <ActivityCard institutionId={s.id} />
       <Card size="sm">
         <CardHeader>
           <CardTitle>

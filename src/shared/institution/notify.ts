@@ -10,6 +10,7 @@ import {
   advisorApprovedMessage,
   advisorWaitingMessage,
   aiKeyFailedMessage,
+  ownerActionMessage,
   seatsFullMessage,
 } from "@/shared/email/templates";
 import { administratorEmails } from "./advisor-join";
@@ -57,4 +58,11 @@ export async function notifyAiKeyFailed(institutionId: string): Promise<void> {
   const link = appLink(emailConfig(), "/institution/settings");
   const name = institutionName(institutionId);
   await toAdministrators(institutionId, (to) => aiKeyFailedMessage(to, name, link), "ai-key-failed");
+}
+
+/** The site owner switched off or deleted a student's account: the Administrators are told (not who the student is). */
+export async function notifyOwnerAction(institutionId: string, what: string): Promise<void> {
+  const name = institutionName(institutionId);
+  const link = appLink(emailConfig(), "/institution/settings");
+  await toAdministrators(institutionId, (to) => ownerActionMessage(to, name, what, link), "owner-action");
 }

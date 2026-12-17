@@ -15,6 +15,10 @@ export function listInstitutions(db: Db): Institution[] {
   return db.select().from(institutions).orderBy(asc(institutions.name)).all();
 }
 
+export function getInstitution(db: Db, id: string): Institution | null {
+  return db.select().from(institutions).where(eq(institutions.id, id)).get() ?? null;
+}
+
 export function createInstitution(db: Db, name: string): Institution | null {
   const clean = name.trim().slice(0, 120);
   if (!clean) return null;

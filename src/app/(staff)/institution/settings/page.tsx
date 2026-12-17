@@ -1,3 +1,4 @@
+import { ActivityCard } from "@/features/institution/activity-card";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
@@ -99,6 +100,7 @@ async function Settings() {
           <StudentInviteForm />
         </CardContent>
       </Card>
+      <ActivityCard institutionId={id} />
     </div>
   );
 }

@@ -191,3 +191,14 @@ Phase 8 of `docs/org/roles-restructure-plan.md`, stacked on `sharing-announcemen
   kill switch doesn't stop them); the "export.resent" support step; a banner for an Administrator to see who has not downloaded.
 - **Before the first real ending:** rehearse once on a copy of the live database, and check the backup folder is on the Fly volume and has room.
 - **Checked:** `tsc`, eslint, full vitest (190 files, 1864 tests), `npm run build`. Not clicked through in a browser.
+
+## Support view, activity record, Privacy and Terms (branch owner-support, 2026-12-17)
+
+Phase 9 of `docs/org/roles-restructure-plan.md`, stacked on `license-end`. Not deployed.
+- **Migration 0081:** `institution_events` (support.started / viewed / server_access, owner.account_action).
+- **Support view:** POST `/support` sets a cookie for an Owner session only; `currentStaff()` then returns a synthetic read-only Administrator (`support: true`). Every staff action checks `staffReadOnly(me)` and refuses. Each page view writes `support.viewed`. A violet bar with Exit shows on every staff page.
+- **Owner acting on a student's account** (switch off, delete) is recorded and emailed to the Administrators unless the "abuse or security" box is ticked. `npm run support:log` records a server look-up.
+- **Combined numbers:** the scoreboard has no per-institution cut, so nothing to hide; keep it that way.
+- **Privacy and Terms are live with the approved D40 wording (2026-12-14).** Left out until built, to avoid promising what the site doesn't do: the Canvas connect paragraph, Workday records, the graduation-date reminder and automatic graduation, and the seat wait list. "Leave of absence" says the AI pauses until the institution marks the student returned. Add each paragraph with its feature.
+- **Not done:** an Owner Institutions list with usage and health columns beyond what exists (seats, status, setup, needs-attention order).
+- **Checked:** `tsc`, eslint, full vitest, `npm run build`. Not clicked through in a browser.

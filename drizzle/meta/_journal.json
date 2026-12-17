@@ -561,6 +561,13 @@
       "when": 1802200000000,
       "tag": "0080_license_end",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1802300000000,
+      "tag": "0081_institution_events",
+      "breakpoints": true
     }
   ]
 }

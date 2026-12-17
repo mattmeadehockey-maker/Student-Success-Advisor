@@ -62,7 +62,9 @@ function ActionButton({
   label,
   fields = {},
   variant = "outline",
+  securityTick = false,
 }: {
+  securityTick?: boolean;
   action: Action;
   accountId: string;
   label: string;
@@ -76,11 +78,22 @@ function ActionButton({
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
+      {securityTick && <SecurityTick />}
       <Button type="submit" size="sm" variant={variant} disabled={pending}>
         {pending ? "Working…" : label}
       </Button>
       <Result state={state} />
     </form>
+  );
+}
+
+/** For a student covered by an institution, the institution is emailed unless this is ticked. */
+function SecurityTick() {
+  return (
+    <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <input type="checkbox" name="security" value="yes" /> Stops abuse or a security problem (don&apos;t tell their
+      institution)
+    </label>
   );
 }
 
@@ -93,6 +106,7 @@ function DeleteAccount({ accountId, username }: { accountId: string; username: s
         Delete the account and all of its data. This can&apos;t be undone (except from a backup). Type <b>{username}</b>{" "}
         to confirm.
       </label>
+      <SecurityTick />
       <div className="flex flex-wrap gap-2">
         <Input
           id={`confirm-${accountId}`}
@@ -142,6 +156,7 @@ export function UserActions({ user }: { user: ManagedUser }) {
             />
             <ActionButton
               action={adminSetDisabled}
+              securityTick
               accountId={user.id}
               label={user.disabled ? "Turn account back on" : "Turn account off"}
               fields={{ disable: user.disabled ? "no" : "yes" }}

@@ -6,7 +6,10 @@ import type { Institution } from "@/shared/institution/institutions";
 import { staffInstitutionFor, type StaffMember } from "@/shared/institution/staff";
 import { advisorInstitutionFor } from "@/shared/institution/advisor";
 import { advises } from "@/shared/institution/assignments";
+import { recordEvent } from "@/shared/institution/events";
+import { getInstitution } from "@/shared/institution/institutions";
 import { requireOwner } from "./admin";
+import { supportInstitutionId } from "./support-cookie";
 import { currentSession } from "./session";
 
 /**
@@ -27,7 +30,12 @@ export interface StaffContext {
   username: string;
   institution: Institution;
   staff: StaffMember;
+  /** The site owner looking in read only, not a real staff account. Every write refuses. */
+  support?: boolean;
 }
+
+/** True while the institution is closing, or while the owner is only looking in. Every staff write checks this. */
+export const staffReadOnly = (me: StaffContext) => !!me.support || me.institution.status === "closing";
 
 /**
  * The signed-in staff account and its staff row, whatever its status (pending, active or removed). Signed out goes to sign-in,
@@ -37,6 +45,8 @@ export async function currentStaff(): Promise<StaffContext> {
   const session = await currentSession();
   if (!session) redirect("/login");
   if (!session.emailVerified) redirect("/verify-email");
+  const viewing = session.isOwner ? await supportInstitutionId() : null;
+  if (viewing) return supportContext(session, viewing);
   if (session.role !== "staff") notFound();
   const found = staffInstitutionFor(db, session.accountId);
   if (!found) notFound();
@@ -45,6 +55,28 @@ export async function currentStaff(): Promise<StaffContext> {
     username: session.username,
     institution: found.institution,
     staff: found.staff,
+  };
+}
+
+/** The owner's read-only look at an institution, shown as an Administrator. Each page view is written to the institution's record. */
+function supportContext(session: { accountId: string; username: string }, institutionId: string): StaffContext {
+  const institution = getInstitution(db, institutionId);
+  if (!institution) notFound();
+  recordEvent(db, institution.id, "support.viewed", "Support");
+  return {
+    accountId: session.accountId,
+    username: session.username,
+    institution,
+    support: true,
+    staff: {
+      accountId: session.accountId,
+      institutionId: institution.id,
+      role: "administrator",
+      isPrimary: false,
+      advises: false,
+      status: "active",
+      title: "Support",
+    },
   };
 }
 

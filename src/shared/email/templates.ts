@@ -441,3 +441,25 @@ export function personalSigninMessage(to: string, link: string): EmailMessage {
     link,
   );
 }
+
+/** To an institution's Administrators: the site owner switched off, switched on or deleted one student's account. */
+export function ownerActionMessage(to: string, institutionName: string, what: string, link: string): EmailMessage {
+  return build(
+    to,
+    `A student account at ${institutionName} was ${what}`,
+    {
+      preheader: "Recorded in your institution's activity record.",
+      blocks: [
+        { t: "heading", text: `A student account was ${what}` },
+        {
+          t: "p",
+          text: `Student Success Advisor's owner ${what} one student account at **${institutionName}**. This is recorded in your institution's activity record. Reply to this email if you want to know why.`,
+        },
+        { t: "button", label: "See the activity record", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}
