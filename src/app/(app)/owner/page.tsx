@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { listDaily, rollUp, scoreboard } from "@/shared/health/daily";
 import { AttentionCard } from "@/features/admin/attention-card";
@@ -33,7 +33,7 @@ function Answer({ question, big, note }: { question: string; big: string; note: 
 }
 
 async function Scoreboard() {
-  await requireAdmin();
+  await requireOwner();
   rollUp(db);
   const s = scoreboard(db);
   const points = listDaily(db, 60);

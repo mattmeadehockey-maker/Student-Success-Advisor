@@ -63,7 +63,7 @@ export function handleResendEvent(
   for (const address of to) {
     suppress(db, address, kind === "complained" ? "complaint" : "bounce");
     const row = db
-      .select({ id: accounts.studentId })
+      .select({ id: sql<string>`${accounts.studentId}` })
       .from(accounts)
       .where(sql`lower(${accounts.email}) = ${address}`)
       .get();

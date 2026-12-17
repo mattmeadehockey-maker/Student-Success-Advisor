@@ -8,7 +8,7 @@
  * students are left out: demo students have no account.
  */
 
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, studentIntegrations, syllabusDocs, usageEvents } from "@/shared/db/schema";
 import { usageDay } from "./usage";
@@ -69,12 +69,12 @@ function cohort(students: { joinedAt: Date; flags: Flags }[], now: Date): Funnel
 export function activationFunnel(db: Db, now: Date = new Date()): ActivationFunnel {
   const people = db
     .select({
-      studentId: accounts.studentId,
+      studentId: sql<string>`${accounts.studentId}`,
       createdAt: accounts.createdAt,
       emailVerifiedAt: accounts.emailVerifiedAt,
     })
     .from(accounts)
-    .where(eq(accounts.isAdmin, false))
+    .where(eq(accounts.isOwner, false))
     .all();
   const ids = people.map((p) => p.studentId);
   if (ids.length === 0) {

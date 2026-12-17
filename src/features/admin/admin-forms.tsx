@@ -114,7 +114,7 @@ export interface ManagedUser {
   id: string;
   username: string;
   verified: boolean;
-  isAdmin: boolean;
+  isOwner: boolean;
   disabled: boolean;
   self: boolean;
 }
@@ -137,8 +137,8 @@ export function UserActions({ user }: { user: ManagedUser }) {
             <ActionButton
               action={adminSetAdmin}
               accountId={user.id}
-              label={user.isAdmin ? "Remove admin" : "Make admin"}
-              fields={{ admin: user.isAdmin ? "no" : "yes" }}
+              label={user.isOwner ? "Remove admin" : "Make admin"}
+              fields={{ admin: user.isOwner ? "no" : "yes" }}
             />
             <ActionButton
               action={adminSetDisabled}

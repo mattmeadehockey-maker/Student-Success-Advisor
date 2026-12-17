@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * What an admin can do from the Admin page. Each action checks admin rights itself (requireAdmin), acts on one
+ * What an admin can do from the Admin page. Each action checks admin rights itself (requireOwner), acts on one
  * account named by id, never on the admin's own account where that could lock them out, and is logged.
  */
 
@@ -17,7 +17,7 @@ import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { clearStatsCache } from "@/shared/stats/memo";
 import { deleteAccountAndData, findAccountById } from "./accounts";
 import { adminCount, logAdminEvent, setAdmin, setDisabled } from "./admin-store";
-import { requireAdmin } from "./admin";
+import { requireOwner } from "./admin";
 import { markEmailVerified } from "./email-tokens";
 import { createInvite, DEFAULT_INVITE_DAYS, MAX_INVITE_DAYS, revokeInvite } from "./invites";
 import { sendLogged, sendPasswordResetEmail, sendVerificationEmail } from "./mailer";
@@ -77,12 +77,21 @@ function done(message: string, secret?: string): AdminResult {
 
 /** The admin and the account they picked. Refuses the admin's own account when `notSelf`. */
 async function target(formData: FormData, notSelf: boolean) {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const account = findAccountById(db, text(formData, "accountId"));
   if (!account) return { ok: false, admin, error: "That account no longer exists." } as const;
   if (notSelf && account.id === admin.accountId)
     return { ok: false, admin, error: "You can't do that to your own account here." } as const;
   return { ok: true, admin, account } as const;
+}
+
+/** Like `target`, for actions that act on a student's data: a staff account has none. */
+async function studentTarget(formData: FormData, notSelf: boolean) {
+  const t = await target(formData, notSelf);
+  if (!t.ok) return t;
+  if (!t.account.studentId)
+    return { ok: false, admin: t.admin, error: "That is a staff account, with no student data." } as const;
+  return { ok: true, admin: t.admin, account: t.account, studentId: t.account.studentId } as const;
 }
 
 const log = (admin: { accountId: string; username: string }, action: string, targetName?: string) =>
@@ -131,7 +140,7 @@ export async function adminSetDisabled(_prev: AdminResult, formData: FormData): 
   const t = await target(formData, true);
   if (!t.ok) return { ok: false, message: t.error };
   const disable = text(formData, "disable") === "yes";
-  if (disable && t.account.isAdmin && adminCount(db) <= 1)
+  if (disable && t.account.isOwner && adminCount(db) <= 1)
     return { ok: false, message: "That's the last admin; make someone else admin first." };
   setDisabled(db, t.account.id, disable);
   log(t.admin, disable ? "turned off account" : "turned on account", t.account.username);
@@ -156,7 +165,7 @@ export async function adminDeleteAccount(_prev: AdminResult, formData: FormData)
   if (!t.ok) return { ok: false, message: t.error };
   if (text(formData, "confirmUsername").trim() !== t.account.username)
     return { ok: false, message: `Type ${t.account.username} exactly to confirm.` };
-  if (t.account.isAdmin && adminCount(db) <= 1)
+  if (t.account.isOwner && adminCount(db) <= 1)
     return { ok: false, message: "That's the last admin; make someone else admin first." };
   const studentId = deleteAccountAndData(db, t.account.id);
   if (studentId) {
@@ -168,7 +177,7 @@ export async function adminDeleteAccount(_prev: AdminResult, formData: FormData)
 }
 
 export async function adminSetSignupMode(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const mode = text(formData, "mode");
   if (!isSignupPolicy(mode)) return { ok: false, message: "Pick open, invite only or closed." };
   setSignupPolicy(db, mode);
@@ -185,7 +194,7 @@ export async function adminSetSignupMode(_prev: AdminResult, formData: FormData)
 
 /** Saves (or clears) the link to the owner's external uptime monitor, so the Site page can jump to it. */
 export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const checked = checkMonitorLink(text(formData, "url"));
   if (!checked.ok) return checked;
   setMonitorLink(db, checked.url);
@@ -196,7 +205,7 @@ export async function adminSetMonitorLink(_prev: AdminResult, formData: FormData
 
 /** Saves (or, left empty, removes) a school's advising booking page, which the Advisor's "talk to your advisor" card opens. */
 export async function adminSetBookingLink(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const school = text(formData, "school").trim();
   if (!school) return { ok: false, message: "Name the school." };
   const checked = checkBookingUrl(text(formData, "url"));
@@ -209,7 +218,7 @@ export async function adminSetBookingLink(_prev: AdminResult, formData: FormData
 
 /** Saves (or resets) the support contacts the Advisor shares with a student who writes about distress. */
 export async function adminSetSupportText(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const checked = checkSupportText(text(formData, "text"));
   if (!checked.ok) return checked;
   setSupportText(db, checked.text);
@@ -220,7 +229,7 @@ export async function adminSetSupportText(_prev: AdminResult, formData: FormData
 
 /** Makes a backup copy of the database right now (the same kind the daily job makes). */
 export async function adminBackupNow(): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   try {
     const file = backupDatabase(defaultDbPath(), path.join(path.dirname(defaultDbPath()), "backups"));
     log(admin, "made a backup", path.basename(file));
@@ -232,7 +241,7 @@ export async function adminBackupNow(): Promise<AdminResult> {
 
 /** Sends a test email to the admin's own address, to prove email works end to end. */
 export async function adminSendTestEmail(): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const account = findAccountById(db, admin.accountId);
   if (!account) return { ok: false, message: "Couldn't find your account." };
   const sent = await sendLogged("test", testEmailMessage(account.email, account.username, appLink(emailConfig(), "/")));
@@ -243,7 +252,7 @@ export async function adminSendTestEmail(): Promise<AdminResult> {
 
 /** Turns demo mode on: seeds a fake student and shows it instead of the admin's own data. */
 export async function adminStartDemo(): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const { timezone } = await getCurrentStudent();
   const id = await createDemoStudent(timezone);
   (await cookies()).set(DEMO_COOKIE, id, {
@@ -259,7 +268,7 @@ export async function adminStartDemo(): Promise<void> {
 
 /** Leaves demo mode (banner button and Admin page): removes the fake data and shows the real data again. */
 export async function exitDemo(): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   await deleteDemoStudents();
   (await cookies()).delete(DEMO_COOKIE);
   log(admin, "ended demo mode");
@@ -268,7 +277,7 @@ export async function exitDemo(): Promise<void> {
 }
 
 export async function adminCreateInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const label = text(formData, "label").trim();
   const days = Number(text(formData, "days") || DEFAULT_INVITE_DAYS);
   if (!label) return { ok: false, message: "Say who it's for." };
@@ -281,7 +290,7 @@ export async function adminCreateInvite(_prev: AdminResult, formData: FormData):
 }
 
 export async function adminRevokeInvite(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const removed = revokeInvite(db, text(formData, "inviteId"));
   if (!removed) return { ok: false, message: "That invite was already used or removed." };
   log(admin, "revoked invite");
@@ -292,7 +301,7 @@ const MAX_LIBRARY_PDF_BYTES = 10 * 1024 * 1024;
 
 /** Adds a document to the shared school library, from a PDF, a web address or pasted text, tagged with a school (blank = everyone). */
 export async function adminAddLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const title = text(formData, "title").trim();
   const kindRaw = text(formData, "kind");
   const kind = LIBRARY_KINDS.find((k) => k === kindRaw);
@@ -357,7 +366,7 @@ const PROMOTED_KIND = { policy: "policy", handbook: "handbook", requirements: "c
 
 /** Copies a student's shareable document into the shared school library, under that student's school (nothing names the student). */
 export async function adminPromoteFile(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const file = db
     .select()
     .from(studentFiles)
@@ -390,7 +399,7 @@ export async function adminPromoteFile(_prev: AdminResult, formData: FormData): 
 
 /** Reads a web document again (its pages may have changed), or a calendar's dates again. */
 export async function adminRefreshLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const docId = text(formData, "docId");
   const doc = getLibraryDoc(db, docId);
   if (!doc) return { ok: false, message: "That document is gone." };
@@ -410,7 +419,7 @@ export async function adminRefreshLibraryDoc(_prev: AdminResult, formData: FormD
 }
 
 export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const title = text(formData, "title");
   if (!deleteLibraryDoc(db, text(formData, "docId"))) return { ok: false, message: "That document is already gone." };
   log(admin, "removed a library document", title);
@@ -419,7 +428,7 @@ export async function adminDeleteLibraryDoc(_prev: AdminResult, formData: FormDa
 
 /** Saves, replaces or removes the key for Fly or Resend (and the Fly app name). The key is never shown again. */
 export async function adminSaveConnection(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   // The site's Gemini key is chosen with its own button (it copies the admin's saved key), never pasted here.
   const provider = PROVIDERS.find((p) => p !== "gemini" && p === text(formData, "provider"));
   if (!provider) return { ok: false, message: "Unknown service." };
@@ -444,7 +453,7 @@ export async function adminSaveConnection(_prev: AdminResult, formData: FormData
 
 /** Restarts the site's server on Fly (about half a minute offline). */
 export async function adminRestartSite(): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const token = connectionToken(db, "fly", getSecretKey());
   if (!token) return { ok: false, message: "Save a Fly key first." };
   const result = await flyRestart(token, flyAppName(db));
@@ -454,7 +463,7 @@ export async function adminRestartSite(): Promise<AdminResult> {
 
 /** Marks a feedback note or idea done (or open again). */
 export async function adminSetFeedbackDone(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const done_ = text(formData, "done") === "1";
   setDone(db, text(formData, "id"), done_);
   log(admin, done_ ? "marked feedback done" : "reopened feedback");
@@ -463,7 +472,7 @@ export async function adminSetFeedbackDone(_prev: AdminResult, formData: FormDat
 
 /** Records one bill (Fly, Resend, domain...) for a month. */
 export async function adminAddCost(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const r = addCost(db, {
     month: text(formData, "month"),
     label: text(formData, "label"),
@@ -475,7 +484,7 @@ export async function adminAddCost(_prev: AdminResult, formData: FormData): Prom
 }
 
 export async function adminRemoveCost(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   removeCost(db, text(formData, "id"));
   log(admin, "removed a cost");
   return done("Removed.");
@@ -483,7 +492,7 @@ export async function adminRemoveCost(_prev: AdminResult, formData: FormData): P
 
 /** Saves the rough price of one included-AI chat message and one reading, used for the cost estimate. */
 export async function adminSetAiPrices(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const checked = checkAiPrices(text(formData, "chat"), text(formData, "doc"));
   if (!checked.ok) return checked;
   setAiPrices(db, checked.prices);
@@ -494,9 +503,9 @@ export async function adminSetAiPrices(_prev: AdminResult, formData: FormData): 
 
 /** Makes the admin's own saved Gemini key the site's key (Owner → Platform). The key never leaves the server. */
 export async function adminUseMyGeminiKeyForSite(): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const me = findAccountById(db, admin.accountId);
-  if (!me) return { ok: false, message: "Your account wasn't found." };
+  if (!me?.studentId) return { ok: false, message: "Your account wasn't found." };
   const result = await adoptAsSiteKey(db, me.studentId, getSecretKey(), (k) => verifyGeminiKey(k));
   if (!result.ok) return result;
   log(admin, "made their Gemini key the site's key");
@@ -506,7 +515,7 @@ export async function adminUseMyGeminiKeyForSite(): Promise<AdminResult> {
 
 /** Goes back to the HOSTED_GEMINI_API_KEY server setting. */
 export async function adminStopSiteGeminiKey(): Promise<AdminResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   stopUsingSiteKey(db);
   log(admin, "stopped using their Gemini key for the site");
   revalidatePath("/", "layout");
@@ -515,7 +524,7 @@ export async function adminStopSiteGeminiKey(): Promise<AdminResult> {
 
 /** Checks the key the site's AI runs on with Google, without changing anything. */
 export async function adminTestSiteGeminiKey(): Promise<AdminResult> {
-  await requireAdmin();
+  await requireOwner();
   const key = siteKey();
   if (!key) return { ok: false, message: "The site has no AI key of its own." };
   const live = await verifyGeminiKey(key);
@@ -526,40 +535,40 @@ export async function adminTestSiteGeminiKey(): Promise<AdminResult> {
 
 /** Email: put a tag on one student ("test", "beta", "vip", "do_not_email" or your own). */
 export async function adminAddTag(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const t = await target(formData, false);
+  const t = await studentTarget(formData, false);
   if (!t.ok) return { ok: false, message: t.error };
-  const r = addTag(db, t.account.studentId, text(formData, "tag"), t.admin.username);
+  const r = addTag(db, t.studentId, text(formData, "tag"), t.admin.username);
   if (!r.ok) return { ok: false, message: r.message };
   log(t.admin, `tagged ${r.tag}`, t.account.username);
   return done(`Tagged ${r.tag}.`);
 }
 
 export async function adminRemoveTag(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const t = await target(formData, false);
+  const t = await studentTarget(formData, false);
   if (!t.ok) return { ok: false, message: t.error };
-  removeTag(db, t.account.studentId, text(formData, "tag"));
+  removeTag(db, t.studentId, text(formData, "tag"));
   log(t.admin, `untagged ${text(formData, "tag").slice(0, 24)}`, t.account.username);
   return done("Tag removed.");
 }
 
 /** Email: set how much email one student gets (recorded as an admin choice, so the engine won't change it). */
 export async function adminSetEmailCadence(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const t = await target(formData, false);
+  const t = await studentTarget(formData, false);
   if (!t.ok) return { ok: false, message: t.error };
   const cadence = text(formData, "cadence");
   if (!isCadence(cadence)) return { ok: false, message: "Pick normal, light, minimal or off." };
-  setCadence(db, t.account.studentId, cadence, "admin");
+  setCadence(db, t.studentId, cadence, "admin");
   log(t.admin, `set email cadence ${cadence}`, t.account.username);
   return done(`${t.account.username} is on ${cadence}.`);
 }
 
 /** Email: pause one student's email for some days (0 ends a pause). */
 export async function adminPauseEmail(_prev: AdminResult, formData: FormData): Promise<AdminResult> {
-  const t = await target(formData, false);
+  const t = await studentTarget(formData, false);
   if (!t.ok) return { ok: false, message: t.error };
   const days = Number(text(formData, "days"));
-  if (Number.isInteger(days) && days > 0) pauseFor(db, t.account.studentId, days);
-  else resume(db, t.account.studentId);
+  if (Number.isInteger(days) && days > 0) pauseFor(db, t.studentId, days);
+  else resume(db, t.studentId);
   log(t.admin, days > 0 ? `paused email ${days}d` : "resumed email", t.account.username);
   return done(days > 0 ? `Email paused for ${days} days.` : "Email resumed.");
 }

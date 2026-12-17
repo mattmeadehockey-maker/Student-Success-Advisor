@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { isAdminSession } from "@/shared/auth/admin";
+import { isOwnerSession } from "@/shared/auth/admin";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { libraryDocFor } from "@/shared/knowledge/library";
@@ -20,7 +20,7 @@ export default function LibraryDocPage({ params }: PageProps<"/library/[id]">) {
 async function Doc({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const student = await getCurrentStudent();
-  const found = libraryDocFor(db, student.id, id, await isAdminSession());
+  const found = libraryDocFor(db, student.id, id, await isOwnerSession());
   if (!found) notFound();
   const { doc, text } = found;
   return (

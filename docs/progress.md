@@ -94,3 +94,28 @@ Phase 1 of `docs/org/roles-restructure-plan.md`. No new screens; names, ids and 
   classmate links expire in migration 0075). `/signup` without a code says the app is offered through your institution.
   Owner-made codes still work. Privacy and Terms are unchanged: the live pages change in the deploy that ships each feature.
 - **Checked:** `tsc`, `eslint`, `vitest`, `npm run build`, migrations on a copy of the demo database. Deployed 2026-12-15.
+
+## Staff accounts (branch staff-accounts, 2026-12-15)
+
+Phase 2 of `docs/org/roles-restructure-plan.md`. Advisors and Administrators are now separate from students. Not deployed.
+- **Database (migration 0076 plus a start-up step).** `institution_staff` replaces `school_advisors` (one institution per
+  account, one primary Administrator per institution, a trigger so only staff accounts can be added). `accounts` is
+  rebuilt once on start by `src/shared/db/accounts-roles.ts` (outside the migration, because a migration runs in a
+  transaction where foreign keys can't be switched off): new `role` (`student` or `staff`), `student_id` optional with a
+  CHECK that a student account has a student record and a staff account none, `is_admin` renamed `is_owner`, and
+  `personal_email` columns for Phase 8. Old advisors become staff and lose their student record **only if it has no
+  courses**; otherwise they stay students without staff access (never deletes real data).
+- **Guards** in `src/shared/auth/guards.ts`: `requireStudent`, `requireStaff`, `requireAdvisorRole`,
+  `requireAdministrator`, `currentStaff`, `requireOwner` (was `requireAdmin`). Staff reaching a student page are sent to
+  `/staff`; students reaching a staff page get a 404. `requireAdvisorOf(studentId)` waits for assignments (Phase 5).
+- **Staff area** `src/app/(staff)`: own layout and menu, `/staff` (sends each role home), `/advising` (the old
+  whole-institution list, unchanged until Phase 6), `/advising/pending`, `/institution` (an overview: seats and people),
+  `/staff/account` (password, sign out). The student menu lost "Advisor view" and the office-only menu.
+- **Owner adds staff** under Owner → Institutions → Advisors → "Add staff member" (email and role): makes the account and
+  shows a one-time password. SSO advisors now become staff accounts too.
+- **Checked:** `tsc`, `eslint`, full `vitest`; the rebuild tested on a database migrated to 0075 with students, an owner,
+  sessions and advisors (`accounts-roles.test.ts`); guards table-tested, and every `(staff)` page must call a staff guard
+  (`guards.test.ts`); in the browser on a scratch database: advisor and Administrator sign-in, forced password change,
+  staff blocked from student and Owner pages, Owner adds an Administrator. Not tried on a copy of the live database
+  (only the old local one): **rehearse on a download of the live database before deploying.**
+- Also fixed: `npm run db:institution-demo` did nothing since the Phase 1 rename (its file-name check still said school).

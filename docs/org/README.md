@@ -5,9 +5,9 @@ Workday. The strategy doc is the Claude Doc "Student Success Advisor for Institu
 
 ## One product, two kinds of customer
 
-- Every account is a student. `students.school_id` empty = an **individual**; set = covered by a **school**.
+- Every student account has a student record. `students.institution_id` empty = an **individual**; set = covered by an **institution**. Staff accounts (advisors, administrators) have no student record.
 - A school invite code (Owner → Institutions) puts the student who signs up with it under that school. Nothing else does.
-- An **advisor** is an ordinary account listed in `school_advisors` for one school. They reach `/advisor` only while that
+- An **advisor** is a staff account (no student record) with a row in `institution_staff` for one institution. They reach `/advising` only while that
   school's advisor view is on and its license has not ended.
 - Ending a license turns the school's students back into individuals; they keep their own data.
 
@@ -23,8 +23,9 @@ Students covered by a school with the view on are told this on Settings → Priv
 | Piece | Where |
 | --- | --- |
 | Schools, school invites, school-scoped student lists | `src/shared/institution/schools.ts`, migration 0068 |
-| Advisor access, summaries, alerts, office view | `src/shared/institution/advisor.ts`, migration 0069 |
-| Advisor page and menu entry | `src/app/(app)/advisor`, `src/shared/auth/advisor.ts` |
+| Advisor access, summaries, alerts, office view | `src/shared/institution/advisor.ts`, migration 0069 (staff: 0076) |
+| Staff accounts, roles and guards | `src/shared/institution/staff.ts`, `src/shared/auth/guards.ts`, `src/shared/db/accounts-roles.ts`, migration 0076 |
+| Advisor page (staff area) | `src/app/(staff)/advising`, `src/app/(staff)/institution` |
 | Owner → Institutions (make school, invite codes, advisors, view on/off, end license) | `src/app/(app)/owner/institutions`, `src/shared/institution/admin-actions.ts` |
 | Read-only record sources: sample and Workday report | `src/shared/institution/connectors/` |
 | Saving an official reading like a PDF reading | `src/features/data/degree/official.ts` |

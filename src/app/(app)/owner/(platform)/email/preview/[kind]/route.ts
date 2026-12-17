@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { emailConfig } from "@/shared/email/config";
 import { PREVIEWS } from "@/features/email/preview-fixtures";
 
@@ -7,7 +7,7 @@ import { PREVIEWS } from "@/features/email/preview-fixtures";
  * ?format=text. Fixed sample data only; nothing here reads a student's data or sends anything.
  */
 export async function GET(req: Request, ctx: RouteContext<"/owner/email/preview/[kind]">) {
-  await requireAdmin();
+  await requireOwner();
   const { kind } = await ctx.params;
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff" };
 

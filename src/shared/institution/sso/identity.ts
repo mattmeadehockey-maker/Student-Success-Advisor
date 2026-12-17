@@ -12,7 +12,7 @@ import { eq, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import type { Db } from "@/shared/db/connection";
 import { accounts, institutions, ssoIdentities, students } from "@/shared/db/schema";
-import { addAdvisor } from "../advisor";
+import { addStaff, staffRow } from "../staff";
 import { capacityOf } from "../capacity";
 import { connectionInfo } from "../connections";
 import type { IdClaims } from "./oidc";
@@ -73,7 +73,21 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
       const acc = tx.select().from(accounts).where(eq(accounts.id, accountId)).get();
       if (!acc || acc.disabledAt)
         return { ok: false, message: "This account is turned off. Contact your advising office." };
-      if (isAdvisor) addAdvisor(tx as unknown as Db, institutionId, accountId);
+      if (isAdvisor) {
+        // Staff have no student record: an advisor-group member's account must be a staff account.
+        if (acc.role !== "staff")
+          return { ok: false, message: "This email already has a student account. Contact your advising office." };
+        const row = staffRow(tx as unknown as Db, accountId);
+        if (!row || row.institutionId !== institutionId || row.status === "removed") {
+          const added = addStaff(tx as unknown as Db, { institutionId, accountId, role: "advisor" });
+          if (!added.ok) return { ok: false, message: added.message };
+        }
+      } else if (acc.role === "staff") {
+        // A staff member signing in with school sign-in needs an active staff row at this institution.
+        const row = staffRow(tx as unknown as Db, accountId);
+        if (!row || row.institutionId !== institutionId || row.status !== "active")
+          return { ok: false, message: "Your advising office has not given this account access." };
+      }
       return { ok: true, accountId, created };
     };
 
@@ -94,7 +108,9 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
         return { ok: false, message: "An account with this email exists but was never confirmed. Contact support." };
       const linked = tx.select().from(ssoIdentities).where(eq(ssoIdentities.accountId, sameEmail.id)).get();
       if (linked) return { ok: false, message: "This account is already linked to another school sign-in." };
-      if (!isAdvisor) {
+      if (isAdvisor && sameEmail.role !== "staff")
+        return { ok: false, message: "This email already has a student account. Contact your advising office." };
+      if (!isAdvisor && sameEmail.studentId) {
         const st = tx.select().from(students).where(eq(students.id, sameEmail.studentId)).get();
         if (st && st.institutionId !== institutionId) {
           if (st.institutionId) return { ok: false, message: "This account belongs to another institution." };
@@ -111,13 +127,30 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
       return { ok: false, message: "This institution has no seats left. Ask your advising office." };
     const [first, ...rest] = claims.name.trim().split(/\s+/).filter(Boolean);
     const username = freeUsername(tx as unknown as Db, claims.email);
+    if (isAdvisor) {
+      // An advisor is a staff account: no student record, no seat.
+      const staffId = tx
+        .insert(accounts)
+        .values({
+          role: "staff",
+          studentId: null,
+          username,
+          email: claims.email,
+          passwordHash: `sso$none$${randomBytes(8).toString("hex")}`,
+          emailVerifiedAt: now,
+        })
+        .returning({ id: accounts.id })
+        .get().id;
+      tx.insert(ssoIdentities).values({ institutionId, subject: claims.subject, accountId: staffId }).run();
+      return finish(staffId, true);
+    }
     const studentId = tx
       .insert(students)
       .values({
         name: claims.name.trim() || username,
         firstName: first ?? null,
         lastName: rest.join(" ") || null,
-        institutionId: isAdvisor ? null : institutionId,
+        institutionId,
       })
       .returning({ id: students.id })
       .get().id;

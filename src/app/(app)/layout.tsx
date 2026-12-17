@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { NavBackdrop, HomeLogo, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
-import { isAdminSession } from "@/shared/auth/admin";
-import { isAdvisorSession, isOfficeOnlySession } from "@/shared/auth/advisor";
+import { isOwnerSession } from "@/shared/auth/admin";
 import { exitDemo } from "@/shared/auth/admin-actions";
 import {
   isDemoActive,
@@ -46,7 +45,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           data-slot="app-nav"
           className="flex w-60 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-sidebar px-3 py-3 transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:py-4 max-md:shadow-[var(--shadow-float)] max-md:transition-[transform,visibility] max-md:duration-250 max-md:in-data-[nav=closed]:invisible max-md:in-data-[nav=closed]:-translate-x-full md:in-data-[nav=rail]:w-[4.125rem]"
         >
-          <Suspense fallback={<SidebarFallback courses={[]} isAdmin={false} />}>
+          <Suspense fallback={<SidebarFallback courses={[]} isOwner={false} />}>
             <AppSidebar />
           </Suspense>
         </aside>
@@ -133,23 +132,19 @@ async function DemoBanner() {
 
 /** The menu, with the courses of the chosen semester. Reads the session and cookie, so it sits in <Suspense>. */
 async function AppSidebar() {
-  const [courses, isAdmin, notes, inDemo] = await Promise.all([
+  const [courses, isOwner, notes, inDemo] = await Promise.all([
     getMenuCourses(),
-    isAdminSession(),
+    isOwnerSession(),
     getNotifications(),
     inAnyDemo(),
   ]);
   // A new account's Files entry carries a small dot until something has been dropped there.
   const student = inDemo ? null : await getCurrentStudent();
   const filesEmpty = student ? !hasAnyFile(db, student.id) : false;
-  const isAdvisor = (await isAdvisorSession()) !== null;
-  const officeOnly = isAdvisor && !inDemo && (await isOfficeOnlySession());
   return (
     <Sidebar
       courses={courses}
-      isAdmin={isAdmin}
-      isAdvisor={isAdvisor}
-      officeOnly={officeOnly}
+      isOwner={isOwner}
       unread={notes.filter((n) => !n.read).length}
       filesEmpty={filesEmpty}
       inDemo={inDemo}
@@ -157,9 +152,8 @@ async function AppSidebar() {
   );
 }
 
-/** The floating Journal and Advisor buttons. An advisor with no courses of their own has no use for them. */
+/** The floating Journal and Advisor buttons. */
 async function StudentButtons() {
-  if (await isOfficeOnlySession()) return null;
   return (
     <>
       <JournalFab />

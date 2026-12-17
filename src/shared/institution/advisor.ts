@@ -7,30 +7,15 @@
 
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
-import { accounts, assignments, courses, schoolAdvisors, institutions, studentSegments } from "@/shared/db/schema";
+import { assignments, courses, institutions, studentSegments } from "@/shared/db/schema";
 import { studentsInInstitution, type Institution } from "./institutions";
+import { listStaff, staffInstitutionFor } from "./staff";
 
-/** Makes an account an advisor of an institution (one institution per account; moving one replaces the old). */
-export function addAdvisor(db: Db, institutionId: string, accountId: string): void {
-  db.insert(schoolAdvisors)
-    .values({ institutionId, accountId })
-    .onConflictDoUpdate({ target: schoolAdvisors.accountId, set: { institutionId } })
-    .run();
-}
-
-export function removeAdvisor(db: Db, accountId: string): void {
-  db.delete(schoolAdvisors).where(eq(schoolAdvisors.accountId, accountId)).run();
-}
-
-/** The accounts that advise an institution (for the Admin page). */
+/** The accounts that advise an institution (for the Owner page). */
 export function listAdvisors(db: Db, institutionId: string): { accountId: string; username: string }[] {
-  return db
-    .select({ accountId: accounts.id, username: accounts.username })
-    .from(schoolAdvisors)
-    .innerJoin(accounts, eq(schoolAdvisors.accountId, accounts.id))
-    .where(eq(schoolAdvisors.institutionId, institutionId))
-    .orderBy(asc(accounts.username))
-    .all();
+  return listStaff(db, institutionId)
+    .filter((s) => s.advises && s.status === "active")
+    .map((s) => ({ accountId: s.accountId, username: s.username }));
 }
 
 /** Turns an institution's advisor view on or off. Off until the data agreement is signed. */
@@ -38,16 +23,15 @@ export function setAdvisorView(db: Db, institutionId: string, on: boolean): void
   db.update(institutions).set({ advisorViewEnabled: on }).where(eq(institutions.id, institutionId)).run();
 }
 
-/** The institution this account may view as an advisor, or null (not an advisor, view off, or license ended). */
+/**
+ * The institution this account may view students for, or null (not active staff who advise, view off, or license ended).
+ * Phase 6 narrows this to assigned students only.
+ */
 export function advisorInstitutionFor(db: Db, accountId: string): Institution | null {
-  const row = db
-    .select({ school: institutions })
-    .from(schoolAdvisors)
-    .innerJoin(institutions, eq(schoolAdvisors.institutionId, institutions.id))
-    .where(eq(schoolAdvisors.accountId, accountId))
-    .get();
-  if (!row || !row.school.advisorViewEnabled || row.school.status === "ended") return null;
-  return row.school;
+  const found = staffInstitutionFor(db, accountId);
+  if (!found || found.staff.status !== "active" || !found.staff.advises) return null;
+  if (!found.institution.advisorViewEnabled) return null;
+  return found.institution;
 }
 
 export interface AdvisorCourse {

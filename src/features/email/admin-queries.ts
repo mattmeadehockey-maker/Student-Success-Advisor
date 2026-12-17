@@ -68,7 +68,12 @@ export function findStudents(db: Db, q: string) {
   if (text.length < 4) return [];
   const needle = `%${text}%`;
   return db
-    .select({ studentId: accounts.studentId, username: accounts.username, email: accounts.email, name: students.name })
+    .select({
+      studentId: sql<string>`${accounts.studentId}`,
+      username: accounts.username,
+      email: accounts.email,
+      name: students.name,
+    })
     .from(accounts)
     .innerJoin(students, eq(students.id, accounts.studentId))
     .where(or(like(accounts.username, needle), like(accounts.email, needle), like(students.name, needle)))

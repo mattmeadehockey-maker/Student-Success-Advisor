@@ -1,7 +1,7 @@
 /**
  * Seeds a fake school for pitch demos: "Demo College" with an admin, an advisor and 18 invented students, in a
  * scratch database. Never run it against the live database; it refuses data/app.db.
- *   DATABASE_PATH=data/school-demo.db npm run db:school-demo
+ *   DATABASE_PATH=data/institution-demo.db npm run db:institution-demo
  * Passwords are random and printed once to the console (never saved).
  */
 
@@ -10,9 +10,10 @@ import { eq } from "drizzle-orm";
 import { openDb, type Db } from "./connection";
 import { accounts, assignments, courses, institutions, studentSegments, students } from "./schema";
 import { hashPassword } from "@/shared/auth/password";
-import { createAccount } from "@/shared/auth/accounts";
+import { createAccount, createStaffAccount } from "@/shared/auth/accounts";
 import { createInvite } from "@/shared/auth/invites";
-import { addAdvisor, setAdvisorView } from "@/shared/institution/advisor";
+import { setAdvisorView } from "@/shared/institution/advisor";
+import { addStaff } from "@/shared/institution/staff";
 import { createInstitution } from "@/shared/institution/institutions";
 import { setSeatLimit } from "@/shared/institution/capacity";
 
@@ -88,8 +89,18 @@ export async function seedInstitutionDemo(db: Db, now = new Date()) {
     return r;
   };
   const admin = mk("demo-admin", "Demo", "Admin");
-  db.update(accounts).set({ isAdmin: true }).where(eq(accounts.id, admin.accountId)).run();
-  addAdvisor(db, school.id, mk("demo-advisor", "Dana", "Advisor").accountId);
+  db.update(accounts).set({ isOwner: true }).where(eq(accounts.id, admin.accountId)).run();
+  const dana = createStaffAccount(
+    db,
+    { username: "demo-advisor", email: "demo-advisor@demo.example", passwordHash: hash, verified: true },
+    now,
+  );
+  if (!dana.ok) throw new Error(dana.message);
+  addStaff(
+    db,
+    { institutionId: school.id, accountId: dana.accountId, role: "advisor", title: "Student Success Advisor" },
+    now,
+  );
 
   NAMES.forEach((full, i) => {
     const [first, last] = full.split(" ");
@@ -137,7 +148,7 @@ export async function seedInstitutionDemo(db: Db, now = new Date()) {
 async function main() {
   const file = process.env.DATABASE_PATH ?? "data/app.db";
   if (/(^|[\\/])app\.db$/.test(file)) {
-    console.error("Refusing to seed the real database. Set DATABASE_PATH to a scratch file, e.g. data/school-demo.db");
+    console.error("Refusing to seed the real database. Set DATABASE_PATH to a scratch file, e.g. data/institution-demo.db");
     process.exitCode = 1;
     return;
   }
@@ -152,4 +163,4 @@ async function main() {
   console.log(`Sign in as demo-admin (admin) or demo-advisor (advisor). Password (shown once): ${password}`);
 }
 
-if (process.argv[1]?.includes("school-demo-cli")) void main();
+if (process.argv[1]?.includes("institution-demo-cli")) void main();

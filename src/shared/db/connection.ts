@@ -10,6 +10,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { splitStaffFromStudents } from "./accounts-roles";
 import { makeGoalNullable } from "./goal-nullable";
 import * as schema from "./schema";
 
@@ -29,5 +30,7 @@ export function openDb(file: string = defaultDbPath()) {
   migrate(db, { migrationsFolder: path.resolve(/*turbopackIgnore: true*/ process.cwd(), "drizzle") });
   // Older databases still say a course must have a goal; this lifts that (and does nothing once done).
   makeGoalNullable(sqlite);
+  // Staff accounts have no student record: loosens `accounts` and turns the old advisors into staff (once).
+  splitStaffFromStudents(sqlite);
   return db;
 }

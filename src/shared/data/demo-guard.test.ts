@@ -33,7 +33,7 @@ vi.mock("@/shared/db/client", () => ({
 }));
 vi.mock("@/shared/auth/session", () => ({
   currentSession: async () =>
-    h.signedIn ? { accountId: "a", studentId: "none", emailVerified: true, isAdmin: false } : null,
+    h.signedIn ? { accountId: "a", studentId: "none", emailVerified: true, isOwner: false } : null,
 }));
 
 import { openDb } from "@/shared/db/connection";

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
 import { RouteTabLinks, RouteTabs } from "@/shared/app-shell/route-tabs";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { HealthStrip } from "@/features/admin/health-strip";
 
 export const metadata: Metadata = { title: "Owner" };
@@ -27,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 }
 
 async function AdminGate({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  await requireOwner();
   return (
     <>
       <PageHeader title="Owner" tip="Numbers, institutions, people, and the platform itself." />

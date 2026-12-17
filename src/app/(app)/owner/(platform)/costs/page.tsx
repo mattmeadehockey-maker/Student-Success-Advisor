@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { siteKey } from "@/shared/gemini/config";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { COST_LABELS, dollars, monthlyCosts } from "@/shared/costs/costs";
 import { db } from "@/shared/db/client";
 import { listDaily } from "@/shared/health/daily";
@@ -23,7 +23,7 @@ export default function AdminCostsPage() {
 }
 
 async function Costs() {
-  await requireAdmin();
+  await requireOwner();
   const months = monthlyCosts(db);
   const students = new Map(listDaily(db, 400).map((d) => [d.day.slice(0, 7), d.accounts]));
   const thisMonth = new Date().toISOString().slice(0, 7);
@@ -39,7 +39,7 @@ async function Costs() {
       .select()
       .from(accounts)
       .all()
-      .map((a) => [a.studentId, a.username]),
+      .flatMap((a) => (a.studentId ? [[a.studentId, a.username] as [string, string]] : [])),
   );
   return (
     <div className="space-y-4">

@@ -11,7 +11,6 @@ import {
   NotePencil,
   PlayCircle,
   ShieldCheck,
-  UsersThree,
   SlidersHorizontal,
   type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
@@ -72,9 +71,7 @@ const hideInRail = "in-data-[nav=rail]:hidden!";
  */
 export function SidebarLinks({
   courses,
-  isAdmin,
-  isAdvisor = false,
-  officeOnly = false,
+  isOwner,
   pathname,
   query = null,
   unread = 0,
@@ -82,11 +79,7 @@ export function SidebarLinks({
   inDemo = false,
 }: {
   courses: readonly MenuCourse[];
-  isAdmin: boolean;
-  /** An advising-office account whose school's advisor view is on: shows the Advisor view entry. */
-  isAdvisor?: boolean;
-  /** An advisor with no courses of their own: the menu is cut down to Settings and Notifications. */
-  officeOnly?: boolean;
+  isOwner: boolean;
   pathname: string | null;
   query?: URLSearchParams | null;
   /** Notifications not read yet, shown as a badge on the Notifications entry. */
@@ -96,7 +89,7 @@ export function SidebarLinks({
   /** Already looking at a demo: the Demo entry is left out. */
   inDemo?: boolean;
 }) {
-  const menu = buildMenu(courses, { inDemo, officeOnly });
+  const menu = buildMenu(courses, { inDemo });
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const [flyout, setFlyout] = useState<{ id: string; top: number; left: number } | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -285,30 +278,7 @@ export function SidebarLinks({
           </div>
         );
       })}
-      {isAdvisor && (
-        <>
-          <div className="my-2 h-px bg-border" aria-hidden />
-          <Link
-            href="/advisor"
-            aria-current={pathname !== null && pathname.startsWith("/advisor") ? "page" : undefined}
-            title="Advisor view"
-            onClick={closeOnPhone}
-            className={cn(
-              linkClass,
-              "flex-none",
-              pathname?.startsWith("/advisor") && "bg-accent font-medium text-foreground hover:bg-accent",
-            )}
-          >
-            <UsersThree
-              weight="duotone"
-              className={cn("size-[22px] shrink-0", pathname?.startsWith("/advisor") && "text-primary")}
-              aria-hidden
-            />
-            <span className={labelClass}>Advisor view</span>
-          </Link>
-        </>
-      )}
-      {isAdmin && (
+      {isOwner && (
         <>
           <div className="my-2 h-px bg-border" aria-hidden />
           <Link
@@ -338,17 +308,13 @@ export function SidebarLinks({
 /** The whole left column: the name and the menu. Reads the URL, so render it inside <Suspense>. */
 export function Sidebar({
   courses,
-  isAdmin,
-  isAdvisor = false,
-  officeOnly = false,
+  isOwner,
   unread = 0,
   filesEmpty = false,
   inDemo = false,
 }: {
   courses: MenuCourse[];
-  isAdmin: boolean;
-  isAdvisor?: boolean;
-  officeOnly?: boolean;
+  isOwner: boolean;
   unread?: number;
   filesEmpty?: boolean;
   inDemo?: boolean;
@@ -359,9 +325,7 @@ export function Sidebar({
     <>
       <SidebarLinks
         courses={courses}
-        isAdmin={isAdmin}
-        isAdvisor={isAdvisor}
-        officeOnly={officeOnly}
+        isOwner={isOwner}
         pathname={pathname}
         query={params}
         unread={unread}
@@ -391,10 +355,10 @@ function FeedbackLink({ pathname }: { pathname: string | null }) {
 }
 
 /** The column's contents before the address is known: the same menu with nothing open. */
-export function SidebarFallback({ courses, isAdmin }: { courses: MenuCourse[]; isAdmin: boolean }) {
+export function SidebarFallback({ courses, isOwner }: { courses: MenuCourse[]; isOwner: boolean }) {
   return (
     <>
-      <SidebarLinks courses={courses} isAdmin={isAdmin} pathname={null} />
+      <SidebarLinks courses={courses} isOwner={isOwner} pathname={null} />
       <FeedbackLink pathname={null} />
     </>
   );

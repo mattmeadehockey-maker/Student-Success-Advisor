@@ -42,7 +42,7 @@ export function pilotRecipients(db: Db): string[] {
   return db
     .select({ email: accounts.email })
     .from(accounts)
-    .where(and(eq(accounts.isAdmin, true), isNull(accounts.disabledAt)))
+    .where(and(eq(accounts.isOwner, true), isNull(accounts.disabledAt)))
     .all()
     .map((r) => r.email);
 }

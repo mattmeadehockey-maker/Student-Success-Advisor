@@ -148,7 +148,7 @@ Either is enough. Neither free plan checks every minute; 3 to 5 minutes is fine 
 Owner → Institutions is where a school is set up. Nothing changes for anyone until an admin makes a school invite and turns an advisor view on.
 
 1. **Make the school,** then a one-use invite code (students who sign up with it are covered by the school), and set its seat limit and email domains.
-2. **Advisors:** name the accounts that are advisors. They see `/advisor` only while the school's advisor view is on and its license has not ended.
+2. **Staff:** on the Advisors tab, add each advisor or Administrator by email. It makes a staff account (no student record, so the email must not already be a student account) and shows a one-time password, shown once, that they change at first sign-in. Advisors see `/advising` only while the school's advisor view is on and its license has not ended. Before the deploy that ships this, back up the database: it rebuilds the `accounts` table once on start (see `docs/deploy.md`).
 3. **Turn the advisor view on** only after the data agreement with the school is signed (the switch asks you to confirm). Students see what advisors can see on Settings → Privacy.
 4. **Connections** (optional): Microsoft sign-in, the school's Canvas address, a Workday report, and a school Gemini key with a monthly cap per student. None has been tried against a real school yet. The school's IT contact can enter these through a private setup link.
 5. **Ending a license** turns the school's students back into individuals, who keep their data.

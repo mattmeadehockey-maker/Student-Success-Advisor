@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { BookingLinkForm } from "@/features/admin/admin-forms";
 import { SignupModeForm } from "@/features/admin/admin-forms";
@@ -23,7 +23,7 @@ export default function AdminInstitutionsPage() {
 }
 
 async function Institutions() {
-  await requireAdmin();
+  await requireOwner();
   const schools = institutionSummaries(db);
   const individuals = individualStudentCount(db);
   const policy = currentSignupPolicy(db);

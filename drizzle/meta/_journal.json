@@ -526,6 +526,13 @@
       "when": 1801700000000,
       "tag": "0075_institution_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1801800000000,
+      "tag": "0076_institution_staff",
+      "breakpoints": true
     }
   ]
 }

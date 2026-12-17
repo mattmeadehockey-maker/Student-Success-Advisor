@@ -4,7 +4,7 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
 import { accountProfiles, accounts, invites, sessions, students } from "@/shared/db/schema";
@@ -131,7 +131,7 @@ export function createAccount(
           passwordHash: input.passwordHash,
           signupRef: input.signupRef ?? null,
           // The person setting the app up runs it: no email to confirm (mail may not be set up yet), and admin rights.
-          ...(anyAccount ? {} : { emailVerifiedAt: now, isAdmin: true }),
+          ...(anyAccount ? {} : { emailVerifiedAt: now, isOwner: true }),
         })
         .returning({ id: accounts.id })
         .get().id;
@@ -218,11 +218,14 @@ const TOUCH_AFTER_MS = 24 * 3_600_000;
 
 export interface SessionInfo {
   accountId: string;
-  studentId: string;
+  /** 'student' accounts have a student record; 'staff' accounts (advisors, administrators) never do. */
+  role: "student" | "staff";
+  /** The student record, or null for staff. */
+  studentId: string | null;
   username: string;
   /** False until the address is confirmed; the app sends such a browser to /verify-email. */
   emailVerified: boolean;
-  isAdmin: boolean;
+  isOwner: boolean;
 }
 
 /** The session's account, or null. A disabled account's sessions are ended here, so disabling takes effect at once. */
@@ -231,10 +234,11 @@ export function findSession(db: Db, token: string, now: Date): SessionInfo | nul
   const row = db
     .select({
       accountId: accounts.id,
+      role: accounts.role,
       studentId: accounts.studentId,
       username: accounts.username,
       emailVerifiedAt: accounts.emailVerifiedAt,
-      isAdmin: accounts.isAdmin,
+      isOwner: accounts.isOwner,
       disabledAt: accounts.disabledAt,
       lastUsedAt: sessions.lastUsedAt,
     })
@@ -251,10 +255,11 @@ export function findSession(db: Db, token: string, now: Date): SessionInfo | nul
     db.update(sessions).set({ lastUsedAt: now }).where(eq(sessions.id, id)).run();
   return {
     accountId: row.accountId,
+    role: row.role,
     studentId: row.studentId,
     username: row.username,
     emailVerified: row.emailVerifiedAt !== null,
-    isAdmin: row.isAdmin,
+    isOwner: row.isOwner,
   };
 }
 
@@ -306,6 +311,10 @@ export function deleteAccountAndData(db: Db, accountId: string): string | null {
   return db.transaction((tx) => {
     const account = tx.select({ studentId: accounts.studentId }).from(accounts).where(eq(accounts.id, accountId)).get();
     if (!account) return null;
+    if (!account.studentId) {
+      tx.delete(accounts).where(eq(accounts.id, accountId)).run(); // staff: no student data; sessions and staff row cascade
+      return null;
+    }
     tx.delete(students).where(eq(students.id, account.studentId)).run(); // everything else cascades
     return account.studentId;
   });
@@ -327,15 +336,47 @@ export function deleteStaleUnverified(db: Db, now: Date = new Date()): string[] 
       .where(
         and(
           isNull(accounts.emailVerifiedAt),
-          eq(accounts.isAdmin, false),
+          isNotNull(accounts.studentId),
+          eq(accounts.isOwner, false),
           lt(accounts.createdAt, new Date(now.getTime() - UNVERIFIED_GRACE_MS)),
         ),
       )
       .all()
-      .map((r) => r.studentId);
+      .flatMap((r) => (r.studentId ? [r.studentId] : []));
     if (stale.length > 0) tx.delete(students).where(inArray(students.id, stale)).run();
     return stale;
   });
+}
+
+/**
+ * Makes a staff account (an advisor or administrator): no student record, an email and password, and a row in
+ * `institution_staff` (src/shared/institution/staff.ts adds that). The email is confirmed already when `verified` is set,
+ * as for an account an owner makes by hand.
+ */
+export function createStaffAccount(
+  db: Db,
+  input: { username: string; email: string; passwordHash: string; mustChangePassword?: boolean; verified?: boolean },
+  now: Date = new Date(),
+): { ok: true; accountId: string } | { ok: false; field: "username" | "email"; message: string } {
+  const username = input.username.trim();
+  const email = input.email.trim();
+  if (findAccountByUsername(db, username)) return { ok: false, field: "username", message: "That username is taken." };
+  if (findAccountByEmail(db, email))
+    return { ok: false, field: "email", message: "An account with that email already exists." };
+  const accountId = db
+    .insert(accounts)
+    .values({
+      role: "staff",
+      studentId: null,
+      username,
+      email,
+      passwordHash: input.passwordHash,
+      mustChangePassword: input.mustChangePassword ?? false,
+      emailVerifiedAt: input.verified ? now : null,
+    })
+    .returning({ id: accounts.id })
+    .get().id;
+  return { ok: true, accountId };
 }
 
 /** Saves a student's first and last name (already validated) and keeps `name` as "First Last". */

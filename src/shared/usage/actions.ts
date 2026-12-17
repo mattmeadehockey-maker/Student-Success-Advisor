@@ -13,7 +13,7 @@ export async function noteFeatureUse(feature: unknown): Promise<void> {
   // It runs by itself when a page opens and changes nothing for a demo viewer: the page's redraw must not be refused.
   await withDemoReadsAllowed(async () => {
     const session = await currentSession();
-    if (!session?.emailVerified) return;
+    if (!session?.emailVerified || !session.studentId) return;
     const known = VIEW_FEATURES.find((f) => f === feature);
     if (known) recordUse(db, session.studentId, known);
   });

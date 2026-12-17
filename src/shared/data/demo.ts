@@ -75,15 +75,15 @@ export async function isAnyDemoActive(): Promise<boolean> {
 /** Whether this browser is in demo mode. For the banner and the Admin page; never redirects. */
 export async function isDemoActive(): Promise<boolean> {
   const session = await currentSession();
-  return (await activeDemoStudent(session?.isAdmin === true)) !== undefined;
+  return (await activeDemoStudent(session?.isOwner === true)) !== undefined;
 }
 
 /**
  * The demo student the browser is viewing, or undefined. Only honoured for admins, and only for a row that
  * really is a demo student, so a forged cookie can't point at anyone's real data.
  */
-export async function activeDemoStudent(isAdmin: boolean): Promise<Student | undefined> {
-  if (!isAdmin) return undefined;
+export async function activeDemoStudent(isOwner: boolean): Promise<Student | undefined> {
+  if (!isOwner) return undefined;
   const id = (await cookies()).get(DEMO_COOKIE)?.value;
   return id ? findDemoStudent(id) : undefined;
 }

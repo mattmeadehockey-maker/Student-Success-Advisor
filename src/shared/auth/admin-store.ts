@@ -53,7 +53,7 @@ export interface AdminUserRow {
   fullName: string | null;
   email: string;
   verified: boolean;
-  isAdmin: boolean;
+  isOwner: boolean;
   disabled: boolean;
   createdAt: Date;
   lastActive: Date | null;
@@ -96,13 +96,13 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
   const rows = db
     .select({
       id: accounts.id,
-      studentId: accounts.studentId,
+      studentId: sql<string>`${accounts.studentId}`,
       username: accounts.username,
       fullName: students.name,
       lastName: students.lastName,
       email: accounts.email,
       emailVerifiedAt: accounts.emailVerifiedAt,
-      isAdmin: accounts.isAdmin,
+      isOwner: accounts.isOwner,
       disabledAt: accounts.disabledAt,
       createdAt: accounts.createdAt,
       lastActive: lastActive.at,
@@ -208,7 +208,7 @@ export function listUsers(db: Db, filter: UserFilter | string = {}, now: Date = 
       fullName: r.lastName ? r.fullName : null,
       email: r.email,
       verified: r.emailVerifiedAt !== null,
-      isAdmin: r.isAdmin,
+      isOwner: r.isOwner,
       disabled: r.disabledAt !== null,
       createdAt: r.createdAt,
       // A subquery's max() comes back as the raw number.
@@ -346,8 +346,8 @@ export function setDisabled(db: Db, accountId: string, disabled: boolean, now: D
   });
 }
 
-export function setAdmin(db: Db, accountId: string, isAdmin: boolean): void {
-  db.update(accounts).set({ isAdmin }).where(eq(accounts.id, accountId)).run();
+export function setAdmin(db: Db, accountId: string, isOwner: boolean): void {
+  db.update(accounts).set({ isOwner }).where(eq(accounts.id, accountId)).run();
 }
 
 export function adminCount(db: Db): number {
@@ -355,16 +355,16 @@ export function adminCount(db: Db): number {
     db
       .select({ n: count() })
       .from(accounts)
-      .where(and(eq(accounts.isAdmin, true), sql`${accounts.disabledAt} IS NULL`))
+      .where(and(eq(accounts.isOwner, true), sql`${accounts.disabledAt} IS NULL`))
       .get()?.n ?? 0,
   );
 }
 
 /** For the command line: make a username an admin (or not). Returns false when there's no such account. */
-export function grantAdminByUsername(db: Db, username: string, isAdmin: boolean): boolean {
+export function grantAdminByUsername(db: Db, username: string, isOwner: boolean): boolean {
   const account = findAccountByUsername(db, username);
   if (!account) return false;
-  setAdmin(db, account.id, isAdmin);
+  setAdmin(db, account.id, isOwner);
   return true;
 }
 

@@ -88,7 +88,7 @@ export function hostedStats(db: Db, prices: AiPrices, now: Date = new Date()): H
     .all();
   const names = new Map(
     db
-      .select({ studentId: accounts.studentId, username: accounts.username })
+      .select({ studentId: sql<string>`${accounts.studentId}`, username: accounts.username })
       .from(accounts)
       .all()
       .map((a) => [a.studentId, a.username]),

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { KINDS } from "./kinds";
 import { studentIdsInStage } from "./admin-queries";
@@ -18,14 +18,14 @@ const num = (v: FormDataEntryValue | null): number | null => {
 
 /** The engine's mode: off, dry run, admins only or live. */
 export async function adminSetMode(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireOwner();
   const mode = formData.get("mode");
   if ((ENGINE_MODES as readonly string[]).includes(String(mode))) setEngineMode(db, mode as EngineMode);
   revalidatePath("/owner/email");
 }
 
 export async function adminSetBudget(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireOwner();
   const weekly = num(formData.get("weekly"));
   const gap = num(formData.get("gap"));
   if (weekly !== null && gap !== null) setBudget(db, weekly, gap);
@@ -33,7 +33,7 @@ export async function adminSetBudget(formData: FormData): Promise<void> {
 }
 
 export async function adminSetKind(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireOwner();
   const kind = String(formData.get("kind"));
   if (!KINDS.some((k) => k.key === kind)) return;
   setKindOverride(db, kind, {
@@ -47,7 +47,7 @@ export async function adminSetKind(formData: FormData): Promise<void> {
 
 /** Tag (or untag) every student currently in a stage. */
 export async function adminBulkTag(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const stage = String(formData.get("stage"));
   const tag = normalizeTag(String(formData.get("tag") ?? ""));
   if (!(STAGES as readonly string[]).includes(stage) || !TAG_PATTERN.test(tag)) return;

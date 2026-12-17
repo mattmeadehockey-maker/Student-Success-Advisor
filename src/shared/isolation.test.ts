@@ -54,7 +54,7 @@ vi.mock("@/shared/auth/session", async () => {
       if (!h.current) return null;
       const a = h.db.select().from(accountsTable).where(equals(accountsTable.studentId, h.current)).get();
       return a
-        ? { accountId: a.id, studentId: h.current, username: a.username, emailVerified: true, isAdmin: a.isAdmin }
+        ? { accountId: a.id, studentId: h.current, username: a.username, emailVerified: true, isOwner: a.isOwner }
         : null;
     },
     currentSessionToken: async () => null,

@@ -7,14 +7,18 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/shared/auth/admin";
-import { findAccountByLogin } from "@/shared/auth/accounts";
+import { requireOwner } from "@/shared/auth/admin";
+import { createStaffAccount, findAccountByEmail, freeUsername } from "@/shared/auth/accounts";
+import { hashPassword } from "@/shared/auth/password";
+import { usernameFromEmail } from "@/shared/auth/validate";
+import { randomBytes } from "node:crypto";
 import { logAdminEvent } from "@/shared/auth/admin-store";
 import { createInvite, MAX_INVITE_DAYS } from "@/shared/auth/invites";
 import { db } from "@/shared/db/client";
 import { institutions } from "@/shared/db/schema";
 import { eq } from "drizzle-orm";
-import { addAdvisor, removeAdvisor, setAdvisorView } from "./advisor";
+import { setAdvisorView } from "./advisor";
+import { addStaff, listStaff, removeStaff } from "./staff";
 import { verifyGeminiKey } from "@/shared/gemini/verify";
 import { getSecretKey } from "@/shared/secrets/key";
 import { setSeatLimit } from "./capacity";
@@ -31,7 +35,7 @@ const text = (fd: FormData, key: string) => {
 };
 
 async function adminAndInstitution(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const institution = listInstitutions(db).find((s) => s.id === text(formData, "institutionId"));
   return { admin, institution };
 }
@@ -45,7 +49,7 @@ const done = (message: string, secret?: string): InstitutionResult => {
 };
 
 export async function adminCreateInstitution(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const made = createInstitution(db, text(formData, "name"));
   if (!made) return { ok: false, message: "Give the institution a name that is not already in the list." };
   log(admin, "made institution", made.name);
@@ -84,20 +88,49 @@ export async function adminCreateInstitutionInvite(
   );
 }
 
+/**
+ * Adds a staff member (an Advisor, or an Administrator) to an institution: makes a staff account for the email, with a
+ * one-time password shown only now (the person must change it at first sign-in). Staff have no student record, so an
+ * email that already belongs to a student account is refused. Until the invite flow and approval arrive (Phases 3 and 4),
+ * this is how the Owner adds staff.
+ */
 export async function adminAddAdvisor(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
   const { admin, institution } = await adminAndInstitution(formData);
   if (!institution) return { ok: false, message: "That institution no longer exists." };
-  const account = findAccountByLogin(db, text(formData, "login").trim());
-  if (!account) return { ok: false, message: "No account has that username or email. They need to sign up first." };
-  addAdvisor(db, institution.id, account.id);
-  log(admin, "made an advisor", `${account.username} → ${institution.name}`);
-  return done(`${account.username} is now an advisor for ${institution.name}.`);
+  const email = text(formData, "email").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, message: "Enter a valid email address." };
+  const role = text(formData, "role") === "administrator" ? "administrator" : "advisor";
+  if (findAccountByEmail(db, email))
+    return { ok: false, message: "An account with that email already exists. Staff need an email of their own." };
+  const password = randomBytes(9).toString("base64url");
+  const made = createStaffAccount(db, {
+    username: freeUsername(db, usernameFromEmail(email)),
+    email,
+    passwordHash: await hashPassword(password),
+    mustChangePassword: true,
+    verified: true,
+  });
+  if (!made.ok) return { ok: false, message: made.message };
+  const primary = role === "administrator" && listStaff(db, institution.id, "administrator").every((s) => !s.isPrimary);
+  const added = addStaff(db, {
+    institutionId: institution.id,
+    accountId: made.accountId,
+    role,
+    primary,
+    advises: role === "advisor",
+  });
+  if (!added.ok) return { ok: false, message: added.message };
+  log(admin, `made ${role === "advisor" ? "an advisor" : "an administrator"}`, `${email} → ${institution.name}`);
+  return done(
+    `${email} is now ${role === "advisor" ? "an advisor" : "an administrator"} for ${institution.name}. Their one-time password, shown only now:`,
+    password,
+  );
 }
 
 export async function adminRemoveAdvisor(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
-  const admin = await requireAdmin();
-  removeAdvisor(db, text(formData, "accountId"));
-  log(admin, "removed an advisor");
+  const admin = await requireOwner();
+  removeStaff(db, text(formData, "accountId"));
+  log(admin, "removed a staff member");
   return done("Removed.");
 }
 
@@ -184,7 +217,7 @@ export async function adminMoveStudentToInstitution(
   _prev: InstitutionResult,
   formData: FormData,
 ): Promise<InstitutionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const studentId = text(formData, "studentId");
   const moved = moveStudentToInstitution(db, studentId, text(formData, "institutionId"));
   if (!moved.ok) return { ok: false, message: moved.message };
@@ -211,7 +244,7 @@ export async function adminRemoveStudentFromInstitution(
   _prev: InstitutionResult,
   formData: FormData,
 ): Promise<InstitutionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const studentId = text(formData, "studentId");
   const left = removeStudentFromInstitution(db, studentId);
   if (!left) return { ok: false, message: "They are not in an institution." };

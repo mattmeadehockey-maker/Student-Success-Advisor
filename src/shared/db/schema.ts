@@ -160,8 +160,12 @@ export const accounts = sqliteTable(
   "accounts",
   {
     id: id(),
-    studentId: text("student_id")
+    /** 'student' (has a student record) or 'staff' (an advisor or administrator at an institution: none). */
+    role: text("role", { enum: ["student", "staff"] })
       .notNull()
+      .default("student"),
+    /** The student this account belongs to; null for staff (rule R1: a student account always has one, staff never). */
+    studentId: text("student_id")
       .unique()
       .references(() => students.id, { onDelete: "cascade" }),
     username: text("username").notNull(),
@@ -172,17 +176,23 @@ export const accounts = sqliteTable(
     mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
     /** When the owner of the address clicked the link we emailed; null until then (the app is closed to them). */
     emailVerifiedAt: integer("email_verified_at", { mode: "timestamp_ms" }),
-    /** May use the Admin page (users, sign-up switch, invites). */
-    isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
-    /** Set by an admin: the account can't sign in and its sessions end. */
+    /** The site owner: may use the Owner pages (people, sign-up switch, invites). A flag, not a role. */
+    isOwner: integer("is_owner", { mode: "boolean" }).notNull().default(false),
+    /** Set by an owner: the account can't sign in and its sessions end. */
     disabledAt: integer("disabled_at", { mode: "timestamp_ms" }),
     /** The campus channel code on the link this person arrived through (?ref=finclub), or null. A channel, not a person. */
     signupRef: text("signup_ref"),
+    /** A personal email for getting back in after a school account closes (used from Phase 8; never for marketing). */
+    personalEmail: text("personal_email"),
+    personalEmailVerifiedAt: integer("personal_email_verified_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("accounts_username_unique").on(sql`lower(${t.username})`),
     uniqueIndex("accounts_email_unique").on(sql`lower(${t.email})`),
+    uniqueIndex("accounts_personal_email_unique")
+      .on(sql`lower(${t.personalEmail})`)
+      .where(sql`${t.personalEmail} IS NOT NULL`),
   ],
 );
 
@@ -1411,23 +1421,39 @@ export const schoolSettings = sqliteTable(
 );
 
 /**
- * An advising-office account: it may open the advisor view for one institution (once its advisor view is on). Not a
- * role over students in general: shared/institution/advisor.ts only ever reaches the students of this institution,
- * and only summaries and alerts, never chat text. (Replaced by institution staff in Phase 2 of the restructure plan.)
+ * Staff at an institution: an Advisor or an Administrator. One institution per staff account (rule R4). Staff have no
+ * student record (rule R1) and see only what the guards in src/shared/auth/guards.ts let them.
  */
-export const schoolAdvisors = sqliteTable(
-  "school_advisors",
+export const institutionStaff = sqliteTable(
+  "institution_staff",
   {
-    id: id(),
+    accountId: text("account_id")
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     institutionId: text("institution_id")
       .notNull()
       .references(() => institutions.id, { onDelete: "cascade" }),
-    accountId: text("account_id")
+    role: text("role", { enum: ["advisor", "administrator"] }).notNull(),
+    /** Administrators only: exactly one primary per institution (rule R7). */
+    isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+    /** An advisor always advises; an Administrator chooses. */
+    advises: integer("advises", { mode: "boolean" }).notNull().default(true),
+    /** pending = signed in with school sign-in, waiting for an Administrator's approval. */
+    status: text("status", { enum: ["pending", "active", "removed"] })
       .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
+      .default("active"),
+    /** Shown to students on the advisor card, e.g. "Associate Dean". */
+    title: text("title"),
+    approvedByAccountId: text("approved_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("school_advisors_account_unique").on(t.accountId)],
+  (t) => [
+    index("institution_staff_institution_idx").on(t.institutionId),
+    uniqueIndex("institution_staff_primary_unique")
+      .on(t.institutionId)
+      .where(sql`${t.isPrimary} = 1`),
+  ],
 );
 
 /** The student's plan to graduation (one per student): the AI draft plus their edits. See features/data/degree/plan. */

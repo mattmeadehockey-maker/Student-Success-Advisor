@@ -87,7 +87,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
         timeZone: students.timezone,
         signedUpAt: students.createdAt,
         email: accounts.email,
-        isAdmin: accounts.isAdmin,
+        isOwner: accounts.isOwner,
         lastActive: sql<
           number | null
         >`(select max(${sessions.lastUsedAt}) from ${sessions} where ${sessions.accountId} = ${accounts.id})`,
@@ -98,7 +98,7 @@ export async function runEmailEngine(opts: EngineOptions): Promise<EngineRun> {
       .all();
 
     for (const p of people) {
-      if (mode === "admins_only" && !p.isAdmin) continue;
+      if (mode === "admins_only" && !p.isOwner) continue;
       run.considered += 1;
       const tickStudent = async () => {
         backOffIfIgnored(db, p.studentId, now);

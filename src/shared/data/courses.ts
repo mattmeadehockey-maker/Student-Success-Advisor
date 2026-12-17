@@ -45,6 +45,8 @@ export async function getCurrentStudent(opts: { sandbox?: boolean | "quiet" } = 
   }
   // An account whose email isn't confirmed yet sees only the "check your inbox" page.
   if (session && !session.emailVerified) redirect("/verify-email");
+  // Staff (advisors and administrators) have no student record and never reach a student page: they go to their own home.
+  if (session && session.role === "staff") redirect("/staff");
   // A student who chose to look around the demo sees the demo student, read-only, until they leave it.
   if (session) {
     const peek = await peekDemoStudent();
@@ -54,9 +56,11 @@ export async function getCurrentStudent(opts: { sandbox?: boolean | "quiet" } = 
     }
   }
   // An admin in demo mode sees the seeded demo student instead of their own data.
-  const demo = session ? await activeDemoStudent(session.isAdmin) : undefined;
+  const demo = session ? await activeDemoStudent(session.isOwner) : undefined;
   if (demo) return demo;
-  const student = session ? db.select().from(students).where(eq(students.id, session.studentId)).get() : undefined;
+  const student = session?.studentId
+    ? db.select().from(students).where(eq(students.id, session.studentId)).get()
+    : undefined;
   if (!student) redirect("/login");
   return student;
 }

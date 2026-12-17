@@ -13,7 +13,7 @@ let school: string;
 
 function person(name: string): string {
   createAccount(db, { username: name, email: `${name}@example.com`, passwordHash: "x" });
-  return db.select({ id: accounts.studentId }).from(accounts).where(eq(accounts.username, name)).get()!.id;
+  return db.select({ id: accounts.studentId }).from(accounts).where(eq(accounts.username, name)).get()!.id as string;
 }
 
 beforeEach(() => {

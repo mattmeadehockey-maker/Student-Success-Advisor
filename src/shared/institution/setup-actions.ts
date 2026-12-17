@@ -6,7 +6,7 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { logAdminEvent } from "@/shared/auth/admin-store";
 import { clientAddress } from "@/shared/auth/client-ip";
 import { limitedFor, recordHit, type Limit } from "@/shared/auth/rate-limit";
@@ -39,7 +39,7 @@ async function authorise(fd: FormData): Promise<{ institutionId: string; by: str
       ? { institutionId: institution.id, by: "institution IT link" }
       : { error: "This link has expired. Ask for a new one." };
   }
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const institution = listInstitutions(db).find((s) => s.id === text(fd, "institutionId"));
   return institution
     ? { institutionId: institution.id, by: admin.username }
@@ -100,7 +100,7 @@ export async function setupWorkday(_p: SetupState, fd: FormData): Promise<SetupS
 
 /** Admin only: makes a 14-day setup link for an institution's IT contact (the address is shown once). */
 export async function adminMakeSetupLink(_p: SetupState, fd: FormData): Promise<SetupState> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const institution = listInstitutions(db).find((s) => s.id === text(fd, "institutionId"));
   if (!institution) return { ok: false, message: "That institution no longer exists." };
   const { token, expiresAt } = createSetupLink(db, institution.id);
@@ -114,7 +114,7 @@ export async function adminMakeSetupLink(_p: SetupState, fd: FormData): Promise<
 }
 
 export async function adminRevokeSetupLinks(_p: SetupState, fd: FormData): Promise<SetupState> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const institution = listInstitutions(db).find((s) => s.id === text(fd, "institutionId"));
   if (!institution) return { ok: false, message: "That institution no longer exists." };
   revokeSetupLinks(db, institution.id);

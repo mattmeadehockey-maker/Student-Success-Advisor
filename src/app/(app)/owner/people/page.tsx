@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { listUsers } from "@/shared/auth/admin-store";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { CLASS_YEAR_LABELS, HEARD_FROM_LABELS } from "@/features/home/lib/profile";
@@ -43,7 +43,7 @@ const STEP_LABELS = {
 } as const;
 
 async function Users({ searchParams }: { searchParams: PageProps<"/owner/people">["searchParams"] }) {
-  const me = await requireAdmin();
+  const me = await requireOwner();
   const { timezone } = await getCurrentStudent();
   const sp = await searchParams;
   const filter = {
@@ -180,7 +180,7 @@ async function Users({ searchParams }: { searchParams: PageProps<"/owner/people"
                       ) : (
                         <Badge variant="outline">Unconfirmed</Badge>
                       )}
-                      {u.isAdmin && <Badge>Admin</Badge>}
+                      {u.isOwner && <Badge>Admin</Badge>}
                       {u.institutionName && <Badge variant="outline">{u.institutionName}</Badge>}
                       {segments.get(u.studentId) && (
                         <Badge variant="outline">{STAGE_LABELS[segments.get(u.studentId)!.stage]}</Badge>
@@ -347,7 +347,7 @@ function UserDetail({
             id: u.id,
             username: u.username,
             verified: u.verified,
-            isAdmin: u.isAdmin,
+            isOwner: u.isOwner,
             disabled: u.disabled,
             self,
           }}

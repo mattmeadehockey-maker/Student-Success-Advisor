@@ -28,7 +28,7 @@ function setup() {
   make("boss"); // the first account is the admin
   make("kid");
   const off = make("off");
-  db.update(accounts).set({ isAdmin: true, disabledAt: NOW }).where(eq(accounts.id, off.accountId)).run();
+  db.update(accounts).set({ isOwner: true, disabledAt: NOW }).where(eq(accounts.id, off.accountId)).run();
   const sent: EmailMessage[] = [];
   const send = async (m: EmailMessage) => {
     sent.push(m);

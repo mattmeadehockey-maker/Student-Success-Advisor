@@ -10,7 +10,7 @@ import { db } from "@/shared/db/client";
  */
 export async function GET() {
   const session = await currentSession();
-  if (!session || !session.emailVerified)
+  if (!session || !session.emailVerified || !session.studentId)
     return new NextResponse("Sign in to download your data.", {
       status: 401,
       headers: { "Cache-Control": "no-store" },

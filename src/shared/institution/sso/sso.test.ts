@@ -96,7 +96,7 @@ describe("school sign-in accounts", () => {
     if (a.ok && b.ok) expect(b.accountId).toBe(a.accountId);
     const acc = db.select().from(accounts).where(eq(accounts.email, "ann.lee@babson.edu")).get()!;
     expect(acc.emailVerifiedAt).not.toBeNull();
-    expect(db.select().from(students).where(eq(students.id, acc.studentId)).get()?.institutionId).toBe(school);
+    expect(db.select().from(students).where(eq(students.id, acc.studentId!)).get()?.institutionId).toBe(school);
   });
 
   it("refuses another domain, and a full institution", () => {

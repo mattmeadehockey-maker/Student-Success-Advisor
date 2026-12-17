@@ -233,7 +233,7 @@ export function refreshAllSegmentsDaily(db: Db, now: Date = new Date()): number 
   const last = db.select({ v: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, DAY_KEY)).get()?.v;
   if (last === today) return 0;
   const ids = db
-    .select({ id: accounts.studentId })
+    .select({ id: sql<string>`${accounts.studentId}` })
     .from(accounts)
     .where(isNotNull(accounts.emailVerifiedAt))
     .all()

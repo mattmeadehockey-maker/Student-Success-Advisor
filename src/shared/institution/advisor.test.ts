@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/shared/db/connection";
-import { createAccount } from "@/shared/auth/accounts";
+import { createAccount, createStaffAccount } from "@/shared/auth/accounts";
+import { addStaff, removeStaff } from "./staff";
 import { createInvite } from "@/shared/auth/invites";
 import { assignments, chatConversations, chatMessages, courses, studentSegments } from "@/shared/db/schema";
-import {
-  addAdvisor,
-  advisorInstitutionFor,
-  advisorStudents,
-  officeView,
-  removeAdvisor,
-  setAdvisorView,
-} from "./advisor";
+import { advisorInstitutionFor, advisorStudents, officeView, setAdvisorView } from "./advisor";
 import { createInstitution, endInstitutionLicense, listInstitutions } from "./institutions";
 
 const NOW = new Date("2026-12-13T12:00:00Z");
@@ -27,6 +21,20 @@ function account(name: string, institutionId?: string) {
   );
   if (!r.ok) throw new Error(r.message);
   return r;
+}
+
+/** A staff account made an advisor of the institution (staff have no student record). */
+function advisor(name: string, institutionId: string) {
+  const made = createStaffAccount(db, {
+    username: name,
+    email: `${name}@example.com`,
+    passwordHash: "x",
+    verified: true,
+  });
+  if (!made.ok) throw new Error(made.message);
+  const added = addStaff(db, { institutionId, accountId: made.accountId, role: "advisor" });
+  if (!added.ok) throw new Error(added.message);
+  return made;
 }
 
 function course(studentId: string, code: string) {
@@ -52,19 +60,18 @@ beforeEach(() => {
 
 describe("advisor access", () => {
   it("needs an advisor row AND the institution's view switched on", () => {
-    const adv = account("adv");
-    expect(advisorInstitutionFor(db, adv.accountId)).toBeNull();
-    addAdvisor(db, babson, adv.accountId);
+    const stranger = account("adv"); // a student account is not staff
+    expect(advisorInstitutionFor(db, stranger.accountId)).toBeNull();
+    const adv = advisor("advisor1", babson);
     expect(advisorInstitutionFor(db, adv.accountId)).toBeNull(); // view still off
     setAdvisorView(db, babson, true);
     expect(advisorInstitutionFor(db, adv.accountId)?.id).toBe(babson);
-    removeAdvisor(db, adv.accountId);
+    removeStaff(db, adv.accountId);
     expect(advisorInstitutionFor(db, adv.accountId)).toBeNull();
   });
 
   it("ends when the license ends", () => {
-    const adv = account("adv");
-    addAdvisor(db, babson, adv.accountId);
+    const adv = advisor("advisor1", babson);
     setAdvisorView(db, babson, true);
     endInstitutionLicense(db, babson);
     expect(advisorInstitutionFor(db, adv.accountId)).toBeNull();

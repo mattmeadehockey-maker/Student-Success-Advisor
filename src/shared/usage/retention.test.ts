@@ -21,7 +21,7 @@ function student(joined: string, days: string[], admin = false) {
   const made = createAccount(db, { username: `u${n}`, email: `u${n}@x.test`, passwordHash: "x" });
   if (!made.ok) throw new Error(made.message);
   db.update(accounts)
-    .set({ createdAt: new Date(`${joined}T12:00:00Z`), isAdmin: admin })
+    .set({ createdAt: new Date(`${joined}T12:00:00Z`), isOwner: admin })
     .where(eq(accounts.id, made.accountId))
     .run();
   for (const day of days) db.insert(usageEvents).values({ studentId: made.studentId, feature: "chat", day }).run();

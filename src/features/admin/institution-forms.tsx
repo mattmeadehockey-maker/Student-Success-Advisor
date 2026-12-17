@@ -102,11 +102,18 @@ export function AddAdvisorForm({ institutionId }: { institutionId: string }) {
       <input type="hidden" name="institutionId" value={institutionId} />
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs text-muted-foreground">
-          Advisor&apos;s username or email
-          <Input name="login" required className="h-8 w-64" />
+          Staff member&apos;s email
+          <Input name="email" type="email" required className="h-8 w-64" />
+        </label>
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          Role
+          <select name="role" className="h-8 rounded-md border bg-background px-2 text-sm" defaultValue="advisor">
+            <option value="advisor">Advisor</option>
+            <option value="administrator">Administrator</option>
+          </select>
         </label>
         <Button type="submit" size="sm" disabled={pending}>
-          Make advisor
+          Add staff member
         </Button>
       </div>
       <Result state={state} />

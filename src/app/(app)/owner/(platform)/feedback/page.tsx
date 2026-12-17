@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { listRatedAnswers } from "@/features/chat/data/messages";
 import { countBySource } from "@/shared/health/log";
@@ -19,7 +19,7 @@ export default function AdminFeedbackPage() {
 const KIND = { feedback: "Feedback", idea: "Idea", leaving: "Why they left" } as const;
 
 async function Feedback() {
-  await requireAdmin();
+  await requireOwner();
   const items = inbox(db);
   const pulse = pulseSummary(db);
   const rated = listRatedAnswers(db);

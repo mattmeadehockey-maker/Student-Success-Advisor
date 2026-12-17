@@ -30,7 +30,7 @@ function student(opts: { daysAgo: number; confirmed?: boolean; admin?: boolean }
       passwordHash: "x",
       createdAt: new Date(NOW.getTime() - opts.daysAgo * DAY),
       emailVerifiedAt: opts.confirmed === false ? null : new Date(NOW.getTime() - opts.daysAgo * DAY),
-      isAdmin: opts.admin ?? false,
+      isOwner: opts.admin ?? false,
     })
     .run();
   return s.id;

@@ -2,7 +2,7 @@ import path from "node:path";
 import { Suspense } from "react";
 import { HealthStrip } from "@/features/admin/health-strip";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { listAdminEvents, siteCounts, siteInsights } from "@/shared/auth/admin-store";
 import { listInvites } from "@/shared/auth/invites";
 import {
@@ -72,7 +72,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 }
 
 async function Site() {
-  await requireAdmin();
+  await requireOwner();
   const { timezone } = await getCurrentStudent();
   const fmt = (d: Date) =>
     d.toLocaleString("en-US", {

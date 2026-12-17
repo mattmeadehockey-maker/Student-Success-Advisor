@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { accounts, emailCampaigns } from "@/shared/db/schema";
 import { emailConfig } from "@/shared/email/config";
@@ -19,7 +19,7 @@ const str = (f: FormData, k: string, max: number) =>
 const sitePath = (p: string) => (p.startsWith("/") && !p.startsWith("//") && !p.includes("\\") ? p : "/");
 
 export async function saveCampaign(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const id = str(formData, "id", 64);
   const values = {
     name: str(formData, "name", 80) || "Untitled",
@@ -51,7 +51,7 @@ export async function saveCampaign(formData: FormData): Promise<void> {
 
 /** One copy to the signed-in admin's own address. */
 export async function testCampaign(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
+  const admin = await requireOwner();
   const id = str(formData, "id", 64);
   const c = db.select().from(emailCampaigns).where(eq(emailCampaigns.id, id)).get();
   const me = db.select({ email: accounts.email }).from(accounts).where(eq(accounts.id, admin.accountId)).get();
@@ -62,7 +62,7 @@ export async function testCampaign(formData: FormData): Promise<void> {
 
 /** Sends to the audience, but only when the admin typed "SEND <count>" with the count they were shown. */
 export async function sendCampaignNow(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireOwner();
   const id = str(formData, "id", 64);
   const c = db.select().from(emailCampaigns).where(eq(emailCampaigns.id, id)).get();
   if (!c) redirect("/owner/email/broadcasts");

@@ -18,7 +18,7 @@ function main() {
   const [command, username] = process.argv.slice(2);
   const db = openDb();
   if (command === "list") {
-    const admins = listUsers(db).filter((u) => u.isAdmin);
+    const admins = listUsers(db).filter((u) => u.isOwner);
     console.log(admins.length ? admins.map((u) => `${u.username} <${u.email}>`).join("\n") : "No admins.");
     return;
   }

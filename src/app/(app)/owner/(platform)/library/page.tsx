@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
-import { requireAdmin } from "@/shared/auth/admin";
+import { requireOwner } from "@/shared/auth/admin";
 import { db } from "@/shared/db/client";
 import { countBySource } from "@/shared/health/log";
 import { knownSchools, listLibraryDocs } from "@/shared/knowledge/library";
@@ -32,7 +32,7 @@ export default function AdminLibraryPage() {
 }
 
 async function Library() {
-  await requireAdmin();
+  await requireOwner();
   const docs = listLibraryDocs(db);
   const schools = knownSchools(db);
   const misses7 = countBySource(db, "advisor-miss", 7);

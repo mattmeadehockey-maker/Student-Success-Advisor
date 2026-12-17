@@ -27,7 +27,7 @@ function person(name: string, o: { confirmed?: boolean; admin?: boolean } = {}) 
   const r = createAccount(db, { username: name, email: `${name}@example.com`, passwordHash: "x" });
   if (!r.ok) throw new Error(r.message);
   db.update(accounts)
-    .set({ emailVerifiedAt: o.confirmed === false ? null : NOW, isAdmin: o.admin ?? false })
+    .set({ emailVerifiedAt: o.confirmed === false ? null : NOW, isOwner: o.admin ?? false })
     .where(eq(accounts.studentId, r.studentId))
     .run();
   return r.studentId;

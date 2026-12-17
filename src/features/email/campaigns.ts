@@ -42,7 +42,7 @@ export function resolveAudience(db: Db, a: Audience, mode = getEngineMode(db), n
       firstName: students.firstName,
       name: students.name,
       email: accounts.email,
-      isAdmin: accounts.isAdmin,
+      isOwner: accounts.isOwner,
       stage: studentSegments.stage,
     })
     .from(accounts)
@@ -53,7 +53,7 @@ export function resolveAudience(db: Db, a: Audience, mode = getEngineMode(db), n
   const tags = tagsByStudent(db);
   const out: Recipient[] = [];
   for (const p of people) {
-    if (mode === "admins_only" && !p.isAdmin) continue;
+    if (mode === "admins_only" && !p.isOwner) continue;
     const mine = tags.get(p.studentId) ?? [];
     if (a.stages.length && !a.stages.includes(p.stage ?? "new")) continue;
     if (a.tags.length && !a.tags.some((t) => mine.includes(t))) continue;

@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { db } from "@/shared/db/client";
 import { listInstitutions, type Institution } from "@/shared/institution/institutions";
-import { requireAdmin } from "./admin";
+import { requireOwner } from "./admin";
 
 /**
  * The signed-in admin and the institution they are managing, or a 404. Every per-institution admin page and action goes
@@ -13,7 +13,7 @@ import { requireAdmin } from "./admin";
 export async function requireInstitutionAdmin(
   institutionId: string,
 ): Promise<{ accountId: string; username: string; institution: Institution }> {
-  const me = await requireAdmin();
+  const me = await requireOwner();
   const institution = listInstitutions(db).find((s) => s.id === institutionId);
   if (!institution) notFound();
   return { ...me, institution };

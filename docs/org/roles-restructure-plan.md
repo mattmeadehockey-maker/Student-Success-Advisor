@@ -159,7 +159,9 @@ All of this goes in new migrations after `0073_course_completed.sql`. Numbers ar
 - Check first that the SQLite build on Fly has `legacy_alter_table` off, so foreign keys follow the rename. Test on a
   copy of the live database.
 
-### 5.2 `0075_accounts_roles`: separate staff from students (Phase 2)
+### 5.2 `0076_institution_staff` and the accounts rebuild: separate staff from students (Phase 2, built)
+
+Built as migration `0076_institution_staff` (the staff table) plus `src/shared/db/accounts-roles.ts` (the rebuild, run on start outside the migration transaction). `password_hash` stays NOT NULL; SSO-only staff get a random unusable hash, as SSO students do.
 
 SQLite cannot drop NOT NULL, so `accounts` is rebuilt:
 
@@ -960,7 +962,7 @@ from a clean worktree**, run `docs/release-checklist.md` before each deploy, and
 | --- | --- | --- | --- |
 | 0 | – | Matt confirms section 16; ~~approves the Privacy and Terms drafts (section 11)~~ approved 2026-12-14; sends an assignment sample (section 8). | Answers recorded in `docs/decisions.md` |
 | 1 | `institution-words` | Freeze individuals (sign-up invite-only, classmate invites off). Rename school → Institution everywhere (5.1, 10.6, 10.7). `/admin` → `/owner`. | Every test passes; no "school" left in UI strings (`grep -ri school src/app` is clean apart from SSO wording); library and booking look up by id |
-| 2 | `staff-accounts` | Rebuild `accounts` (5.2), `institution_staff` (5.3), role guards (6), the `(staff)` layout, sign-in routing, deleting test advisors' student rows. | A staff account can't open any student page (test); a student can't open any staff page (test); the CHECK holds on a copy of the live DB |
+| 2 | `staff-accounts` ✅ built 2026-12-15 (migration 0076; not deployed) | Rebuild `accounts` (5.2), `institution_staff` (5.3), role guards (6), the `(staff)` layout, sign-in routing, deleting test advisors' student rows. | A staff account can't open any student page (test); a student can't open any staff page (test); the CHECK holds on a copy of the live DB |
 | 3 | `institution-signup` | Request form and inbox, Owner approval, license fields, primary Administrator invite, agreement gate (7.1, 5.6, 5.7). | A request goes from form to signed-in Administrator on a scratch DB |
 | 4 | `administrator-console` | Overview, People (students, advisors with approval, Administrators), Settings moved from Owner pages, seat blocking and emails, advisor SSO join and pending screen (7.2, 7.3, 7.7, D6). Institution-paid AI key, allowance and usage (7.14). | An advisor joins and is approved; a student is blocked when full; the Administrator gets the email |
 | 5 | `assignments` | Tables 5.4, triggers R5 to R8, the Workday advisor field read into assignments (when the connection exists) with the same preview, CSV and alphabetical upload as the fallback, apply, undo, reassign, the in-app and email "new advisor" notice (8, 7.9, D21, D24). **Needs Matt's sample and Babson IT's answer.** | Cross-Institution assignment is impossible (trigger test); a pending assignment applies when the student joins |

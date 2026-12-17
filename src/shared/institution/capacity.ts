@@ -2,10 +2,10 @@
  * Seat capacity and onboarding progress for an institution. Seats = students covered by the institution. No Next imports.
  */
 
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import type { Conn } from "@/shared/semesters/semesters";
-import { schoolAdvisors, institutionConnections, institutions, students } from "@/shared/db/schema";
+import { institutionStaff, institutionConnections, institutions, students } from "@/shared/db/schema";
 
 export interface Capacity {
   used: number;
@@ -59,7 +59,17 @@ export function setupSteps(db: Db, institutionId: string): SetupStep[] {
       .map((c) => [c.kind, c.status]),
   );
   const advisors =
-    db.select({ n: count() }).from(schoolAdvisors).where(eq(schoolAdvisors.institutionId, institutionId)).get()?.n ?? 0;
+    db
+      .select({ n: count() })
+      .from(institutionStaff)
+      .where(
+        and(
+          eq(institutionStaff.institutionId, institutionId),
+          eq(institutionStaff.status, "active"),
+          eq(institutionStaff.advises, true),
+        ),
+      )
+      .get()?.n ?? 0;
   const ok = (k: "sso" | "gemini" | "canvas" | "workday") => conns.get(k) === "ok";
   return [
     {

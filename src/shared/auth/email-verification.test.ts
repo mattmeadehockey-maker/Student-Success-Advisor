@@ -44,7 +44,7 @@ vi.mock("./session", async () => {
         studentId: a.studentId,
         username: a.username,
         emailVerified: a.emailVerifiedAt !== null,
-        isAdmin: a.isAdmin,
+        isOwner: a.isOwner,
       };
     },
     currentSessionToken: async () => null,
@@ -126,7 +126,7 @@ async function addAccount(name: string, verified = true) {
   // The very first account starts confirmed and admin; tests say what they need instead.
   h.db
     .update(accounts)
-    .set(verified ? { emailVerifiedAt: NOW } : { emailVerifiedAt: null, isAdmin: false })
+    .set(verified ? { emailVerifiedAt: NOW } : { emailVerifiedAt: null, isOwner: false })
     .where(eq(accounts.id, r.accountId))
     .run();
   return r.accountId;
@@ -198,9 +198,9 @@ describe("sign-up and the verification gate", () => {
     const owner = findAccountByUsername(h.db, "owner")!;
     const sam = findAccountByUsername(h.db, "sam")!;
     expect(owner.emailVerifiedAt).not.toBeNull();
-    expect(owner.isAdmin).toBe(true);
+    expect(owner.isOwner).toBe(true);
     expect(sam.emailVerifiedAt).toBeNull();
-    expect(sam.isAdmin).toBe(false);
+    expect(sam.isOwner).toBe(false);
     expect(h.sent).toHaveLength(1);
     expect(h.sent[0].to).toBe("sam@example.com");
   });
@@ -246,7 +246,7 @@ describe("sign-up and the verification gate", () => {
   it("findSession reports confirmation, and ends a disabled account's sessions", async () => {
     const id = await addAccount("sam", false);
     const token = createSession(h.db, id);
-    expect(findSession(h.db, token, NOW)).toMatchObject({ emailVerified: false, isAdmin: false });
+    expect(findSession(h.db, token, NOW)).toMatchObject({ emailVerified: false, isOwner: false });
     h.db.update(accounts).set({ disabledAt: NOW }).where(eq(accounts.id, id)).run();
     expect(findSession(h.db, token, NOW)).toBeNull();
     expect(h.db.select().from(sessions).all()).toHaveLength(0);
@@ -330,7 +330,7 @@ describe("admin actions", () => {
   it("are not found for anyone who isn't an admin", async () => {
     await addAccount("owner");
     const sam = await addAccount("sam");
-    h.db.update(accounts).set({ isAdmin: false }).where(eq(accounts.username, "owner")).run();
+    h.db.update(accounts).set({ isOwner: false }).where(eq(accounts.username, "owner")).run();
     h.current = sam;
     const fd = form({ accountId: sam, mode: "closed", confirmUsername: "sam" });
     for (const action of [adminSetSignupMode, adminMarkVerified, adminSetDisabled, adminSetAdmin, adminDeleteAccount])
@@ -341,7 +341,7 @@ describe("admin actions", () => {
 
   it("can't turn off, demote or delete the admin's own account", async () => {
     const owner = await addAccount("owner");
-    h.db.update(accounts).set({ isAdmin: true }).where(eq(accounts.id, owner)).run();
+    h.db.update(accounts).set({ isOwner: true }).where(eq(accounts.id, owner)).run();
     h.current = owner;
     for (const fd of [
       form({ accountId: owner, disable: "yes" }),
@@ -352,7 +352,7 @@ describe("admin actions", () => {
       expect(await adminSetAdmin(null, fd)).toMatchObject({ ok: false });
       expect(await adminDeleteAccount(null, fd)).toMatchObject({ ok: false });
     }
-    expect(findAccountByUsername(h.db, "owner")).toMatchObject({ isAdmin: true, disabledAt: null });
+    expect(findAccountByUsername(h.db, "owner")).toMatchObject({ isOwner: true, disabledAt: null });
   });
 
   it("turns an account off and on, and deletes only with the exact username", async () => {
@@ -378,8 +378,11 @@ describe("migration 0021", () => {
     const first = await addAccount("owner", false);
     await addAccount("sam", false);
     // Make it look like before the migration, then run its backfill.
-    h.db.update(accounts).set({ emailVerifiedAt: null, isAdmin: false }).run();
-    const sql = fs.readFileSync(path.resolve(__dirname, "../../../drizzle/0021_email_verification_admin.sql"), "utf8");
+    h.db.update(accounts).set({ emailVerifiedAt: null, isOwner: false }).run();
+    // Migration 0021 wrote `is_admin`; the column is `is_owner` now (migration 0076 and the accounts rebuild).
+    const sql = fs
+      .readFileSync(path.resolve(__dirname, "../../../drizzle/0021_email_verification_admin.sql"), "utf8")
+      .replaceAll("is_admin", "is_owner");
     const updates = sql
       .split("--> statement-breakpoint")
       .map((s) => s.trim())
@@ -389,7 +392,7 @@ describe("migration 0021", () => {
     for (const u of updates) raw.exec(u);
     const rows = listUsers(h.db);
     expect(rows.every((r) => r.verified)).toBe(true);
-    expect(rows.filter((r) => r.isAdmin).map((r) => r.id)).toEqual([first]);
+    expect(rows.filter((r) => r.isOwner).map((r) => r.id)).toEqual([first]);
   });
 });
 

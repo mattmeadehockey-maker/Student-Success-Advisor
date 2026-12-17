@@ -28,8 +28,8 @@ const text = (fd: FormData, key: string) => {
 async function accountWithPassword(
   password: string,
 ): Promise<{ ok: true; id: string; username: string } | { ok: false; message: string }> {
-  await getCurrentStudent(); // sends a signed-out browser to the sign-in page
   const session = await currentSession();
+  if (!session) redirect("/login"); // a signed-out browser goes to the sign-in page (students and staff alike)
   const account = session ? findAccountById(db, session.accountId) : null;
   if (!account) return { ok: false, message: "You're not signed in." };
 
@@ -59,9 +59,9 @@ export async function changePassword(_prev: ActionResult | null, formData: FormD
 }
 
 export async function signOutEverywhere(): Promise<void> {
-  await getCurrentStudent();
   const session = await currentSession();
-  if (session) deleteSessionsFor(db, session.accountId);
+  if (!session) redirect("/login");
+  deleteSessionsFor(db, session.accountId);
   await endSession();
   revalidatePath("/", "layout");
   redirect("/login");
@@ -69,6 +69,9 @@ export async function signOutEverywhere(): Promise<void> {
 
 export async function deleteMyAccount(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   if (text(formData, "understood") !== "yes") return { ok: false, message: "Tick the box to confirm." };
+  // Staff accounts belong to their institution's records: an Administrator or the site owner removes them.
+  if ((await currentSession())?.role === "staff")
+    return { ok: false, message: "Ask your institution's Administrator to remove your account." };
   const who = await accountWithPassword(text(formData, "currentPassword"));
   if (!who.ok) return { ok: false, message: who.message };
 

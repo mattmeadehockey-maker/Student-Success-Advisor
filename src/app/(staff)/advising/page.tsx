@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/shared/app-shell/no-data";
 import { PageHeader } from "@/shared/app-shell/page-header";
-import { requireAdvisor } from "@/shared/auth/advisor";
+import { requireAdvisorRole } from "@/shared/auth/guards";
 import { db } from "@/shared/db/client";
-import { advisorStudents, officeView, MIN_GROUP } from "@/shared/institution/advisor";
+import { advisorInstitutionFor, advisorStudents, officeView, MIN_GROUP } from "@/shared/institution/advisor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Advisor view" };
@@ -19,7 +19,19 @@ export default function AdvisorPage() {
 }
 
 async function AdvisorView() {
-  const { institution } = await requireAdvisor();
+  const me = await requireAdvisorRole();
+  // Student information shows only once the Owner has ticked the data agreement for this institution.
+  const institution = advisorInstitutionFor(db, me.accountId);
+  if (!institution)
+    return (
+      <>
+        <PageHeader title="My students" tip={me.institution.name} />
+        <p className="text-sm text-muted-foreground">
+          Your students will appear here once {me.institution.name}&apos;s data agreement with Student Success Advisor
+          is in place.
+        </p>
+      </>
+    );
   const rows = advisorStudents(db, institution.id);
   const office = officeView(rows);
   return (

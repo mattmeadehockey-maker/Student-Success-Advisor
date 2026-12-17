@@ -16,13 +16,13 @@ describe("admin actions", () => {
       expect(actions.length).toBeGreaterThan(0);
       for (const body of actions) {
         const name = /function (\w+)/.exec(body)?.[1];
-        expect(/requireAdmin|await target\(/.test(body), `${name} must check admin rights`).toBe(true);
+        expect(/requireOwner|await (?:student)?[tT]arget\(/.test(body), `${name} must check admin rights`).toBe(true);
       }
     });
   }
 
   it("the owner layout gates every /owner page", () => {
     const layout = readFileSync("src/app/(app)/owner/layout.tsx", "utf8");
-    expect(layout).toContain("await requireAdmin()");
+    expect(layout).toContain("await requireOwner()");
   });
 });

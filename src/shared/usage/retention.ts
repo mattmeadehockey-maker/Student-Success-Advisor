@@ -5,7 +5,7 @@
  * boundary the usage counts use. No Next imports, so tests run it on an in-memory database.
  */
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, usageEvents } from "@/shared/db/schema";
 import { addDays, daysBetween, startOfWeek } from "@/shared/lib/dates";
@@ -34,9 +34,9 @@ export interface Retention {
 
 export function retentionByWeek(db: Db, now: Date = new Date()): Retention {
   const people = db
-    .select({ studentId: accounts.studentId, createdAt: accounts.createdAt })
+    .select({ studentId: sql<string>`${accounts.studentId}`, createdAt: accounts.createdAt })
     .from(accounts)
-    .where(eq(accounts.isAdmin, false))
+    .where(eq(accounts.isOwner, false))
     .all();
   if (people.length === 0) return { rows: [], hiddenSmall: 0 };
 

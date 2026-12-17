@@ -117,7 +117,9 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   await startSession(account.id);
   forgetCachedPages();
   if (!account.emailVerifiedAt) redirect("/verify-email");
-  // After an admin reset the person is taken straight to the change-password form.
+  // Staff (advisors and administrators) have their own area; students use the app. After a reset the person is taken
+  // straight to the change-password form.
+  if (account.role === "staff") redirect(account.mustChangePassword ? "/staff/account" : "/staff");
   redirect(account.mustChangePassword ? "/settings/account" : "/");
 }
 
