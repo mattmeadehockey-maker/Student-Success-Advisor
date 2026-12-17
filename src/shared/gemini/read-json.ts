@@ -24,8 +24,7 @@ export async function readJsonWithGemini<S extends z.ZodType>(opts: {
   timeoutMs?: number;
   fail: (message: string) => Error;
 }): Promise<z.infer<S>> {
-  const { client, model, pdf, fileMime, system, userText, schema, maxOutputTokens, what, action, timeoutMs, fail } =
-    opts;
+  const { client, model, pdf, fileMime, system, userText, schema, maxOutputTokens, what, action, timeoutMs, fail } = opts;
 
   // An answer that can't be read or doesn't fit the schema is usually a one-off, so ask once more before giving up.
   for (let attempt = 1; ; attempt++) {
