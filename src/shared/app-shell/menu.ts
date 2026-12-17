@@ -61,7 +61,7 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
 export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boolean } = {}): MenuItem[] {
   const demo: MenuItem = { id: "demo", label: "Demo", icon: "demo", href: "/preview", match: ["/preview"] };
   const all: MenuItem[] = [
-    { id: "advisor", label: "Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
+    { id: "advisor", label: "Ask Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
     {
       id: "gradebook",
       label: "Gradebook",
@@ -75,8 +75,9 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
       ],
     },
     { id: "calendar", label: "Calendar", icon: "calendar", href: "/calendar", match: ["/calendar"] },
+    // Secondary pages: set apart from the three the student uses every week.
+    { id: "files", separatorBefore: true, label: "Files", icon: "files", href: "/files", match: ["/files"] },
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
-    { id: "files", label: "Files", icon: "files", href: "/files", match: ["/files"] },
     {
       id: "settings",
       separatorBefore: true,

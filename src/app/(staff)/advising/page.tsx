@@ -42,6 +42,8 @@ async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: s
   const chips = [...new Set(all.flatMap((r) => labels.get(r.studentId) ?? []))].sort();
   const rows = wanted ? all.filter((r) => labels.get(r.studentId)?.includes(wanted)) : all;
   const liaised = listGroups(db, institution.id).filter((g) => g.liaisonAccountId === me.accountId);
+  const needs = rows.filter((r) => r.alerts.length > 0);
+  const fine = rows.filter((r) => r.alerts.length === 0);
   return (
     <>
       <PageHeader
@@ -77,35 +79,74 @@ async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: s
           Your students will appear once your administrator assigns them to you.
         </p>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{rows.length} students</CardTitle>
-            <CardDescription>Students with alerts come first.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y">
-              {rows.map((r) => (
-                <li key={r.studentId} className="space-y-1.5 py-3 text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link
-                      href={`/advising/students/${r.studentId}`}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                    <span className="text-xs text-muted-foreground">{r.activity ?? "No activity data yet"}</span>
-                  </div>
-                  {(labels.get(r.studentId) ?? []).length > 0 && (
-                    <p className="text-xs text-muted-foreground">{labels.get(r.studentId)!.join(", ")}</p>
-                  )}
-                  <Alerts alerts={r.alerts} />
-                  <p className="text-muted-foreground">{courseLine(r)}</p>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <StudentCard
+            title={`Needs attention (${needs.length})`}
+            description="Students with an alert, most urgent first."
+            rows={needs}
+            labels={labels}
+            empty="No student has an alert right now."
+          />
+          <StudentCard
+            title={`Doing fine (${fine.length})`}
+            description="No alerts. The full list is one click away on each card."
+            rows={fine}
+            labels={labels}
+            empty="Everyone has an alert right now."
+          />
+        </div>
       )}
     </>
+  );
+}
+
+type Row = ReturnType<typeof advisorStudents>[number];
+
+function StudentCard({
+  title,
+  description,
+  rows,
+  labels,
+  empty,
+}: {
+  title: string;
+  description: string;
+  rows: Row[];
+  labels: Map<string, string[]>;
+  empty: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{empty}</p>
+        ) : (
+          <ul className="divide-y">
+            {rows.map((r) => (
+              <li key={r.studentId} className="space-y-1.5 py-3 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Link
+                    href={`/advising/students/${r.studentId}`}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    {r.name}
+                  </Link>
+                  <span className="text-xs text-muted-foreground">{r.activity ?? "No activity data yet"}</span>
+                </div>
+                {(labels.get(r.studentId) ?? []).length > 0 && (
+                  <p className="text-xs text-muted-foreground">{labels.get(r.studentId)!.join(", ")}</p>
+                )}
+                <Alerts alerts={r.alerts} />
+                <p className="text-muted-foreground">{courseLine(r)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

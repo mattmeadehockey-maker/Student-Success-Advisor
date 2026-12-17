@@ -202,3 +202,13 @@ Phase 9 of `docs/org/roles-restructure-plan.md`, stacked on `license-end`. Deplo
 - **Privacy and Terms are live with the approved D40 wording (2026-12-14).** Left out until built, to avoid promising what the site doesn't do: the Canvas connect paragraph, Workday records, the graduation-date reminder and automatic graduation, and the seat wait list. "Leave of absence" says the AI pauses until the institution marks the student returned. Add each paragraph with its feature.
 - **Not done:** an Owner Institutions list with usage and health columns beyond what exists (seats, status, setup, needs-attention order).
 - **Checked:** `tsc`, eslint, full vitest, `npm run build`. Not clicked through in a browser.
+
+## Workspace refine, first pass (branch workspace-refine, 2026-12-17)
+
+From `docs/org/prompt-audit-refine.md`. Not merged, not deployed.
+- **Browser check (Phase 10)** done on a scratch Demo College for all four roles at desktop width (phone width only on Administrator > People). Fixed on master (8da2f9a): sign-in and sign-up forms now have a fallback `action` (a submit before the script loads put the password in the address bar); People rows stack on a phone; the Owner "Needs attention" card says it covers institutions and feedback, with site health in the line above.
+- **Student menu:** "Ask Advisor", Gradebook, Calendar, then Files and Journal set apart, then Settings, Notifications, Demo.
+- **Advisor home (`/advising`):** two cards, "Needs attention" (students with an alert) and "Doing fine". Due follow-ups come with feature D (tasks), not built.
+- **Owner home:** already institutions, then growth; health is the strip above. No change beyond the wording fix.
+- **Purpose copy:** README intro. The public landing page is unchanged.
+- **Not done:** the context panel beside the chat, a bell and account menu in the top bar, features A to D (and their Privacy/Terms paragraphs), landing page copy.
