@@ -97,7 +97,7 @@ Phase 1 of `docs/org/roles-restructure-plan.md`. No new screens; names, ids and 
 
 ## Staff accounts (branch staff-accounts, 2026-12-15)
 
-Phase 2 of `docs/org/roles-restructure-plan.md`. Advisors and Administrators are now separate from students. Not deployed.
+Phase 2 of `docs/org/roles-restructure-plan.md`. Advisors and Administrators are now separate from students. Deployed 2026-12-17 (with Phases 2-9).
 - **Database (migration 0076 plus a start-up step).** `institution_staff` replaces `school_advisors` (one institution per
   account, one primary Administrator per institution, a trigger so only staff accounts can be added). `accounts` is
   rebuilt once on start by `src/shared/db/accounts-roles.ts` (outside the migration, because a migration runs in a
@@ -122,7 +122,7 @@ Phase 2 of `docs/org/roles-restructure-plan.md`. Advisors and Administrators are
 
 ## Institution requests and the first Administrator (branch institution-signup, 2026-12-15)
 
-Phase 3 of `docs/org/roles-restructure-plan.md`, stacked on `staff-accounts`. Not deployed.
+Phase 3 of `docs/org/roles-restructure-plan.md`, stacked on `staff-accounts`. Deployed 2026-12-17 (with Phases 2-9).
 - **Migration 0077:** `institution_requests`; license fields on `institutions` (`license_starts_at`, `renews_at`,
   `price_note`, `agreement_signed_at`, `agreement_signed_by`); `role`, `is_primary`, `email` on `invites`.
 - **Public form** (`/pilot`, button now "Request access", two new optional fields) saves the request, then emails the Owner as before.
@@ -139,7 +139,7 @@ Phase 3 of `docs/org/roles-restructure-plan.md`, stacked on `staff-accounts`. No
 
 ## Administrator console (branch administrator-console, 2026-12-17)
 
-Phase 4 of `docs/org/roles-restructure-plan.md`, stacked on `institution-signup`. Not deployed. No new migration.
+Phase 4 of `docs/org/roles-restructure-plan.md`, stacked on `institution-signup`. Deployed 2026-12-17 (with Phases 2-9). No new migration.
 - **Console** at `/institution` with Overview, People, Settings (all `requireAdministrator`; actions in `console-actions.ts`).
 - **Advisor join:** `/join/<id>/advisor` (email on the institution's domain, confirmed, then pending). School sign-in advisors
   are now pending too (D7). Approve emails the advisor; a waiting advisor emails the Administrators. Decline deletes the account.
@@ -154,7 +154,7 @@ Phase 4 of `docs/org/roles-restructure-plan.md`, stacked on `institution-signup`
 
 ## Advisor view (branch advisor-view, 2026-12-17)
 
-Phase 6 of `docs/org/roles-restructure-plan.md`, stacked on `administrator-console`. Not deployed.
+Phase 6 of `docs/org/roles-restructure-plan.md`, stacked on `administrator-console`. Deployed 2026-12-17 (with Phases 2-9).
 - **Migration 0078:** `advisor_assignments` (one advisor per student; triggers refuse another institution or a non-active
   advisor, and clear the row, into history, when a student leaves), `advisor_assignment_history`, `advisor_notes`.
 - **Pulled forward from Phase 5:** a manual way to assign (People → Students menu) so the view can be used. Still to build in
@@ -167,7 +167,7 @@ Phase 6 of `docs/org/roles-restructure-plan.md`, stacked on `administrator-conso
 
 ## Sharing, announcements and groups (branch sharing-announcements, 2026-12-17)
 
-Phase 7 of `docs/org/roles-restructure-plan.md`, stacked on `advisor-view`. Not deployed.
+Phase 7 of `docs/org/roles-restructure-plan.md`, stacked on `advisor-view`. Deployed 2026-12-17 (with Phases 2-9).
 - **Migration 0079:** `shared_items`, `student_groups`, `student_group_members` (trigger: same institution; cleared when a
   student leaves), `announcements`, `announcement_recipients`.
 - Rules tested: recipients fixed at send time; advisors reach only their own students; liaison reaches the whole group;
@@ -181,7 +181,7 @@ Phase 7 of `docs/org/roles-restructure-plan.md`, stacked on `advisor-view`. Not 
 
 ## License end, leaving and personal email (branch license-end, 2026-12-17)
 
-Phase 8 of `docs/org/roles-restructure-plan.md`, stacked on `sharing-announcements`. Not deployed.
+Phase 8 of `docs/org/roles-restructure-plan.md`, stacked on `sharing-announcements`. Deployed 2026-12-17 (with Phases 2-9).
 - **Migration 0080:** `institutions.closing_started_at/delete_after/closing_notice_day`, `students.left_at/delete_after/on_leave`; statuses `closing` and `closed`; email token purposes `personal_verify`, `personal_signin`, `export`.
 - **Deletion is permanent and runs by itself (hourly job, production only).** It refuses before `delete_after`, is safe to run twice, takes a `VACUUM INTO` backup first, and logs counts only. It only ever acts on an institution the Owner put into "closing" or a student an Administrator marked Left. Test with a fake clock: notice, reminders at 7/21/28, nothing deleted at day 29, everything at day 30, another institution untouched, business record kept.
 - The old "End license" (students become individuals) is replaced by this flow; `endInstitutionLicense` remains in code, unused by any page.
@@ -194,7 +194,7 @@ Phase 8 of `docs/org/roles-restructure-plan.md`, stacked on `sharing-announcemen
 
 ## Support view, activity record, Privacy and Terms (branch owner-support, 2026-12-17)
 
-Phase 9 of `docs/org/roles-restructure-plan.md`, stacked on `license-end`. Not deployed.
+Phase 9 of `docs/org/roles-restructure-plan.md`, stacked on `license-end`. Deployed 2026-12-17 (with Phases 2-9).
 - **Migration 0081:** `institution_events` (support.started / viewed / server_access, owner.account_action).
 - **Support view:** POST `/support` sets a cookie for an Owner session only; `currentStaff()` then returns a synthetic read-only Administrator (`support: true`). Every staff action checks `staffReadOnly(me)` and refuses. Each page view writes `support.viewed`. A violet bar with Exit shows on every staff page.
 - **Owner acting on a student's account** (switch off, delete) is recorded and emailed to the Administrators unless the "abuse or security" box is ticked. `npm run support:log` records a server look-up.
