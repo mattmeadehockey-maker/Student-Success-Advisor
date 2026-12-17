@@ -214,3 +214,14 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] Admin → Scoreboard, "Visits to the public pages": visits to the landing, Babson, sign-up and sign-in pages over 7 and 30 days, where they came from (a campus ref code, the site that linked here, or direct), and accounts created next to them. Counted on our own server: no cookie, address or visitor ID, one count per page per browser tab. Crawlers and link previews are skipped. No paid service, so nothing to renew.
 - Limits: people who block scripts are not counted, and the conversion line only shows once there are 20 landing visits. If traffic grows and you want funnels, a hosted tool can be added later.
+
+## On hold until the Babson test (added 2026-12-17)
+
+- [ ] **Connect Canvas is built but NOT deployed.** It sits on branch `canvas-connect` (commits eb442a0 and 6bcd7d5), unmerged. Production is Fly v189 (Phases 2 to 9).
+- [ ] Get a Canvas Developer Key from Babson IT, for their **test or beta Canvas** (`*.test.instructure.com`). The steps and the scope list to send them are in `docs/org/babson-it-request.md`.
+- [ ] Paste the Canvas address, Client ID and secret on the Babson institution setup link, then "Save and test".
+- [ ] Test with a test student, never a real one: press Connect Canvas and check courses sync. Wait over an hour and sync again (token renewal). Disconnect. Then Settings → Uploads → "Find syllabi in Canvas" on a course whose syllabus is in a module.
+- [ ] Tell Claude how it went, then it merges `canvas-connect` into master and deploys (take a backup first, deploy from a clean worktree).
+- [ ] Still open from the roles restructure: **Phase 5 (assignments)** needs your advisor list or rule and Babson IT's answer on the Workday fields; **Phase 10** is the end-to-end browser check on a scratch institution, with all four roles, phone and desktop. None of Phases 3 to 9 has been clicked through in a browser yet.
+- [ ] Before the first real license ending: rehearse the 30-day deletion on a copy of the live database and check the backup folder has room.
+- [ ] Privacy and Terms still lack the Workday and graduation-reminder paragraphs; add them with those features.
