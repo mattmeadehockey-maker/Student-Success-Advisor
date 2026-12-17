@@ -10,6 +10,8 @@ import {
   RemoveStaffButton,
   RemoveStudentButton,
 } from "@/features/institution/console-forms";
+import { AssignForm } from "@/features/institution/advising-forms";
+import { assignmentMap } from "@/shared/institution/assignments";
 import { agreementOn, listInstitutionStudents } from "@/shared/institution/console-data";
 import { listStaff } from "@/shared/institution/staff";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -33,6 +35,10 @@ async function People() {
   const admins = staff.filter((s) => s.role === "administrator" && s.status === "active");
   const showStudents = agreementOn(db, id);
   const students = showStudents ? listInstitutionStudents(db, id) : [];
+  const assigned = assignmentMap(db, id);
+  const advisorOptions = staff
+    .filter((s) => s.status === "active" && s.advises)
+    .map((s) => ({ id: s.accountId, label: s.email }));
   return (
     <div className="space-y-4">
       <Card size="sm">
@@ -100,6 +106,7 @@ async function People() {
               <span className="min-w-0 flex-1 truncate">
                 {s.name} <span className="text-xs text-muted-foreground">{s.email}</span>
               </span>
+              <AssignForm studentId={s.id} advisorId={assigned.get(s.id) ?? ""} advisors={advisorOptions} />
               <RemoveStudentButton studentId={s.id} />
             </div>
           ))}

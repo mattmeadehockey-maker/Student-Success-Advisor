@@ -151,3 +151,16 @@ Phase 4 of `docs/org/roles-restructure-plan.md`, stacked on `institution-signup`
   cards still live in the Owner pages (not moved); the monthly "students hit the limit" email; Owner health view of AI use;
   advisor `title`; reassign a student (needs Phase 5). Removing a student does not yet send the export link.
 - **Checked:** `tsc`, eslint (only the old warning), full vitest (187 files, 1832 tests), `npm run build`. Not clicked through in a browser.
+
+## Advisor view (branch advisor-view, 2026-12-17)
+
+Phase 6 of `docs/org/roles-restructure-plan.md`, stacked on `administrator-console`. Not deployed.
+- **Migration 0078:** `advisor_assignments` (one advisor per student; triggers refuse another institution or a non-active
+  advisor, and clear the row, into history, when a student leaves), `advisor_assignment_history`, `advisor_notes`.
+- **Pulled forward from Phase 5:** a manual way to assign (People → Students menu) so the view can be used. Still to build in
+  Phase 5: the Workday/upload import, `pending_assignments`, terms, and the assignment page.
+- **My students** lists assigned students only; **student page** has Now, Degree progress, Your notes; guard `requireAdvisorOf`.
+  Reassigning keeps notes with the student and writes history. **Trends** moved to the Administrator.
+- **Not done:** "Shared with you" (Phase 7), announcements and the "send a private announcement" button (Phase 7), group chips
+  (Phase 7 groups), the drafted degree plan view, search box, last-name sort, "Sam can't see" student-side notice.
+- **Checked:** `tsc`, eslint, full vitest (188 files, 1840 tests), `npm run build`. Not clicked through in a browser.

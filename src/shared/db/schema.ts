@@ -20,15 +20,25 @@ import {
 } from "@/features/data/transcript/types";
 import { DEGREE_REPORT_STATUSES, type DegreeProgress } from "@/features/data/degree/types";
 import type { DegreePlan } from "@/features/data/degree/plan/types";
-import { type AnySQLiteColumn, blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  type AnySQLiteColumn,
+  blob,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 const id = () =>
   text("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 
-const createdAt = () =>
-  integer("created_at", { mode: "timestamp_ms" })
+const createdAt = (column = "created_at") =>
+  integer(column, { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`);
 
@@ -1815,4 +1825,59 @@ export const institutionSetupLinks = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("institution_setup_links_token_unique").on(t.tokenHash)],
+);
+
+/** Who advises a student (rule R3: at most one). The database refuses an advisor from another institution (R5, R6). */
+export const advisorAssignments = sqliteTable(
+  "advisor_assignments",
+  {
+    studentId: text("student_id")
+      .primaryKey()
+      .references(() => students.id, { onDelete: "cascade" }),
+    advisorAccountId: text("advisor_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    term: text("term"),
+    source: text("source", { enum: ["upload", "manual"] })
+      .notNull()
+      .default("manual"),
+    assignedByAccountId: text("assigned_by_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    assignedAt: createdAt("assigned_at"),
+  },
+  (t) => [index("advisor_assignments_advisor_idx").on(t.advisorAccountId)],
+);
+
+/** Past assignments, written by the code that changes one (and by the trigger when a student leaves). */
+export const advisorAssignmentHistory = sqliteTable("advisor_assignment_history", {
+  id: id(),
+  studentId: text("student_id").notNull(),
+  advisorAccountId: text("advisor_account_id").notNull(),
+  institutionId: text("institution_id").notNull(),
+  term: text("term"),
+  source: text("source").notNull(),
+  assignedAt: integer("assigned_at", { mode: "timestamp_ms" }).notNull(),
+  endedAt: createdAt("ended_at"),
+  endedReason: text("ended_reason", { enum: ["reassigned", "left", "license_ended"] }).notNull(),
+});
+
+/** An advisor's private notes about a student. Keyed by the student, so they stay with the student when advisors change. */
+export const advisorNotes = sqliteTable(
+  "advisor_notes",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    authorAccountId: text("author_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: createdAt("updated_at"),
+  },
+  (t) => [index("advisor_notes_student_idx").on(t.studentId, t.createdAt)],
 );

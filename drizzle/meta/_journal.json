@@ -540,6 +540,13 @@
       "when": 1801900000000,
       "tag": "0077_institution_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1802000000000,
+      "tag": "0078_advisor_assignments",
+      "breakpoints": true
     }
   ]
 }

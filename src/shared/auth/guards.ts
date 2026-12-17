@@ -4,6 +4,8 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import type { Institution } from "@/shared/institution/institutions";
 import { staffInstitutionFor, type StaffMember } from "@/shared/institution/staff";
+import { advisorInstitutionFor } from "@/shared/institution/advisor";
+import { advises } from "@/shared/institution/assignments";
 import { requireOwner } from "./admin";
 import { currentSession } from "./session";
 
@@ -71,4 +73,14 @@ export async function requireAdministrator(): Promise<StaffContext> {
 export function staffHome(staff: Pick<StaffMember, "role" | "status" | "advises">): string {
   if (staff.status !== "active") return "/advising/pending";
   return staff.role === "administrator" ? "/institution" : "/advising";
+}
+
+/**
+ * An active advisor who is this student's current advisor, with the data agreement on. Anyone else gets a 404, so a page
+ * about one student never says whether the student exists. (Administrators who don't advise the student are refused too.)
+ */
+export async function requireAdvisorOf(studentId: string): Promise<StaffContext> {
+  const me = await requireAdvisorRole();
+  if (!advisorInstitutionFor(db, me.accountId) || !advises(db, me.accountId, studentId)) notFound();
+  return me;
 }

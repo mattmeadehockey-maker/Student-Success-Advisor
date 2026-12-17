@@ -136,7 +136,7 @@ describe("route files", () => {
   for (const file of staffFiles) {
     it(`${path.relative("src/app", file).replaceAll("\\", "/")} calls a staff guard`, () => {
       expect(
-        /\b(currentStaff|requireStaff|requireAdvisorRole|requireAdministrator)\(/.test(readFileSync(file, "utf8")),
+        /\b(currentStaff|requireStaff|requireAdvisorRole|requireAdvisorOf|requireAdministrator)\(/.test(readFileSync(file, "utf8")),
       ).toBe(true);
     });
   }

@@ -69,8 +69,9 @@ const ACTIVITY: Record<string, string> = {
 };
 
 /** The institution's students with a summary and alerts each, alerts first. Reads standing facts only. */
-export function advisorStudents(db: Db, institutionId: string): AdvisorRow[] {
-  const members = studentsInInstitution(db, institutionId);
+export function advisorStudents(db: Db, institutionId: string, only?: string[]): AdvisorRow[] {
+  const all = studentsInInstitution(db, institutionId);
+  const members = only ? all.filter((m) => only.includes(m.id)) : all;
   if (members.length === 0) return [];
   const ids = members.map((m) => m.id);
   const segments = new Map(
