@@ -136,3 +136,18 @@ Phase 3 of `docs/org/roles-restructure-plan.md`, stacked on `staff-accounts`. No
   links to the live Terms (wording unchanged, per AGENTS rule 2).
 - **Checked:** `tsc`, targeted tests (`requests.test.ts`: form checks, approve once, duplicate name, decline, invite
   success, expiry, second primary refused, email already used, agreement record). Not clicked through in a browser.
+
+## Administrator console (branch administrator-console, 2026-12-17)
+
+Phase 4 of `docs/org/roles-restructure-plan.md`, stacked on `institution-signup`. Not deployed. No new migration.
+- **Console** at `/institution` with Overview, People, Settings (all `requireAdministrator`; actions in `console-actions.ts`).
+- **Advisor join:** `/join/<id>/advisor` (email on the institution's domain, confirmed, then pending). School sign-in advisors
+  are now pending too (D7). Approve emails the advisor; a waiting advisor emails the Administrators. Decline deletes the account.
+- **Seats:** a student turned away (code or school sign-in) emails the Administrators, at most once a day per institution.
+- **AI (D39):** `institutionAiFor` is the one rule: ready, setting up, paused or ended, never a fallback. Students keep no
+  own key (the Settings page says so). A 401/403 from Google stops the key and emails the Administrators. Allowance
+  message names the institution and the reset day. Usage by month (`ai-usage.ts`), cost is an estimate.
+- **Not done yet:** Trends, Assignments, Announcements, Groups tabs (later phases); SSO, Canvas, Workday, booking and Library
+  cards still live in the Owner pages (not moved); the monthly "students hit the limit" email; Owner health view of AI use;
+  advisor `title`; reassign a student (needs Phase 5). Removing a student does not yet send the export link.
+- **Checked:** `tsc`, eslint (only the old warning), full vitest (187 files, 1832 tests), `npm run build`. Not clicked through in a browser.

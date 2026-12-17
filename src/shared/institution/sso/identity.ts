@@ -17,7 +17,10 @@ import { capacityOf } from "../capacity";
 import { connectionInfo } from "../connections";
 import type { IdClaims } from "./oidc";
 
-export type SsoResult = { ok: true; accountId: string; created: boolean } | { ok: false; message: string };
+/** `newAdvisor`: a first-time advisor, now waiting for an Administrator's approval (D7), who should be told. */
+export type SsoResult =
+  | { ok: true; accountId: string; created: boolean; newAdvisor?: boolean }
+  | { ok: false; message: string };
 
 export const domainsOf = (list: string | null | undefined): string[] =>
   (list ?? "")
@@ -69,6 +72,7 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
   const isAdvisor = !!advisorGroup && claims.groups.includes(advisorGroup);
 
   return db.transaction((tx) => {
+    let newAdvisor = false;
     const finish = (accountId: string, created: boolean): SsoResult => {
       const acc = tx.select().from(accounts).where(eq(accounts.id, accountId)).get();
       if (!acc || acc.disabledAt)
@@ -79,8 +83,9 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
           return { ok: false, message: "This email already has a student account. Contact your advising office." };
         const row = staffRow(tx as unknown as Db, accountId);
         if (!row || row.institutionId !== institutionId || row.status === "removed") {
-          const added = addStaff(tx as unknown as Db, { institutionId, accountId, role: "advisor" });
+          const added = addStaff(tx as unknown as Db, { institutionId, accountId, role: "advisor", status: "pending" });
           if (!added.ok) return { ok: false, message: added.message };
+          newAdvisor = true;
         }
       } else if (acc.role === "staff") {
         // A staff member signing in with school sign-in needs an active staff row at this institution.
@@ -88,7 +93,7 @@ export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, n
         if (!row || row.institutionId !== institutionId || row.status !== "active")
           return { ok: false, message: "Your advising office has not given this account access." };
       }
-      return { ok: true, accountId, created };
+      return { ok: true, accountId, created, newAdvisor };
     };
 
     const known = tx

@@ -1,0 +1,173 @@
+"use server";
+
+/** What an institution's Administrator can do in their console. Every action starts with requireAdministrator. */
+
+import { revalidatePath } from "next/cache";
+import { logAdminEvent } from "@/shared/auth/admin-store";
+import { requireAdministrator, type StaffContext } from "@/shared/auth/guards";
+import { createInvite } from "@/shared/auth/invites";
+import { sendLogged } from "@/shared/auth/mailer";
+import { db } from "@/shared/db/client";
+import { appLink, emailConfig } from "@/shared/email/config";
+import { administratorInviteMessage, seatRequestMessage } from "@/shared/email/templates";
+import { verifyGeminiKey } from "@/shared/gemini/verify";
+import { pilotRecipients } from "@/shared/pilot/request";
+import { getSecretKey } from "@/shared/secrets/key";
+import { eq } from "drizzle-orm";
+import { institutions } from "@/shared/db/schema";
+import { approveStaff, declineStaff } from "./advisor-join";
+import { capacityOf } from "./capacity";
+import {
+  connectionInfo,
+  connectionSecret,
+  removeInstitutionConnection,
+  saveInstitutionConnection,
+  setConnectionStatus,
+} from "./connections";
+import { listInstitutionStudents } from "./console-data";
+import { notifyAdvisorApproved } from "./notify";
+import { removeStudentFromInstitution } from "./membership";
+import { createAdministratorInvite } from "./requests";
+import { removeStaff, staffRow } from "./staff";
+
+export type ConsoleResult = { ok: boolean; message: string; secret?: string } | null;
+
+const text = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
+const log = (me: StaffContext, action: string, target?: string) =>
+  logAdminEvent(db, {
+    actorAccountId: me.accountId,
+    actorName: me.username,
+    action,
+    target: target ?? me.institution.name,
+  });
+const ok = (message: string, secret?: string): ConsoleResult => ({ ok: true, message, secret });
+const no = (message: string): ConsoleResult => ({ ok: false, message });
+const refresh = () => revalidatePath("/institution", "layout");
+
+export async function approveAdvisor(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const r = approveStaff(db, me.institution.id, text(fd, "accountId"), me.accountId);
+  if (!r.ok) return no(r.message);
+  await notifyAdvisorApproved(me.institution.id, r.email);
+  log(me, "approved an advisor", `${r.email} at ${me.institution.name}`);
+  refresh();
+  return ok(`Approved. ${r.email} was emailed.`);
+}
+
+export async function declineAdvisor(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const r = declineStaff(db, me.institution.id, text(fd, "accountId"));
+  if (!r.ok) return no(r.message);
+  log(me, "declined an advisor", `${r.email} at ${me.institution.name}`);
+  refresh();
+  return ok("Declined.");
+}
+
+/** Takes an advisor or co-Administrator off the institution. The primary Administrator and yourself stay. */
+export async function removeStaffMember(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const id = text(fd, "accountId");
+  const row = staffRow(db, id);
+  if (!row || row.institutionId !== me.institution.id) return no("That person isn't on your staff.");
+  if (id === me.accountId) return no("You can't remove yourself.");
+  if (row.isPrimary) return no("The primary Administrator can only be changed by us.");
+  if (row.role === "administrator" && !me.staff.isPrimary)
+    return no("Only the primary Administrator removes Administrators.");
+  removeStaff(db, id);
+  log(me, "removed a staff member", me.institution.name);
+  refresh();
+  return ok("Removed.");
+}
+
+/** The primary Administrator invites a co-Administrator by email. */
+export async function inviteCoAdministrator(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  if (!me.staff.isPrimary) return no("Only the primary Administrator invites Administrators.");
+  const email = text(fd, "email").trim().toLowerCase();
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) return no("Enter a valid email address.");
+  const { code } = createAdministratorInvite(db, { institutionId: me.institution.id, email, primary: false });
+  const link = appLink(emailConfig(), "/join/administrator", { code });
+  const sent = await sendLogged("admin-invite", administratorInviteMessage(email, me.institution.name, link));
+  log(me, "invited an Administrator", email);
+  return sent.ok
+    ? ok(`Invite emailed to ${email}. It works once for 14 days.`)
+    : ok("The email could not be sent. Give them this link (14 days, one use):", link);
+}
+
+/** A one-use code for a student to join this institution. */
+export async function makeStudentInvite(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const days = Math.min(Math.max(Math.floor(Number(text(fd, "days") || 30)), 1), 90);
+  const { code, expiresAt } = createInvite(db, {
+    label: `${me.institution.name} student`,
+    days,
+    institutionId: me.institution.id,
+  });
+  log(me, "made a student invite code");
+  return ok(`Good until ${expiresAt.toLocaleDateString("en-US")}. One use. Shown only now:`, code);
+}
+
+export async function removeStudent(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const id = text(fd, "studentId");
+  const students = listInstitutionStudents(db, me.institution.id);
+  if (!students.some((s) => s.id === id)) return no("That student isn't in your institution.");
+  removeStudentFromInstitution(db, id);
+  log(me, "removed a student from the institution");
+  refresh();
+  return ok("Removed. The seat is free.");
+}
+
+export async function requestMoreSeats(): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const cap = capacityOf(db, me.institution.id);
+  const link = appLink(emailConfig(), "/owner/institutions");
+  for (const to of pilotRecipients(db))
+    await sendLogged("seat-request", seatRequestMessage(to, me.institution.name, cap.used, cap.limit, link));
+  log(me, "asked for more seats");
+  return ok("We'll be in touch. Your request was sent.");
+}
+
+/** The AI key: saved only after Google accepts it and the paid-plan box is ticked. The key can never be read back. */
+export async function saveAiSettings(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const raw = text(fd, "monthlyCap").trim();
+  const cap = raw === "" ? null : Math.floor(Number(raw));
+  if (cap !== null && (!Number.isFinite(cap) || cap < 1 || cap > 100000))
+    return no("The monthly limit must be a whole number from 1 to 100000.");
+  db.update(institutions).set({ aiMonthlyCapPerStudent: cap }).where(eq(institutions.id, me.institution.id)).run();
+  const key = text(fd, "apiKey").trim();
+  if (!key) {
+    refresh();
+    return ok("Saved. The key was left as it is.");
+  }
+  if (text(fd, "paid") !== "yes") return no("Tick the box: this key is on a paid Google plan (billing turned on).");
+  const live = await verifyGeminiKey(key);
+  if (!live.ok) return no(live.message);
+  saveInstitutionConnection(db, me.institution.id, "gemini", { secret: key }, getSecretKey());
+  setConnectionStatus(db, me.institution.id, "gemini", "ok");
+  log(me, "saved the institution AI key");
+  refresh();
+  return ok("Your key works. The Advisor is on for your students.");
+}
+
+/** Sends one tiny request to Google with the stored key. */
+export async function testAiKey(): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  const secret = connectionInfo(db, me.institution.id, "gemini")?.secretSet
+    ? connectionSecret(db, me.institution.id, "gemini", getSecretKey())
+    : null;
+  if (!secret) return no("There is no key to test.");
+  const live = await verifyGeminiKey(secret);
+  setConnectionStatus(db, me.institution.id, "gemini", live.ok ? "ok" : "failed");
+  refresh();
+  return live.ok ? ok("The key works.") : no(live.message);
+}
+
+export async function removeAiKey(): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  removeInstitutionConnection(db, me.institution.id, "gemini");
+  log(me, "removed the institution AI key");
+  refresh();
+  return ok("Removed. The Advisor is off for your students until you add a key.");
+}

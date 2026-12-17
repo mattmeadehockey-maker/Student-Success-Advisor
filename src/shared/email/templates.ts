@@ -221,9 +221,133 @@ export function administratorInviteMessage(to: string, institutionName: string, 
         },
         { t: "button", label: "Create your account", url: link },
         { t: "link", url: link },
-        { t: "note", text: "The link works once and expires in 14 days. If you weren't expecting it, ignore this email." },
+        {
+          t: "note",
+          text: "The link works once and expires in 14 days. If you weren't expecting it, ignore this email.",
+        },
       ],
       footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}
+
+/** To an institution's Administrators: someone is waiting to be approved as an advisor. */
+export function advisorWaitingMessage(
+  to: string,
+  institutionName: string,
+  advisorEmail: string,
+  link: string,
+): EmailMessage {
+  return build(
+    to,
+    `An advisor is waiting for approval at ${institutionName}`,
+    {
+      preheader: `${advisorEmail} asked to join as an advisor.`,
+      blocks: [
+        { t: "heading", text: "An advisor is waiting" },
+        {
+          t: "p",
+          text: `**${advisorEmail}** asked to join ${institutionName} as an advisor. Approve or decline under People.`,
+        },
+        { t: "button", label: "Review the request", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: "You get this because you are an Administrator of this institution." },
+    },
+    link,
+  );
+}
+
+/** To an advisor: the Administrator approved the account. */
+export function advisorApprovedMessage(to: string, institutionName: string, link: string): EmailMessage {
+  return build(
+    to,
+    `You're approved at ${institutionName}`,
+    {
+      preheader: "You can sign in now.",
+      blocks: [
+        { t: "heading", text: "You're approved" },
+        {
+          t: "p",
+          text: `An administrator at **${institutionName}** approved your account. Sign in to see your students.`,
+        },
+        { t: "button", label: "Sign in", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}
+
+/** To an institution's Administrators: a student could not join because every seat is taken. */
+export function seatsFullMessage(to: string, institutionName: string, used: number, link: string): EmailMessage {
+  return build(
+    to,
+    `${institutionName} has no seats left`,
+    {
+      preheader: "A student was turned away. Ask for more seats.",
+      blocks: [
+        { t: "heading", text: "No seats left" },
+        {
+          t: "p",
+          text: `All ${used} seats at **${institutionName}** are in use, and a student just tried to join. Ask for more seats from the Overview page.`,
+        },
+        { t: "button", label: "Open the Overview", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: "You get this because you are an Administrator of this institution." },
+    },
+    link,
+  );
+}
+
+/** To an institution's Administrators: the AI key stopped working, so the Advisor is paused for students. */
+export function aiKeyFailedMessage(to: string, institutionName: string, link: string): EmailMessage {
+  return build(
+    to,
+    `The Advisor is paused for ${institutionName}`,
+    {
+      preheader: "The AI key stopped working.",
+      blocks: [
+        { t: "heading", text: "The Advisor is paused" },
+        {
+          t: "p",
+          text: `Google refused ${institutionName}'s AI key (revoked, billing off, or out of quota), so the Advisor is paused for your students. Add a working key to turn it back on.`,
+        },
+        { t: "button", label: "Fix the AI key", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: "You get this because you are an Administrator of this institution." },
+    },
+    link,
+  );
+}
+
+/** To the Owner: an institution's Administrator asked for more seats. */
+export function seatRequestMessage(
+  to: string,
+  institutionName: string,
+  used: number,
+  limit: number | null,
+  link: string,
+): EmailMessage {
+  return build(
+    to,
+    `More seats requested: ${institutionName}`,
+    {
+      preheader: `${used} of ${limit ?? "no limit"} seats used.`,
+      blocks: [
+        { t: "heading", text: "More seats requested" },
+        {
+          t: "p",
+          text: `An Administrator at **${institutionName}** asked for more seats. They use ${used} of ${limit ?? "an unlimited number"}.`,
+        },
+        { t: "button", label: "Open institutions", url: link },
+        { t: "link", url: link },
+      ],
+      footer: { reason: "You get this because you are an admin of this site." },
     },
     link,
   );

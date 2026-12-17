@@ -15,7 +15,7 @@ const SHARE_IMAGE = /^\/(?:opengraph|twitter)-image(?:-[a-z0-9]+)?$/;
 const EMAIL_CLICK = /^\/e\/[0-9a-f-]{36}$/;
 const SETUP_PAGE = /^\/(?:institution|school)-setup\/[A-Za-z0-9_-]{43}$/; // an institution IT contact's private setup link (the old /school-setup address still works); the token is the key
 /** An institution's join page (/join/<institution id>): the page it sends its students; it shows only its name. */
-const JOIN_PAGE = /^\/join\/[A-Za-z0-9_-]{1,80}$/;
+const JOIN_PAGE = /^\/join\/[A-Za-z0-9_-]{1,80}(?:\/advisor)?$/; // and /join/<institution>/advisor, where an advisor asks to join
 const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
 
 /** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */

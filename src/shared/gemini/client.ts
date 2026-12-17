@@ -7,6 +7,7 @@
  */
 
 import { z } from "zod";
+import { keyWasRejected } from "./usage-scope";
 
 export const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -107,7 +108,14 @@ function createOnce(apiKey: string) {
             role: "user",
             parts: [
               ...(req.pdf
-                ? [{ inlineData: { mimeType: req.fileMime ?? "application/pdf", data: Buffer.from(req.pdf).toString("base64") } }]
+                ? [
+                    {
+                      inlineData: {
+                        mimeType: req.fileMime ?? "application/pdf",
+                        data: Buffer.from(req.pdf).toString("base64"),
+                      },
+                    },
+                  ]
                 : []),
               { text: req.userText },
             ],
@@ -318,6 +326,7 @@ async function call(apiKey: string, path: string, init: RequestInit, timeoutMs: 
   }
   if (!res.ok) {
     if (!isKeyCheck) note("generate", false, `status ${res.status}`);
+    if (!isKeyCheck && (res.status === 401 || res.status === 403)) keyWasRejected();
     throw new GeminiApiError(`Gemini returned an error (${res.status}).`, res.status);
   }
   try {

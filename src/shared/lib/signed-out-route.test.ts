@@ -63,6 +63,7 @@ describe("signedOutRoute with a demo cookie", () => {
 describe("signedOutRoute and school join pages", () => {
   it("opens /join/<school> signed out, and nothing look-alike", () => {
     expect(signedOutRoute("/join/babson-college")).toEqual({ kind: "allow" });
+    expect(signedOutRoute("/join/babson-college/advisor")).toEqual({ kind: "allow" });
     expect(signedOutRoute("/join/0f3a4c2e-4d01-4071-b03d-678523d72b0c")).toEqual({ kind: "allow" });
     for (const path of ["/join", "/join/", "/join/babson/more", "/xjoin/babson", `/join/${"a".repeat(81)}`])
       expect(signedOutRoute(path)).toEqual({ kind: "redirect", to: "/login" });

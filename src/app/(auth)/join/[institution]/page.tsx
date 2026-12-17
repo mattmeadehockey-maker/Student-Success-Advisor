@@ -63,6 +63,12 @@ async function Join({ params }: Props) {
         </div>
       </form>
       <p className="text-center text-sm text-muted-foreground">
+        Are you an advisor?{" "}
+        <Link href={`/join/${info.id}/advisor`} className="font-medium text-foreground underline underline-offset-4">
+          Join as an advisor
+        </Link>
+      </p>
+      <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
           Sign in

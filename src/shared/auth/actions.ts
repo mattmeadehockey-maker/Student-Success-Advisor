@@ -1,5 +1,7 @@
 "use server";
 
+import { inviteCodeInstitutionId } from "@/shared/institution/join";
+import { notifySeatsFull } from "@/shared/institution/notify";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -63,6 +65,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     },
     { policy: currentSignupPolicy(db), inviteCode: text(formData, "invite") },
   );
+  if (!created.ok && created.field === "invite" && /no seats/.test(created.message)) {
+    const school = inviteCodeInstitutionId(db, text(formData, "invite"));
+    if (school) await notifySeatsFull(school);
+  }
   if (!created.ok)
     return created.field === "form"
       ? { message: created.message, values }

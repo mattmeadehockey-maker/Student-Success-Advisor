@@ -1,3 +1,4 @@
+import { staffInstitutionFor } from "../staff";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -109,8 +110,9 @@ describe("school sign-in accounts", () => {
   it("makes someone in the advisor group an advisor without taking a seat", () => {
     setSeatLimit(db, school, 0);
     const r = signInWithSso(db, school, claims({ groups: [GROUP], email: "adv@babson.edu", subject: "oid-9" }), NOW);
-    expect(r.ok).toBe(true);
-    expect(listAdvisors(db, school)).toHaveLength(1);
+    expect(r).toMatchObject({ ok: true, newAdvisor: true });
+    expect(listAdvisors(db, school)).toHaveLength(0); // waiting for an Administrator's approval (D7)
+    if (r.ok) expect(staffInstitutionFor(db, r.accountId)?.staff.status).toBe("pending");
   });
 
   it("links a confirmed password account with the same email but not an unconfirmed one", () => {

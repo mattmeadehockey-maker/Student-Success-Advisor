@@ -57,6 +57,19 @@ export function enterAiScope(scope: AiScope): void {
   storage.enterWith(scope);
 }
 
+const k = globalThis as unknown as { __keyRejected?: (studentId: string) => void };
+
+/** Registers what happens when Google refuses a key (401 or 403) during a student's request. One handler for the server. */
+export function onKeyRejected(handler: (studentId: string) => void): void {
+  k.__keyRejected = handler;
+}
+
+/** Called by the Gemini client when Google refuses the key; does nothing outside a student's request. */
+export function keyWasRejected(): void {
+  const id = storage.getStore()?.studentId;
+  if (id) k.__keyRejected?.(id);
+}
+
 /** The scope a call is being made in; the feature can be narrowed for one step (the chat's tool pass). */
 export function currentAiScope(): AiScope {
   return storage.getStore() ?? { studentId: null, feature: "other" };

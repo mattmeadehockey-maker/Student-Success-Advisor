@@ -28,6 +28,18 @@ export function joinInfo(db: Db, institutionId: string): JoinInfo | null {
   };
 }
 
+/** The institution an invite code belongs to, used or not (to tell its Administrators when the seats ran out). */
+export function inviteCodeInstitutionId(db: Db, typed: string): string | null {
+  if (!normalizeCode(typed)) return null;
+  return (
+    db
+      .select({ id: invites.institutionId })
+      .from(invites)
+      .where(eq(invites.codeHash, hashCode(typed)))
+      .get()?.id ?? null
+  );
+}
+
 /** The institution a still-usable invite code would put the new student in, without spending it. */
 export function inviteInstitutionName(db: Db, typed: string, now: Date = new Date()): string | null {
   if (!normalizeCode(typed)) return null;

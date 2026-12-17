@@ -4,6 +4,7 @@ import { createSession } from "@/shared/auth/accounts";
 import { db } from "@/shared/db/client";
 import { entraSettings, redirectUri, SSO_COOKIE } from "@/shared/institution/sso/flow";
 import { setConnectionStatus } from "@/shared/institution/connections";
+import { notifyAdvisorWaiting, notifySeatsFull } from "@/shared/institution/notify";
 import { signInWithSso } from "@/shared/institution/sso/identity";
 import { exchangeCode, fetchJwks, verifyIdToken } from "@/shared/institution/sso/oidc";
 
@@ -43,8 +44,12 @@ export async function GET(request: NextRequest) {
   const verified = verifyIdToken(got.idToken, { cfg: settings.cfg, nonce: saved.nonce, jwks, now: new Date() });
   if (!verified.ok) return fail(verified.reason);
   const result = signInWithSso(db, saved.institutionId, verified.claims);
-  if (!result.ok) return fail(result.message);
+  if (!result.ok) {
+    if (/no seats/.test(result.message)) await notifySeatsFull(saved.institutionId);
+    return fail(result.message);
+  }
   setConnectionStatus(db, saved.institutionId, "sso", "ok"); // a real sign-in is the best test of the connection
+  if (result.newAdvisor) await notifyAdvisorWaiting(saved.institutionId, verified.claims.email);
   const res = new NextResponse(null, { status: 303, headers: { ...NO_STORE, Location: "/" } });
   res.cookies.set(SESSION_COOKIE, createSession(db, result.accountId), sessionCookieOptions());
   res.cookies.delete({ name: SSO_COOKIE, path: "/sso" });

@@ -179,7 +179,8 @@ export async function POST(request: Request) {
   const gemini = resolveGemini(student.id);
   if (!gemini.apiKey)
     return fail(
-      "The Advisor isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
+      gemini.blocked ??
+        "The Advisor isn't switched on for your account yet. Add a free Google key in Settings → Advanced.",
       400,
     );
   const claim = claimAi(student.id, "chat");
