@@ -1,8 +1,9 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Send, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
+import { shareJournalEntry } from "@/shared/institution/student-actions";
 import { deleteJournalEntry } from "@/features/journal/lib/actions";
 import {
   coursesIn,
@@ -54,12 +55,15 @@ export function JournalList({
   currentSemesterId,
   timeZone,
   fullFilters = false,
+  canShare = false,
 }: {
   entries: JournalEntryView[];
   courses: DialogCourse[];
   currentSemesterId: string | null;
   timeZone: string;
   fullFilters?: boolean;
+  /** The student has an advisor, so each entry can be shared with them. */
+  canShare?: boolean;
 }) {
   const [tag, setTag] = useState<string | null>(null);
   const [courseId, setCourseId] = useState<string | null>(null);
@@ -83,6 +87,20 @@ export function JournalList({
     impact: fullFilters ? impact : null,
   });
   const filtered = activeTag !== null || activeCourse !== null || (fullFilters && impact !== null);
+
+  function share(entry: JournalEntryView) {
+    if (
+      !window.confirm(
+        `Share this entry with your advisor? They will see exactly this text:\n\n${entry.note.slice(0, 300)}`,
+      )
+    )
+      return;
+    setError(null);
+    startTransition(async () => {
+      const result = await shareJournalEntry(entry.id);
+      setError(result.message);
+    });
+  }
 
   function remove(id: string) {
     setError(null);
@@ -183,6 +201,16 @@ export function JournalList({
                     >
                       <Pencil aria-hidden />
                     </Button>
+                    {canShare && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Share entry ${entry.number} with my advisor`}
+                        onClick={() => share(entry)}
+                      >
+                        <Send aria-hidden />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-xs"

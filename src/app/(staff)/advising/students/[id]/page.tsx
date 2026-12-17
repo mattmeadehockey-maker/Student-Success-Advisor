@@ -10,6 +10,8 @@ import { summarize } from "@/features/data/degree/summary";
 import { NoteForm } from "@/features/institution/advising-forms";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { advisorStudents } from "@/shared/institution/advisor";
+import { sharedItemsFor } from "@/shared/institution/announcements";
+import { groupsOfStudent } from "@/shared/institution/groups";
 import { notesFor } from "@/shared/institution/assignments";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -36,6 +38,8 @@ async function Student({ params }: Props) {
   const degree = currentDegreeReport(db, id);
   const sum = degree ? summarize(degree.progressJson) : null;
   const notes = notesFor(db, id);
+  const shared = sharedItemsFor(db, id);
+  const groups = groupsOfStudent(db, id);
   return (
     <>
       <PageHeader
@@ -54,6 +58,7 @@ async function Student({ params }: Props) {
             <CardDescription className="text-xs">{row.activity ?? "No activity data yet"}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
+            {groups.length > 0 && <p className="text-xs text-muted-foreground">Groups: {groups.join(", ")}</p>}
             <Alerts alerts={row.alerts} />
             <p>{courseLine(row)}</p>
             <p className="text-muted-foreground">{row.missing} missing assignments</p>
@@ -72,6 +77,24 @@ async function Student({ params }: Props) {
             ) : (
               <p className="text-muted-foreground">This student hasn&apos;t added a degree report.</p>
             )}
+          </CardContent>
+        </Card>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Shared with you</CardTitle>
+            <CardDescription className="text-xs">What {row.name} chose to share, newest first.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {shared.length === 0 && <p className="text-muted-foreground">Nothing shared yet.</p>}
+            {shared.map((i) => (
+              <div key={i.id} className="border-b pb-2 last:border-0">
+                <p className="font-medium">{i.title}</p>
+                <p className="whitespace-pre-line">{i.body}</p>
+                <p className="text-xs text-muted-foreground">
+                  Shared by {row.name} on {fmt(i.sharedAt)}
+                </p>
+              </div>
+            ))}
           </CardContent>
         </Card>
         <Card size="sm">

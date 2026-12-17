@@ -547,6 +547,13 @@
       "when": 1802000000000,
       "tag": "0078_advisor_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1802100000000,
+      "tag": "0079_sharing_announcements",
+      "breakpoints": true
     }
   ]
 }

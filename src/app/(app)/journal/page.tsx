@@ -12,6 +12,7 @@ import { MyHabits } from "@/features/habits/components/my-habits";
 import { SuggestedHabits } from "@/features/habits/components/suggested-habits";
 import { suggestedHabits } from "@/features/habits/data/habits";
 import { getStatisticsContext } from "@/shared/data/statistics";
+import { advisorOf } from "@/shared/institution/assignments";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
@@ -102,6 +103,7 @@ async function JournalContent({
             currentSemesterId={data.currentSemesterId}
             timeZone={data.timeZone}
             fullFilters
+            canShare={!!advisorOf(db, student.id)}
           />
         </section>
       </div>

@@ -6,6 +6,7 @@ import { requireAdvisorRole } from "@/shared/auth/guards";
 import { db } from "@/shared/db/client";
 import Link from "next/link";
 import { advisorInstitutionFor, advisorStudents } from "@/shared/institution/advisor";
+import { groupNamesByStudent, listGroups } from "@/shared/institution/groups";
 import { assignedStudentIds } from "@/shared/institution/assignments";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -13,15 +14,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 export const metadata: Metadata = { title: "My students" };
 
 /** The advising office's view: a short summary and alerts for its institution's students. Never their chats. */
-export default function AdvisorPage() {
+export default function AdvisorPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   return (
     <Suspense fallback={<Loading label="the advisor view" />}>
-      <AdvisorView />
+      <AdvisorView searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function AdvisorView() {
+async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
+  const wanted = (await searchParams).group ?? "";
   const me = await requireAdvisorRole();
   // Student information shows only once the Owner has ticked the data agreement for this institution.
   const institution = advisorInstitutionFor(db, me.accountId);
@@ -35,13 +37,41 @@ async function AdvisorView() {
         </p>
       </>
     );
-  const rows = advisorStudents(db, institution.id, assignedStudentIds(db, me.accountId));
+  const labels = groupNamesByStudent(db, institution.id);
+  const all = advisorStudents(db, institution.id, assignedStudentIds(db, me.accountId));
+  const chips = [...new Set(all.flatMap((r) => labels.get(r.studentId) ?? []))].sort();
+  const rows = wanted ? all.filter((r) => labels.get(r.studentId)?.includes(wanted)) : all;
+  const liaised = listGroups(db, institution.id).filter((g) => g.liaisonAccountId === me.accountId);
   return (
     <>
       <PageHeader
         title="My students"
         tip={`${institution.name}. Summaries and alerts only: you never see students' Advisor chats, journals, or files.`}
       />
+      {(chips.length > 0 || liaised.length > 0) && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+          {chips.length > 0 && (
+            <Link href="/advising" className="rounded-full border px-2.5 py-0.5">
+              All
+            </Link>
+          )}
+          {chips.map((c) => (
+            <Link
+              key={c}
+              href={`/advising?group=${encodeURIComponent(c)}`}
+              aria-current={wanted === c}
+              className="rounded-full border px-2.5 py-0.5 aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground"
+            >
+              {c}
+            </Link>
+          ))}
+          {liaised.map((g) => (
+            <Link key={g.id} href={`/advising/groups/${g.id}`} className="underline underline-offset-4">
+              Group page: {g.name}
+            </Link>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Your students will appear once your administrator assigns them to you.
@@ -65,6 +95,9 @@ async function AdvisorView() {
                     </Link>
                     <span className="text-xs text-muted-foreground">{r.activity ?? "No activity data yet"}</span>
                   </div>
+                  {(labels.get(r.studentId) ?? []).length > 0 && (
+                    <p className="text-xs text-muted-foreground">{labels.get(r.studentId)!.join(", ")}</p>
+                  )}
                   <Alerts alerts={r.alerts} />
                   <p className="text-muted-foreground">{courseLine(r)}</p>
                 </li>

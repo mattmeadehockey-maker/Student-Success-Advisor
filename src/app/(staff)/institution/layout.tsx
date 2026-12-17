@@ -3,6 +3,8 @@ import Link from "next/link";
 const TABS = [
   { href: "/institution", label: "Overview" },
   { href: "/institution/people", label: "People" },
+  { href: "/institution/announcements", label: "Announcements" },
+  { href: "/institution/groups", label: "Groups" },
   { href: "/institution/trends", label: "Trends" },
   { href: "/institution/settings", label: "Settings" },
 ] as const;

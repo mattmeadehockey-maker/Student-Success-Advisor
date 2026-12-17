@@ -1881,3 +1881,99 @@ export const advisorNotes = sqliteTable(
   },
   (t) => [index("advisor_notes_student_idx").on(t.studentId, t.createdAt)],
 );
+
+/** Something a student chose to share with their advisor: a copy made at the time, so later edits don't leak. */
+export const sharedItems = sqliteTable(
+  "shared_items",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["brief", "note", "journal_entry"] }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    sourceId: text("source_id"),
+    sharedAt: createdAt("shared_at"),
+    withdrawnAt: integer("withdrawn_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("shared_items_student_idx").on(t.studentId, t.sharedAt)],
+);
+
+/** A specialty group of students at an institution (Posse, student-athletes...), with an optional liaison advisor. */
+export const studentGroups = sqliteTable(
+  "student_groups",
+  {
+    id: id(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    liaisonAccountId: text("liaison_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    source: text("source", { enum: ["workday", "manual"] })
+      .notNull()
+      .default("manual"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("student_groups_name_idx").on(t.institutionId, sql`lower(${t.name})`)],
+);
+
+export const studentGroupMembers = sqliteTable(
+  "student_group_members",
+  {
+    groupId: text("group_id")
+      .notNull()
+      .references(() => studentGroups.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    source: text("source", { enum: ["workday", "manual"] })
+      .notNull()
+      .default("manual"),
+    addedAt: createdAt("added_at"),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.studentId] })],
+);
+
+export const ANNOUNCEMENT_AUDIENCES = [
+  "my_students",
+  "my_students_in_group",
+  "one_student",
+  "institution",
+  "institution_group",
+] as const;
+
+/** A message from an advisor or Administrator. Its recipients are fixed when it is sent (see announcement_recipients). */
+export const announcements = sqliteTable("announcements", {
+  id: id(),
+  institutionId: text("institution_id")
+    .notNull()
+    .references(() => institutions.id, { onDelete: "cascade" }),
+  authorAccountId: text("author_account_id").references(() => accounts.id, { onDelete: "set null" }),
+  audience: text("audience", { enum: ANNOUNCEMENT_AUDIENCES }).notNull(),
+  groupId: text("group_id"),
+  studentId: text("student_id"),
+  title: text("title"),
+  body: text("body").notNull(),
+  createdAt: createdAt(),
+  retractedAt: integer("retracted_at", { mode: "timestamp_ms" }),
+});
+
+/** Who got an announcement. `readAt` only clears the student's own unread dot: staff never see it (no read receipts). */
+export const announcementRecipients = sqliteTable(
+  "announcement_recipients",
+  {
+    announcementId: text("announcement_id")
+      .notNull()
+      .references(() => announcements.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    readAt: integer("read_at", { mode: "timestamp_ms" }),
+    emailedAt: integer("emailed_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.announcementId, t.studentId] }),
+    index("announcement_recipients_student_idx").on(t.studentId),
+  ],
+);

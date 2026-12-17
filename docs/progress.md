@@ -164,3 +164,17 @@ Phase 6 of `docs/org/roles-restructure-plan.md`, stacked on `administrator-conso
 - **Not done:** "Shared with you" (Phase 7), announcements and the "send a private announcement" button (Phase 7), group chips
   (Phase 7 groups), the drafted degree plan view, search box, last-name sort, "Sam can't see" student-side notice.
 - **Checked:** `tsc`, eslint, full vitest (188 files, 1840 tests), `npm run build`. Not clicked through in a browser.
+
+## Sharing, announcements and groups (branch sharing-announcements, 2026-12-17)
+
+Phase 7 of `docs/org/roles-restructure-plan.md`, stacked on `advisor-view`. Not deployed.
+- **Migration 0079:** `shared_items`, `student_groups`, `student_group_members` (trigger: same institution; cleared when a
+  student leaves), `announcements`, `announcement_recipients`.
+- Rules tested: recipients fixed at send time; advisors reach only their own students; liaison reaches the whole group;
+  retract hides it; no read state in any staff list; withdrawn items vanish; shared items are copies; a new advisor sees what is
+  still shared; another student's journal entry can't be shared. Advisor notes are kept out of the student's data download.
+- **Not done:** the email copy to students who opted in (in-app only for now, so no new email goes out), the entry in the
+  Notifications page, "Send to my academic advisor" on the meeting brief (no brief button exists yet; Journal and a free note do),
+  Workday-fed group membership, group counts in Trends, a group filter for Administrators, the student-side "private
+  announcement" button. The announcement stack sits above the chat on the Advisor home: check its look on a phone.
+- **Checked:** `tsc`, eslint, full vitest (189 files, 1855 tests), `npm run build`. Not clicked through in a browser.

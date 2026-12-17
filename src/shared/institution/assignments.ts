@@ -157,3 +157,15 @@ export function notesFor(db: Db, studentId: string): NoteRow[] {
     .all()
     .map((r) => ({ ...r, author: r.author ?? "a former advisor" }));
 }
+
+/** A student's current advisor (name and title), or null. */
+export function advisorOf(db: Db, studentId: string): { accountId: string; name: string; title: string | null } | null {
+  const row = db
+    .select({ accountId: advisorAssignments.advisorAccountId, name: accounts.username, title: institutionStaff.title })
+    .from(advisorAssignments)
+    .innerJoin(accounts, eq(accounts.id, advisorAssignments.advisorAccountId))
+    .leftJoin(institutionStaff, eq(institutionStaff.accountId, advisorAssignments.advisorAccountId))
+    .where(eq(advisorAssignments.studentId, studentId))
+    .get();
+  return row ?? null;
+}
