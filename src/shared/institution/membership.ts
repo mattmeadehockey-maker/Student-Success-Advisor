@@ -21,7 +21,7 @@ export function moveStudentToInstitution(db: Db, studentId: string, institutionI
   if (!student) return { ok: false, message: "That student no longer exists." };
   const institution = listInstitutions(db).find((s) => s.id === institutionId);
   if (!institution) return { ok: false, message: "That institution no longer exists." };
-  if (institution.status === "ended") return { ok: false, message: `${institution.name}'s license has ended.` };
+  if (institution.status !== "pilot" && institution.status !== "licensed") return { ok: false, message: `${institution.name}'s license has ended.` };
   if (student.institutionId === institution.id) return { ok: false, message: `Already in ${institution.name}.` };
   if (student.institutionId) return { ok: false, message: "Remove them from their current institution first." };
   if (capacityOf(db, institution.id).full) return { ok: false, message: `${institution.name} has no seats left.` };

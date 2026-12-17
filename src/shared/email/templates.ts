@@ -352,3 +352,92 @@ export function seatRequestMessage(
     link,
   );
 }
+
+/** To everyone at an institution when its license ends (and as the day 7, 21 and 28 reminders). */
+export function licenseEndingMessage(
+  to: string,
+  input: { institutionName: string; endsOn: string; exportLink: string; reminder: boolean; settingsLink: string },
+): EmailMessage {
+  return build(
+    to,
+    input.reminder
+      ? `Reminder: download your data before ${input.endsOn}`
+      : `${input.institutionName}'s license ends on ${input.endsOn}`,
+    {
+      preheader: `Download your data before ${input.endsOn}.`,
+      blocks: [
+        { t: "heading", text: input.reminder ? "Have you downloaded your data?" : "Your institution's license is ending" },
+        {
+          t: "p",
+          text: `**${input.institutionName}**'s license ends on **${input.endsOn}**. After that date your account and everything in it is deleted. Download your data before then. The link below works until ${input.endsOn} and does not need you to sign in.`,
+        },
+        { t: "button", label: "Download my data", url: input.exportLink },
+        { t: "link", url: input.exportLink },
+        {
+          t: "note",
+          text: "Your school account may close before then. Add a personal email in Settings so you can still sign in to download.",
+        },
+        { t: "link", url: input.settingsLink },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    input.exportLink,
+  );
+}
+
+/** To a student marked as having left: their seat is freed and the account closes in 30 days. */
+export function studentLeftMessage(to: string, institutionName: string, deleteOn: string, exportLink: string): EmailMessage {
+  return build(
+    to,
+    `You've left ${institutionName} on ${APP_NAME}`,
+    {
+      preheader: `Download your data by ${deleteOn}.`,
+      blocks: [
+        { t: "heading", text: "Download your data" },
+        { t: "p", text: `You've left **${institutionName}** on ${APP_NAME}. Your account closes on **${deleteOn}**. Download your data by then.` },
+        { t: "button", label: "Download my data", url: exportLink },
+        { t: "link", url: exportLink },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    exportLink,
+  );
+}
+
+export function personalEmailConfirmMessage(to: string, link: string): EmailMessage {
+  return build(
+    to,
+    `Confirm your personal email on ${APP_NAME}`,
+    {
+      preheader: "So you can still reach your data after you leave school.",
+      blocks: [
+        { t: "heading", text: "Confirm your personal email" },
+        { t: "p", text: "We use this address only to get you back into your account, and to send export and closing notices. Never marketing." },
+        { t: "button", label: "Confirm this email", url: link },
+        { t: "link", url: link },
+        { t: "note", text: "The link works once and expires in 24 hours." },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}
+
+export function personalSigninMessage(to: string, link: string): EmailMessage {
+  return build(
+    to,
+    `Your sign-in link for ${APP_NAME}`,
+    {
+      preheader: "It works once and expires in 15 minutes.",
+      blocks: [
+        { t: "heading", text: "Sign in" },
+        { t: "p", text: "Click the button to sign in to your account. If you didn't ask for this, ignore this email." },
+        { t: "button", label: "Sign in", url: link },
+        { t: "link", url: link },
+        { t: "note", text: "The link works once and expires in 15 minutes." },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    link,
+  );
+}

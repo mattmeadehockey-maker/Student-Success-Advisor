@@ -21,7 +21,7 @@ export function onInstitutionDomain(db: Db, institutionId: string, email: string
     .from(institutions)
     .where(eq(institutions.id, institutionId))
     .get();
-  return !!row && row.status !== "ended" && domainsOf(row.d).includes(emailDomain(email));
+  return !!row && (row.status === "pilot" || row.status === "licensed") && domainsOf(row.d).includes(emailDomain(email));
 }
 
 /** Makes the staff account (email not yet confirmed) and its pending Advisor row, in one step. */

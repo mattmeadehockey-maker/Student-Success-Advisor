@@ -178,3 +178,16 @@ Phase 7 of `docs/org/roles-restructure-plan.md`, stacked on `advisor-view`. Not 
   Workday-fed group membership, group counts in Trends, a group filter for Administrators, the student-side "private
   announcement" button. The announcement stack sits above the chat on the Advisor home: check its look on a phone.
 - **Checked:** `tsc`, eslint, full vitest (189 files, 1855 tests), `npm run build`. Not clicked through in a browser.
+
+## License end, leaving and personal email (branch license-end, 2026-12-17)
+
+Phase 8 of `docs/org/roles-restructure-plan.md`, stacked on `sharing-announcements`. Not deployed.
+- **Migration 0080:** `institutions.closing_started_at/delete_after/closing_notice_day`, `students.left_at/delete_after/on_leave`; statuses `closing` and `closed`; email token purposes `personal_verify`, `personal_signin`, `export`.
+- **Deletion is permanent and runs by itself (hourly job, production only).** It refuses before `delete_after`, is safe to run twice, takes a `VACUUM INTO` backup first, and logs counts only. It only ever acts on an institution the Owner put into "closing" or a student an Administrator marked Left. Test with a fake clock: notice, reminders at 7/21/28, nothing deleted at day 29, everything at day 30, another institution untouched, business record kept.
+- The old "End license" (students become individuals) is replaced by this flow; `endInstitutionLicense` remains in code, unused by any page.
+- **Not done:** Workday-driven graduation, the pre-graduation prompt and the Administrator's monthly "Graduating" confirm list
+  (the Workday report is not connected; "Left" covers leaving by hand); a Cancel button for a license that is closing
+  (`cancelClosing` exists and is tested); sending these notices through Admin → Email (they use the direct mailer, so the engine's
+  kill switch doesn't stop them); the "export.resent" support step; a banner for an Administrator to see who has not downloaded.
+- **Before the first real ending:** rehearse once on a copy of the live database, and check the backup folder is on the Fly volume and has room.
+- **Checked:** `tsc`, eslint, full vitest (190 files, 1864 tests), `npm run build`. Not clicked through in a browser.

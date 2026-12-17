@@ -41,7 +41,7 @@ export function institutionSummaries(db: Db): InstitutionSummary[] {
 export function institutionAttention(db: Db): AttentionItem[] {
   const items: AttentionItem[] = [];
   for (const s of listInstitutions(db)) {
-    if (s.status === "ended") continue;
+    if (s.status === "ended" || s.status === "closed") continue;
     const cap = capacityOf(db, s.id);
     if (cap.full) items.push({ institutionId: s.id, school: s.name, text: "is full, so new sign-ups are refused" });
     else if (cap.nearLimit) items.push({ institutionId: s.id, school: s.name, text: "is nearly full" });

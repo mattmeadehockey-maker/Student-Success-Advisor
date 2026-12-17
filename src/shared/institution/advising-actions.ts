@@ -6,12 +6,14 @@ import { db } from "@/shared/db/client";
 import { addNote, assignStudent, unassignStudent } from "./assignments";
 
 export type AdvisingResult = { ok: boolean; message: string } | null;
+const READ_ONLY = { ok: false, message: "This institution's license is ending, so everything is read only now." } as const;
 const text = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 
 /** An advisor's private note about a student they advise. */
 export async function addAdvisorNote(_p: AdvisingResult, fd: FormData): Promise<AdvisingResult> {
   const studentId = text(fd, "studentId");
   const me = await requireAdvisorOf(studentId);
+  if (me.institution.status === "closing") return READ_ONLY;
   const r = addNote(db, {
     studentId,
     authorAccountId: me.accountId,
@@ -26,6 +28,7 @@ export async function addAdvisorNote(_p: AdvisingResult, fd: FormData): Promise<
 /** An Administrator sets (or clears, with an empty advisor) a student's advisor. */
 export async function setStudentAdvisor(_p: AdvisingResult, fd: FormData): Promise<AdvisingResult> {
   const me = await requireAdministrator();
+  if (me.institution.status === "closing") return READ_ONLY;
   const studentId = text(fd, "studentId");
   const advisor = text(fd, "advisorId");
   if (!advisor) {

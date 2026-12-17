@@ -16,6 +16,7 @@ const EMAIL_CLICK = /^\/e\/[0-9a-f-]{36}$/;
 const SETUP_PAGE = /^\/(?:institution|school)-setup\/[A-Za-z0-9_-]{43}$/; // an institution IT contact's private setup link (the old /school-setup address still works); the token is the key
 /** An institution's join page (/join/<institution id>): the page it sends its students; it shows only its name. */
 const JOIN_PAGE = /^\/join\/[A-Za-z0-9_-]{1,80}(?:\/advisor)?$/; // and /join/<institution>/advisor, where an advisor asks to join
+const EXPORT_LINK = /^\/export\/[A-Za-z0-9_-]{20,100}$/; // a personal download link from a license-ending email; the token is the key
 const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
 
 /** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
@@ -31,6 +32,9 @@ export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/welcome",
   "/babson",
   "/join/administrator", // an Administrator opens the emailed invite here; the code in the link is the key
+  "/signin/personal", // "Can't use your school sign-in?": asks for a confirmed personal email
+  "/signin/personal/use", // the one-time link from that email; the token is the key
+  "/verify-personal", // confirms a personal email from its emailed link
   "/pilot", // a university asks for a pilot; the form emails the site's admins
   "/unsubscribe", // opened from the weekly email; the token in the link is the key
   "/unsubscribe/one-click", // a mail app's own Unsubscribe button POSTs here (RFC 8058); the token is the key
@@ -50,6 +54,7 @@ export function signedOutRoute(pathname: string, hasDemoCookie = false): SignedO
     SHARE_PAGE.test(pathname) ||
     SETUP_PAGE.test(pathname) ||
     JOIN_PAGE.test(pathname) ||
+    EXPORT_LINK.test(pathname) ||
     EMAIL_CLICK.test(pathname) ||
     hasDemoCookie
   )

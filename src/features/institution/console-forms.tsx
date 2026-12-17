@@ -7,6 +7,8 @@ import {
   approveAdvisor,
   declineAdvisor,
   inviteCoAdministrator,
+  markStudentLeft,
+  setStudentLeave,
   makeStudentInvite,
   removeAiKey,
   removeStaffMember,
@@ -93,6 +95,23 @@ export const RemoveStudentButton = ({ studentId }: { studentId: string }) => (
     label="Remove"
     variant="outline"
     confirm="Remove this student? They keep their account but lose the institution's coverage."
+  />
+);
+export const LeftButton = ({ studentId }: { studentId: string }) => (
+  <ButtonForm
+    action={markStudentLeft}
+    fields={{ studentId }}
+    label="Left"
+    variant="outline"
+    confirm="Mark this student as having left? Their seat is freed now and their account is deleted in 30 days."
+  />
+);
+export const LeaveButton = ({ studentId, on }: { studentId: string; on: boolean }) => (
+  <ButtonForm
+    action={setStudentLeave}
+    fields={{ studentId, on: on ? "yes" : "no" }}
+    label={on ? "On leave" : "Returned"}
+    variant="outline"
   />
 );
 export const RequestSeatsButton = () => (

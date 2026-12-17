@@ -16,7 +16,13 @@ export interface Capacity {
 }
 
 export function seatsUsed(db: Conn, institutionId: string): number {
-  return db.select({ n: count() }).from(students).where(eq(students.institutionId, institutionId)).get()?.n ?? 0;
+  return (
+    db
+      .select({ n: count() })
+      .from(students)
+      .where(and(eq(students.institutionId, institutionId), eq(students.onLeave, false)))
+      .get()?.n ?? 0
+  );
 }
 
 export function capacityOf(db: Conn, institutionId: string): Capacity {

@@ -554,6 +554,13 @@
       "when": 1802100000000,
       "tag": "0079_sharing_announcements",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1802200000000,
+      "tag": "0080_license_end",
+      "breakpoints": true
     }
   ]
 }

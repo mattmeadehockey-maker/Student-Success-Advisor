@@ -41,7 +41,7 @@ export function institutionForSetupToken(
     .innerJoin(institutions, eq(institutionSetupLinks.institutionId, institutions.id))
     .where(and(eq(institutionSetupLinks.tokenHash, hash(token)), gt(institutionSetupLinks.expiresAt, now)))
     .get();
-  return row && row.status !== "ended" ? { id: row.id, name: row.name } : null;
+  return row && row.status !== "ended" && row.status !== "closed" && row.status !== "closing" ? { id: row.id, name: row.name } : null;
 }
 
 export function revokeSetupLinks(db: Db, institutionId: string): void {

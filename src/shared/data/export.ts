@@ -23,6 +23,8 @@ const CHILDREN: Record<string, string> = {
   tasks: OWN_COURSES,
   subtask_plans:
     "assignment_id in (select a.id from assignments a join courses c on c.id = a.course_id where c.student_id = ?)",
+  announcements:
+    "id in (select announcement_id from announcement_recipients where student_id = ?) and retracted_at is null",
   journal_entry_courses: "entry_id in (select id from journal_entries where student_id = ?)",
 };
 
@@ -59,7 +61,6 @@ export const NOT_EXPORTED: Record<string, string> = {
   advisor_notes: "an advisor's private notes; the student can't see them, so they are not in the student's download",
   advisor_assignment_history: "the institution's record of who advised whom",
   student_groups: "groups the institution made; a student's own labels are listed with their membership",
-  announcements: "messages an advisor wrote; each student's copy is listed by their recipient row",
   institution_requests: "requests from institutions asking for access; not about a student",
   institution_staff: "which accounts are advisors or administrators of an institution; staff have no student data",
   school_dates: "dates from school calendars added by the site owner",

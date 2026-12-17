@@ -7,6 +7,8 @@ import {
   ApproveButton,
   DeclineButton,
   InviteAdminForm,
+  LeaveButton,
+  LeftButton,
   RemoveStaffButton,
   RemoveStudentButton,
 } from "@/features/institution/console-forms";
@@ -104,9 +106,15 @@ async function People() {
           {students.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 truncate">
-                {s.name} <span className="text-xs text-muted-foreground">{s.email}</span>
+                {s.name}{" "}
+                <span className="text-xs text-muted-foreground">
+                  {s.email}
+                  {s.onLeave ? " · on leave" : ""}
+                </span>
               </span>
               <AssignForm studentId={s.id} advisorId={assigned.get(s.id) ?? ""} advisors={advisorOptions} />
+              <LeaveButton studentId={s.id} on={!s.onLeave} />
+              <LeftButton studentId={s.id} />
               <RemoveStudentButton studentId={s.id} />
             </div>
           ))}

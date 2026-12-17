@@ -36,7 +36,7 @@ export function institutionForEmail(db: Db, email: string): { id: string; name: 
   const domain = emailDomain(email);
   if (!domain) return null;
   for (const s of db.select().from(institutions).all()) {
-    if (s.status === "ended" || !domainsOf(s.emailDomains).includes(domain)) continue;
+    if (s.status === "ended" || s.status === "closed" || !domainsOf(s.emailDomains).includes(domain)) continue;
     if (connectionInfo(db, s.id, "sso")?.secretSet) return { id: s.id, name: s.name };
   }
   return null;
@@ -64,7 +64,7 @@ function freeUsername(db: Db, email: string): string {
 export function signInWithSso(db: Db, institutionId: string, claims: IdClaims, now: Date = new Date()): SsoResult {
   const institution = db.select().from(institutions).where(eq(institutions.id, institutionId)).get();
   const info = connectionInfo(db, institutionId, "sso");
-  if (!institution || institution.status === "ended" || !info)
+  if (!institution || institution.status === "ended" || institution.status === "closed" || !info)
     return { ok: false, message: "This institution is not set up for sign-in." };
   if (!domainsOf(institution.emailDomains).includes(emailDomain(claims.email)))
     return { ok: false, message: "That email address does not belong to this institution." };

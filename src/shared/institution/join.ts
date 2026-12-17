@@ -20,7 +20,7 @@ export interface JoinInfo {
 /** An institution that can take new people, or null (unknown or license ended). */
 export function joinInfo(db: Db, institutionId: string): JoinInfo | null {
   const institution = listInstitutions(db).find((s) => s.id === institutionId);
-  if (!institution || institution.status === "ended") return null;
+  if (!institution || institution.status === "ended" || institution.status === "closing" || institution.status === "closed") return null;
   return {
     id: institution.id,
     name: institution.name,

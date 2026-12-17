@@ -102,7 +102,7 @@ export const institutions = sqliteTable(
     id: id(),
     name: text("name").notNull(),
     /** "pilot" (free semester) or "licensed"; "ended" keeps the row but ends the institution's reach into its students. */
-    status: text("status", { enum: ["pilot", "licensed", "ended"] })
+    status: text("status", { enum: ["pilot", "licensed", "closing", "ended", "closed"] })
       .notNull()
       .default("pilot"),
     /** The advisor view (summaries, alerts, briefs) stays off until the data agreement is signed. */
@@ -122,6 +122,11 @@ export const institutions = sqliteTable(
     agreementSignedBy: text("agreement_signed_by").references((): AnySQLiteColumn => accounts.id, {
       onDelete: "set null",
     }),
+    /** When the Owner ended the license; everyone has until `deleteAfter` (30 days) to download their data. */
+    closingStartedAt: integer("closing_started_at", { mode: "timestamp_ms" }),
+    deleteAfter: integer("delete_after", { mode: "timestamp_ms" }),
+    /** The last reminder day sent (7, 21 or 28), so each goes out once. */
+    closingNoticeDay: integer("closing_notice_day").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("institutions_name_unique").on(sql`lower(${t.name})`)],
@@ -135,6 +140,11 @@ export const students = sqliteTable("students", {
   lastName: text("last_name"),
   /** The institution that covers this student (null = an individual on their own). Set by an institution invite. */
   institutionId: text("institution_id").references(() => institutions.id, { onDelete: "set null" }),
+  /** Marked "Left" by the Administrator: the seat is freed and the account is deleted after 30 days (`deleteAfter`). */
+  leftAt: integer("left_at", { mode: "timestamp_ms" }),
+  deleteAfter: integer("delete_after", { mode: "timestamp_ms" }),
+  /** On a leave of absence: no seat, no staff view, no AI; all data kept until they return. */
+  onLeave: integer("on_leave", { mode: "boolean" }).notNull().default(false),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
@@ -932,7 +942,7 @@ export const institutionRequests = sqliteTable("institution_requests", {
   decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
 });
 
-export const EMAIL_TOKEN_PURPOSES = ["verify", "reset"] as const;
+export const EMAIL_TOKEN_PURPOSES = ["verify", "reset", "personal_verify", "personal_signin", "export"] as const;
 export type EmailTokenPurpose = (typeof EMAIL_TOKEN_PURPOSES)[number];
 
 /**

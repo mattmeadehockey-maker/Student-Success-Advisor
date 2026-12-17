@@ -21,12 +21,14 @@ async function License({ params }: Props) {
       <CardHeader>
         <CardTitle>License</CardTitle>
         <CardDescription className="text-xs">
-          {s.status === "ended"
+          {s.status === "ended" || s.status === "closed"
             ? "This license has ended."
-            : "Ending the license switches off the advisor view and removes every student from the institution. They keep their own accounts as individual students."}
+            : s.status === "closing"
+              ? `This license is ending. Everything at ${s.name} is deleted on ${s.deleteAfter?.toLocaleDateString("en-US")}.`
+              : "Ending the license emails everyone a download link. Staff become read only; students keep using the app. After 30 days every account and all data at the institution is deleted. This cannot be undone."}
         </CardDescription>
       </CardHeader>
-      {s.status !== "ended" && (
+      {(s.status === "pilot" || s.status === "licensed") && (
         <CardContent>
           <EndLicenseForm institutionId={s.id} name={s.name} />
         </CardContent>

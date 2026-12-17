@@ -1,3 +1,4 @@
+import { ClosingBanner } from "@/features/institution/closing-banner";
 import { Suspense } from "react";
 import { NavBackdrop, HomeLogo, NavToggle, Sidebar, SidebarFallback } from "@/shared/app-shell/nav";
 import { getMenuCourses } from "@/shared/app-shell/menu-data";
@@ -50,6 +51,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Suspense>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
+          <Suspense fallback={null}>
+            <ClosingBanner />
+          </Suspense>
           <main className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
             {/* Room at the foot so the floating Advisor and Journal buttons never sit on the last thing on the page. */}
             <div className="mx-auto flex min-h-full max-w-6xl flex-col pb-32 md:pb-20">{children}</div>

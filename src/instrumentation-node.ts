@@ -22,6 +22,7 @@ export async function registerNode() {
     // The weekly recap is now an email-engine kind (src/features/email), so the old digest timer is no longer started.
     startEmailEngine();
     startLibraryRefresh();
+    startLicenseSweep();
   }
 }
 
@@ -120,6 +121,25 @@ function startLibraryRefresh() {
   lg.__libraryTimer = setInterval(tick, 24 * 60 * 60_000);
   lg.__libraryTimer.unref();
   setTimeout(tick, 15 * 60_000).unref();
+}
+
+const sw = globalThis as unknown as { __licenseTimer?: NodeJS.Timeout };
+
+/** Hourly: license-ending reminders and the deletion of what is due (after a backup). Does nothing when nothing is closing. */
+function startLicenseSweep() {
+  if (sw.__licenseTimer) return;
+  const tick = async () => {
+    try {
+      const { runLicenseSweep } = await import("@/shared/institution/license-end-server");
+      await runLicenseSweep();
+    } catch {
+      const [{ db }, { logHealth }] = await Promise.all([import("@/shared/db/client"), import("@/shared/health/log")]);
+      logHealth(db, { kind: "error", ok: false, source: "license sweep", detail: "license sweep failed" });
+    }
+  };
+  sw.__licenseTimer = setInterval(tick, 60 * 60_000);
+  sw.__licenseTimer.unref();
+  setTimeout(tick, 10 * 60_000).unref();
 }
 
 export async function reportRequestError(err: unknown, request: { path: string }) {

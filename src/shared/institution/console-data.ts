@@ -10,12 +10,19 @@ export interface InstitutionStudent {
   name: string;
   email: string | null;
   joinedAt: Date;
+  onLeave: boolean;
 }
 
 /** An institution's students, newest first. Names and emails only: nothing about their grades. */
 export function listInstitutionStudents(db: Db, institutionId: string): InstitutionStudent[] {
   return db
-    .select({ id: students.id, name: students.name, email: accounts.email, joinedAt: students.createdAt })
+    .select({
+      id: students.id,
+      name: students.name,
+      email: accounts.email,
+      joinedAt: students.createdAt,
+      onLeave: students.onLeave,
+    })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
     .where(eq(students.institutionId, institutionId))

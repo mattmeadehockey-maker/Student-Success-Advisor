@@ -33,6 +33,7 @@ export function institutionAiFor(db: Db, studentId: string, secretKey: Buffer): 
       name: institutions.name,
       status: institutions.status,
       cap: institutions.aiMonthlyCapPerStudent,
+      onLeave: students.onLeave,
     })
     .from(students)
     .innerJoin(institutions, eq(students.institutionId, institutions.id))
@@ -40,7 +41,8 @@ export function institutionAiFor(db: Db, studentId: string, secretKey: Buffer): 
     .get();
   if (!s) return null;
   const base = { institutionId: s.id, institutionName: s.name };
-  if (s.status === "ended") return { ...base, state: "ended", message: `${s.name}'s license has ended.` };
+  if (s.onLeave) return { ...base, state: "paused", message: "The Advisor is paused while you're on leave. It comes back when you return." };
+  if (s.status === "ended" || s.status === "closed") return { ...base, state: "ended", message: `${s.name}'s license has ended.` };
   const info = connectionInfo(db, s.id, "gemini");
   if (!info?.secretSet)
     return {

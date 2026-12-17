@@ -25,7 +25,8 @@ import { setSeatLimit } from "./capacity";
 import { removeInstitutionConnection, saveInstitutionConnection, setConnectionStatus } from "./connections";
 import { saveEventNotification } from "@/features/notifications/store";
 import { moveStudentToInstitution, removeStudentFromInstitution } from "./membership";
-import { createInstitution, endInstitutionLicense, listInstitutions } from "./institutions";
+import { beginClosing } from "./license-end-server";
+import { createInstitution, listInstitutions } from "./institutions";
 import { approveRequest, createAdministratorInvite, declineRequest } from "./requests";
 import { sendLogged } from "@/shared/auth/mailer";
 import { appLink, emailConfig } from "@/shared/email/config";
@@ -67,7 +68,7 @@ export async function adminSetAdvisorView(_prev: InstitutionResult, formData: Fo
   const on = text(formData, "on") === "yes";
   if (on && text(formData, "agreement") !== "yes")
     return { ok: false, message: "Tick the box: the data agreement with the institution is signed." };
-  if (on && institution.status === "ended") return { ok: false, message: "This institution's license has ended." };
+  if (on && institution.status !== "pilot" && institution.status !== "licensed") return { ok: false, message: "This institution's license has ended." };
   setAdvisorView(db, institution.id, on, admin.accountId);
   log(admin, on ? "turned the advisor view on" : "turned the advisor view off", institution.name);
   return done(on ? "The advisor view is on for this institution." : "The advisor view is off.");
@@ -138,15 +139,19 @@ export async function adminRemoveAdvisor(_prev: InstitutionResult, formData: For
   return done("Removed.");
 }
 
-/** Ends an institution's license: students become individuals, the advisor view goes off. Needs the institution's name typed. */
+/** Starts ending an institution's license (30 days, then everything is deleted). Needs the institution's name typed. */
 export async function adminEndLicense(_prev: InstitutionResult, formData: FormData): Promise<InstitutionResult> {
   const { admin, institution } = await adminAndInstitution(formData);
   if (!institution) return { ok: false, message: "That institution no longer exists." };
   if (text(formData, "confirm").trim().toLowerCase() !== institution.name.toLowerCase())
     return { ok: false, message: "Type the institution's name to confirm." };
-  endInstitutionLicense(db, institution.id);
-  log(admin, "ended an institution license", institution.name);
-  return done("License ended. Its students keep their accounts as individuals.");
+  const r = await beginClosing(institution.id);
+  if (!r.ok) return { ok: false, message: r.message };
+  log(admin, "started ending an institution license", institution.name);
+  revalidatePath("/owner/institutions");
+  return done(
+    `License ending. Everyone at ${institution.name} was emailed a download link. All its accounts and data are deleted on ${r.deleteAfter.toLocaleDateString("en-US")}.`,
+  );
 }
 
 /** Seat limit and email domains for an institution. A blank limit means no limit. */

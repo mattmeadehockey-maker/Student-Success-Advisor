@@ -13,6 +13,9 @@ import { hashToken } from "./accounts";
 export const TOKEN_TTL_MS: Record<EmailTokenPurpose, number> = {
   verify: 24 * 3_600_000,
   reset: 3_600_000,
+  personal_verify: 24 * 3_600_000,
+  personal_signin: 15 * 60_000,
+  export: 30 * 24 * 3_600_000,
 };
 
 /** Makes a token for the account's current address and returns it (to put in the link). */
@@ -70,12 +73,22 @@ export function peekEmailToken(
 ): { accountId: string; username: string; email: string } | null {
   if (!sane(token)) return null;
   const row = db
-    .select({ accountId: accounts.id, username: accounts.username, email: accounts.email, sentTo: emailTokens.email })
+    .select({
+      accountId: accounts.id,
+      username: accounts.username,
+      email: accounts.email,
+      personal: accounts.personalEmail,
+      sentTo: emailTokens.email,
+    })
     .from(emailTokens)
     .innerJoin(accounts, eq(accounts.id, emailTokens.accountId))
     .where(live(token, purpose, now))
     .get();
-  if (!row || row.email.toLowerCase() !== row.sentTo.toLowerCase()) return null;
+  if (!row) return null;
+  // A link to a personal address (or an export link, sent to either) is good while it matches one of the account's addresses.
+  const sent = row.sentTo.toLowerCase();
+  const addresses = purpose === "verify" || purpose === "reset" ? [row.email] : [row.email, row.personal ?? ""];
+  if (!addresses.some((a) => a.toLowerCase() === sent)) return null;
   return { accountId: row.accountId, username: row.username, email: row.email };
 }
 

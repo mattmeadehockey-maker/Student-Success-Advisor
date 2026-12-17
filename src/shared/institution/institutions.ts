@@ -29,7 +29,7 @@ export function institutionOfStudent(db: Db, studentId: string): Institution | n
     .innerJoin(institutions, eq(students.institutionId, institutions.id))
     .where(eq(students.id, studentId))
     .get();
-  return row && row.school.status !== "ended" ? row.school : null;
+  return row && row.school.status !== "ended" && row.school.status !== "closed" ? row.school : null;
 }
 
 /** Students covered by an institution. The only sanctioned way to list an institution's students. */
@@ -38,7 +38,13 @@ export function studentsInInstitution(db: Db, institutionId: string): { id: stri
     .select({ id: students.id, name: students.name })
     .from(students)
     .innerJoin(institutions, eq(students.institutionId, institutions.id))
-    .where(and(eq(institutions.id, institutionId), inArray(institutions.status, ["pilot", "licensed"])))
+    .where(
+      and(
+        eq(institutions.id, institutionId),
+        inArray(institutions.status, ["pilot", "licensed", "closing"]),
+        eq(students.onLeave, false),
+      ),
+    )
     .all();
 }
 

@@ -20,6 +20,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
           <StaffMenu />
         </Suspense>
       </header>
+      <Suspense fallback={null}>
+        <StaffClosingNote />
+      </Suspense>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 md:px-6">{children}</main>
     </div>
   );
@@ -47,5 +50,21 @@ async function StaffMenu() {
         </Button>
       </form>
     </nav>
+  );
+}
+
+/** While the license is ending, staff can look but not change anything. */
+async function StaffClosingNote() {
+  const me = await currentStaff();
+  if (me.institution.status !== "closing") return null;
+  return (
+    <p
+      role="status"
+      className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+    >
+      {me.institution.name}&apos;s license ends on{" "}
+      {me.institution.deleteAfter?.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.
+      Everything is read only now. Check your email for your download link.
+    </p>
   );
 }

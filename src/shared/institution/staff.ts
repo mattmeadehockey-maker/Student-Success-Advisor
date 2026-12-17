@@ -131,6 +131,6 @@ export function staffInstitutionFor(
     .innerJoin(institutions, eq(institutionStaff.institutionId, institutions.id))
     .where(eq(institutionStaff.accountId, accountId))
     .get();
-  if (!row || row.institution.status === "ended") return null;
+  if (!row || row.institution.status === "ended" || row.institution.status === "closed") return null;
   return { institution: row.institution, staff: { ...row.staff } };
 }

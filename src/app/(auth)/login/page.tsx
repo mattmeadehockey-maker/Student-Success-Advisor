@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SchoolSignInBox } from "@/shared/auth/school-sign-in";
 import { SignInForm } from "@/shared/auth/auth-forms";
@@ -28,6 +29,11 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ss
       </Suspense>
       <SignInForm />
       <SchoolSignInBox />
+      <p className="mt-3 text-center text-sm text-muted-foreground">
+        <Link href="/signin/personal" className="underline underline-offset-4">
+          Can&apos;t use your school sign-in?
+        </Link>
+      </p>
     </>
   );
 }

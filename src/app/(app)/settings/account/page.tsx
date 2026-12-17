@@ -17,6 +17,7 @@ import { getAccountSummary } from "@/shared/data/account";
 import { getCurrentStudent } from "@/shared/data/courses";
 import { isVisitorDemo } from "@/shared/data/demo-store";
 import { reopenSetup } from "@/features/home/onboarding-actions";
+import { PersonalEmailForm } from "@/features/institution/personal-email-form";
 import { allTimeZones } from "@/shared/lib/timezone";
 
 export const metadata: Metadata = { title: "You" };
@@ -36,9 +37,7 @@ function AppearanceCard() {
     <Card size="sm">
       <CardHeader>
         <CardTitle>Appearance</CardTitle>
-        <CardDescription className="text-xs">
-          Saved on this browser.
-        </CardDescription>
+        <CardDescription className="text-xs">Saved on this browser.</CardDescription>
       </CardHeader>
       <CardContent>
         <AppearanceForm />
@@ -92,6 +91,7 @@ async function AccountDetails() {
           </div>
         </CardContent>
       </Card>
+      <PersonalEmailCard studentId={student.id} />
       <Card size="sm">
         <CardHeader>
           <CardTitle>Your name</CardTitle>
@@ -147,5 +147,29 @@ async function AccountDetails() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/** A personal email, for getting back into the account if a school account closes. Shown only to students at an institution. */
+async function PersonalEmailCard({ studentId }: { studentId: string }) {
+  const row = db.$client
+    .prepare(
+      "select a.personal_email as email, a.personal_email_verified_at as verified, s.institution_id as inst from accounts a join students s on s.id = a.student_id where s.id = ?",
+    )
+    .get(studentId) as { email: string | null; verified: number | null; inst: string | null } | undefined;
+  if (!row?.inst) return null;
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Personal email</CardTitle>
+        <CardDescription className="text-xs">
+          So you can still reach your data after you leave school. We use it only to get you back in and for download
+          and closing notices, never marketing.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <PersonalEmailForm current={row.email} confirmed={!!row.verified} />
+      </CardContent>
+    </Card>
   );
 }
