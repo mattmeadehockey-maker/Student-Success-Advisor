@@ -60,3 +60,4 @@ Students covered by a school with the view on are told this on Settings → Priv
 2. Students have been told what advisors see (Settings → Privacy shows it once the view is on).
 3. Sign up once with a school invite code on the live site to confirm the student lands under the school (done on a
    scratch database; the live site has not been tried).
+- [workday-assignments-spec.md](workday-assignments-spec.md): what to build once Babson IT confirms Workday holds advisor assignments (Phase 5). Spec only.
