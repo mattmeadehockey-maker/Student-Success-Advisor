@@ -1,7 +1,7 @@
 import { ACTIVITY_LABEL, type ActivityRow } from "@/shared/institution/activity";
 
 const when = (d: Date) =>
-  d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  `${d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC`;
 
 /** The advisor activity record as a plain list. `showWho` adds the staff member (the Administrator's view). */
 export function ActivityList({ rows, showWho }: { rows: ActivityRow[]; showWho: boolean }) {
