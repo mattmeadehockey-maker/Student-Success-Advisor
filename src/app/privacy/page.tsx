@@ -152,7 +152,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>What staff can never see:</b> your chats with the AI Advisor, your journal, your notes, your files or
-              your syllabi, unless you send one of them to your advisor yourself.
+              your syllabi, unless you send one of them to your advisor yourself. This includes the questions you ask
+              the AI Advisor and its answers, even when your advisor asks the AI about you.
             </li>
             <li>
               <b>Advisor notes.</b> Your advisor may keep private notes about your advising. You can&apos;t see them. If
@@ -163,6 +164,16 @@ export default function PrivacyPage() {
               <b>Your institution&apos;s administrators</b> see your name, email, advisor, advising groups, when you
               joined, and whether you&apos;re active or on leave. They see grade trends only as totals for groups of
               three or more students, never yours alone, unless they are also your advisor.
+            </li>
+            <li>
+              <b>Your advisor&apos;s AI questions.</b> Your academic advisor can ask the AI Advisor questions about you,
+              such as &ldquo;Which of my students are below their goal?&rdquo;. The AI sees only what your advisor
+              already sees: your name; your courses with current letter grade and percent; how many assignments are
+              missing; the alerts; how recently you used the app; your degree progress and draft degree plan; anything
+              you chose to send your advisor; and your institution&apos;s approved sources, such as its handbook. It
+              never sees your chats with the AI Advisor, your journal, your notes, your files, your syllabi, or your
+              Canvas announcements, pages and files. It runs only on your institution&apos;s own paid Gemini key, and is
+              never used to train AI models.
             </li>
             <li>
               <b>Tasks from your advisor.</b> Your advisor can give you a short to-do, such as &ldquo;Book a meeting

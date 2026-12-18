@@ -95,6 +95,11 @@ export default function TermsPage() {
             institution provides and pays for the AI its people use, through its own key, and sets a monthly limit per
             student. Each institution also signs a separate data agreement with us.
           </p>
+          <p>
+            <b>Advisor tools.</b> The AI Advisor, and the AI tools your advisor uses, can be wrong. They help people
+            plan; they are not official academic advice and do not replace your academic advisor, registrar or faculty.
+            Tasks and messages in the app do not change your enrollment, grades or any record held by your institution.
+          </p>
         </section>
 
         <section className="space-y-2">

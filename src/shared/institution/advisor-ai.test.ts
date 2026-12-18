@@ -9,6 +9,8 @@ import { addStaff } from "./staff";
 import { assignStudent } from "./assignments";
 import { ADVISOR_AI_MONTHLY_CAP, askAboutStudents, buildAdvisorFacts, questionsThisMonth } from "./advisor-ai";
 import { advisorStudents } from "./advisor";
+import { shareWithAdvisor, withdrawShared, sharedItemsFor } from "./announcements";
+import { writeSource } from "@/shared/knowledge/store";
 
 let db: Db;
 let inst: string;
@@ -166,5 +168,65 @@ describe("advisor asks the AI about students", () => {
     expect(buildAdvisorFacts(rows)).toMatch(
       /## mine\nCourses: none yet\nMissing assignments: 0\nAlerts: none\nActivity:/,
     );
+  });
+
+  const passage = (over: Record<string, unknown>) => ({
+    kind: "library" as const,
+    sourceId: "doc",
+    title: "Handbook",
+    text: "Students on probation must meet their advisor every two weeks.",
+    contentHash: "h",
+    ...over,
+  });
+
+  it("includes what the student shared, and stops when they withdraw it", async () => {
+    shareWithAdvisor(db, mine, { kind: "note", body: "SHARED-NOTE-TEXT I am worried about FIN 201" });
+    const first = stub();
+    await askAboutStudents(
+      db,
+      { advisorAccountId: adv, institutionId: inst, question: "Summary?" },
+      { client: first.client, model: "m" },
+    );
+    expect(first.seen[0].userText).toContain("SHARED-NOTE-TEXT");
+    withdrawShared(db, mine, sharedItemsFor(db, mine)[0].id);
+    const second = stub();
+    await askAboutStudents(
+      db,
+      { advisorAccountId: adv, institutionId: inst, question: "Summary?" },
+      { client: second.client, model: "m" },
+    );
+    expect(second.seen[0].userText).not.toContain("SHARED-NOTE-TEXT");
+  });
+
+  it("adds the institution's own documents that match the question, and nothing else from the library", async () => {
+    const other = createInstitution(db, "Other College")!.id;
+    writeSource(db, null, [passage({ sourceId: "a", institutionId: inst })]);
+    writeSource(db, null, [
+      passage({ sourceId: "b", institutionId: other, text: "probation rules of OTHER-COLLEGE-ONLY" }),
+    ]);
+    writeSource(db, null, [passage({ sourceId: "c", text: "probation rules for everyone EVERY-SCHOOL-DOC" })]);
+    // A student's own passage on the same words must never come back through here.
+    writeSource(db, mine, [passage({ kind: "file", sourceId: "f", text: "probation STUDENT-PRIVATE-FILE" })]);
+    const { seen, client } = stub();
+    await askAboutStudents(
+      db,
+      { advisorAccountId: adv, institutionId: inst, question: "What is the probation rule?" },
+      { client, model: "m" },
+    );
+    const sent = seen[0].userText;
+    expect(sent).toContain("must meet their advisor every two weeks");
+    expect(sent).not.toContain("OTHER-COLLEGE-ONLY");
+    expect(sent).not.toContain("EVERY-SCHOOL-DOC");
+    expect(sent).not.toContain("STUDENT-PRIVATE-FILE");
+  });
+
+  it("notes when a student has no degree report", async () => {
+    const { seen, client } = stub();
+    await askAboutStudents(
+      db,
+      { advisorAccountId: adv, institutionId: inst, question: "Summary?" },
+      { client, model: "m" },
+    );
+    expect(seen[0].userText).toContain("Degree progress: no degree report added");
   });
 });
