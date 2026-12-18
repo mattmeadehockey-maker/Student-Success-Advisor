@@ -404,6 +404,43 @@ export function studentLeftMessage(to: string, institutionName: string, deleteOn
   );
 }
 
+/** To a student in the 30 days before they graduate, or when that date moves (`changed`). About their account only. */
+export function graduationNoticeMessage(
+  to: string,
+  input: {
+    institutionName: string;
+    graduatesOn: string;
+    closesOn: string;
+    changed: boolean;
+    exportLink: string;
+    settingsLink: string;
+  },
+): EmailMessage {
+  return build(
+    to,
+    input.changed
+      ? `Your graduation date changed to ${input.graduatesOn}`
+      : `You graduate on ${input.graduatesOn}: keep a copy of your data`,
+    {
+      preheader: `Your account closes on ${input.closesOn}.`,
+      blocks: [
+        { t: "heading", text: input.changed ? "Your graduation date changed" : "Keep a copy of your data" },
+        {
+          t: "p",
+          text: input.changed
+            ? `**${input.institutionName}** now shows your graduation as **${input.graduatesOn}**. Your account closes 30 days after that, on **${input.closesOn}**.`
+            : `**${input.institutionName}** shows you graduating on **${input.graduatesOn}**. Your school account closes 30 days after that, on **${input.closesOn}**. Add a personal email in Settings and download your data before then.`,
+        },
+        { t: "button", label: "Download my data", url: input.exportLink },
+        { t: "link", url: input.exportLink },
+        { t: "link", url: input.settingsLink },
+      ],
+      footer: { reason: SERVICE_REASON },
+    },
+    input.exportLink,
+  );
+}
+
 export function personalEmailConfirmMessage(to: string, link: string): EmailMessage {
   return build(
     to,

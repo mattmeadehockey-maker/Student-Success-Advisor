@@ -11,7 +11,8 @@ import { deleteStudentUploads } from "@/features/courses/syllabus/uploads";
 import { db } from "@/shared/db/client";
 import { accounts, institutions, students } from "@/shared/db/schema";
 import { appLink, emailConfig } from "@/shared/email/config";
-import { licenseEndingMessage, studentLeftMessage } from "@/shared/email/templates";
+import { graduationNoticeMessage, licenseEndingMessage, studentLeftMessage } from "@/shared/email/templates";
+import { closeGraduated, dueGraduationNotices } from "./graduation";
 import { deleteDue, dueReminders, exportLinkToken, markLeft, peopleOf, startClosing, type Person } from "./license-end";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -75,6 +76,76 @@ export async function leaveStudent(institutionId: string, studentId: string, now
   return r;
 }
 
+/** The "you've left" email for a student who has just been closed (their institution link is already gone). */
+async function sendLeftEmail(studentId: string, institutionId: string, now: Date) {
+  const row = db
+    .select({
+      email: accounts.email,
+      personal: accounts.personalEmail,
+      verified: accounts.personalEmailVerifiedAt,
+      accountId: accounts.id,
+      deleteAfter: students.deleteAfter,
+    })
+    .from(students)
+    .innerJoin(accounts, eq(accounts.studentId, students.id))
+    .where(eq(students.id, studentId))
+    .get();
+  const inst = db
+    .select({ name: institutions.name })
+    .from(institutions)
+    .where(eq(institutions.id, institutionId))
+    .get();
+  if (!row?.deleteAfter || !inst) return;
+  const cfg = emailConfig();
+  for (const to of [row.email, row.verified ? row.personal : null].filter((x): x is string => !!x)) {
+    const token = exportLinkToken(db, row.accountId, to, now);
+    await sendLogged(
+      "student-left",
+      studentLeftMessage(to, inst.name, fmt(row.deleteAfter), appLink(cfg, `/export/${token}`)),
+    );
+  }
+}
+
+const DAYS_AFTER_GRADUATION = 30;
+
+/** Graduation reminders and "date changed" notes (to the school and verified personal address), then closes official graduates. */
+export async function runGraduationSweep(now: Date = new Date()) {
+  const cfg = emailConfig();
+  for (const n of dueGraduationNotices(db, now)) {
+    const row = db
+      .select({
+        email: accounts.email,
+        personal: accounts.personalEmail,
+        verified: accounts.personalEmailVerifiedAt,
+        accountId: accounts.id,
+        inst: institutions.name,
+      })
+      .from(students)
+      .innerJoin(accounts, eq(accounts.studentId, students.id))
+      .innerJoin(institutions, eq(institutions.id, students.institutionId))
+      .where(eq(students.id, n.studentId))
+      .get();
+    if (!row) continue;
+    const closes = new Date(n.graduatesOn.getTime() + DAYS_AFTER_GRADUATION * 86_400_000);
+    for (const to of [row.email, row.verified ? row.personal : null].filter((x): x is string => !!x)) {
+      const token = exportLinkToken(db, row.accountId, to, now);
+      await sendLogged(
+        "graduation-notice",
+        graduationNoticeMessage(to, {
+          institutionName: row.inst,
+          graduatesOn: fmt(n.graduatesOn),
+          closesOn: fmt(closes),
+          changed: n.kind === "changed",
+          exportLink: appLink(cfg, `/export/${token}`),
+          settingsLink: appLink(cfg, "/settings"),
+        }),
+      );
+    }
+  }
+  // Official (Workday) dates only. Closing marks the student as left, so the same "you've left" email goes out.
+  for (const g of closeGraduated(db, now)) await sendLeftEmail(g.studentId, g.institutionId, now);
+}
+
 /** A copy of the whole database, taken before anything is deleted for good. */
 function backupBeforeDeleting(now: Date): string {
   const dir = path.resolve(/*turbopackIgnore: true*/ process.cwd(), "data/backups");
@@ -84,8 +155,9 @@ function backupBeforeDeleting(now: Date): string {
   return file;
 }
 
-/** Hourly: send the day 7, 21 and 28 reminders, and delete what is due (after a database backup). Counts only are logged. */
+/** Hourly: graduation notices and closings, send the day 7, 21 and 28 reminders, and delete what is due (after a database backup). Counts only are logged. */
 export async function runLicenseSweep(now: Date = new Date()) {
+  await runGraduationSweep(now);
   for (const r of dueReminders(db, now)) await mailPeople(r.institutionId, true, now);
   const pending = db.$client
     .prepare(

@@ -145,6 +145,14 @@ export const students = sqliteTable("students", {
   deleteAfter: integer("delete_after", { mode: "timestamp_ms" }),
   /** On a leave of absence: no seat, no staff view, no AI; all data kept until they return. */
   onLeave: integer("on_leave", { mode: "boolean" }).notNull().default(false),
+  /**
+   * When the student graduates, and where that date came from: 'workday' (official), 'student_report' (their uploaded
+   * degree report) or 'profile'. Only a 'workday' date closes an account on its own; the others wait for the
+   * Administrator to confirm. `graduationNoticeFor` is the date the 30-day reminder was last sent for.
+   */
+  graduationDate: integer("graduation_date", { mode: "timestamp_ms" }),
+  graduationDateSource: text("graduation_date_source"),
+  graduationNoticeFor: integer("graduation_notice_for", { mode: "timestamp_ms" }),
   /** IANA zone used for "today", task days and display. */
   timezone: text("timezone").notNull().default("America/New_York"),
   /** True once the student has confirmed their time zone (new accounts start on the default). */
