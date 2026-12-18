@@ -14,6 +14,7 @@ import {
 import { AutoSync } from "@/features/data/canvas/components/canvas-controls";
 import { JournalFab } from "@/features/journal/components/journal-fab";
 import { ChatLauncher } from "@/features/chat/components/chat-launcher";
+import { TopBarActions } from "@/shared/app-shell/account-menu";
 import { MobileFab } from "@/shared/app-shell/mobile-fab";
 import { HiddenWarningsSync } from "@/shared/components/hidden-warnings-sync";
 import { getCurrentStudent } from "@/shared/data/courses";
@@ -39,6 +40,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="flex h-12 shrink-0 items-center gap-2 border-b pr-3 pl-[17px]">
         <NavToggle />
         <HomeLogo />
+        <Suspense fallback={null}>
+          <TopBar />
+        </Suspense>
       </header>
       <div className="flex min-h-0 flex-1">
         <aside
@@ -176,4 +180,12 @@ async function inAnyDemo(): Promise<boolean> {
 async function DismissedSync() {
   const student = await getCurrentStudent();
   return <HiddenWarningsSync keys={hiddenKeys(db, student.id)} />;
+}
+
+/** The bell and the account menu. A demo has no account to sign out of, so it gets the bell only. */
+async function TopBar() {
+  const [notes, inDemo] = await Promise.all([getNotifications(), inAnyDemo()]);
+  const student = inDemo ? null : await getCurrentStudent();
+  const name = student ? [student.firstName, student.lastName].filter(Boolean).join(" ") || null : null;
+  return <TopBarActions unread={notes.filter((n) => !n.read).length} name={name} signedIn={!inDemo} />;
 }

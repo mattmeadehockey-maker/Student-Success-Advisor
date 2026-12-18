@@ -212,4 +212,5 @@ From `docs/org/prompt-audit-refine.md`. Not merged, not deployed.
 - **Owner home:** already institutions, then growth; health is the strip above. No change beyond the wording fix.
 - **Purpose copy:** README intro. The public landing page is unchanged.
 - **Context panel:** "Where you stand" beside the Ask Advisor chat on desktop and below it on a phone: each course's letter, percent and goal, cumulative GPA, and what is due in two weeks (`context-panel.tsx`). Only figures the student already sees; nothing new is sent to the AI. Checked in the browser with the sample student.
-- **Not done:** a bell and account menu in the top bar, features A to D (and their Privacy/Terms paragraphs), landing page copy.
+- **Top bar:** a bell with the unread count and an account menu (You, Settings, Privacy, Sign out) on the right (`account-menu.tsx`). A demo shows the bell only. The sidebar still lists Settings and Notifications too.
+- **Not done:** features A to D (and their Privacy/Terms paragraphs), landing page copy.
