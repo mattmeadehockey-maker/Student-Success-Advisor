@@ -19,7 +19,6 @@ import { mean } from "@/shared/stats/numbers";
 import { insightItems, type ScoredItemContext } from "@/shared/stats/scored-items";
 
 const HOUR = 3_600_000;
-const round1 = (n: number) => Math.round(n * 10) / 10;
 const pct = (n: number) => `${Math.round(n)}%`;
 const points = (n: number) => Math.abs(n).toFixed(2);
 

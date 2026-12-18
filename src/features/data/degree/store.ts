@@ -7,6 +7,7 @@
 import { and, desc, eq, gte } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { degreeReports, type DegreeReport } from "@/shared/db/schema";
+import { setReportedGraduationDate } from "@/shared/institution/graduation";
 import type { DegreeProgress } from "./types";
 
 /** At most this many reports a day (each one is an AI read). */
@@ -39,6 +40,7 @@ export function finishDegreeReport(db: Db, studentId: string, id: string, progre
     .set({ status: "ready", progressJson: progress, model, error: null })
     .where(and(eq(degreeReports.id, id), eq(degreeReports.studentId, studentId)))
     .run();
+  setReportedGraduationDate(db, studentId, progress.expectedGraduation);
   pruneDegreeReports(db, studentId);
 }
 

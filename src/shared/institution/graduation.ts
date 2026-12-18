@@ -47,6 +47,57 @@ export function setGraduationDate(
   return { ok: true, changed };
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** Commencement falls at the end of the term: spring in May, summer in August, fall in December, winter in February. */
+const SEASON_END: Record<string, [number, number]> = {
+  spring: [4, 31],
+  summer: [7, 31],
+  fall: [11, 31],
+  autumn: [11, 31],
+  winter: [1, 28],
+};
+
+/**
+ * Reads a graduation date as a report prints it: "2027-05-16", "May 16, 2027", "May 2027" (the end of that month) or
+ * "Spring 2027" (the end of that season's term). Anything else, or a year outside 2000 to 2100, gives null: a guess
+ * is never stored. Dates are UTC midnight.
+ */
+export function parseGraduationDate(text: string | null | undefined): Date | null {
+  const t = (text ?? "").trim().toLowerCase();
+  if (!t) return null;
+  const make = (y: number, m: number, d: number) => {
+    const date = new Date(Date.UTC(y, m, d));
+    return y >= 2000 && y <= 2100 && date.getUTCMonth() === m ? date : null;
+  };
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (m) return make(+m[1], +m[2] - 1, +m[3]);
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  if (m) return make(+m[3], +m[1] - 1, +m[2]);
+  m = /^([a-z]{3,9})\.? (\d{1,2}),? (\d{4})$/.exec(t);
+  if (m && MONTHS.includes(m[1].slice(0, 3))) return make(+m[3], MONTHS.indexOf(m[1].slice(0, 3)), +m[2]);
+  m = /^([a-z]{3,9})\.?,? (\d{4})$/.exec(t);
+  if (m && MONTHS.includes(m[1].slice(0, 3))) {
+    const month = MONTHS.indexOf(m[1].slice(0, 3));
+    return make(+m[2], month, new Date(Date.UTC(+m[2], month + 1, 0)).getUTCDate());
+  }
+  m = /^([a-z]+),? (\d{4})$/.exec(t);
+  if (m && SEASON_END[m[1]]) return make(+m[2], SEASON_END[m[1]][0], SEASON_END[m[1]][1]);
+  return null;
+}
+
+/**
+ * The student's own degree report printed a graduation date: keep it, as a date that reminds but never closes. Only for
+ * a student at an institution, only when it parses, and it never replaces a date from the Administrator or Workday.
+ */
+export function setReportedGraduationDate(db: Db, studentId: string, printed: string | null | undefined): boolean {
+  const date = parseGraduationDate(printed);
+  if (!date) return false;
+  const s = db.select({ inst: students.institutionId }).from(students).where(eq(students.id, studentId)).get();
+  if (!s?.inst) return false;
+  const r = setGraduationDate(db, s.inst, studentId, date, "student_report");
+  return r.ok && r.changed;
+}
+
 export interface GraduationNotice {
   studentId: string;
   institutionId: string;

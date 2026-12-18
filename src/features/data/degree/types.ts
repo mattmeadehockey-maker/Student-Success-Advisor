@@ -30,6 +30,12 @@ export const DegreeProgressSchema = z.object({
     .describe("The program of study as printed (e.g. 'Business Administration - BS'), or null."),
   catalogYear: z.string().nullable().describe("The catalog or academic year the report applies, as printed, or null."),
   reportDate: z.string().nullable().describe("The date the report was run, as printed, or null."),
+  expectedGraduation: z
+    .string()
+    .nullable()
+    .describe(
+      "The expected or anticipated graduation date or term, only if the report prints one, as printed, or null.",
+    ),
   totals: z
     .object({
       creditsRequired: nullableNumber,

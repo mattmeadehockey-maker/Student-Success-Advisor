@@ -10,6 +10,7 @@ export const EMPTY_PROGRESS: DegreeProgress = {
   program: null,
   catalogYear: null,
   reportDate: null,
+  expectedGraduation: null,
   totals: null,
   requirements: [],
   warnings: [],
@@ -20,6 +21,7 @@ export function fakeProgress(): DegreeProgress {
     program: "Business Administration - BS",
     catalogYear: "2024-2025",
     reportDate: "12/01/2026",
+    expectedGraduation: null,
     totals: { creditsRequired: 128, creditsCompleted: 76, creditsInProgress: 16 },
     requirements: [
       {
@@ -105,6 +107,7 @@ export function babsonStyleProgress(): DegreeProgress {
     program: "Babson College/Undergraduate (Undergraduate Program/Finance Concentration/Legal Studies Concentration)",
     catalogYear: "01/16/2024",
     reportDate: "12/12/2026",
+    expectedGraduation: null,
     totals: { creditsRequired: 128, creditsCompleted: 88, creditsInProgress: 24 },
     requirements: [
       {

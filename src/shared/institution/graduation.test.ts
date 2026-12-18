@@ -4,6 +4,8 @@ import { openDb, type Db } from "@/shared/db/connection";
 import { students } from "@/shared/db/schema";
 import { createAccount, createStaffAccount } from "@/shared/auth/accounts";
 import { createInvite } from "@/shared/auth/invites";
+import { finishDegreeReport, startDegreeReport } from "@/features/data/degree/store";
+import { EMPTY_PROGRESS } from "@/features/data/degree/test-fixtures";
 import { createInstitution } from "./institutions";
 import { addStaff } from "./staff";
 import { advises, assignStudent } from "./assignments";
@@ -15,6 +17,8 @@ import {
   confirmGraduating,
   dueGraduationNotices,
   graduationBannerDate,
+  parseGraduationDate,
+  setReportedGraduationDate,
   setGraduationDate,
 } from "./graduation";
 
@@ -173,5 +177,53 @@ describe("the in-app banner", () => {
     expect(graduationBannerDate(d, true, day(45))).toBeNull(); // the day itself: closing takes over
     expect(graduationBannerDate(d, false, day(20))).toBeNull(); // an individual, or already left
     expect(graduationBannerDate(null, true, day(20))).toBeNull();
+  });
+});
+
+describe("a graduation date read from a degree report", () => {
+  const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+  it("reads the ways a report prints a date, and never guesses", () => {
+    expect(iso(parseGraduationDate("2027-05-16"))).toBe("2027-05-16");
+    expect(iso(parseGraduationDate("May 16, 2027"))).toBe("2027-05-16");
+    expect(iso(parseGraduationDate("5/16/2027"))).toBe("2027-05-16");
+    expect(iso(parseGraduationDate("May 2027"))).toBe("2027-05-31");
+    expect(iso(parseGraduationDate("Feb 2028"))).toBe("2028-02-29");
+    expect(iso(parseGraduationDate("Spring 2027"))).toBe("2027-05-31");
+    expect(iso(parseGraduationDate("Fall 2026"))).toBe("2026-12-31");
+    expect(parseGraduationDate("soon")).toBeNull();
+    expect(parseGraduationDate("2027")).toBeNull();
+    expect(parseGraduationDate("Feb 30, 2027")).toBeNull();
+    expect(parseGraduationDate("May 2227")).toBeNull();
+    expect(parseGraduationDate("")).toBeNull();
+    expect(parseGraduationDate(null)).toBeNull();
+  });
+
+  it("is kept as a reminder-only date, and never replaces one from the Administrator or Workday", () => {
+    expect(setReportedGraduationDate(db, s1, "Spring 2027")).toBe(true);
+    expect(row(s1)).toMatchObject({ graduationDateSource: "student_report" });
+    expect(setReportedGraduationDate(db, s1, "Spring 2027")).toBe(false); // nothing changed
+    expect(setReportedGraduationDate(db, s1, "not a date")).toBe(false);
+    setGraduationDate(db, a, s1, day(90), "administrator");
+    expect(setReportedGraduationDate(db, s1, "Spring 2030")).toBe(false);
+    expect(row(s1).graduationDate?.getTime()).toBe(day(90).getTime());
+    expect(closeGraduated(db, day(500))).toEqual([]); // a report's date never closes anyone
+  });
+
+  it("does nothing for a student who is not at an institution", () => {
+    const code = createInvite(db, { label: "t" }).code;
+    const r = createAccount(
+      db,
+      { username: "solo", email: "solo@x.edu", passwordHash: "x" },
+      { policy: "invite", inviteCode: code },
+    );
+    if (!r.ok) throw new Error("setup");
+    expect(setReportedGraduationDate(db, r.studentId, "May 2027")).toBe(false);
+  });
+
+  it("is filled in when a degree report is read", () => {
+    const rep = startDegreeReport(db, s1, "report.pdf");
+    finishDegreeReport(db, s1, rep.id, { ...EMPTY_PROGRESS, expectedGraduation: "May 2027" }, "m");
+    expect(iso(row(s1).graduationDate)).toBe("2027-05-31");
+    expect(row(s1)).toMatchObject({ graduationDateSource: "student_report" });
   });
 });
