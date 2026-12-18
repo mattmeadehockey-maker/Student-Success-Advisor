@@ -241,3 +241,9 @@ Merged to master and deployed 2026-12-18 (with feature B).
 - **Still open:** renumber the held `canvas-connect` migration 0082 to 0084 when it merges; Phase 5 (assignments rule) and the 30-day deletion rehearsal from the roles plan.
 - **Browser check done 2026-12-18** (scratch Demo College, webpack preview from a separate worktree): advisor menu, Ask card (clear "AI isn't set up" message with no key), give a task, My activity; student sees and ticks the task (saved), account menu; primary Administrator's Activity tab. Activity times now labelled UTC. Not checked: a real AI answer (needs the institution's Gemini key) and a non-primary Administrator's note (unit logic only).
 - **Deletion rehearsal 2026-12-18:** ran the 30-day deletion on a local copy of the live database (the live data was not touched; the copy is deleted) with a fake institution holding staff, students, a task, an announcement and an activity row. Accounts, students and staff were removed, other data stayed, integrity ok. **Found and fixed:** advisor activity rows were left behind (`advisor_activity` added to the deletion list). A new test now fails if any table holding an institution id keeps rows after the deletion, so later tables are caught. Deployed as v193 (2026-12-18).
+
+## Phase 5 (advisor assignments) on hold, 2026-12-18
+
+- Matt's decision: wait. Workday may already store each student's assigned advisor, so we would read that instead of building our own rule or advisor list.
+- **Ask Babson IT:** "Does Workday store each student's assigned advisor, and can we read it?" Their answer decides Phase 5: if yes, import assignments from Workday; if no, Matt gives an advisor list or rule.
+- Until then assignments stay manual (Administrator assigns students to advisors).
