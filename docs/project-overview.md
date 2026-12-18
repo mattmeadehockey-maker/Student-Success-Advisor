@@ -6,7 +6,7 @@ Snapshot first written 2026-12-06, refreshed 2026-12-14. For day-to-day operatin
 
 ## 1. What it is
 
-A web app where a student uploads syllabi, links Canvas, and gets grade math, a calendar, GPA, statistics and a plan
+A web app where a student uploads syllabi, links Canvas, and gets grade math, a calendar, GPA and an Advisor chat that answers from the numbers
 of what to do next. Built so friends can use it too: each account has its own classes and Canvas link, and can add its own Gemini key. Schools can also use it for their advising office (section 7).
 
 ## 2. Where things stand
@@ -17,7 +17,7 @@ of what to do next. Built so friends can use it too: each account has its own cl
 | Sign-up       | Open. Everyone after the first account confirms their email. First (oldest) account is admin                                                                                |
 | Email         | Live via Resend from `no-reply@mail.studentsuccessadvisor.com` (domain verified)                                                                                            |
 | Custom domain | Done: studentsuccessadvisor.com is live (since 2026-12-09), with `APP_URL` and `REDIRECT_FROM_HOSTS` set in `fly.toml`                                                      |
-| Branch rule   | `master` = what is live (`main` is only git's default branch). Deploy only with `scripts/deploy.ps1`. `statistics-and-plan` and `site-reorg` are already merged into master |
+| Branch rule   | `master` = what is live (`main` is only git's default branch). Deploy with `scripts/deploy.ps1`, or by hand from a clean worktree of master (backup first, then `fly deploy --ha=false`). `statistics-and-plan` and `site-reorg` are already merged into master |
 | Backups       | `backups/` locally; `npm run backup` on the server                                                                                                                          |
 
 ### Open items
@@ -39,7 +39,7 @@ One SQLite file means exactly one machine; never scale out.
 - `shared/`: `auth`, `db` (schema; migrations in `drizzle/`), `grades` (grade engine), `gpa`, `stats`, `integrations` (Canvas), `gemini` (the AI client, keys and limits), `knowledge` (what the Advisor searches), `school` (schools, advisor view, sign-in, connections), `email`, `secrets`, `semesters`, `settings`, `usage`, `app-shell`.
 - `proxy.ts` renews the session cookie. `docs/` holds specs, decisions, glossary and progress notes.
 
-**Navigation** (from `src/shared/app-shell/menu.ts`): Ask Advisor (the grade chat at `/`), Gradebook (`/gradebook?tab=courses|gpa|degree`; it expands to each course of the selected semester, whose pages stay at `/courses/<id>`), Calendar, then Files and Journal (entries, and a Habits tab) set apart below them, then and Demo. Settings (Overview, You, School site, Syllabi and transcript, Grades and GPA, Alerts and sharing, Privacy, Your own AI key, Checks and backups) and Notifications are reached from the top bar (account menu and bell), not the sidebar. Admins also get Admin (Home, Organizations, People, Platform); advisors at a school get the advisor view. Course tabs: Outlook, Breakdown, Assignments. Old addresses redirect (`next.config.ts`). Older notes call these pages Home, Today, Courses, Plan, Progress, Insights, Planner, Dashboard and Statistics.
+**Navigation** (from `src/shared/app-shell/menu.ts`): Ask Advisor (the grade chat at `/`), Gradebook (`/gradebook?tab=courses|gpa|degree`; it expands to each course of the selected semester, whose pages stay at `/courses/<id>`), Calendar, then Files and Journal (entries, and a Habits tab) set apart below them, then Demo. Settings (Overview, You, School site, Syllabi and transcript, Grades and GPA, Alerts and sharing, Privacy, Your own AI key, Checks and backups) and Notifications are reached from the top bar (account menu and bell), not the sidebar. The owner also gets Owner (Home, Institutions, Requests, People, Platform). Advisors and Administrators at an institution are staff accounts with their own area (`/advising`, `/institution`) and no student menu. Course tabs: Outlook, Breakdown, Assignments. Old addresses redirect (`next.config.ts`). Older notes call these pages Home, Today, Courses, Plan, Progress, Insights, Planner, Dashboard and Statistics.
 
 **Core rules**
 

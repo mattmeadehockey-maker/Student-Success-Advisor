@@ -217,13 +217,13 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## On hold until the Babson test (added 2026-12-17)
 
-- [ ] **Connect Canvas is built but NOT deployed.** It sits on branch `canvas-connect` (commits eb442a0 and 6bcd7d5), unmerged. Production is Fly v189 (Phases 2 to 9).
+- [ ] **Connect Canvas is built but NOT deployed.** It sits on branch `canvas-connect` (commits eb442a0 and 6bcd7d5), unmerged. Production is Fly v195 (2026-12-18). Its migration 0082 clashes with the live 0082 and 0083 is taken too: renumber it to 0084 or later when it merges.
 - [ ] Get a Canvas Developer Key from Babson IT, for their **test or beta Canvas** (`*.test.instructure.com`). The steps and the scope list to send them are in `docs/org/babson-it-request.md`.
 - [ ] Paste the Canvas address, Client ID and secret on the Babson institution setup link, then "Save and test".
 - [ ] Test with a test student, never a real one: press Connect Canvas and check courses sync. Wait over an hour and sync again (token renewal). Disconnect. Then Settings → Uploads → "Find syllabi in Canvas" on a course whose syllabus is in a module.
 - [ ] Tell Claude how it went, then it merges `canvas-connect` into master and deploys (take a backup first, deploy from a clean worktree).
-- [ ] Still open from the roles restructure: **Phase 5 (assignments)** needs your advisor list or rule and Babson IT's answer on the Workday fields; **Phase 10** is the end-to-end browser check on a scratch institution, with all four roles, phone and desktop. None of Phases 3 to 9 has been clicked through in a browser yet.
-- [ ] Before the first real license ending: rehearse the 30-day deletion on a copy of the live database and check the backup folder has room.
+- [ ] Still open from the roles restructure: **Phase 5 (assignments)** needs your advisor list or rule and Babson IT's answer on the Workday fields; **Phase 10** (end-to-end browser check, all four roles) is mostly done: advisor, student and primary Administrator were clicked through on a scratch institution at desktop and 375px phone width on 2026-12-18. Not checked: a real AI answer (needs the institution's Gemini key) and a non-primary Administrator.
+- [x] Rehearsed the 30-day deletion on a copy of the live database (2026-12-18; found and fixed advisor activity rows being left, v193). Before the first real license ending, still check the backup folder has room.
 - [ ] Privacy and Terms still lack the Workday and graduation-reminder paragraphs; add them with those features. Wording approved 2026-12-18 in `docs/org/privacy-terms-draft-workday-graduation.md`.
 
 ## Advisor workspace decisions (2026-12-17)

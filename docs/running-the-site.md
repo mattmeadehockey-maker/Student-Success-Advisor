@@ -9,7 +9,7 @@ Every change goes the same way: commit it on a branch, merge it into `master`, t
 ```powershell
 git checkout master
 git merge <your-branch>
-.scriptsdeploy.ps1
+.\scripts\deploy.ps1
 ```
 
 The script does the steps in order and stops at the first problem, so none can be skipped:
@@ -23,7 +23,7 @@ The script does the steps in order and stops at the first problem, so none can b
 7. waits up to 2 minutes for `/healthz` to say `ok`
 8. prints the recent releases and the rollback line
 
-To see what it would do without touching Fly, run `.scriptsdeploy.ps1 -DryRun`. It runs only the read-only checks, prints every step, and says whether a real run would refuse and why. A database change (migration) runs by itself when the app starts.
+To see what it would do without touching Fly, run `.\scripts\deploy.ps1 -DryRun`. It runs only the read-only checks, prints every step, and says whether a real run would refuse and why. A database change (migration) runs by itself when the app starts.
 
 If you ever deploy by hand, do the same things in the same order: `fly ssh console -u node -C "npm run backup"`, then `fly deploy --ha=false`, then open `https://studentsuccessadvisor.com/healthz` and look for `ok`.
 
@@ -160,7 +160,7 @@ More: `docs/org/README.md`. The Privacy and Terms pages describe this to student
 
 | Need                | Command                                                           |
 | ------------------- | ----------------------------------------------------------------- |
-| Deploy              | `.scriptsdeploy.ps1` (from master; `-DryRun` to preview)          |
+| Deploy              | `.\scripts\deploy.ps1` (from master; `-DryRun` to preview)          |
 | Logs (live)         | `fly logs`                                                        |
 | Status              | `fly status`                                                      |
 | Shell on the server | `fly ssh console -u node`                                         |
