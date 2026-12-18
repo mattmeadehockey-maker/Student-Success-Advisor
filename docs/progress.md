@@ -218,7 +218,7 @@ From `docs/org/prompt-audit-refine.md`. Merged to master and deployed 2026-12-17
 
 ## Feature A: advisors ask the AI about their students (branch advisor-ai, 2026-12-18)
 
-Not merged, not deployed. Builds on `master` (v190).
+Merged to master and deployed 2026-12-18 (with feature B).
 - **Migration 0083 `advisor_activity`** (also the base for feature B): who asked, which student, the question text. The student column is `about_student_id` so the student's data export leaves it out (listed in `NOT_EXPORTED`).
 - **`src/shared/institution/advisor-ai.ts`:** the AI gets one block per student the advisor advises: name, courses with letter and percent, missing count, alerts, activity. Also degree progress and the draft plan (full lines for one student, a one-line count for many), what the student chose to share with their advisor (not withdrawn), and the institution's own library passages that match the question by keyword. Nothing else: no chats, journal, notes, files, syllabi or Canvas content. 500-character questions, 100 per advisor per month, every question recorded before the AI is called. Runs on the institution's Gemini key (the `advisor` cost line).
 - **Screens:** "Ask about my students" on `/advising`, and "Ask about <name>" on a student page.
