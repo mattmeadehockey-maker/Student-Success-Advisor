@@ -15,6 +15,8 @@ import { createInstitution } from "./institutions";
 import { addStaff } from "./staff";
 import { assignStudent, advises } from "./assignments";
 import { sendAnnouncement } from "./announcements";
+import { addTask } from "./tasks";
+import { recordActivity } from "./activity";
 import { capacityOf, setSeatLimit } from "./capacity";
 import {
   cancelClosing,
@@ -108,6 +110,38 @@ describe("a license ends", () => {
     });
     // Safe to run twice.
     expect(deleteDue(db, day(31), (id) => removed.push(id))).toEqual({ students: 0, staff: 0, institutions: 0 });
+  });
+
+  // Tables that hold an institution id but are not personal data about its people, so they stay after the deletion.
+  const KEPT_AFTER_DELETION: Record<string, string> = {
+    institution_events: "the owner's audit of support access, about the institution",
+    school_dates: "the institution's own calendar of dates, no people",
+    institution_requests: "the request that started the pilot, kept as the business record",
+  };
+
+  it("leaves no row about the institution in any table, including ones added later", () => {
+    addTask(db, { studentId: s1, advisorAccountId: adv, institutionId: a, title: "a task" });
+    sendAnnouncement(
+      db,
+      { accountId: adv, institutionId: a, role: "advisor" },
+      { audience: "my_students", body: "hi" },
+    );
+    recordActivity(db, { institutionId: a, accountId: admin, kind: "approval", text: "Approved someone" });
+    startClosing(db, a, T0);
+    deleteDue(db, day(30), () => {});
+    const left: string[] = [];
+    const raw = db.$client;
+    const tables = (raw.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map(
+      (t) => t.name,
+    );
+    for (const t of tables) {
+      if (t in KEPT_AFTER_DELETION) continue;
+      const cols = (raw.prepare(`pragma table_info("${t}")`).all() as { name: string }[]).map((c) => c.name);
+      if (!cols.includes("institution_id")) continue;
+      const n = (raw.prepare(`select count(*) n from "${t}" where institution_id = ?`).get(a) as { n: number }).n;
+      if (n > 0) left.push(`${t}=${n}`);
+    }
+    expect(left).toEqual([]);
   });
 
   it("can be cancelled while closing, and a closed institution takes no one", () => {

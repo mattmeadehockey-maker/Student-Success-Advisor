@@ -163,6 +163,7 @@ const INSTITUTION_TABLES = [
   "knowledge_chunks",
   "school_settings",
   "shared_syllabi",
+  "advisor_activity",
 ] as const;
 
 /**
