@@ -12,7 +12,7 @@ import { Button } from "@/shared/ui/button";
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-4 border-b px-4">
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-1.5">
         <Link href="/staff" aria-label="Student Success Advisor home" className="shrink-0">
           <Wordmark className="text-lg" />
         </Link>
@@ -39,7 +39,10 @@ async function StaffMenu() {
   if (active && me.staff.role === "administrator") links.push({ href: "/institution", label: "Institution" });
   links.push({ href: "/staff/account", label: "Settings" });
   return (
-    <nav aria-label="Staff menu" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-sm">
+    <nav
+      aria-label="Staff menu"
+      className="flex min-w-0 basis-full flex-wrap items-center gap-1 text-sm sm:flex-1 sm:basis-0 sm:flex-nowrap sm:overflow-x-auto"
+    >
       {links.map((l) => (
         <Link key={l.href} href={l.href} className="rounded-md px-2.5 py-1 hover:bg-muted">
           {l.label}
