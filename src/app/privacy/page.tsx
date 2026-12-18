@@ -165,6 +165,11 @@ export default function PrivacyPage() {
               three or more students, never yours alone, unless they are also your advisor.
             </li>
             <li>
+              <b>Tasks from your advisor.</b> Your advisor can give you a short to-do, such as &ldquo;Book a meeting
+              with the registrar&rdquo;. You see it in the app and can mark it done. Your advisor sees whether it is
+              done and when. A task is not graded and is not part of your academic record.
+            </li>
+            <li>
               <b>Announcements.</b> Your advisor can send messages to you, or to all the students they advise. Your
               institution&apos;s administrators can send messages to every student, or to a group you&apos;re in. They
               appear in the app, and by email only if you turn that on. Nobody can see whether you&apos;ve read them.

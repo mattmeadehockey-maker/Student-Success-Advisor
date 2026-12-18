@@ -1892,6 +1892,28 @@ export const advisorNotes = sqliteTable(
   (t) => [index("advisor_notes_student_idx").on(t.studentId, t.createdAt)],
 );
 
+/** A short to-do an advisor gives a student. The student sees it and marks it done; the advisor sees whether and when. */
+export const advisorTasks = sqliteTable(
+  "advisor_tasks",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    authorAccountId: text("author_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    /** "YYYY-MM-DD", or null for no due date. */
+    dueOn: text("due_on"),
+    createdAt: createdAt(),
+    doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    canceledAt: integer("canceled_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("advisor_tasks_student_idx").on(t.studentId, t.createdAt)],
+);
+
 /** Something a student chose to share with their advisor: a copy made at the time, so later edits don't leak. */
 export const sharedItems = sqliteTable(
   "shared_items",

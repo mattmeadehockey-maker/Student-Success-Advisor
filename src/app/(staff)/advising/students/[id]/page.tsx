@@ -7,12 +7,13 @@ import { requireAdvisorOf } from "@/shared/auth/guards";
 import { db } from "@/shared/db/client";
 import { currentDegreeReport } from "@/features/data/degree/store";
 import { summarize } from "@/features/data/degree/summary";
-import { NoteForm } from "@/features/institution/advising-forms";
+import { NoteForm, TaskForm, WithdrawTaskButton } from "@/features/institution/advising-forms";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { advisorStudents } from "@/shared/institution/advisor";
 import { sharedItemsFor } from "@/shared/institution/announcements";
 import { groupsOfStudent } from "@/shared/institution/groups";
 import { notesFor } from "@/shared/institution/assignments";
+import { tasksForAdvisor } from "@/shared/institution/tasks";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 export const metadata: Metadata = { title: "Student" };
@@ -38,6 +39,7 @@ async function Student({ params }: Props) {
   const degree = currentDegreeReport(db, id);
   const sum = degree ? summarize(degree.progressJson) : null;
   const notes = notesFor(db, id);
+  const tasks = tasksForAdvisor(db, me.accountId, { studentId: id });
   const shared = sharedItemsFor(db, id);
   const groups = groupsOfStudent(db, id);
   return (
@@ -93,6 +95,30 @@ async function Student({ params }: Props) {
                 <p className="text-xs text-muted-foreground">
                   Shared by {row.name} on {fmt(i.sharedAt)}
                 </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Tasks</CardTitle>
+            <CardDescription className="text-xs">
+              A short to-do {row.name} sees and marks done. It is not graded or part of any record.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <TaskForm studentId={id} />
+            {tasks.length === 0 && <p className="text-muted-foreground">No tasks yet.</p>}
+            {tasks.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+                <div className="min-w-0">
+                  <p className={t.doneAt ? "text-muted-foreground line-through" : undefined}>{t.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.doneAt ? `Done ${fmt(t.doneAt)}` : t.overdue ? "Overdue" : "Open"}
+                    {t.dueOn ? ` · due ${t.dueOn}` : ""}
+                  </p>
+                </div>
+                {!t.doneAt && <WithdrawTaskButton studentId={id} taskId={t.id} />}
               </div>
             ))}
           </CardContent>

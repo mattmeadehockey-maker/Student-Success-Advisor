@@ -7,6 +7,7 @@ import { getCurrentStudent } from "@/shared/data/courses";
 import { db } from "@/shared/db/client";
 import { markAnnouncementRead, shareWithAdvisor, withdrawShared } from "./announcements";
 import { advisorOf } from "./assignments";
+import { setTaskDone } from "./tasks";
 
 export type ShareResult = { ok: boolean; message: string };
 
@@ -41,4 +42,13 @@ export async function dismissAnnouncement(id: string): Promise<void> {
   markAnnouncementRead(db, student.id, String(id));
   revalidatePath("/");
   revalidatePath("/announcements");
+}
+
+/** The student marks a task from their advisor done, or takes that back. */
+export async function toggleTask(id: string, done: boolean): Promise<void> {
+  const student = await getCurrentStudent();
+  setTaskDone(db, student.id, String(id), !!done);
+  revalidatePath("/");
+  revalidatePath("/announcements");
+  revalidatePath("/advising");
 }

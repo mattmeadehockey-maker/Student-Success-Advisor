@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { addAdvisorNote, setStudentAdvisor, type AdvisingResult } from "@/shared/institution/advising-actions";
+import {
+  addAdvisorNote,
+  addAdvisorTask,
+  setStudentAdvisor,
+  withdrawAdvisorTask,
+  type AdvisingResult,
+} from "@/shared/institution/advising-actions";
 import { Button } from "@/shared/ui/button";
 import { nativeSelectClass } from "@/shared/ui/native-select";
 
@@ -53,6 +59,46 @@ export function AssignForm({
         Save
       </Button>
       {state && !state.ok && <span className="text-xs text-destructive">{state.message}</span>}
+    </form>
+  );
+}
+
+export function TaskForm({ studentId }: { studentId: string }) {
+  const [state, run, pending] = useActionState<AdvisingResult, FormData>(addAdvisorTask, null);
+  return (
+    <form action={run} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="studentId" value={studentId} />
+      <input
+        name="title"
+        required
+        maxLength={200}
+        placeholder="For example: Book a meeting with the registrar"
+        aria-label="New task"
+        className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 text-sm"
+      />
+      <input
+        type="date"
+        name="dueOn"
+        aria-label="Due date (optional)"
+        className="rounded-md border bg-background px-2 py-1.5 text-sm"
+      />
+      <Button type="submit" size="sm" disabled={pending}>
+        Give task
+      </Button>
+      {state && <span className={state.ok ? "text-xs" : "text-xs text-destructive"}>{state.message}</span>}
+    </form>
+  );
+}
+
+export function WithdrawTaskButton({ studentId, taskId }: { studentId: string; taskId: string }) {
+  const [, run, pending] = useActionState<AdvisingResult, FormData>(withdrawAdvisorTask, null);
+  return (
+    <form action={run}>
+      <input type="hidden" name="studentId" value={studentId} />
+      <input type="hidden" name="taskId" value={taskId} />
+      <Button type="submit" size="xs" variant="outline" disabled={pending}>
+        Withdraw
+      </Button>
     </form>
   );
 }

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { advisorInstitutionFor, advisorStudents } from "@/shared/institution/advisor";
 import { groupNamesByStudent, listGroups } from "@/shared/institution/groups";
 import { assignedStudentIds } from "@/shared/institution/assignments";
+import { tasksForAdvisor } from "@/shared/institution/tasks";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -42,6 +43,7 @@ async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: s
   const chips = [...new Set(all.flatMap((r) => labels.get(r.studentId) ?? []))].sort();
   const rows = wanted ? all.filter((r) => labels.get(r.studentId)?.includes(wanted)) : all;
   const liaised = listGroups(db, institution.id).filter((g) => g.liaisonAccountId === me.accountId);
+  const openTasks = tasksForAdvisor(db, me.accountId).filter((t) => !t.doneAt);
   const needs = rows.filter((r) => r.alerts.length > 0);
   const fine = rows.filter((r) => r.alerts.length === 0);
   return (
@@ -80,6 +82,34 @@ async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: s
         </p>
       ) : (
         <div className="space-y-4">
+          {openTasks.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Open tasks ({openTasks.length})</CardTitle>
+                <CardDescription>Tasks you gave that are not done yet. Overdue first.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y text-sm">
+                  {openTasks.slice(0, 8).map((t) => (
+                    <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                      <span className="min-w-0">
+                        <Link
+                          href={`/advising/students/${t.studentId}`}
+                          className="font-medium underline-offset-4 hover:underline"
+                        >
+                          {t.student}
+                        </Link>
+                        : {t.title}
+                      </span>
+                      <span className={t.overdue ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                        {t.overdue ? "Overdue" : t.dueOn ? `Due ${t.dueOn}` : "No due date"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           <StudentCard
             title={`Needs attention (${needs.length})`}
             description="Students with an alert, most urgent first."

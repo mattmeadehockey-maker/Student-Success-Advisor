@@ -29,6 +29,7 @@ import { canvasConnectionStatus } from "@/features/data/canvas/config";
 import { geminiConfigured } from "@/shared/gemini/config";
 import { getProfile } from "@/features/home/lib/profile";
 import { AnnouncementStack } from "@/features/institution/announcement-stack";
+import { TaskStack } from "@/features/institution/task-stack";
 import { ChatPage, ChatPageSkeleton } from "@/features/chat/components/chat-page";
 
 export const metadata: Metadata = { title: "Advisor" };
@@ -43,6 +44,9 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
       <h1 className="sr-only">Advisor</h1>
       <Suspense fallback={null}>
         <AnnouncementStack />
+      </Suspense>
+      <Suspense fallback={null}>
+        <TaskStack />
       </Suspense>
       <Suspense fallback={<ChatPageSkeleton />}>
         <HomeContent searchParams={searchParams} />
