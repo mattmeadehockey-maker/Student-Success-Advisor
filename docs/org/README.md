@@ -62,4 +62,5 @@ Students covered by a school with the view on are told this on Settings → Priv
    scratch database; the live site has not been tried).
 - [workday-assignments-spec.md](workday-assignments-spec.md): what to build once Babson IT confirms Workday holds advisor assignments (Phase 5). Spec only.
 - [privacy-terms-draft-workday-graduation.md](privacy-terms-draft-workday-graduation.md): Privacy and Terms wording for the Workday read and graduation reminders. Approved 2026-12-18 (E, F, G); goes live with each feature.
+- [security/](security/): the security packet for institutions' IT teams: [incident-response-plan.md](security/incident-response-plan.md) (draft, to adopt), [security-overview-and-data-map.md](security/security-overview-and-data-map.md) (controls with evidence and a gap list) and [vendor-questionnaire-answers.md](security/vendor-questionnaire-answers.md) (HECVAT-style first answers). Drafts for Matt to review before anything is sent.
 - [babson-it-followup-note.md](babson-it-followup-note.md): DRAFT short note to Babson IT (advisor and graduation date in Workday, Canvas Developer Key). Not sent.

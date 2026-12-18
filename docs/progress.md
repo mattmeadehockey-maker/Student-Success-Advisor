@@ -274,3 +274,9 @@ Merged to master and deployed 2026-12-18 (with feature B).
 - **Migration:** `0085_mfa` adds four columns to `accounts`; the fresh-database rebuild in `accounts-roles.ts` lists them too (it would otherwise drop them).
 - **Checked:** 9 new tests (RFC 6238 vector, drift, replay, recovery codes, key mismatch, signed cookie); full suite 197 files / 1,918 tests; tsc and eslint clean. Browser check on a scratch copy as an owner: set up, wrong code refused, sign-out, password alone gives no session, wrong then right code signs in. The browser check found two bugs, both fixed: `/login/verify` was missing from the signed-out page list (sent back to sign-in), and the page read the clock during prerender (needs `connection()`). No QR picture is drawn: the key is typed or opened as a link.
 - **Not deployed.** Privacy and Terms not changed: nothing a student sees or is told changes, and only the owner's own account is affected. Say if you want a line about it anyway.
+
+## Security packet (2026-12-18, docs only, merged into master)
+
+- Written from the code and settings as live at v197: `docs/org/security/incident-response-plan.md` (draft; severities, first hour, who to tell and when, secret rotation, drill), `security-overview-and-data-map.md` (data flow, who sees what, data inventory, controls with evidence, 14 known gaps) and `vendor-questionnaire-answers.md` (HECVAT-style first answers, honest "Not yet" where true).
+- Findings worth acting on, from writing it: no MFA for the Owner or non-SSO accounts (the Owner's is built, see above); sessions last 400 days with no idle timeout; scrypt cost is below the current OWASP guidance; usage and health records are never pruned; off-site backup and uptime monitor still off; no pen test or accessibility statement. `npm audit --omit=dev` shows 0 vulnerabilities today.
+- Nothing in the app changed. Privacy and Terms untouched.
