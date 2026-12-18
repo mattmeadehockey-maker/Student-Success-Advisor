@@ -1,4 +1,6 @@
-# Privacy and Terms: wording for the Workday read and graduation reminders (DRAFT, NOT approved, NOT live)
+# Privacy and Terms: wording for the Workday read and graduation reminders (APPROVED 2026-12-18, NOT live yet)
+
+**Matt approved E, F and G on 2026-12-18, as recommended below.** Each paragraph still goes live only in the deploy that ships its feature; the live pages are unchanged. Any later change to this wording needs Matt's approval again.
 
 Drafted 2026-12-18. Nothing here is on the site. Per AGENTS.md rule 2, `src/app/privacy` and `src/app/terms` change only
 after Matt approves the exact words. Each paragraph goes live in the same deploy as the feature it describes.

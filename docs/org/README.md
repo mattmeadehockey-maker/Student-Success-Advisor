@@ -61,5 +61,5 @@ Students covered by a school with the view on are told this on Settings → Priv
 3. Sign up once with a school invite code on the live site to confirm the student lands under the school (done on a
    scratch database; the live site has not been tried).
 - [workday-assignments-spec.md](workday-assignments-spec.md): what to build once Babson IT confirms Workday holds advisor assignments (Phase 5). Spec only.
-- [privacy-terms-draft-workday-graduation.md](privacy-terms-draft-workday-graduation.md): DRAFT Privacy and Terms wording for the Workday read and graduation reminders. Needs Matt's approval before anything goes live.
+- [privacy-terms-draft-workday-graduation.md](privacy-terms-draft-workday-graduation.md): Privacy and Terms wording for the Workday read and graduation reminders. Approved 2026-12-18 (E, F, G); goes live with each feature.
 - [babson-it-followup-note.md](babson-it-followup-note.md): DRAFT short note to Babson IT (advisor and graduation date in Workday, Canvas Developer Key). Not sent.
