@@ -2,8 +2,8 @@
  * Graduation (restructure plan D22). A student has a graduation date with a source. From 30 days before it they are
  * reminded once; if the date moves they get one "date changed" note. On the date the account is closed (seat freed,
  * advisor cut off, 30 days to download, then deletion, all through `markLeft`), but ONLY when the date is official
- * (source "workday"). A date from the student's own report or profile never closes anything by itself: the
- * Administrator confirms the list. Everything takes the time as an argument so a test runs it with a fake clock. No Next
+ * (source "workday"). A date from the student's own report or profile, or one the Administrator typed, never closes
+ * anything by itself: the Administrator confirms the list. Everything takes the time as an argument so a test runs it with a fake clock. No Next
  * imports.
  */
 
@@ -15,9 +15,9 @@ import { markLeft } from "./license-end";
 const DAY = 86_400_000;
 export const GRADUATION_REMINDER_DAYS = 30;
 
-export type GraduationSource = "workday" | "student_report" | "profile";
+export type GraduationSource = "workday" | "administrator" | "student_report" | "profile";
 /** A higher number wins: an official date is never replaced by one the student typed or uploaded. */
-const RANK: Record<GraduationSource, number> = { profile: 1, student_report: 2, workday: 3 };
+const RANK: Record<GraduationSource, number> = { profile: 1, student_report: 2, administrator: 3, workday: 4 };
 
 export type SetResult = { ok: true; changed: boolean } | { ok: false; message: string };
 

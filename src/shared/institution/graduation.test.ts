@@ -64,6 +64,12 @@ describe("setting a graduation date", () => {
     expect(setGraduationDate(db, a, s1, day(42), "workday")).toMatchObject({ ok: true });
     expect(setGraduationDate(db, a, s1, day(50), "student_report")).toMatchObject({ ok: false });
     expect(row(s1)).toMatchObject({ graduationDateSource: "workday" });
+    // An Administrator's own date replaces a student's, but never an official one.
+    expect(setGraduationDate(db, a, s2, day(40), "student_report")).toMatchObject({ ok: true });
+    expect(setGraduationDate(db, a, s2, day(41), "administrator")).toMatchObject({ ok: true });
+    expect(setGraduationDate(db, a, s2, day(42), "profile")).toMatchObject({ ok: false });
+    expect(setGraduationDate(db, a, s2, null, "administrator")).toEqual({ ok: true, changed: true });
+    expect(row(s2)).toMatchObject({ graduationDate: null, graduationDateSource: null });
     expect(row(s1).graduationDate?.getTime()).toBe(day(42).getTime());
   });
 });

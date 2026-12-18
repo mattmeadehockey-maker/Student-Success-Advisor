@@ -12,7 +12,7 @@ import { db } from "@/shared/db/client";
 import { accounts, institutions, students } from "@/shared/db/schema";
 import { appLink, emailConfig } from "@/shared/email/config";
 import { graduationNoticeMessage, licenseEndingMessage, studentLeftMessage } from "@/shared/email/templates";
-import { closeGraduated, dueGraduationNotices } from "./graduation";
+import { closeGraduated, confirmGraduating, dueGraduationNotices } from "./graduation";
 import { deleteDue, dueReminders, exportLinkToken, markLeft, peopleOf, startClosing, type Person } from "./license-end";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -144,6 +144,13 @@ export async function runGraduationSweep(now: Date = new Date()) {
   }
   // Official (Workday) dates only. Closing marks the student as left, so the same "you've left" email goes out.
   for (const g of closeGraduated(db, now)) await sendLeftEmail(g.studentId, g.institutionId, now);
+}
+
+/** The Administrator confirms graduates whose date is not official: each is closed and emailed their download link. */
+export async function confirmGraduates(institutionId: string, studentIds: string[], now: Date = new Date()) {
+  const closed = confirmGraduating(db, institutionId, studentIds, now);
+  for (const g of closed) await sendLeftEmail(g.studentId, g.institutionId, now);
+  return closed.length;
 }
 
 /** A copy of the whole database, taken before anything is deleted for good. */

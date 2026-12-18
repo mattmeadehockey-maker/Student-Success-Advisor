@@ -29,7 +29,8 @@ import { listInstitutionStudents } from "./console-data";
 import { notifyAdvisorApproved } from "./notify";
 import { removeStudentFromInstitution } from "./membership";
 import { createAdministratorInvite } from "./requests";
-import { leaveStudent } from "./license-end-server";
+import { confirmGraduates, leaveStudent } from "./license-end-server";
+import { setGraduationDate } from "./graduation";
 import { setOnLeave } from "./license-end";
 import { removeStaff, staffRow } from "./staff";
 
@@ -198,6 +199,37 @@ export async function markStudentLeft(_p: ConsoleResult, fd: FormData): Promise<
   log(me, "marked a student as left");
   refresh();
   return ok("Marked as left. They were emailed a download link and the account closes in 30 days.");
+}
+
+/** The Administrator types a student's graduation date (blank clears it). It starts reminders; closing still needs Confirm. */
+export async function setStudentGraduation(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  if (staffReadOnly(me)) return READ_ONLY;
+  const raw = text(fd, "date").trim();
+  if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return no("Enter the date as year-month-day.");
+  const r = setGraduationDate(
+    db,
+    me.institution.id,
+    text(fd, "studentId"),
+    raw ? new Date(`${raw}T00:00:00Z`) : null,
+    "administrator",
+  );
+  if (!r.ok) return no(r.message);
+  log(me, raw ? "set a student's graduation date" : "cleared a student's graduation date");
+  refresh();
+  return ok(raw ? "Saved. They get a reminder 30 days before." : "Cleared.");
+}
+
+/** Closes graduates whose date has passed and is not from the institution's records. One id, or several separated by commas. */
+export async function confirmGraduating(_p: ConsoleResult, fd: FormData): Promise<ConsoleResult> {
+  const me = await requireAdministrator();
+  if (staffReadOnly(me)) return READ_ONLY;
+  const ids = text(fd, "studentId").split(",").filter(Boolean);
+  const n = await confirmGraduates(me.institution.id, ids);
+  if (n === 0) return no("No one was closed. Their graduation date may not have passed yet.");
+  log(me, `confirmed ${n} graduating student${n === 1 ? "" : "s"}`);
+  refresh();
+  return ok(`Closed ${n}. Each was emailed a download link and the account closes in 30 days.`);
 }
 
 /** Leave of absence: the seat is freed and the student leaves the staff view. Their data is kept. */

@@ -7,7 +7,9 @@ import {
   approveAdvisor,
   declineAdvisor,
   inviteCoAdministrator,
+  confirmGraduating,
   markStudentLeft,
+  setStudentGraduation,
   setStudentLeave,
   makeStudentInvite,
   removeAiKey,
@@ -106,6 +108,27 @@ export const LeftButton = ({ studentId }: { studentId: string }) => (
     confirm="Mark this student as having left? Their seat is freed now and their account is deleted in 30 days."
   />
 );
+export const ConfirmGraduatesButton = ({ studentIds, label }: { studentIds: string[]; label: string }) => (
+  <ButtonForm
+    action={confirmGraduating}
+    fields={{ studentId: studentIds.join(",") }}
+    label={label}
+    confirm="Close these accounts? Their seats are freed now and each account is deleted in 30 days."
+  />
+);
+export function GraduationDateForm({ studentId, date }: { studentId: string; date: string }) {
+  const [state, run, pending] = useActionState<ConsoleResult, FormData>(setStudentGraduation, null);
+  return (
+    <form action={run} className="inline-flex flex-wrap items-center gap-2">
+      <input type="hidden" name="studentId" value={studentId} />
+      <Input type="date" name="date" defaultValue={date} aria-label="Graduation date" className="h-8 w-auto" />
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        Save date
+      </Button>
+      <Result state={state} />
+    </form>
+  );
+}
 export const LeaveButton = ({ studentId, on }: { studentId: string; on: boolean }) => (
   <ButtonForm
     action={setStudentLeave}
