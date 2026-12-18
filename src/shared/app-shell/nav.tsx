@@ -21,7 +21,7 @@ import { CourseDot } from "@/shared/components/course-chip";
 import { Wordmark } from "@/shared/brand/logo";
 import { cn } from "@/shared/lib/utils";
 import { allowsAllSemesters, isSemesterAware, semesterChoice, semesterQuery } from "@/shared/semester/choice";
-import { buildMenu, isChildActive, isItemActive, locate, type MenuCourse, type MenuIcon } from "./menu";
+import { buildMenu, isChildActive, isItemActive, locate, sidebarItems, type MenuCourse, type MenuIcon } from "./menu";
 import { NAV_STORAGE_KEY } from "./nav-state";
 
 const APP_NAME = "Student Success Advisor";
@@ -89,7 +89,7 @@ export function SidebarLinks({
   /** Already looking at a demo: the Demo entry is left out. */
   inDemo?: boolean;
 }) {
-  const menu = buildMenu(courses, { inDemo });
+  const menu = sidebarItems(buildMenu(courses, { inDemo }));
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const [flyout, setFlyout] = useState<{ id: string; top: number; left: number } | null>(null);
   const navRef = useRef<HTMLElement>(null);

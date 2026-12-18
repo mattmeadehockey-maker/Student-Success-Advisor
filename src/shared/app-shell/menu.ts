@@ -25,6 +25,8 @@ export interface MenuItem {
   /** A small tag beside the label ("Beta") for sections still being improved. */
   badge?: string;
   icon: MenuIcon;
+  /** Reached from the top bar (the bell and the account menu), so the sidebar does not list it. Still named in the breadcrumb. */
+  topBar?: boolean;
   /** A line is drawn above this entry, setting it apart from the group before it. */
   separatorBefore?: boolean;
   /** Where the section's own link goes. */
@@ -55,11 +57,19 @@ export const SETTINGS_PAGES: readonly MenuChild[] = [
 ];
 
 /**
- * The menu for a student whose current semester has these courses. Demo (look around with made-up data) sits below
- * Settings, except while the student is already in a demo.
+ * The menu for a student whose current semester has these courses. Settings and Notifications are reached from the top bar,
+ * so the sidebar leaves them out (`sidebarItems`). Demo (look around with made-up data) sits last, except while the student
+ * is already in a demo.
  */
 export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boolean } = {}): MenuItem[] {
-  const demo: MenuItem = { id: "demo", label: "Demo", icon: "demo", href: "/preview", match: ["/preview"] };
+  const demo: MenuItem = {
+    id: "demo",
+    separatorBefore: true,
+    label: "Demo",
+    icon: "demo",
+    href: "/preview",
+    match: ["/preview"],
+  };
   const all: MenuItem[] = [
     { id: "advisor", label: "Ask Advisor", badge: "Beta", icon: "advisor", href: "/", match: ["/"] },
     {
@@ -80,7 +90,7 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
     { id: "journal", label: "Journal", icon: "journal", href: "/journal", match: ["/journal"] },
     {
       id: "settings",
-      separatorBefore: true,
+      topBar: true,
       label: "Settings",
       icon: "settings",
       href: "/settings",
@@ -89,6 +99,7 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
     },
     {
       id: "notifications",
+      topBar: true,
       label: "Notifications",
       icon: "notifications",
       href: "/notifications",
@@ -98,6 +109,9 @@ export function buildMenu(courses: readonly MenuCourse[], opts: { inDemo?: boole
   ];
   return all;
 }
+
+/** The entries the sidebar lists: everything except what the top bar already offers. */
+export const sidebarItems = (menu: readonly MenuItem[]): MenuItem[] => menu.filter((m) => !m.topBar);
 
 const underPath = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 

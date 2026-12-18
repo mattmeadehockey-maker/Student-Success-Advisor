@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMenu, isChildActive, isItemActive, locate } from "./menu";
+import { buildMenu, isChildActive, isItemActive, locate, sidebarItems } from "./menu";
 
 const courses = [
   { id: "c1", code: "CHEM 201", color: "#c9674d" },
@@ -44,6 +44,17 @@ describe("menu", () => {
     ]);
   });
 
+  it("leaves Settings and Notifications out of the sidebar, since the top bar has them", () => {
+    expect(sidebarItems(menu).map((m) => m.label)).toEqual([
+      "Ask Advisor",
+      "Gradebook",
+      "Calendar",
+      "Files",
+      "Journal",
+      "Demo",
+    ]);
+  });
+
   it("lists the settings pages under their page titles, hiding course settings from the sidebar", () => {
     const shown = item("settings")
       .children!.filter((c) => !c.hidden)
@@ -69,7 +80,7 @@ describe("menu", () => {
     expect(locate(menu, "/nowhere")).toBeUndefined();
   });
 
-  it("puts Demo right below Notifications, and leaves it out while already in a demo", () => {
+  it("puts Demo last, set apart, and leaves it out while already in a demo", () => {
     expect(menu.map((m) => m.id).slice(-2)).toEqual(["notifications", "demo"]);
     expect(locate(menu, "/preview")?.item.id).toBe("demo");
     expect(buildMenu(courses, { inDemo: true }).some((m) => m.id === "demo")).toBe(false);
