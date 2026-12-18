@@ -34,6 +34,8 @@ College students at any school, using any course site: Canvas, Moodle, Blackboar
 - A chat that answers questions like "What do I need on the rest of HIST 115 to get a B+?" or "What should I work on first this week?"
 - Answers are worked out from the student's own grades, weights and deadlines.
 - A suggested question is ready each visit, and recent chats are kept (pin up to 3).
+- A "Where you stand" panel sits beside the chat (below it on a phone): each course's letter and goal, the GPA, and what is due in the next two weeks.
+- Students at a school see tasks from their academic advisor above the chat and tick them done. The advisor sees whether and when.
 - A small chat button on every other page opens the same Advisor. On a course page it already knows the course.
 
 **Gradebook.**

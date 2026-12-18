@@ -205,7 +205,7 @@ Phase 9 of `docs/org/roles-restructure-plan.md`, stacked on `license-end`. Deplo
 
 ## Workspace refine, first pass (branch workspace-refine, 2026-12-17)
 
-From `docs/org/prompt-audit-refine.md`. Not merged, not deployed.
+From `docs/org/prompt-audit-refine.md`. Merged to master and deployed 2026-12-17.
 - **Browser check (Phase 10)** done on a scratch Demo College for all four roles at desktop width (phone width only on Administrator > People). Fixed on master (8da2f9a): sign-in and sign-up forms now have a fallback `action` (a submit before the script loads put the password in the address bar); People rows stack on a phone; the Owner "Needs attention" card says it covers institutions and feedback, with site health in the line above.
 - **Student menu:** "Ask Advisor", Gradebook, Calendar, then Files and Journal set apart, then Settings, Notifications, Demo.
 - **Advisor home (`/advising`):** two cards, "Needs attention" (students with an alert) and "Doing fine". Due follow-ups come with feature D (tasks), not built.
