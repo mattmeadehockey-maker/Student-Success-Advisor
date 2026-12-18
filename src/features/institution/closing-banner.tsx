@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { currentSession } from "@/shared/auth/session";
 import { db } from "@/shared/db/client";
 import { accounts, institutions, students } from "@/shared/db/schema";
+import { graduationBannerDate } from "@/shared/institution/graduation";
 import { exportLinkToken } from "@/shared/institution/license-end";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -23,6 +24,8 @@ export async function ClosingBanner() {
         instDel: institutions.deleteAfter,
         status: institutions.status,
         name: institutions.name,
+        graduates: students.graduationDate,
+        inInstitution: students.institutionId,
       })
       .from(students)
       .leftJoin(institutions, eq(institutions.id, students.institutionId))
@@ -34,6 +37,26 @@ export async function ClosingBanner() {
     } else if (s?.status === "closing" && s.instDel) {
       until = s.instDel;
       who = `${s.name}'s license ends soon.`;
+    } else if (s) {
+      // The 30 days before graduation: a calm reminder, with the same promise as the email.
+      const graduates = graduationBannerDate(s.graduates, !!s.inInstitution);
+      if (graduates)
+        return (
+          <p
+            role="status"
+            className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+          >
+            You graduate on {fmt(graduates)}. Your school account closes 30 days after that.{" "}
+            <Link href="/settings/privacy" className="font-medium underline underline-offset-4">
+              Download your data
+            </Link>
+            , and{" "}
+            <Link href="/settings/account" className="underline underline-offset-4">
+              add a personal email
+            </Link>{" "}
+            so you can still sign in.
+          </p>
+        );
     }
   }
   if (!until) return null;

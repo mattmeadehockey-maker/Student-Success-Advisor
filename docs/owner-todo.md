@@ -224,7 +224,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 - [ ] Tell Claude how it went, then it merges `canvas-connect` into master and deploys (take a backup first, deploy from a clean worktree).
 - [ ] Still open from the roles restructure: **Phase 5 (assignments)** needs your advisor list or rule and Babson IT's answer on the Workday fields; **Phase 10** (end-to-end browser check, all four roles) is mostly done: advisor, student and primary Administrator were clicked through on a scratch institution at desktop and 375px phone width on 2026-12-18. Not checked: a real AI answer (needs the institution's Gemini key) and a non-primary Administrator.
 - [x] Rehearsed the 30-day deletion on a copy of the live database (2026-12-18; found and fixed advisor activity rows being left, v193). Before the first real license ending, still check the backup folder has room.
-- [ ] Privacy and Terms still lack the Workday and graduation-reminder paragraphs; add them with those features. Wording approved 2026-12-18 in `docs/org/privacy-terms-draft-workday-graduation.md`.
+- [ ] Privacy and Terms: the graduation paragraphs (reminders, "When you graduate", Terms "Dates from your institution") went live with the graduation release; the Workday-read paragraph is still to add with Phase 5. Wording approved 2026-12-18 in `docs/org/privacy-terms-draft-workday-graduation.md`.
 
 ## Advisor workspace decisions (2026-12-17)
 

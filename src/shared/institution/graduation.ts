@@ -89,6 +89,17 @@ export function dueGraduationNotices(db: Db, now: Date = new Date()): Graduation
   return out;
 }
 
+/** The graduation date to show a student in the app, only inside the 30 days before it (else null). */
+export function graduationBannerDate(
+  graduatesOn: Date | null,
+  inInstitution: boolean,
+  now: Date = new Date(),
+): Date | null {
+  if (!graduatesOn || !inInstitution) return null;
+  const left = Math.ceil((graduatesOn.getTime() - now.getTime()) / DAY);
+  return left > 0 && left <= GRADUATION_REMINDER_DAYS ? graduatesOn : null;
+}
+
 export interface Graduating {
   studentId: string;
   institutionId: string;

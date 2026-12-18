@@ -14,6 +14,7 @@ import {
   closeGraduated,
   confirmGraduating,
   dueGraduationNotices,
+  graduationBannerDate,
   setGraduationDate,
 } from "./graduation";
 
@@ -160,5 +161,17 @@ describe("closing on graduation day", () => {
     setOnLeave(db, a, s2, true);
     expect(closeGraduated(db, day(20))).toEqual([]);
     expect(row(s2).institutionId).toBe(a);
+  });
+});
+
+describe("the in-app banner", () => {
+  it("shows only in the 30 days before the date, for a student still at an institution", () => {
+    const d = day(45);
+    expect(graduationBannerDate(d, true, day(0))).toBeNull();
+    expect(graduationBannerDate(d, true, day(15))?.getTime()).toBe(d.getTime());
+    expect(graduationBannerDate(d, true, day(44))?.getTime()).toBe(d.getTime());
+    expect(graduationBannerDate(d, true, day(45))).toBeNull(); // the day itself: closing takes over
+    expect(graduationBannerDate(d, false, day(20))).toBeNull(); // an individual, or already left
+    expect(graduationBannerDate(null, true, day(20))).toBeNull();
   });
 });

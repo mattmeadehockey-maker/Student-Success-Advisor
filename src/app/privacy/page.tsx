@@ -217,6 +217,19 @@ export default function PrivacyPage() {
               information at once. You then have 30 days to download your data before your account is deleted.
             </li>
             <li>
+              <b>Graduation reminders.</b> In the 30 days before your expected graduation date, we remind you in the
+              app, and by email to your school address and your personal email if you added one, that your school
+              account will close and how to add a personal email and download your data. These reminders are about your
+              account only, so you get them even if you turned announcement email off. We send nothing else to your
+              personal email.
+            </li>
+            <li>
+              <b>When you graduate.</b> We use the expected graduation date from your institution&apos;s records. If
+              your institution has not given us an official date, nothing closes on its own: your institution&apos;s
+              administrator confirms the date. If the date changes, we follow the new date. On the date, your advisor
+              stops seeing your information and you have 30 days to download your data before your account is deleted.
+            </li>
+            <li>
               <b>When your institution&apos;s license ends,</b> everyone at the institution (students, advisors and
               administrators) is told by email and in the app, and gets a personal link to download their data. The link
               works for 30 days. After that, your account and all its data are deleted. Your institution receives its

@@ -61,6 +61,11 @@ export default function TermsPage() {
               while you&apos;re at the institution and its license is active. When you graduate or leave, or the license
               ends, you get 30 days to download your data, then the account and its data are deleted.
             </li>
+            <li>
+              <b>Dates from your institution.</b> Your graduation date and enrollment status come from your
+              institution&apos;s records, not from us. If they are wrong, ask your institution to correct them; we
+              follow the corrected record.
+            </li>
           </ul>
         </section>
 
