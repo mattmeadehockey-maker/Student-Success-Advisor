@@ -99,6 +99,7 @@ export function OrgLanding() {
               "See every student at a glance: where they stand on graduation requirements, what they have taken each semester, and who has gone quiet.",
               "Routine questions about requirements, add/drop and pass/fail are answered for you, so your time goes to the students who need a human.",
               "When a student weighs a big decision, you get a short brief and they get a link to book you.",
+              "Ask the AI which of your students to check in with, give a student a task they can tick off, and keep a record of what you asked and did. Students cannot see that record, and the AI never sees their chats, journal or files.",
             ]}
           />
           <ValueCard

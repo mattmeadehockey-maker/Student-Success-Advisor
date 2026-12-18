@@ -233,3 +233,9 @@ Merged to master and deployed 2026-12-18 (with feature B).
 - **Deleted** with the institution's data when a license ends (30 days), by the existing cascade.
 - **Privacy paragraph 4 (approved wording) is now in.** A and B deploy together; the paragraphs go live only on deploy.
 - **Not done:** the site owner reading it "only to fix a problem" is by support view only; there is no separate owner screen.
+
+## Landing copy and what is left (branch landing-copy, 2026-12-18)
+
+- `/welcome` already described a small-college advising platform; added one advisor point (ask the AI, tasks, the record, and what the AI never sees). Not merged, not deployed.
+- **Workspace refine is now complete** apart from: browser checks of tasks, the advisor AI, the activity screens and the chat panel on a real Gemini key (blocked while another dev server held port 3000); feature C needs no code (email stays opt-in).
+- **Still open:** renumber the held `canvas-connect` migration 0082 to 0084 when it merges; Phase 5 (assignments rule) and the 30-day deletion rehearsal from the roles plan.
