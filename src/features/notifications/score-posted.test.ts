@@ -62,7 +62,7 @@ describe("scorePostedNotification", () => {
     post(quiz2, 88);
     const n = scorePostedNotification(before, courseSnapshot(db, courseId), AT)!;
     expect(n.kind).toBe("grade");
-    expect(n.title).toBe("Quiz 4 posted: 88%. COMM 1000 moved from 91.0% to 90.0% (A-).");
+    expect(n.title).toBe("Quiz 4 posted: 88.00%. COMM 1000 moved from 91.00% to 90.00% (A-).");
     expect(n.href).toBe(`/courses/${courseId}`);
     expect(n.key).toBe(`score:${courseId}:${AT.getTime()}`);
   });
@@ -72,7 +72,7 @@ describe("scorePostedNotification", () => {
     post(quiz2, 91);
     post(quiz3, 91);
     expect(scorePostedNotification(before, courseSnapshot(db, courseId), AT)!.title).toBe(
-      "2 scores posted. COMM 1000 stayed at 91.0% (A-).",
+      "2 scores posted. COMM 1000 stayed at 91.00% (A-).",
     );
   });
 

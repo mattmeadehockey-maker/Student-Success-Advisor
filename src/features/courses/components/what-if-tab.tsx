@@ -21,7 +21,7 @@ import {
 } from "@/features/courses/lib/what-if";
 import { currentGrade, minPercentFor, remainingItems } from "@/shared/grades";
 import type { CourseGradeInput } from "@/shared/grades";
-import { formatPercent } from "@/shared/lib/format";
+import { ceilHundredth, formatPercent } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -156,7 +156,7 @@ export function WhatIfTab({
             ? "Change a score below to see the difference."
             : compare.percentChange === null
               ? "Not enough graded work to compare yet."
-              : `${signed(compare.percentChange, 1)} percentage points${
+              : `${signed(compare.percentChange, 2)} percentage points${
                   letterChange ? `, ${compare.before.letter} to ${compare.after.letter}` : ", same letter"
                 }${gpa !== null && gpa !== 0 ? `. That is ${signed(gpa, 2)} GPA points for this course.` : "."}`}
         </p>
@@ -218,8 +218,8 @@ export function WhatIfTab({
               )}
               {need.status === "needed" && (
                 <>
-                  You need <b className="tabular-nums">{Math.ceil(need.percent * 10) / 10}%</b> on {needTitle} to reach{" "}
-                  {needLetter}.
+                  You need <b className="tabular-nums">{ceilHundredth(need.percent).toFixed(2)}%</b> on {needTitle} to
+                  reach {needLetter}.
                 </>
               )}
               {need.status === "impossible" && (
@@ -258,7 +258,9 @@ export function WhatIfTab({
                     <p className="text-xs text-muted-foreground">
                       {meta?.categoryName ?? "Uncategorized"} · {fix(i.pointsPossible)} pts ·{" "}
                       {graded ? (
-                        <span className={edited !== undefined ? "line-through" : undefined}>real {fix(realPct!)}%</span>
+                        <span className={edited !== undefined ? "line-through" : undefined}>
+                          real {realPct!.toFixed(2)}%
+                        </span>
                       ) : (
                         "not graded yet"
                       )}
@@ -269,7 +271,7 @@ export function WhatIfTab({
                     <Input
                       className="h-8 w-20 tabular-nums"
                       inputMode="decimal"
-                      placeholder={graded ? fix(realPct!) : "—"}
+                      placeholder={graded ? realPct!.toFixed(2) : "—"}
                       value={edited === undefined ? "" : fix(edited)}
                       onChange={(e) => setOne(i.id, e.target.value)}
                     />

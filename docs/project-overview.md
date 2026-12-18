@@ -58,6 +58,8 @@ One SQLite file means exactly one machine; never scale out.
   and per-IP sign-in/sign-up limits are in place.
 - Never create accounts on the real DB from tests; tests use in-memory DBs.
 
+**Grade numbers:** every grade percent, GPA and gap or needed score in points is shown to the hundredth (98.45% stays 98.45%, 90 shows as 90.00%), everywhere: pages, charts, emails, notifications, the Advisor and the advisor view. Use `formatPercent` and `ceilHundredth` from `src/shared/lib/format.ts` for any new grade figure; a needed score rounds up, never short. Not covered: category weights, credits, raw points and what-if input boxes.
+
 **Look:** Canvas-LMS-style layout (dark left rail, slim top bar, blue links, flat boxes) using layout conventions
 only, never Instructure branding. Pages may scroll.
 

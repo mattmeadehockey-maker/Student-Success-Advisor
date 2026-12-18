@@ -315,7 +315,7 @@ describe("score-posted notifications from a sync", () => {
     const saved = db.select().from(notifications).all();
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ kind: "grade" });
-    expect(saved[0].title).toMatch(/^Lab 1 posted: 90%\. CHEM 201 now stands at 90\.0% \(A-\)\.$/);
+    expect(saved[0].title).toMatch(/^Lab 1 posted: 90\.00%\. CHEM 201 now stands at 90\.00% \(A-\)\.$/);
 
     await sync(canvas); // nothing new
     expect(db.select().from(notifications).all()).toHaveLength(1);

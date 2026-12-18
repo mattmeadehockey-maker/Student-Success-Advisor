@@ -4,9 +4,9 @@ import { cn } from "@/shared/lib/utils";
 
 /** "+4.2" or "−7.6", with a real minus sign. */
 export function signed(n: number): string {
-  const rounded = Math.round(n * 10) / 10;
-  if (rounded === 0) return "0.0";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toFixed(1)}`;
+  const rounded = Math.round(n * 100) / 100;
+  if (rounded === 0) return "0.00";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)}`;
 }
 
 export const pct = (n: number) => `${Math.round(n)}%`;

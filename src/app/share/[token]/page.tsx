@@ -31,7 +31,7 @@ export default function SharedGradesPage({ params }: { params: Params }) {
   );
 }
 
-const pct = (n: number | null) => (n === null ? "No grade yet" : `${(Math.round(n * 10) / 10).toFixed(1)}%`);
+const pct = (n: number | null) => (n === null ? "No grade yet" : `${n.toFixed(2)}%`);
 
 async function Shared({ params }: { params: Params }) {
   await connection();

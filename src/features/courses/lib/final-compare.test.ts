@@ -21,7 +21,7 @@ describe("compareFinal", () => {
     });
     expect(r.kind).toBe("differs");
     expect(r.gap).toBe(2.8);
-    expect(r.message).toContain("91.2% (A-)");
+    expect(r.message).toContain("91.20% (A-)");
     expect(r.message).toContain("The A is what counts");
   });
   it("differs when letters agree but percents are a point or more apart", () => {

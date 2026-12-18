@@ -14,7 +14,7 @@ describe("chat tools", () => {
 
   it("course_status quotes the engine's current grade and best reachable letter", () => {
     const out = runTool("course_status", { course: open.code }, courses);
-    expect(out).toContain(`${currentGrade(open.input).percent!.toFixed(1)}%`);
+    expect(out).toContain(`${currentGrade(open.input).percent!.toFixed(2)}%`);
     const best = highestReachable(open.input);
     if (best.letter) expect(out).toContain(`Best reachable final: ${best.letter}`);
   });
@@ -25,10 +25,10 @@ describe("chat tools", () => {
     if (!row) return;
     const need = requiredAverage(open.input, row.minPercent).requiredPercent!;
     expect(runTool("required_average", { course: open.code, target: row.letter }, courses)).toContain(
-      `${need.toFixed(1)}%`,
+      `${need.toFixed(2)}%`,
     );
     expect(runTool("required_average", { course: open.code, target: String(row.minPercent) }, courses)).toContain(
-      `${need.toFixed(1)}%`,
+      `${need.toFixed(2)}%`,
     );
   });
 
@@ -42,7 +42,7 @@ describe("chat tools", () => {
         overrides[other.id] = (pace[other.id] / 100) * other.pointsPossible;
     const expected = whatIf(open.input, overrides).final.percent!;
     const out = runTool("what_if", { course: open.code, scores: [{ item: word, percent: 80 }] }, courses);
-    expect(out).toContain(`${expected.toFixed(1)}%`);
+    expect(out).toContain(`${expected.toFixed(2)}%`);
     if (remainingItems(open.input).length > 1) expect(out).toContain("own pace");
   });
 
@@ -58,7 +58,7 @@ describe("chat tools", () => {
       { course: open.code, scores: [{ item: word, percent: 80 }], rest_percent: 90 },
       courses,
     );
-    expect(out).toContain(`${expected.toFixed(1)}%`);
+    expect(out).toContain(`${expected.toFixed(2)}%`);
     expect(out).toContain("at 90%");
   });
 

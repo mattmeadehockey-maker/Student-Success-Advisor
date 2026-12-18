@@ -8,7 +8,7 @@
 import { currentGrade, isPassTarget, itemShareOfFinal, minPercentFor, remainingItems } from "@/shared/grades";
 import type { CourseGradeInput, GradeItem } from "@/shared/grades";
 import { neededForGoal, type NeededResult } from "@/features/courses/lib/what-if";
-import { formatPercent } from "@/shared/lib/format";
+import { ceilHundredth, formatPercent } from "@/shared/lib/format";
 
 export interface HookCourse {
   code: string;
@@ -39,7 +39,7 @@ export function pickItem(live: CourseGradeInput, titles: ReadonlyMap<string, str
 }
 
 /** Rounded up to a tenth, the way the course page shows what an item needs. */
-const up = (percent: number) => String(Math.ceil(percent * 10) / 10);
+const up = (percent: number) => ceilHundredth(percent).toFixed(2);
 
 function severity(r: NeededResult, goalPercent: number): number {
   if (r.status === "impossible") return 1000 + (goalPercent - r.bestPercent);

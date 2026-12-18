@@ -84,7 +84,7 @@ export function CourseCompletion({
                 <span className="font-medium">Completed and graded.</span> Final mark:{" "}
                 <span className="font-semibold">
                   {reported.grade}
-                  {reported.percent !== null ? ` (${Math.round(reported.percent * 10) / 10}%)` : ""}
+                  {reported.percent !== null ? ` (${reported.percent.toFixed(2)}%)` : ""}
                 </span>
               </p>
               <p className="text-xs text-muted-foreground">

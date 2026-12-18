@@ -21,7 +21,7 @@ export function courseLine(r: AdvisorRow): string {
     ? "No courses added."
     : r.courses
         .map(
-          (c) => `${c.name}${c.letter ? ` ${c.letter}` : ""}${c.percent != null ? ` (${Math.round(c.percent)}%)` : ""}`,
+          (c) => `${c.name}${c.letter ? ` ${c.letter}` : ""}${c.percent != null ? ` (${c.percent.toFixed(2)}%)` : ""}`,
         )
         .join(" · ");
 }

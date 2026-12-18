@@ -47,7 +47,7 @@ describe("the GPA, drop and due-date tools", () => {
     const out = runTool("drop_effect", { course: withDrops.code }, courses, ctx);
     const rule = withDrops.input.categories.find((k) => k.dropLowest > 0)!;
     expect(out).toContain(`${rule.name} drops its lowest ${rule.dropLowest}`);
-    expect(out).toContain(`${currentGrade(withDrops.input).percent!.toFixed(1)}% with the drops`);
+    expect(out).toContain(`${currentGrade(withDrops.input).percent!.toFixed(2)}% with the drops`);
     const plain = courses.find((c) => c.input.categories.every((k) => k.dropLowest === 0));
     if (plain) expect(runTool("drop_effect", { course: plain.code }, courses, ctx)).toContain("no category drops");
   });

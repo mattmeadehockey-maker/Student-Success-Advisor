@@ -146,7 +146,7 @@ export function AssignmentsList({
                         <span className="font-medium">
                           {r.score}/{a.pointsPossible}
                         </span>
-                        <span className="block text-xs text-muted-foreground">{formatPercent(pct, 0)}</span>
+                        <span className="block text-xs text-muted-foreground">{formatPercent(pct)}</span>
                       </>
                     )}
                   </span>

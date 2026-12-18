@@ -34,7 +34,7 @@ describe("buildBrief", () => {
     for (const c of courses) {
       expect(brief).toContain(`### ${c.code}:`);
       const p = currentGrade(c.input).percent;
-      if (p !== null) expect(brief).toContain(`Current grade: ${p.toFixed(1)}%`);
+      if (p !== null) expect(brief).toContain(`Current grade: ${p.toFixed(2)}%`);
     }
     expect(brief).toContain("Cumulative GPA including this semester at today's letters: 3.42");
     expect(brief).toContain("next is Magna cum laude, 0.08 GPA points away");
@@ -49,7 +49,7 @@ describe("buildBrief", () => {
     );
     if (achievable) {
       const need = requiredAverage(c.input, achievable.minPercent).requiredPercent!;
-      expect(lines.join("\n")).toContain(`needs ${need.toFixed(1)}% average`);
+      expect(lines.join("\n")).toContain(`needs ${need.toFixed(2)}% average`);
     }
   });
 

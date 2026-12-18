@@ -5,13 +5,14 @@
  */
 
 import type { Digest } from "@/shared/digest/digest";
+import { ceilHundredth } from "@/shared/lib/format";
 import { neededText } from "@/features/notifications/due";
 import type { DueInput } from "@/features/notifications/due";
 import type { Block, Fact } from "@/shared/email/design/blocks";
 import { clip, compose, monthDay, weekday } from "./compose";
 import type { BuildCtx, BuiltEmail } from "./types";
 
-const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
+const pct = (n: number) => `${n.toFixed(2)}%`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // ---------------------------------------------------------------------------
@@ -181,7 +182,7 @@ export function renderDeadlineHeadsUp(ctx: BuildCtx, d: { items: Deadline[]; tim
   if (!first) return null;
   const need = first.exam ? neededText(first.needed) : null;
   const short = (n: NonNullable<Deadline["needed"]>) =>
-    n.kind === "needs" ? ` you need about ${Math.ceil(n.percent)}%` : "";
+    n.kind === "needs" ? ` you need about ${ceilHundredth(n.percent).toFixed(2)}%` : "";
   const subject = first.exam
     ? clip(
         `${first.course} exam ${weekday(first.dueAt, d.timeZone)}${first.needed ? ` \u2014${short(first.needed) || " you're on track"}` : ""}`,

@@ -31,7 +31,7 @@ import { syncNow } from "@/features/data/canvas/actions";
 import type { CanvasCheck } from "@/features/courses/lib/canvas-check";
 import type { AssignmentRow, ChartPoint } from "@/shared/data/courses";
 import { formatDay, ymdInTz } from "@/shared/lib/dates";
-import { formatPercent } from "@/shared/lib/format";
+import { ceilHundredth, formatPercent } from "@/shared/lib/format";
 import {
   computeGrade,
   currentGrade,
@@ -223,7 +223,7 @@ export function CourseWorkbench({
       ? `${isPassTarget(target) ? "Passing" : target} is locked in.`
       : required.status === "impossible" || required.requiredPercent === null
         ? `${isPassTarget(target) ? "Passing" : target} is out of reach now.`
-        : `Needs ${Math.ceil(required.requiredPercent)}% on average across what's left.`;
+        : `Needs ${ceilHundredth(required.requiredPercent).toFixed(2)}% on average across what's left.`;
   // Today, for the chart's Today line; read once in the browser (the chart only draws there).
   const [now] = useState(() => Date.now());
 
@@ -328,7 +328,7 @@ export function CourseWorkbench({
                         : "text-amber-700 dark:text-amber-400",
                   )}
                 >
-                  {cushion === null ? "—" : `${cushion >= 0 ? "+" : "−"}${Math.abs(cushion).toFixed(1)}`}
+                  {cushion === null ? "—" : `${cushion >= 0 ? "+" : "−"}${Math.abs(cushion).toFixed(2)}`}
                 </div>
                 <p className="text-xs text-muted-foreground">points of course grade</p>
               </div>
@@ -439,7 +439,7 @@ export function CourseWorkbench({
                     )}
                   >
                     {cushion >= 0 ? "+" : "−"}
-                    {Math.abs(cushion).toFixed(1)} {cushion >= 0 ? "over" : "short of"} {goal}
+                    {Math.abs(cushion).toFixed(2)} {cushion >= 0 ? "over" : "short of"} {goal}
                   </span>
                 )}
               </div>
@@ -473,7 +473,7 @@ export function CourseWorkbench({
                     >
                       Goal pace
                       <span className="ml-1.5 tabular-nums text-muted-foreground">
-                        {Math.ceil(required.requiredPercent)}%
+                        {ceilHundredth(required.requiredPercent).toFixed(2)}%
                       </span>
                     </Button>
                   )}
@@ -612,7 +612,7 @@ export function CourseWorkbench({
                           ? `Dropping ${note.dropped
                               .map(
                                 (d) =>
-                                  `${byId.get(d.itemId)?.title ?? "item"}${d.percent !== null ? ` (${d.percent.toFixed(0)}%)` : ""}`,
+                                  `${byId.get(d.itemId)?.title ?? "item"}${d.percent !== null ? ` (${d.percent.toFixed(2)}%)` : ""}`,
                               )
                               .join(", ")}`
                           : null;
@@ -744,12 +744,12 @@ function CanvasCheckLine({ check, day }: { check: CanvasCheck; day: string | nul
     >
       {check.kind === "differs" ? (
         <span>
-          Canvas reported {check.canvas.toFixed(1)}%{when}, more than 1 point from this grade. Usually a Canvas rule
+          Canvas reported {check.canvas.toFixed(2)}%{when}, more than 1 point from this grade. Usually a Canvas rule
           this page doesn&apos;t model, or grades Canvas hides.
         </span>
       ) : (
         <span>
-          Canvas last reported {check.canvas.toFixed(1)}%{when}, so it may be out of date.
+          Canvas last reported {check.canvas.toFixed(2)}%{when}, so it may be out of date.
         </span>
       )}
       <button

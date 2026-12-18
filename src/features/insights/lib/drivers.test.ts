@@ -54,7 +54,7 @@ describe("examVsHomework", () => {
     expect(result.overall!.exam).toEqual({ avg: 77.75, n: 4 });
     expect(result.overall!.homework.n).toBe(18);
     expect(result.overall!.gap).toBeCloseTo(77.75 - 1667 / 18);
-    expect(result.takeaway).toBe("Exams run 14.9 pts below homework.");
+    expect(result.takeaway).toBe("Exams run 14.86 pts below homework.");
   });
 
   it("says nothing without enough work, and names a near-tie as a tie", () => {
@@ -115,7 +115,7 @@ describe("crunchPenalty", () => {
     const result = crunchPenalty(busy, [], ctx);
     expect(result.busyWeeks).toBe(3);
     expect(result.gap).toBeCloseTo(-20);
-    expect(result.takeaway).toBe("Work due in busy weeks scores 20.0 pts lower.");
+    expect(result.takeaway).toBe("Work due in busy weeks scores 20.00 pts lower.");
   });
 });
 
@@ -144,7 +144,7 @@ describe("spillover", () => {
     expect(top.loaded).toEqual({ avg: 70, n: 3 });
     expect(top.other).toEqual({ avg: 90, n: 5 });
     expect(top.gap).toBeCloseTo(-20);
-    expect(result.takeaway).toBe("Your B scores run 20.0 pts lower in weeks when A is loaded.");
+    expect(result.takeaway).toBe("Your B scores run 20.00 pts lower in weeks when A is loaded.");
   });
 
   it("shows at most two pairs and skips pairs below the minimum sample", () => {
@@ -219,7 +219,7 @@ describe("earlyWarning", () => {
     expect(row.quizSlide).toEqual({ scores: [88, 82, 79], drop: 9 });
     expect(row.upcomingExam).toEqual({ title: "Exam 2", date: "2026-11-19" });
     expect(row.warning).toBe(true);
-    expect(result.takeaway).toContain("PREP 101: your last 3 quizzes fell 9.0 pts and Exam 2 is on");
+    expect(result.takeaway).toContain("PREP 101: your last 3 quizzes fell 9.00 pts and Exam 2 is on");
   });
 
   it("uses an exam key date as the coming exam, and ignores one that has passed", () => {
@@ -261,7 +261,7 @@ describe("earlyWarning", () => {
     expect(result.examsPredicted).toBe(0);
     expect(result.typicalGap).toBeCloseTo(-25);
     expect(result.rows[0].gap).toBeCloseTo(-25);
-    expect(result.takeaway).toBe("Your exams usually land about 25.0 pts below your quiz and homework average.");
+    expect(result.takeaway).toBe("Your exams usually land about 25.00 pts below your quiz and homework average.");
   });
 
   it("needs two quiz or homework scores before the exam", () => {

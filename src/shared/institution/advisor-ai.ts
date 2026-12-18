@@ -129,8 +129,7 @@ export function buildAdvisorFacts(rows: readonly AdvisorRow[], extras?: Extras):
             ? "none yet"
             : r.courses
                 .map(
-                  (c) =>
-                    `${c.name} ${c.letter ?? "no grade"}${c.percent != null ? ` (${Math.round(c.percent)}%)` : ""}`,
+                  (c) => `${c.name} ${c.letter ?? "no grade"}${c.percent != null ? ` (${c.percent.toFixed(2)}%)` : ""}`,
                 )
                 .join(", ")
         }`,

@@ -70,8 +70,8 @@ export function GradeChart({
   return (
     <ChartFrame
       height={height}
-      label={`Grade trend from ${points[0].percent.toFixed(1)}% to ${lastPercent.toFixed(1)}%, target ${targetLabel ?? `${targetPercent}%`}${
-        forecast?.pace != null ? `, ${forecast.pace.toFixed(1)}% at your usual pace` : ""
+      label={`Grade trend from ${points[0].percent.toFixed(2)}% to ${lastPercent.toFixed(2)}%, target ${targetLabel ?? `${targetPercent}%`}${
+        forecast?.pace != null ? `, ${forecast.pace.toFixed(2)}% at your usual pace` : ""
       }`}
     >
       <GradePlot

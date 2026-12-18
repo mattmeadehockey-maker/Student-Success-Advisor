@@ -231,7 +231,7 @@ describe("pathSummary", () => {
   it("says you're on track when the needed average is at or below your average", () => {
     const s = pathSummary(base(85, "B"));
     expect(s.tone).toBe("good");
-    expect(s.headline).toContain("You're at 88.0% (B+)");
+    expect(s.headline).toContain("You're at 88.00% (B+)");
     expect(s.detail).toContain("on track");
   });
 
@@ -254,7 +254,7 @@ describe("pathSummary", () => {
   it("explains an unreachable target and offers the best letter", () => {
     const s = pathSummary(base(99, "A+"));
     expect(s.headline).toBe("A+ is out of reach.");
-    expect(s.detail).toContain("finishes at 95.0%");
+    expect(s.detail).toContain("finishes at 95.00%");
     expect(s.detail).toContain("highest letter still possible is A");
   });
 

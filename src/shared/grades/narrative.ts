@@ -31,7 +31,7 @@ export interface PathSummary {
   tone: PathTone;
 }
 
-const one = (n: number) => n.toFixed(1);
+const one = (n: number) => n.toFixed(2);
 /** Needed scores round up: 97.2 means "at least 98" in whole percents. */
 const need = (n: number) => `${Math.ceil(n - 1e-9)}%`;
 const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;

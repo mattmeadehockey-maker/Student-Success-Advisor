@@ -56,7 +56,7 @@ export function closestEdge(courses: readonly EdgeCourse[]): Edge | null {
     }
   }
   if (!best) return null;
-  return { code: best.code, side: best.side, letter: best.letter, gap: Math.round(best.gap * 10) / 10 };
+  return { code: best.code, side: best.side, letter: best.letter, gap: Math.round(best.gap * 100) / 100 };
 }
 
 // ---------------------------------------------------------------------------

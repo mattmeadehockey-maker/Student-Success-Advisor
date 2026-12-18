@@ -14,13 +14,13 @@ describe("gradeChange", () => {
   it("compares with the newest point at least two weeks old", () => {
     const c = gradeChange([pt(30, 70), pt(15, 78), pt(5, 80), pt(0, 80.1)])!;
     expect(c).toMatchObject({ direction: "up", points: 2.1, days: 15 });
-    expect(changeWords(c)).toBe("Up 2.1 pts in 2 weeks");
+    expect(changeWords(c)).toBe("Up 2.10 pts in 2 weeks");
   });
 
   it("falls back to the first point on a short history", () => {
     const c = gradeChange([pt(6, 90), pt(0, 86)])!;
     expect(c).toMatchObject({ direction: "down", points: 4, days: 6 });
-    expect(changeWords(c)).toBe("Down 4.0 pts in 6 days");
+    expect(changeWords(c)).toBe("Down 4.00 pts in 6 days");
   });
 
   it("calls small moves steady", () => {

@@ -21,7 +21,7 @@ import { insightItems, type ScoredItemContext } from "@/shared/stats/scored-item
 const HOUR = 3_600_000;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const pct = (n: number) => `${Math.round(n)}%`;
-const points = (n: number) => `${round1(Math.abs(n))}`;
+const points = (n: number) => Math.abs(n).toFixed(2);
 
 /** Each scored item with the Canvas extras of the assignment it came from. */
 function withExtras(courses: readonly StatsCourse[], ctx: ScoredItemContext) {

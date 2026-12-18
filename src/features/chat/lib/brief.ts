@@ -86,7 +86,7 @@ const GRADED_SHOWN = 40;
 /** How many upcoming items per course. */
 const UPCOMING_SHOWN = 25;
 
-const pct = (p: number | null | undefined, digits = 1) =>
+const pct = (p: number | null | undefined, digits = 2) =>
   p === null || p === undefined || !Number.isFinite(p) ? "n/a" : `${p.toFixed(digits)}%`;
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
@@ -144,9 +144,9 @@ function courseSection(course: StatsCourse, row: StandingRow | undefined, input:
     const bits = [
       `${pct(row.gradedShare, 0)} of the final grade is graded`,
       row.pendingShare > 0 ? `${pct(row.pendingShare, 0)} submitted but not graded` : null,
-      row.nextLetter && row.gapToNext !== null ? `${num(+row.gapToNext.toFixed(1))} pts below ${row.nextLetter}` : null,
+      row.nextLetter && row.gapToNext !== null ? `${num(+row.gapToNext.toFixed(2))} pts below ${row.nextLetter}` : null,
       row.lowerLetter && row.cushion !== null
-        ? `${num(+row.cushion.toFixed(1))} pts above dropping to ${row.lowerLetter}`
+        ? `${num(+row.cushion.toFixed(2))} pts above dropping to ${row.lowerLetter}`
         : null,
       row.momentum
         ? `trend: ${row.momentum.kind} (recent scores avg ${pct(row.momentum.recent)} vs course avg ${pct(row.momentum.average)})`

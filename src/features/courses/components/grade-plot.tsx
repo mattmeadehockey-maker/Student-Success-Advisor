@@ -114,15 +114,14 @@ export function GradePlot({
     return render;
   };
 
-  const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(narrow ? 0 : 1)}%` : "";
+  const planLabel = forecast?.plan != null ? `Plan ${forecast.plan.toFixed(2)}%` : "";
   const paceLabel =
     forecast?.pace != null
       ? narrow
-        ? `Pace ${forecast.pace.toFixed(0)}%`
-        : `${forecast.pace.toFixed(1)}% at your pace`
+        ? `Pace ${forecast.pace.toFixed(2)}%`
+        : `${forecast.pace.toFixed(2)}% at your pace`
       : "";
-  const tryLabel =
-    forecast?.tryIt != null ? `${narrow ? "Try" : "Your try"} ${forecast.tryIt.toFixed(narrow ? 0 : 1)}%` : "";
+  const tryLabel = forecast?.tryIt != null ? `${narrow ? "Try" : "Your try"} ${forecast.tryIt.toFixed(2)}%` : "";
   const tryBelow = forecast?.tryIt != null && forecast?.pace != null && forecast.tryIt <= forecast.pace;
   const paceBelow = forecast?.plan != null && forecast?.pace != null && forecast.pace <= forecast.plan;
 
@@ -228,11 +227,11 @@ export function GradePlot({
               <div className="rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-[var(--shadow-box)]">
                 <div className="text-muted-foreground">{fmtDate(p.t)}</div>
                 {p.percent !== undefined ? (
-                  <div className="figure text-sm">Grade {p.percent.toFixed(1)}%</div>
+                  <div className="figure text-sm">Grade {p.percent.toFixed(2)}%</div>
                 ) : (
                   <>
-                    {p.plan != null && <div className="tabular-nums">Plan {p.plan.toFixed(1)}%</div>}
-                    {p.pace != null && <div className="tabular-nums">At your pace {p.pace.toFixed(1)}%</div>}
+                    {p.plan != null && <div className="tabular-nums">Plan {p.plan.toFixed(2)}%</div>}
+                    {p.pace != null && <div className="tabular-nums">At your pace {p.pace.toFixed(2)}%</div>}
                   </>
                 )}
               </div>

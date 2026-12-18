@@ -53,7 +53,7 @@ interface CourseRef {
 
 const ref = (c: StatsCourse): CourseRef => ({ courseId: c.id, code: c.code, name: c.name, color: c.color });
 
-const points = (n: number) => `${(Math.round(Math.abs(n) * 10) / 10).toFixed(1)} pts`;
+const points = (n: number) => `${(Math.round(Math.abs(n) * 100) / 100).toFixed(2)} pts`;
 
 // ---------------------------------------------------------------------------
 // Exam vs homework

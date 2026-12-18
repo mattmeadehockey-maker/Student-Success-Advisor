@@ -29,7 +29,7 @@ export function gradeChange(history: readonly ChartPoint[]): GradeChange | null 
   const days = Math.round((last.t - from.t) / DAY);
   if (days < MIN_DAYS) return null;
   const delta = last.percent - from.percent;
-  const points = Math.round(Math.abs(delta) * 10) / 10;
+  const points = Math.round(Math.abs(delta) * 100) / 100;
   return { direction: Math.abs(delta) < STEADY_BELOW ? "steady" : delta > 0 ? "up" : "down", points, days };
 }
 
@@ -37,5 +37,5 @@ export function gradeChange(history: readonly ChartPoint[]): GradeChange | null 
 export function changeWords(c: GradeChange): string {
   const span = c.days >= 10 ? `${Math.round(c.days / 7)} weeks` : `${c.days} days`;
   if (c.direction === "steady") return `Steady over ${span}`;
-  return `${c.direction === "up" ? "Up" : "Down"} ${c.points.toFixed(1)} pts in ${span}`;
+  return `${c.direction === "up" ? "Up" : "Down"} ${c.points.toFixed(2)} pts in ${span}`;
 }

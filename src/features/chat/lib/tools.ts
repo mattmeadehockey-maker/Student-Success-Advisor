@@ -122,7 +122,7 @@ export interface ToolContext {
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-const pct = (p: number | null | undefined) => (p === null || p === undefined ? "n/a" : `${p.toFixed(1)}%`);
+const pct = (p: number | null | undefined) => (p === null || p === undefined ? "n/a" : `${p.toFixed(2)}%`);
 
 function findCourse(courses: readonly StatsCourse[], ref: unknown): StatsCourse | string {
   const q = norm(String(ref ?? ""));

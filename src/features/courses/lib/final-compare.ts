@@ -22,7 +22,7 @@ export interface FinalCompare {
   message: string;
 }
 
-const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
+const pct = (n: number) => `${n.toFixed(2)}%`;
 
 export function compareFinal(i: FinalCompareInput): FinalCompare {
   const { reportedLetter, reportedPercent, calculatedPercent, calculatedLetter } = i;
@@ -32,7 +32,7 @@ export function compareFinal(i: FinalCompareInput): FinalCompare {
       gap: null,
       message: `No scores are entered yet, so there is nothing to compare. ${reportedLetter} is what counts.`,
     };
-  const gap = reportedPercent === null ? null : Math.round((reportedPercent - calculatedPercent) * 10) / 10;
+  const gap = reportedPercent === null ? null : Math.round((reportedPercent - calculatedPercent) * 100) / 100;
   const passFail = reportedLetter === "Pass" || reportedLetter === "Fail";
   if (passFail && reportedPercent === null)
     return {

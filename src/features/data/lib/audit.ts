@@ -150,7 +150,7 @@ function outlierFindings(
         code: course.code,
         color: course.color,
         title: `${item.title} is far below your usual`,
-        detail: `You scored ${Math.round(item.percent)}% on this, while your other scores in ${course.code} average ${Math.round(others)}%. ${
+        detail: `You scored ${item.percent.toFixed(2)}% on this, while your other scores in ${course.code} average ${others.toFixed(2)}%. ${
           missing
             ? "It is marked missing, so it counts as zero. If you did turn it in, ask for the mark to be fixed."
             : "Look for a typo, a wrong zero or a missing part of the score before deciding it's just a bad day."

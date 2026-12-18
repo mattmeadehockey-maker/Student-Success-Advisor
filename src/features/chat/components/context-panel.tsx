@@ -51,7 +51,7 @@ export function ContextPanel({ brief }: { brief: BriefInput }) {
                   {c.code}
                 </Link>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {row?.letter ? `${row.letter} (${Math.round(row.percent ?? 0)}%)` : "no grade yet"}
+                  {row?.letter ? `${row.letter} (${(row.percent ?? 0).toFixed(2)}%)` : "no grade yet"}
                   {c.targetGrade ? ` · goal ${c.targetGrade}` : ""}
                 </span>
               </li>

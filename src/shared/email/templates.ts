@@ -78,7 +78,7 @@ export function resetPasswordMessage(to: string, username: string, link: string)
   );
 }
 
-const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
+const pct = (n: number) => `${n.toFixed(2)}%`;
 
 /** The weekly digest. `d` comes from buildDigest (src/shared/digest); `site` opens the app; `unsubscribe` works without signing in. */
 export function digestMessage(
@@ -366,7 +366,10 @@ export function licenseEndingMessage(
     {
       preheader: `Download your data before ${input.endsOn}.`,
       blocks: [
-        { t: "heading", text: input.reminder ? "Have you downloaded your data?" : "Your institution's license is ending" },
+        {
+          t: "heading",
+          text: input.reminder ? "Have you downloaded your data?" : "Your institution's license is ending",
+        },
         {
           t: "p",
           text: `**${input.institutionName}**'s license ends on **${input.endsOn}**. After that date your account and everything in it is deleted. Download your data before then. The link below works until ${input.endsOn} and does not need you to sign in.`,
@@ -386,7 +389,12 @@ export function licenseEndingMessage(
 }
 
 /** To a student marked as having left: their seat is freed and the account closes in 30 days. */
-export function studentLeftMessage(to: string, institutionName: string, deleteOn: string, exportLink: string): EmailMessage {
+export function studentLeftMessage(
+  to: string,
+  institutionName: string,
+  deleteOn: string,
+  exportLink: string,
+): EmailMessage {
   return build(
     to,
     `You've left ${institutionName} on ${APP_NAME}`,
@@ -394,7 +402,10 @@ export function studentLeftMessage(to: string, institutionName: string, deleteOn
       preheader: `Download your data by ${deleteOn}.`,
       blocks: [
         { t: "heading", text: "Download your data" },
-        { t: "p", text: `You've left **${institutionName}** on ${APP_NAME}. Your account closes on **${deleteOn}**. Download your data by then.` },
+        {
+          t: "p",
+          text: `You've left **${institutionName}** on ${APP_NAME}. Your account closes on **${deleteOn}**. Download your data by then.`,
+        },
         { t: "button", label: "Download my data", url: exportLink },
         { t: "link", url: exportLink },
       ],
@@ -449,7 +460,10 @@ export function personalEmailConfirmMessage(to: string, link: string): EmailMess
       preheader: "So you can still reach your data after you leave school.",
       blocks: [
         { t: "heading", text: "Confirm your personal email" },
-        { t: "p", text: "We use this address only to get you back into your account, and to send export and closing notices. Never marketing." },
+        {
+          t: "p",
+          text: "We use this address only to get you back into your account, and to send export and closing notices. Never marketing.",
+        },
         { t: "button", label: "Confirm this email", url: link },
         { t: "link", url: link },
         { t: "note", text: "The link works once and expires in 24 hours." },

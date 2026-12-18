@@ -1,5 +1,5 @@
 /**
- * "Quiz 4 posted: 88%. COMM 1000 moved from 91.2% to 91.6% (A-)." A sync that brings in new scores leaves one saved
+ * "Quiz 4 posted: 88.00%. COMM 1000 moved from 91.20% to 91.60% (A-)." A sync that brings in new scores leaves one saved
  * notification per course saying what they did to the grade. Pure apart from `courseSnapshot`, which reads one course
  * from the database; no `server-only`, so tests run it on an in-memory database.
  */
@@ -53,8 +53,8 @@ export function courseSnapshot(db: Db, courseId: string): CourseSnapshot | null 
   };
 }
 
-const pct = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`;
-const whole = (n: number) => `${Math.round(n)}%`;
+const pct = (n: number) => `${n.toFixed(2)}%`;
+const whole = (n: number) => `${n.toFixed(2)}%`;
 
 /** The notification for the scores a sync added to a course, or null when it added none (or this is the first import). */
 export function scorePostedNotification(

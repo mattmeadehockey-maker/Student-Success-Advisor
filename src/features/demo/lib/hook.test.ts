@@ -1,3 +1,4 @@
+import { ceilHundredth } from "@/shared/lib/format";
 import { describe, expect, it } from "vitest";
 import type { CourseGradeInput, GradeItem } from "@/shared/grades";
 import { neededForGoal } from "@/features/courses/lib/what-if";
@@ -57,7 +58,7 @@ describe("buildHook", () => {
     const r = neededForGoal(c.live, "CHEM 201-fin", minPercentFor("B+", scale)!, {}, currentGrade(c.live).percent);
     if (r.status !== "needed") throw new Error("setup");
     expect(h.percent).toBeCloseTo(r.percent, 6);
-    expect(h.sentence).toBe(`You need ${Math.ceil(r.percent * 10) / 10}% on Final Exam to keep a B+ in CHEM 201.`);
+    expect(h.sentence).toBe(`You need ${ceilHundredth(r.percent).toFixed(2)}% on Final Exam to keep a B+ in CHEM 201.`);
   });
 
   it("says you are on track when 0% on the final still keeps the goal", () => {
