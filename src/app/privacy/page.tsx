@@ -161,9 +161,9 @@ export default function PrivacyPage() {
               previous advisor loses access.
             </li>
             <li>
-              <b>Your institution&apos;s administrators</b> see your name, email, advisor, advising groups, when you
-              joined, and whether you&apos;re active or on leave. They see grade trends only as totals for groups of
-              three or more students, never yours alone, unless they are also your advisor.
+              <b>Your institution&apos;s administrators</b> see your name, email, advisor, advising groups, expected
+              graduation date, when you joined, and whether you&apos;re active or on leave. They see grade trends only
+              as totals for groups of three or more students, never yours alone, unless they are also your advisor.
             </li>
             <li>
               <b>Your advisor&apos;s AI questions.</b> Your academic advisor can ask the AI Advisor questions about you,
