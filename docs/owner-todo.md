@@ -229,3 +229,11 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 ## Advisor workspace decisions (2026-12-17)
 
 - [x] Matt approved A to D (advisor AI over student records, advisor activity record, email stays opt-in, student tasks). Wording: `docs/org/privacy-terms-draft-advisor-workspace.md`. Not yet built or live. The paste-ready prompt is `docs/org/prompt-audit-refine.md`.
+
+## Security packet (added 2026-12-18)
+
+- [ ] Read the three documents in `docs/org/security/` and strike anything you can't stand behind. They are drafts; nothing has been sent.
+- [ ] Adopt (or change) `incident-response-plan.md`, especially the 72-hour institution notice, then do the 30-minute drill in its section 6 (roll back a release, restore the newest backup on a scratch machine, write the notice). Record the times.
+- [ ] Close the cheap gaps first: the uptime monitor and the off-site backup (items at the top of this file), then decide on MFA for the Owner account and shorter sessions (gaps 1 and 6 in `security-overview-and-data-map.md`).
+- [ ] Ask Fly for its current statement on volume encryption at rest and attach it (gap 14).
+- [ ] Ask Babson IT which security form they use and whether they require insurance, a penetration test or an accessibility statement for a pilot.
