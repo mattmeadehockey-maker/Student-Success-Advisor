@@ -1914,6 +1914,30 @@ export const advisorTasks = sqliteTable(
   (t) => [index("advisor_tasks_student_idx").on(t.studentId, t.createdAt)],
 );
 
+/**
+ * The record of what an advisor does with the AI about students (feature B, approved 2026-12-17): the question text, who
+ * asked and which student it concerned. Readable by that advisor and the institution's primary Administrator. Never shown to
+ * the student: the column is `about_student_id`, not `student_id`, so the student's export does not include it.
+ */
+export const advisorActivity = sqliteTable(
+  "advisor_activity",
+  {
+    id: id(),
+    institutionId: text("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    advisorAccountId: text("advisor_account_id").references(() => accounts.id, { onDelete: "set null" }),
+    kind: text("kind", { enum: ["ai_question"] }).notNull(),
+    aboutStudentId: text("about_student_id").references(() => students.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("advisor_activity_inst_idx").on(t.institutionId, t.createdAt),
+    index("advisor_activity_advisor_idx").on(t.advisorAccountId, t.kind, t.createdAt),
+  ],
+);
+
 /** Something a student chose to share with their advisor: a copy made at the time, so later edits don't leak. */
 export const sharedItems = sqliteTable(
   "shared_items",

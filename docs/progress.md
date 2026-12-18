@@ -215,3 +215,13 @@ From `docs/org/prompt-audit-refine.md`. Merged to master and deployed 2026-12-17
 - **Top bar:** a bell with the unread count and an account menu (You, Settings, Privacy, Sign out) on the right (`account-menu.tsx`). A demo shows the bell only. The sidebar still lists Settings and Notifications too.
 - **Feature D, tasks from an advisor (approved wording):** migration `0082_advisor_tasks` (NOTE: the unmerged `canvas-connect` branch also has a 0082, so one must be renumbered to 0083 when both merge), `src/shared/institution/tasks.ts`. An advisor gives a student they advise a task (title, optional due date) on the student page and can withdraw it; the student ticks it done on the Ask Advisor home or the Announcements page; the advisor sees done or overdue there and in an "Open tasks" card on `/advising`. Privacy has the approved "Tasks from your advisor" paragraph (live only when deployed). Terms "Advisor tools" waits for feature A. Tested in vitest (8 tests); NOT checked in a browser or with `npm run build` because another dev server (port 3000) was running.
 - **Not done:** features A to C (and their Privacy/Terms paragraphs), landing page copy.
+
+## Feature A: advisors ask the AI about their students (branch advisor-ai, 2026-12-18)
+
+Not merged, not deployed. Builds on `master` (v190).
+- **Migration 0083 `advisor_activity`** (also the base for feature B): who asked, which student, the question text. The student column is `about_student_id` so the student's data export leaves it out (listed in `NOT_EXPORTED`).
+- **`src/shared/institution/advisor-ai.ts`:** the AI gets one block per student the advisor advises: name, courses with letter and percent, missing count, alerts, activity. Nothing else: no chats, journal, notes, files, syllabi, Canvas content, degree plan, or school handbook. 500-character questions, 100 per advisor per month, every question recorded before the AI is called. Runs on the institution's Gemini key (the `advisor` cost line).
+- **Screens:** "Ask about my students" on `/advising`, and "Ask about <name>" on a student page.
+- **Tests:** 7 (own students only, no journal text, empty/long/foreign refused, recorded even when the AI fails, monthly cap).
+- **Privacy NOT edited.** The approved paragraph 1 also names the degree plan, anything the student sent the advisor, and the institution's approved sources; the first version does none of those. Waiting on Matt: add those fields, or approve a trimmed paragraph. Paragraph 4 (the record) also waits, and nobody can read the record yet (feature B).
+- **Not checked** in a browser (another dev server on port 3000 blocks the scratch preview) or with the real Gemini key.

@@ -9,6 +9,7 @@ import { advisorInstitutionFor, advisorStudents } from "@/shared/institution/adv
 import { groupNamesByStudent, listGroups } from "@/shared/institution/groups";
 import { assignedStudentIds } from "@/shared/institution/assignments";
 import { tasksForAdvisor } from "@/shared/institution/tasks";
+import { AskStudentsForm } from "@/features/institution/ask-students-form";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -82,6 +83,17 @@ async function AdvisorView({ searchParams }: { searchParams: Promise<{ group?: s
         </p>
       ) : (
         <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ask about my students</CardTitle>
+              <CardDescription>
+                For example: which of my students are below their goal? The AI sees only the summaries on this page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AskStudentsForm placeholder="Which of my students should I check in with this week?" />
+            </CardContent>
+          </Card>
           {openTasks.length > 0 && (
             <Card>
               <CardHeader>

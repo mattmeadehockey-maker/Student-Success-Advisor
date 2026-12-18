@@ -575,6 +575,13 @@
       "when": 1802400000000,
       "tag": "0082_advisor_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "6",
+      "when": 1802500000000,
+      "tag": "0083_advisor_activity",
+      "breakpoints": true
     }
   ]
 }

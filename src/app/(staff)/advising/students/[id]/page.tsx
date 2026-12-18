@@ -7,6 +7,7 @@ import { requireAdvisorOf } from "@/shared/auth/guards";
 import { db } from "@/shared/db/client";
 import { currentDegreeReport } from "@/features/data/degree/store";
 import { summarize } from "@/features/data/degree/summary";
+import { AskStudentsForm } from "@/features/institution/ask-students-form";
 import { NoteForm, TaskForm, WithdrawTaskButton } from "@/features/institution/advising-forms";
 import { Alerts, courseLine } from "@/features/institution/student-bits";
 import { advisorStudents } from "@/shared/institution/advisor";
@@ -97,6 +98,17 @@ async function Student({ params }: Props) {
                 </p>
               </div>
             ))}
+          </CardContent>
+        </Card>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Ask about {row.name}</CardTitle>
+            <CardDescription className="text-xs">
+              The AI sees only the summary above, never chats, journal, notes or files. Your questions are recorded.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AskStudentsForm studentId={id} placeholder={`What should I raise with ${row.name}?`} />
           </CardContent>
         </Card>
         <Card size="sm">

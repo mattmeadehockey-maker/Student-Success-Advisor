@@ -32,6 +32,7 @@ const CHILDREN: Record<string, string> = {
 export const NOT_EXPORTED: Record<string, string> = {
   __drizzle_migrations: "the database's own bookkeeping",
   admin_events: "the site owner's activity log",
+  advisor_activity: "what an advisor asked the AI about students: the advisor's and the institution's record, not the student's",
   institution_events: "the institution's record of what support did, not about one student",
   cost_entries: "the site owner's costs",
   daily_stats: "site-wide day counts, not about one student",
