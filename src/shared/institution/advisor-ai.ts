@@ -19,6 +19,7 @@ import { degreeFactLines, summarize } from "@/features/data/degree/summary";
 import { getDegreePlan } from "@/features/data/degree/plan/store";
 import { planFactLines } from "@/features/data/degree/plan/facts";
 import { sharedItemsFor } from "./announcements";
+import { recordActivity } from "./activity";
 import { advisorStudents, type AdvisorRow } from "./advisor";
 import { assignedStudentIds } from "./assignments";
 
@@ -207,16 +208,17 @@ export async function askAboutStudents(
   if (questionsThisMonth(db, input.advisorAccountId, now) >= ADVISOR_AI_MONTHLY_CAP) {
     return { ok: false, message: `You've reached this month's limit of ${ADVISOR_AI_MONTHLY_CAP} questions.` };
   }
-  db.insert(advisorActivity)
-    .values({
+  recordActivity(
+    db,
+    {
       institutionId: input.institutionId,
-      advisorAccountId: input.advisorAccountId,
+      accountId: input.advisorAccountId,
       kind: "ai_question",
-      aboutStudentId: input.studentId ?? null,
+      studentId: input.studentId,
       text: question,
-      createdAt: now,
-    })
-    .run();
+    },
+    now,
+  );
   const rows = advisorStudents(db, input.institutionId, ids);
   try {
     const out = await readJsonWithGemini({

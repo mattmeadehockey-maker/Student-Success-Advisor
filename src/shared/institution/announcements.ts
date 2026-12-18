@@ -14,6 +14,7 @@ import {
   sharedItems,
 } from "@/shared/db/schema";
 import { assignedStudentIds } from "./assignments";
+import { recordActivity } from "./activity";
 import { groupMemberIds, isLiaison } from "./groups";
 import { studentsInInstitution } from "./institutions";
 
@@ -93,6 +94,17 @@ export function sendAnnouncement(
     t.insert(announcementRecipients)
       .values(who.ids.map((studentId) => ({ announcementId: id, studentId })))
       .run();
+    recordActivity(
+      t,
+      {
+        institutionId: sender.institutionId,
+        accountId: sender.accountId,
+        kind: "message",
+        studentId: input.audience === "one_student" ? input.studentId : null,
+        text: `To ${who.ids.length} student${who.ids.length === 1 ? "" : "s"}: ${body}`,
+      },
+      now,
+    );
     return { ok: true, recipients: who.ids.length } as const;
   });
 }

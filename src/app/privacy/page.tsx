@@ -176,6 +176,14 @@ export default function PrivacyPage() {
               never used to train AI models.
             </li>
             <li>
+              <b>Advisor activity record.</b> We keep a record of what your advisor and your institution&apos;s
+              administrators do in the app: questions they ask the AI Advisor about students, tasks they assign,
+              messages they send, and approvals. The record names the advisor and the student it concerns, and the
+              question text. Your advisor and your institution&apos;s primary administrator can read it. You can&apos;t
+              see it, and the site owner reads it only to fix a problem you or your institution ask about, and that look
+              is recorded. It is deleted when your institution&apos;s license ends, after 30 days.
+            </li>
+            <li>
               <b>Tasks from your advisor.</b> Your advisor can give you a short to-do, such as &ldquo;Book a meeting
               with the registrar&rdquo;. You see it in the app and can mark it done. Your advisor sees whether it is
               done and when. A task is not graded and is not part of your academic record.

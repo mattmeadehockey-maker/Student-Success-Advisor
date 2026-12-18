@@ -35,6 +35,7 @@ async function StaffMenu() {
   const links: { href: string; label: string }[] = [];
   if (active && me.staff.advises) links.push({ href: "/advising", label: "My students" });
   if (active && me.staff.advises) links.push({ href: "/advising/announcements", label: "Announcements" });
+  if (active && me.staff.advises) links.push({ href: "/advising/activity", label: "My activity" });
   if (active && me.staff.role === "administrator") links.push({ href: "/institution", label: "Institution" });
   links.push({ href: "/staff/account", label: "Settings" });
   return (

@@ -1927,7 +1927,7 @@ export const advisorActivity = sqliteTable(
       .notNull()
       .references(() => institutions.id, { onDelete: "cascade" }),
     advisorAccountId: text("advisor_account_id").references(() => accounts.id, { onDelete: "set null" }),
-    kind: text("kind", { enum: ["ai_question"] }).notNull(),
+    kind: text("kind", { enum: ["ai_question", "task", "message", "approval"] }).notNull(),
     aboutStudentId: text("about_student_id").references(() => students.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     createdAt: createdAt(),

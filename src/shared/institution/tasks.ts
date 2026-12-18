@@ -7,6 +7,7 @@ import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/shared/db/connection";
 import { accounts, advisorTasks, students } from "@/shared/db/schema";
 import { assignedStudentIds, advises } from "./assignments";
+import { recordActivity } from "./activity";
 
 export const MAX_TASK = 200;
 export type TaskResult = { ok: true } | { ok: false; message: string };
@@ -49,6 +50,17 @@ export function addTask(
       createdAt: now,
     })
     .run();
+  recordActivity(
+    db,
+    {
+      institutionId: input.institutionId,
+      accountId: input.advisorAccountId,
+      kind: "task",
+      studentId: input.studentId,
+      text: title,
+    },
+    now,
+  );
   return { ok: true };
 }
 

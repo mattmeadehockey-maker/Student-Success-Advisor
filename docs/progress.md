@@ -225,3 +225,11 @@ Not merged, not deployed. Builds on `master` (v190).
 - **Tests:** 10 (shared items, withdrawn items, the institution's documents only, no degree report; own students only, no journal text, empty/long/foreign refused, recorded even when the AI fails, monthly cap).
 - **Privacy and Terms (approved wording):** paragraph 1 (the advisor's AI questions), the "questions you ask the AI Advisor" sentence under What staff can never see, and the Terms "Advisor tools" paragraph are in the branch. **Paragraph 4 (the activity record) is NOT in yet, and nobody can read the record yet (feature B): deploy A together with B, never alone, or questions are recorded without the disclosure.**
 - **Not checked** in a browser (another dev server on port 3000 blocks the scratch preview) or with the real Gemini key.
+
+## Feature B: advisor activity record (branch advisor-ai, with feature A, 2026-12-18)
+
+- **Records:** AI questions, tasks given, messages sent (text and how many students) and staff approvals, in `advisor_activity` via `recordActivity` (`src/shared/institution/activity.ts`). A refused action records nothing.
+- **Readers:** "My activity" for an advisor (`/advising/activity`, their own entries) and an "Activity" tab for the primary Administrator (`/institution/activity`, everyone's). Other Administrators see a note that only the primary can read it. The owner's support view can read it and that look is logged like any support page view. Students never see it and their export leaves it out.
+- **Deleted** with the institution's data when a license ends (30 days), by the existing cascade.
+- **Privacy paragraph 4 (approved wording) is now in.** A and B deploy together; the paragraphs go live only on deploy.
+- **Not done:** the site owner reading it "only to fix a problem" is by support view only; there is no separate owner screen.

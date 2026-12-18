@@ -10,6 +10,7 @@ import { createStaffAccount, freeUsername } from "@/shared/auth/accounts";
 import { usernameFromEmail } from "@/shared/auth/validate";
 import { domainsOf, emailDomain } from "./sso/identity";
 import { addStaff, listStaff, staffRow } from "./staff";
+import { recordActivity } from "./activity";
 
 export type AdvisorJoinResult =
   { ok: true; accountId: string } | { ok: false; field: "email" | "name"; message: string };
@@ -89,6 +90,7 @@ export function approveStaff(
     .from(accounts)
     .where(eq(accounts.id, accountId))
     .get()!;
+  recordActivity(db, { institutionId, accountId: by, kind: "approval", text: `Approved ${a.email}` }, now);
   return { ok: true, ...a };
 }
 
