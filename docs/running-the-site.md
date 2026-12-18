@@ -104,6 +104,12 @@ Admins see **Admin** in the menu. The first account is the admin.
 fly ssh console -u node -C "npm run admin -- grant <username>"
 ```
 
+**Lost the phone and the recovery codes for two-step sign-in?** Turn it off for that account from the server (it also signs the account out everywhere), then sign in with the password and set it up again in Settings → You:
+
+```powershell
+fly ssh console -u node -C "npm run admin -- mfa-off <username>"
+```
+
 (`revoke` and `list` work the same way.)
 
 ## 6. If sign-ups get abused

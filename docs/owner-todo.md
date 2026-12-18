@@ -217,7 +217,7 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 ## On hold until the Babson test (added 2026-12-17)
 
-- [ ] **Connect Canvas is built but NOT deployed.** It sits on branch `canvas-connect` (commits eb442a0 and 6bcd7d5), unmerged. Production is Fly v195 (2026-12-18). Its migration 0082 clashes with the live 0082 and 0083 is taken too: renumber it to 0084 or later when it merges.
+- [ ] **Connect Canvas is built but NOT deployed.** It sits on branch `canvas-connect` (commits eb442a0 and 6bcd7d5), unmerged. Production is Fly v195 (2026-12-18). Its migration 0082 clashes with the live 0082 and 0083 is taken too: renumber it to 0086 or later when it merges (0082, 0083, 0084 and 0085 are taken).
 - [ ] Get a Canvas Developer Key from Babson IT, for their **test or beta Canvas** (`*.test.instructure.com`). The steps and the scope list to send them are in `docs/org/babson-it-request.md`.
 - [ ] Paste the Canvas address, Client ID and secret on the Babson institution setup link, then "Save and test".
 - [ ] Test with a test student, never a real one: press Connect Canvas and check courses sync. Wait over an hour and sync again (token renewal). Disconnect. Then Settings → Uploads → "Find syllabi in Canvas" on a course whose syllabus is in a module.

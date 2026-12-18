@@ -74,7 +74,7 @@ only, never Instructure branding. Pages may scroll.
 
 - Dev: `npm run dev`, `test`, `typecheck`, `lint`, `build`.
 - Database: `db:generate`, `db:seed`, `db:reset`, `db:fresh`, `db:studio`.
-- Ops: `backup`, `admin -- grant|revoke|list`, `invite`, `account:reset`.
+- Ops: `backup`, `admin -- grant|revoke|list|mfa-off`, `invite`, `account:reset`.
 - Formatting: `npx prettier --write --print-width 120 <only the files you touched>`.
 - Edit files with the editor tools, not PowerShell 5.1 (it corrupts UTF-8).
 
@@ -91,7 +91,7 @@ Then check `/healthz` and sign in.
 
 The custom domain is done: `APP_URL` and `REDIRECT_FROM_HOSTS` are in `fly.toml` (`src/shared/lib/canonical-host.ts` does the redirect).
 
-Make someone an admin: `npm run admin -- grant <username>`. If sign-ups are abused: Owner → Platform → Site, set to
+Make someone an admin: `npm run admin -- grant <username>`. The site owner can add two-step sign-in (authenticator app and recovery codes) in Settings → You; `npm run admin -- mfa-off <username>` is the way back in if the phone and codes are lost (it also signs that account out everywhere). If sign-ups are abused: Owner → Platform → Site, set to
 invite or closed (see `running-the-site.md` section 6).
 
 ## 7. For schools

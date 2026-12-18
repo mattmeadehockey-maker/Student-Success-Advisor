@@ -13,7 +13,17 @@ describe("signedOutRoute", () => {
   });
 
   it("leaves the public pages open, including the landing pages", () => {
-    for (const path of ["/welcome", "/babson", "/login", "/signup", "/healthz", "/privacy", "/terms", "/verify"]) {
+    for (const path of [
+      "/welcome",
+      "/babson",
+      "/login",
+      "/login/verify",
+      "/signup",
+      "/healthz",
+      "/privacy",
+      "/terms",
+      "/verify",
+    ]) {
       expect(signedOutRoute(path)).toEqual({ kind: "allow" });
     }
   });

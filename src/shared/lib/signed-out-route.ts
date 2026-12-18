@@ -22,6 +22,7 @@ const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]{43}$/;
 /** Pages open without a session. /verify and /reset-password are opened from emailed links, maybe on another device. */
 export const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/login",
+  "/login/verify", // the second step of two-step sign-in; a signed five-minute cookie from the password step is the key
   "/signup",
   "/healthz",
   "/verify",
