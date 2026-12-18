@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/shared/auth/constants";
+import { MFA_COOKIE, SESSION_COOKIE, mfaCookieOptions, sessionCookieOptions } from "@/shared/auth/constants";
+import { mfaOn, signChallenge } from "@/shared/auth/mfa";
+import { getSecretKey } from "@/shared/secrets/key";
 import { createSession } from "@/shared/auth/accounts";
 import { db } from "@/shared/db/client";
 import { entraSettings, redirectUri, SSO_COOKIE } from "@/shared/institution/sso/flow";
@@ -50,6 +52,13 @@ export async function GET(request: NextRequest) {
   }
   setConnectionStatus(db, saved.institutionId, "sso", "ok"); // a real sign-in is the best test of the connection
   if (result.newAdvisor) await notifyAdvisorWaiting(saved.institutionId, verified.claims.email);
+  // An account that also has the app's own two-step sign-in on (the site owner) still needs its code.
+  if (mfaOn(db, result.accountId)) {
+    const asked = new NextResponse(null, { status: 303, headers: { ...NO_STORE, Location: "/login/verify" } });
+    asked.cookies.set(MFA_COOKIE, signChallenge(result.accountId, getSecretKey()), mfaCookieOptions());
+    asked.cookies.delete({ name: SSO_COOKIE, path: "/sso" });
+    return asked;
+  }
   const res = new NextResponse(null, { status: 303, headers: { ...NO_STORE, Location: "/" } });
   res.cookies.set(SESSION_COOKIE, createSession(db, result.accountId), sessionCookieOptions());
   res.cookies.delete({ name: SSO_COOKIE, path: "/sso" });

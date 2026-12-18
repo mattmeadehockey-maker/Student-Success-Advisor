@@ -14,6 +14,9 @@ import { decoyHash, hashPassword, verifyPassword } from "./password";
 import { limitedFor, recordHit, SIGN_IN_FAILURES, SIGN_UPS, waitText } from "./rate-limit";
 import { endSession, startSession } from "./session";
 import { sendVerificationEmail } from "./mailer";
+import { MFA_COOKIE, mfaCookieOptions } from "./constants";
+import { mfaOn, signChallenge } from "./mfa";
+import { getSecretKey } from "@/shared/secrets/key";
 import { currentSignupPolicy } from "./site-settings";
 import { lockedFor, recordFailure, recordSuccess } from "./throttle";
 import { logHealth } from "@/shared/health/log";
@@ -119,6 +122,11 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     return { message: "This account has been turned off. Ask the person who runs this site.", values };
 
   recordSuccess(username);
+  // Two-step sign-in: the password is only the first step. No session until the code is checked.
+  if (mfaOn(db, account.id)) {
+    (await cookies()).set(MFA_COOKIE, signChallenge(account.id, getSecretKey()), mfaCookieOptions());
+    redirect("/login/verify");
+  }
   logHealth(db, { kind: "signin", ok: true, source: "password" });
   await startSession(account.id);
   forgetCachedPages();

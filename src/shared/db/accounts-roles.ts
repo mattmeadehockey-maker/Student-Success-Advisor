@@ -34,6 +34,10 @@ const NEW_TABLE = `CREATE TABLE \`accounts_new\` (
   \`signup_ref\` text,
   \`personal_email\` text,
   \`personal_email_verified_at\` integer,
+  \`totp_secret\` text,
+  \`totp_enabled_at\` integer,
+  \`totp_last_step\` integer,
+  \`recovery_codes\` text,
   \`created_at\` integer DEFAULT (unixepoch() * 1000) NOT NULL,
   FOREIGN KEY (\`student_id\`) REFERENCES \`students\`(\`id\`) ON UPDATE no action ON DELETE cascade,
   CHECK ((\`role\` = 'student') = (\`student_id\` IS NOT NULL))

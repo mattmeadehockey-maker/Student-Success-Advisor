@@ -222,6 +222,14 @@ export const accounts = sqliteTable(
     /** A personal email for getting back in after a school account closes (used from Phase 8; never for marketing). */
     personalEmail: text("personal_email"),
     personalEmailVerifiedAt: integer("personal_email_verified_at", { mode: "timestamp_ms" }),
+    /** Two-step sign-in: the authenticator-app secret (AES-256-GCM, see shared/secrets), set while enrolling. */
+    totpSecret: text("totp_secret"),
+    /** When the first code was confirmed; null means two-step sign-in is off. */
+    totpEnabledAt: integer("totp_enabled_at", { mode: "timestamp_ms" }),
+    /** The last 30-second step accepted, so one code can't be used twice. */
+    totpLastStep: integer("totp_last_step"),
+    /** JSON list of SHA-256 hashes of the unused one-time recovery codes. */
+    recoveryCodes: text("recovery_codes"),
     createdAt: createdAt(),
   },
   (t) => [

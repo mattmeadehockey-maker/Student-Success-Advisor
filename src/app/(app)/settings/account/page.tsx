@@ -19,6 +19,10 @@ import { isVisitorDemo } from "@/shared/data/demo-store";
 import { reopenSetup } from "@/features/home/onboarding-actions";
 import { PersonalEmailForm } from "@/features/institution/personal-email-form";
 import { allTimeZones } from "@/shared/lib/timezone";
+import { currentSession } from "@/shared/auth/session";
+import { mfaOn, otpauthUri, pendingSecret, recoveryCodesLeft } from "@/shared/auth/mfa";
+import { MfaPanel } from "@/shared/auth/mfa-forms";
+import { getSecretKey } from "@/shared/secrets/key";
 
 export const metadata: Metadata = { title: "You" };
 
@@ -51,6 +55,7 @@ async function AccountDetails() {
   // A demo viewer sees only what is safe to play with: the look of the site and which notifications show.
   if (isVisitorDemo(student)) return <AppearanceCard />;
   const account = await getAccountSummary(student.id);
+  const session = await currentSession();
 
   return (
     <>
@@ -92,6 +97,7 @@ async function AccountDetails() {
         </CardContent>
       </Card>
       <PersonalEmailCard studentId={student.id} />
+      {session?.isOwner && account && <MfaCard accountId={session.accountId} email={account.email} />}
       <Card size="sm">
         <CardHeader>
           <CardTitle>Your name</CardTitle>
@@ -147,6 +153,31 @@ async function AccountDetails() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/** Two-step sign-in for the site owner: an authenticator app code after the password. */
+function MfaCard({ accountId, email }: { accountId: string; email: string }) {
+  const key = getSecretKey();
+  const on = mfaOn(db, accountId);
+  const secret = on ? null : pendingSecret(db, accountId, key);
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Two-step sign-in</CardTitle>
+        <CardDescription className="text-xs">
+          The owner pages can read every account, so they get a second lock: a code from an authenticator app.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <MfaPanel
+          status={on ? "on" : secret ? "pending" : "off"}
+          secret={secret}
+          uri={secret ? otpauthUri(secret, email) : null}
+          codesLeft={on ? recoveryCodesLeft(db, accountId) : 0}
+        />
+      </CardContent>
+    </Card>
   );
 }
 

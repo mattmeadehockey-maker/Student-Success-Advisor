@@ -1,6 +1,17 @@
 /** Shared by the session code and the proxy (which can't import server-only modules). */
 
 export const SESSION_COOKIE = "ssa_session";
+/** Set after the password step for an account with two-step sign-in on: a signed note good for five minutes. */
+export const MFA_COOKIE = "ssa_mfa";
+export function mfaCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 300,
+  };
+}
 
 /** Points a signed-out visitor at the demo student they opened from /demo (see src/shared/data/demo.ts). */
 export const VISITOR_DEMO_COOKIE = "ssa_visit_demo";
