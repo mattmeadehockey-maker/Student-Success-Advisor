@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Success Advisor: user journeys</title>
+<style>
+  :root {
+    --bg:#f7f7f5; --card:#ffffff; --text:#1f2328; --muted:#636c76; --line:#9aa3ad;
+    --out:#6b7280; --stu:#2563eb; --adv:#0d9488; --adm:#d97706; --own:#7c3aed;
+    --out-bg:#f1f2f4; --stu-bg:#eef4ff; --adv-bg:#e9f8f5; --adm-bg:#fff5e6; --own-bg:#f3eefe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#16181b; --card:#1f2327; --text:#e6e8ea; --muted:#9aa3ad; --line:#6b7480;
+      --out:#9ca3af; --stu:#60a5fa; --adv:#2dd4bf; --adm:#fbbf24; --own:#a78bfa;
+      --out-bg:#22262a; --stu-bg:#18243a; --adv-bg:#14302d; --adm-bg:#352a14; --own-bg:#272037;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px 6px; }
+  h1 { margin:0 0 4px; font-size:20px; }
+  header p { margin:0; color:var(--muted); max-width:900px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 24px; }
+  .chip { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:5px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .chip[aria-pressed="true"] { outline:2px solid currentColor; font-weight:600; }
+  .legend { margin-left:auto; display:flex; flex-wrap:wrap; gap:8px 16px; color:var(--muted); font-size:12px; align-items:center; }
+  .legend svg { vertical-align:middle; }
+  .legend span { white-space:nowrap; }
+  #zoom { white-space:nowrap; }
+  .wrap { margin:0 24px 24px; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:auto; }
+  svg { display:block; width:100%; height:auto; }
+  svg.natural { width:1560px; max-width:none; }
+  .node rect { stroke-width:1.5; }
+  .node .t { font-size:12px; font-weight:700; fill:var(--text); }
+  .node .p { font-size:10px; font-family:ui-monospace,Consolas,monospace; fill:var(--muted); }
+  .node .a { font-size:10.5px; fill:var(--text); }
+  .edge { fill:none; stroke:var(--line); stroke-width:1.4; opacity:.75; }
+  .edge.dash { stroke-dasharray:5 4; }
+  .elabel { font-size:9.5px; fill:var(--muted); paint-order:stroke; stroke:var(--card); stroke-width:3px; }
+  .lane-title { font-size:13px; font-weight:700; }
+  .lane-sub { font-size:10.5px; fill:var(--muted); }
+  .colhead { font-size:11px; fill:var(--muted); font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .dim { opacity:.14; }
+  .node { cursor:default; }
+  footer { padding:0 24px 24px; color:var(--muted); font-size:12px; max-width:980px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Student Success Advisor: who goes where</h1>
+  <p>Every page, grouped by the person using it. Boxes are pages (with their address); arrows are how a person gets from one to the next. Hover a page to see only what leads to and from it. Use the buttons to focus on one kind of user.</p>
+</header>
+<div class="bar" id="bar"></div>
+<div class="wrap"><svg id="map" role="img" aria-label="User journey map"></svg></div>
+<footer>Drawn from the code on 2026-12-21 (master, with two-step sign-in built but not yet deployed). The Owner is a normal student account with an owner flag, so an Owner also has every Student page. Advisors and Administrators have no student pages. Source of truth for addresses: <code>src/app</code>.</footer>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const LANES = [
+  { id:"out", name:"Anyone (not signed in)", sub:"Landing, sign-up, sign-in, links from emails", col:"out" },
+  { id:"stu", name:"Student", sub:"On their own, or covered by a school", col:"stu" },
+  { id:"adv", name:"Advisor", sub:"Staff who advise assigned students", col:"adv" },
+  { id:"adm", name:"Administrator", sub:"Runs one school's advising office", col:"adm" },
+  { id:"own", name:"Owner (site owner)", sub:"Runs the whole site", col:"own" },
+];
+const COLS = ["Arrive","Join and sign in","Confirm and set up","Home base","Everyday use","More pages","Account, leaving, extras"];
+
+// [id, lane, col, row, title, path, what they do]
+const N = [
+  ["o1","out",0,0,"Landing","/welcome","What it is. Create an account, sign in, or see the demo."],
+  ["o2","out",0,1,"Babson page","/babson","Page for Babson students, leads to sign-up."],
+  ["o3","out",0,2,"Demo","/demo","Read-only demo with a sample student, no account."],
+  ["o4","out",0,3,"Ask for a pilot","/pilot","A school fills in a form. It emails the Owner."],
+  ["o5","out",1,0,"Sign up","/signup","Email and password. A school link or invite code can be used."],
+  ["o6","out",1,1,"Sign in","/login","Email and password, or Sign in with your school (Microsoft)."],
+  ["o7","out",1,2,"Forgot password","/forgot-password, /reset-password","Get an emailed link, choose a new password."],
+  ["o8","out",2,0,"Confirm email","/verify-email, /verify","Click the emailed link. The app stays closed until then."],
+  ["o9","out",2,1,"Second step","/login/verify","Only if two-step is on (Owner today): 6-digit code or recovery code."],
+  ["o10","out",4,0,"Link pages","/share, /feeds, /export","Grades link, calendar feed, personal download. The link is the key."],
+  ["o11","out",5,0,"Personal email sign-in","/signin/personal","After a school account closes: emailed one-time link."],
+
+  ["s1","stu",1,0,"School join page","/join/[school]","A school's own page. Shows the school name, leads to sign-up."],
+  ["s2","stu",2,0,"Setup (5 steps)","/","School site, courses, syllabi, transcript, Canvas. Can be resumed."],
+  ["s3","stu",3,0,"Advisor (home)","/","Chat about grades. A pop-up chat is on every page."],
+  ["s4","stu",4,0,"Gradebook","/gradebook, /courses/[id]","Courses, GPA and Habits tabs. Open a course for scores and what-ifs."],
+  ["s5","stu",4,1,"Calendar","/calendar","Due dates and exams. Feed link for a phone calendar."],
+  ["s6","stu",4,2,"Files, transcript, syllabi","/files, /transcript, /syllabus","Upload and read PDFs. Review what was read."],
+  ["s7","stu",5,0,"Journal","/journal","Private notes. No one else can read them."],
+  ["s8","stu",5,1,"Notifications","/notifications, /announcements","New scores, exam help, school announcements."],
+  ["s9","stu",5,2,"Settings","/settings/...","You, Uploads, Connections, AI, Alerts and sharing, Privacy, Data, Grading."],
+  ["s10","stu",6,0,"Graduating or leaving","banner, /settings/privacy","Reminder 30 days before. Download data. Account closes, deleted 30 days later."],
+
+  ["a1","adv",1,0,"Join as advisor","/join/[school]/advisor","Ask to join a school as an advisor."],
+  ["a2","adv",2,0,"Waiting","/advising/pending","Nothing to see until an Administrator approves."],
+  ["a3","adv",3,0,"My students","/advising","List of assigned students, only with the data agreement on."],
+  ["a4","adv",4,0,"One student","/advising/students/[id]","Grades summary, degree plan, advisor AI, tasks, notes. Never chats or journal."],
+  ["a5","adv",4,1,"Groups","/advising/groups/[id]","A group of students, with totals."],
+  ["a6","adv",5,0,"Announcements","/advising/announcements","Write to students."],
+  ["a7","adv",5,1,"Activity","/advising/activity","Their own record: what they looked at and asked."],
+  ["a8","adv",6,0,"Account","/staff/account","Password and sign-in details."],
+
+  ["d1","adm",1,0,"Administrator invite","/join/administrator","Opens the emailed invite, sets up the account."],
+  ["d2","adm",3,0,"Institution home","/institution","Overview of the school."],
+  ["d3","adm",4,0,"People","/institution/people","Approve advisors, assign students, seats, graduation dates, Graduating list."],
+  ["d4","adm",4,1,"Groups","/institution/groups","Make advising groups."],
+  ["d5","adm",5,0,"Announcements","/institution/announcements","Send to everyone or a group."],
+  ["d6","adm",5,1,"Trends","/institution/trends","Totals for groups of 3 or more. No single student's grades."],
+  ["d7","adm",5,2,"Activity","/institution/activity","The school's activity record, including advisor AI questions."],
+  ["d8","adm",6,0,"Settings","/institution/settings","School details, booking, license, closing."],
+  ["d9","adm",6,1,"IT contact setup link","/institution-setup/[token]","The school's IT person adds Canvas, Microsoft, Workday, Gemini key."],
+
+  ["w1","own",3,0,"Owner home","/owner","Entry to everything the Owner runs."],
+  ["w2","own",4,0,"People","/owner/people","All accounts. Switch off, reset password, delete."],
+  ["w3","own",4,1,"Institutions","/owner/institutions/[id]","Per school: students, advisors, booking, connections, documents, license."],
+  ["w4","own",4,2,"Requests","/owner/requests","Pilot requests from schools."],
+  ["w5","own",5,0,"Scoreboard","/owner/scoreboard","Sign-ups, where they came from, do they come back."],
+  ["w6","own",5,1,"Platform","/owner/site, email, costs, feedback, library","Sign-up switch, emails, AI costs, feedback, library."],
+  ["w7","own",5,2,"Two-step sign-in","/settings/account","Owner-only card: set up, turn off. Recovery codes."],
+  ["w8","own",6,0,"Support view","inside a school's pages","Read-only look at one school. Every look is logged."],
+];
+
+// [from, to, label, dashed]
+const E = [
+  ["o1","o5","create account"],["o1","o6","sign in"],["o1","o3","see demo"],["o2","o5",""],["o1","o2",""],
+  ["o4","w4","emails Owner",1],
+  ["s1","o5","then sign up"],
+  ["o5","o8",""],["o8","s2","student"],
+  ["o6","o7","forgot"],["o7","o6","",1],
+  ["o6","s3","student"],["o6","a3","advisor"],["o6","d2","administrator"],
+  ["o6","o9","two-step on",1],["o9","s3","",1],
+  ["a1","o5","then sign up",1],["d1","o5","then sign up",1],
+  ["s2","s3",""],
+  ["s3","s4",""],["s3","s5",""],["s3","s6",""],["s3","s7",""],["s3","s8",""],["s3","s9",""],
+  ["s9","o10","make link",1],
+  ["s9","s10",""],["s10","o11","school account gone",1],["o11","s9","download data",1],
+  ["a1","a2",""],["a2","a3","approved"],["d3","a2","approves",1],["d3","a3","assigns students",1],
+  ["a3","a4",""],["a3","a5",""],["a3","a6",""],["a3","a7",""],["a3","a8",""],
+  ["d2","d3",""],["d2","d4",""],["d2","d5",""],["d2","d6",""],["d2","d7",""],["d2","d8",""],
+  ["d3","s10","Confirm graduates",1],
+  ["w3","d9","makes the link",1],
+  ["s3","w1","Owner menu",1],
+  ["w1","w2",""],["w1","w3",""],["w1","w4",""],["w1","w5",""],["w1","w6",""],["w1","w7",""],
+  ["w3","w8",""],["w8","d2","read-only",1],
+];
+
+const NW=196, NH=92, GX=40, GY=14, LEFT=170, TOP=44, LANE_PAD=18;
+const colX = c => LEFT + c*(NW+GX);
+const rows = {}; N.forEach(n => rows[n[1]] = Math.max(rows[n[1]]||0, n[3]+1));
+const laneTop = {}; let y = TOP;
+LANES.forEach(l => { laneTop[l.id]=y; l.h = rows[l.id]*(NH+GY)+LANE_PAD*2-GY; y += l.h + 10; });
+const W = colX(COLS.length-1) + NW + 24, H = y;
+const pos = {};
+N.forEach(n => { const [id,lane,c,r]=n; pos[id] = { x:colX(c), y:laneTop[lane]+LANE_PAD+r*(NH+GY), lane }; });
+
+const svg = document.getElementById("map");
+svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+const el = (name, attrs={}, parent=svg, text) => { const e=document.createElementNS(NS,name); for (const k in attrs) e.setAttribute(k,attrs[k]); if (text!==undefined) e.textContent=text; parent.appendChild(e); return e; };
+
+el("defs").innerHTML = `<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--line)"/></marker>`;
+
+// lanes
+const laneEls = {};
+LANES.forEach(l => {
+  const g = el("g", {"data-lane":l.id}); laneEls[l.id]=g;
+  el("rect",{x:4,y:laneTop[l.id],width:W-8,height:l.h,rx:8,fill:`var(--${l.col}-bg)`},g);
+  el("rect",{x:4,y:laneTop[l.id],width:6,height:l.h,rx:3,fill:`var(--${l.col})`},g);
+  const t=el("text",{x:20,y:laneTop[l.id]+26,class:"lane-title",fill:`var(--${l.col})`},g,l.name);
+  wrap(l.sub, 22).forEach((ln,i)=>el("text",{x:20,y:laneTop[l.id]+44+i*13,class:"lane-sub"},g,ln));
+});
+COLS.forEach((c,i)=>el("text",{x:colX(i)+NW/2,y:26,"text-anchor":"middle",class:"colhead"},svg,c));
+
+// edges
+const edgeEls = [];
+E.forEach(([a,b,label,dash],i) => {
+  const A=pos[a], B=pos[b];
+  let d, lx, ly;
+  const ax=A.x, ay=A.y+NH/2, bx=B.x, by=B.y+NH/2;
+  if (B.x > A.x + 4) { // forward: right edge to left edge
+    const x1=ax+NW, x2=bx, k=Math.max(30,(x2-x1)/2);
+    d=`M${x1},${ay} C${x1+k},${ay} ${x2-k},${by} ${x2},${by}`; lx=(x1+x2)/2; ly=(ay+by)/2;
+  } else if (Math.abs(B.x-A.x)<4) { // same column: bottom/top
+    const down = B.y>A.y, x=ax+NW/2+ (i%5-2)*10;
+    const y1=down?A.y+NH:A.y, y2=down?B.y:B.y+NH;
+    d=`M${x},${y1} C${x},${(y1+y2)/2} ${x},${(y1+y2)/2} ${x},${y2}`; lx=x+4; ly=(y1+y2)/2;
+  } else { // backward: left edge to right edge, bow out
+    const x1=ax, x2=bx+NW, k=Math.max(40,(x1-x2)/2);
+    d=`M${x1},${ay} C${x1-k},${ay} ${x2+k},${by} ${x2},${by}`; lx=(x1+x2)/2; ly=(ay+by)/2;
+  }
+  const p=el("path",{d,class:"edge"+(dash?" dash":""),"marker-end":"url(#arr)","data-from":a,"data-to":b});
+  const lab = label ? el("text",{x:lx,y:ly-3,"text-anchor":"middle",class:"elabel","data-from":a,"data-to":b},svg,label) : null;
+  edgeEls.push({p,lab,a,b});
+});
+
+// nodes
+const nodeEls = {};
+N.forEach(([id,lane,c,r,title,path,what]) => {
+  const P=pos[id], col=LANES.find(l=>l.id===lane).col;
+  const g=el("g",{class:"node","data-id":id,"data-lane":lane,transform:`translate(${P.x},${P.y})`});
+  el("title",{},g,`${title} (${path})\n${what}`);
+  el("rect",{width:NW,height:NH,rx:7,fill:"var(--card)",stroke:`var(--${col})`},g);
+  el("rect",{width:NW,height:5,rx:2,fill:`var(--${col})`,y:0},g);
+  el("text",{x:10,y:22,class:"t"},g,clip(title,26));
+  el("text",{x:10,y:36,class:"p"},g,clip(path,34));
+  wrap(what,36).slice(0,3).forEach((ln,i)=>el("text",{x:10,y:52+i*13,class:"a"},g,ln));
+  nodeEls[id]=g;
+});
+
+function clip(s,n){return s.length>n? s.slice(0,n-1)+"…" : s;}
+function wrap(s,n){const w=s.split(" "),out=[];let cur="";for(const x of w){if((cur+" "+x).trim().length>n){out.push(cur);cur=x}else cur=(cur+" "+x).trim()}if(cur)out.push(cur);return out;}
+
+// hover: show only a page's own arrows
+function focus(id){
+  const keep=new Set([id]);
+  edgeEls.forEach(e=>{ if(e.a===id||e.b===id){keep.add(e.a);keep.add(e.b);} });
+  edgeEls.forEach(e=>{const on=e.a===id||e.b===id;e.p.classList.toggle("dim",!on);e.lab&&e.lab.classList.toggle("dim",!on);});
+  Object.entries(nodeEls).forEach(([k,g])=>g.classList.toggle("dim",!keep.has(k)));
+}
+function clear(){ edgeEls.forEach(e=>{e.p.classList.remove("dim");e.lab&&e.lab.classList.remove("dim");}); Object.values(nodeEls).forEach(g=>g.classList.remove("dim")); applyLane(); }
+Object.entries(nodeEls).forEach(([id,g])=>{ g.addEventListener("mouseenter",()=>focus(id)); g.addEventListener("mouseleave",clear); });
+
+// lane filter buttons
+let active = null;
+const bar = document.getElementById("bar");
+const mk=(label,id,col)=>{const b=document.createElement("button");b.className="chip";b.textContent=label;b.style.color=col?`var(--${col})`:"var(--text)";b.setAttribute("aria-pressed",String(id===active));b.onclick=()=>{active=id;[...bar.querySelectorAll(".chip")].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.id===String(id))));applyLane();};b.dataset.id=String(id);bar.appendChild(b);};
+mk("Everyone",null,null); LANES.forEach(l=>mk(l.name.replace(" (not signed in)","").replace(" (site owner)",""),l.id,l.col));
+const lg=document.createElement("div");lg.className="legend";lg.innerHTML=`<span><svg width="34" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="var(--line)" stroke-width="1.6"/></svg> they click through</span><span><svg width="34" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="5 4"/></svg> someone else does it, or a link or email</span><button class="chip" id="zoom">Zoom in</button>`;
+bar.appendChild(lg);
+if (window.innerWidth < 1100) { svg.classList.add("natural"); document.getElementById("zoom").textContent="Fit to screen"; }
+document.getElementById("zoom").onclick=e=>{const nat=svg.classList.toggle("natural");e.target.textContent=nat?"Fit to screen":"Zoom in";};
+function applyLane(){
+  Object.entries(nodeEls).forEach(([id,g])=>g.classList.toggle("dim",!!active&&g.dataset.lane!==active));
+  Object.values(laneEls).forEach(g=>g.classList.toggle("dim",!!active&&g.dataset.lane!==active));
+  edgeEls.forEach(e=>{const on=!active||pos[e.a].lane===active||pos[e.b].lane===active;e.p.classList.toggle("dim",!on);e.lab&&e.lab.classList.toggle("dim",!on);});
+}
+</script>
+</body>
+</html>

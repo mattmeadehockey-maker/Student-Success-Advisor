@@ -280,3 +280,7 @@ Merged to master and deployed 2026-12-18 (with feature B).
 - Written from the code and settings as live at v197: `docs/org/security/incident-response-plan.md` (draft; severities, first hour, who to tell and when, secret rotation, drill), `security-overview-and-data-map.md` (data flow, who sees what, data inventory, controls with evidence, 14 known gaps) and `vendor-questionnaire-answers.md` (HECVAT-style first answers, honest "Not yet" where true).
 - Findings worth acting on, from writing it: no MFA for the Owner or non-SSO accounts (the Owner's is built, see above); sessions last 400 days with no idle timeout; scrypt cost is below the current OWASP guidance; usage and health records are never pruned; off-site backup and uptime monitor still off; no pen test or accessibility statement. `npm audit --omit=dev` shows 0 vulnerabilities today.
 - Nothing in the app changed. Privacy and Terms untouched.
+
+## User-journey map (2026-12-21, docs only)
+
+- `docs/user-journeys.html`: one standalone page that draws every page by kind of user (anyone, student, advisor, Administrator, Owner) with arrows for how people move between them. Hover a page to see its arrows; buttons focus on one user. Drawn from `src/app` as of this date; update it when a page or menu item is added, removed or renamed. Nothing in the app changed.

@@ -2,7 +2,7 @@
 
 > **Updated 2026-12-14.** The AI is Google Gemini everywhere (chat, PDF reading, degree plan). Each student can add their own free key; otherwise the site's key, or a school's key, is used.
 
-Snapshot first written 2026-12-06, refreshed 2026-12-14. For day-to-day operating steps see `running-the-site.md` and `deploy.md`; this page is the map.
+Snapshot first written 2026-12-06, refreshed 2026-12-14. For day-to-day operating steps see `running-the-site.md` and `deploy.md`; this page is the map. For who goes where (every page, by kind of user: visitor, student, advisor, Administrator, Owner), open [user-journeys.html](user-journeys.html) in a browser.
 
 ## 1. What it is
 
