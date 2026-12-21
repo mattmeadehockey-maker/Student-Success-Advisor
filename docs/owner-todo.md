@@ -234,6 +234,6 @@ Kept up to date as each improvement ships (from `docs/ideas/site-improvements.md
 
 - [ ] Read the three documents in `docs/org/security/` and strike anything you can't stand behind. They are drafts; nothing has been sent.
 - [ ] Adopt (or change) `incident-response-plan.md`, especially the 72-hour institution notice, then do the 30-minute drill in its section 6 (roll back a release, restore the newest backup on a scratch machine, write the notice). Record the times.
-- [ ] Close the cheap gaps first: the uptime monitor and the off-site backup (items at the top of this file), then, once two-step sign-in is deployed, turn it on for your own account in Settings → You (save the 8 recovery codes in your password manager), and decide on shorter sessions (gap 6 in `security-overview-and-data-map.md`).
+- [ ] Close the cheap gaps first: the uptime monitor and the off-site backup (items at the top of this file), then, now that two-step sign-in is live (v198), turn it on for your own account in Settings → You (save the 8 recovery codes in your password manager), and decide on shorter sessions (gap 6 in `security-overview-and-data-map.md`).
 - [ ] Ask Fly for its current statement on volume encryption at rest and attach it (gap 14).
 - [ ] Ask Babson IT which security form they use and whether they require insurance, a penetration test or an accessibility statement for a pilot.

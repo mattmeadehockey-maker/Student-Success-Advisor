@@ -71,7 +71,7 @@ of that institution is deleted 30 days later and a test fails if any new institu
 | Brute force | 5 wrong passwords per username locks 15 minutes; 20 failures per address per 15 minutes; 10 sign-ups per address per hour; daily limits on AI, uploads and files. Kept in memory on the single machine | `throttle.ts`, `rate-limit.ts` |
 | Sessions | Hashed in database; cleared on password change; disabled accounts end at once; sign out deletes the row | `src/shared/auth/accounts.ts`, `account-actions.ts` |
 | Request forgery | Server actions use Next.js's built-in same-origin check; cookie is SameSite=Lax | Next.js; `constants.ts` |
-| Two-step sign-in (built, not deployed) | Authenticator-app code (RFC 6238) and 8 one-time recovery codes after the password; secret encrypted at rest; each code works once; the emailed sign-in link and school sign-in stop at the same second step; on and off are in the Owner audit log. Offered to the Owner now | `src/shared/auth/mfa.ts`, `mfa-actions.ts`, `mfa.test.ts` |
+| Two-step sign-in (live v198; Owner turns it on) | Authenticator-app code (RFC 6238) and 8 one-time recovery codes after the password; secret encrypted at rest; each code works once; the emailed sign-in link and school sign-in stop at the same second step; on and off are in the Owner audit log. Offered to the Owner now | `src/shared/auth/mfa.ts`, `mfa-actions.ts`, `mfa.test.ts` |
 | Single sign-on | Microsoft Entra (OpenID Connect), single tenant, `openid profile email` only; MFA is Entra's | `src/shared/institution/sso` ; **not yet tried with a real tenant** |
 | Secrets at rest | AES-256-GCM, key outside the database | `src/shared/secrets/crypto.ts`, `key.ts` |
 | Separation of schools | `institution_id` on every institution table; staff pages need an approved, active staff row for that institution; advisors see only assigned students | `guards.ts`, `assignments.ts`, tests |
@@ -86,7 +86,7 @@ of that institution is deleted 30 days later and a test fails if any new institu
 
 | # | Gap | Why it matters | Plan |
 | --- | --- | --- | --- |
-| 1 | **Multi-factor sign-in is built for the Owner (authenticator app and recovery codes) but is not deployed yet, and Administrators, advisors and students without school sign-in do not have it** | The Owner account can read everything | Deploy it and turn it on for the Owner account; then offer it to Administrators without SSO. Schools with Entra get their own MFA |
+| 1 | **Multi-factor sign-in is live for the Owner (authenticator app and recovery codes; deployed v198) once the Owner turns it on, and Administrators, advisors and students without school sign-in do not have it** | The Owner account can read everything | Turn it on for the Owner account; then offer it to Administrators without SSO. Schools with Entra get their own MFA |
 | 2 | **No incident-response plan adopted yet** | Institutions ask for one | Draft written: `incident-response-plan.md`; needs Matt's adoption and one drill |
 | 3 | **Off-site encrypted backups are not on** | Losing the volume and Fly together would lose everything | `docs/owner-todo.md` item 1 |
 | 4 | **No external monitor** | Nobody is told if the site is down | `docs/owner-todo.md` item 1 |

@@ -34,13 +34,13 @@ never from this wording. Matt reviews before anything is sent; a wrong "Yes" is 
 | Question | Answer |
 | --- | --- |
 | Single sign-on | Yes (built): Microsoft Entra, OpenID Connect, single tenant; not yet run against a real tenant |
-| Does it enforce MFA | **For SSO accounts, Entra enforces it.** For the site's own accounts: an authenticator-app second step is built for the Owner account (not deployed yet, so **No** until it is); **not offered** to Administrators, advisors or students without school sign-in |
+| Does it enforce MFA | **For SSO accounts, Entra enforces it.** For the site's own accounts: an authenticator-app second step is live for the Owner account (deployed v198; **No** until the Owner turns it on); **not offered** to Administrators, advisors or students without school sign-in |
 | Password rules | Minimum 8 characters; scrypt hashing with a unique salt; breached-password check: **No** |
 | Account lockout | Yes: 5 wrong passwords per username locks 15 minutes; per-address limits |
 | Session management | Random token, only its hash stored; httpOnly, SameSite=Lax, Secure; ended on sign-out, password change and account disable; **400-day life, no idle timeout** |
 | Role-based access | Yes: student, advisor, administrator, owner; enforced server-side on every action |
 | Separation between customers | Yes: institution id on every institution table; automated tests |
-| Privileged (owner) access | One owner account; every owner action and every support view of an institution is logged; two-step sign-in built, **to be turned on after deploy** |
+| Privileged (owner) access | One owner account; every owner action and every support view of an institution is logged; two-step sign-in is deployed (v198), **to be turned on by the Owner** |
 | Audit logs | Yes: owner actions, institution events, advisor and administrator activity including AI questions. Administrators can read their institution's record. **No automatic retention limit or tamper-proofing** |
 
 ## D. Application and infrastructure security
