@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { openDb, type Db } from "@/shared/db/connection";
-import { assignments, courses, gradingCategories, students } from "@/shared/db/schema";
+import { accounts, assignments, courses, gradingCategories, students } from "@/shared/db/schema";
 import { latestCanvasCompare, listDaily, rollUp } from "./daily";
 import { compareWithCanvas } from "./canvas-compare";
 import { healthTiles } from "./status";
@@ -57,6 +57,10 @@ describe("the nightly comparison with Canvas", () => {
   it("is stored in the daily roll-up and read back as the latest comparison", () => {
     const db = openDb(":memory:");
     createAccount(db, { username: "a", email: "a@example.com", passwordHash: "x" });
+    // Signed up before the fixed night, whatever today is (the roll-up starts at the first sign-up day).
+    db.update(accounts)
+      .set({ createdAt: new Date(NOW.getTime() - 30 * 24 * HOUR) })
+      .run();
     seed(db, "match", 90, 1);
     seed(db, "off", 80, 1);
     rollUp(db, NOW);
